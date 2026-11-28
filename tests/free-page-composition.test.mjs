@@ -73,7 +73,7 @@ try {
   };
 
   test('diagonal neighbors can share an edge and an inset is a separate beat through normal STEP3',async()=>{
-    const authored={...input,scenario:scenarioFor(flexibleComposition)};
+    const authored={...input,scenario:scenarioFor(flexibleComposition).replace('ユウが窓を開ける。','ユウが窓を開ける。動いた袖口に斜めへ形の尾を添える。')};
     const source=m.readExperimentalSource(authored);
     const result=await m.prepareExperimentalManga(authored,async()=>JSON.stringify({count:4,layout:'two_columns',
       reason:'preserve approved composition',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',
@@ -90,6 +90,26 @@ try {
       {colorMode:'color',providerFamily:'chatgpt',imageReferenceCount:0});
     assert.match(textOnly,/P1\.left.*\[0\.5418,0\].*\[0\.42,0\.38\]/);
     assert.match(textOnly,/INSET P4 within P3/);
+    for (const colorMode of ['color', 'monochrome']) {
+      const prompt=m.buildExperimentalImagePrompt(result.plan,result.source,{colorMode,providerFamily:'chatgpt',imageReferenceCount:0});
+      assert.match(prompt,/局所の動き（P1のみ）/);
+      assert.match(prompt,/輪郭を投影した軌道/);
+      assert.match(prompt,/撮影側・高さ・距離・レンズ・傾き・トリミングを保持/);
+      assert.match(prompt,/静止コマでは省く/);
+    }
+  });
+
+  test('an authored horizontal telephoto shot survives free-layout STEP3 only in the specified panel', async()=>{
+    const scenario=scenarioFor(flexibleComposition).replace('[4コマ目]\n[Camera: 斜め上から俯瞰]', '[4コマ目]\n[Camera: 右後方から目線の高さで望遠撮影]');
+    assert.throws(()=>m.readExperimentalSource({...input,scenario}),/アイレベルを使用できません/);
+    assert.throws(()=>m.readExperimentalSource({...input,scenario,userDirection:'P3は目線高さの望遠。'}),/アイレベルを使用できません/);
+    const authored={...input,scenario,userDirection:'P4は右後方から目線高さの望遠。'};
+    const source=m.readExperimentalSource(authored);
+    const result=await m.prepareExperimentalManga(authored,async()=>JSON.stringify({count:4,layout:'two_columns',
+      reason:'preserve approved composition',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',
+        action:p.text,dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))}));
+    assert.match(result.prompt,/Camera: 右後方から目線の高さで望遠撮影/);
+    assert.match(result.prompt,/INSET P4 within P3/);
   });
 
   test('whole-page QA binds measured diagonal panels and inset to their separate story beats',()=>{
@@ -103,6 +123,29 @@ try {
     assert.equal(assess(observedFrames.map(f=>({...f,corners:null}))).observedCount,null);
     assert.equal(assess(observedFrames.map(f=>({...f,insetOf:null}))).observedCount,null);
     assert.equal(assess(observedFrames.map(f=>f.panel===4?{...f,insetOf:1}:f)).observedCount,null);
+  });
+
+  test('whole-page QA accepts minor rounding in observed diagonal frame extents',()=>{
+    const plan={count:4,layout:'free',composition:flexibleComposition};
+    const observedFrames=flexibleComposition.frames.map(({x,y,w,h,corners,insetOf},i)=>({
+      panel:i+1,bounds:[x,y,w,h],corners:corners??null,insetOf:insetOf??null,
+      edgeEvidence:'コマ枠の上下と隣の紙の溝が見える。',
+    }));
+    const adjust=(frames,limit)=>frames.map(frame=>frame.panel===2?{
+      ...frame,corners:frame.corners.map(([x,y])=>[x===1?limit:x,y]),
+    }:frame);
+    const assess=frames=>m.validateExperimentalReview({inspectionKind:'whole-page-geometry',complete:true,observedFrames:frames},plan);
+    const rounded=adjust(observedFrames,.993);
+    assert.deepEqual(assess(rounded).observedFrames,rounded);
+    assert.equal(assess(adjust(observedFrames,.95)).observedCount,null);
+    const reportedSlant=[{id:'slant:P2',status:'pass',observed:'右辺がコマ枠の左下方向へ明瞭に傾いている。'}];
+    const slantStatus=frames=>c.inspectCompositionChecks({observedFrames:frames,compositionChecks:reportedSlant},plan)
+      .checks.find(check=>check.id==='slant:P2').status;
+    assert.equal(slantStatus(rounded),'pass');
+    assert.equal(slantStatus(adjust(observedFrames,.95)),'uncertain');
+    const roundedPlan=structuredClone(flexibleComposition);
+    roundedPlan.frames[1].corners[1][0]=.993;
+    assert.throws(()=>c.readPageComposition(scenarioFor(roundedPlan),4),/凸四角形/);
   });
 
   test('invalid corners, accidental overlap and invalid inset parents are rejected',()=>{

@@ -14,6 +14,34 @@ export const OBJECT_GEOMETRY_LOCK = `OBJECT GEOMETRY LOCK: Resolve volume/contac
 
 export const OBJECT_GEOMETRY_LOCK_COMPACT = 'OBJECT GEOMETRY LOCK: solid volume/contact/occlusion; no penetration or fused/tangent contours. Text follows actual cover/spine/page/label face axes and perspective, not canvas. glyph tops follow object axes; never re-typeset stacked books or bridge faces; keep surreal gags.';
 
+export const LOCAL_MOTION_SHAPE = 'Fast beats only: extend the moving shape’s trailing edge backwards along its projected path in the same ink or pigment, as one continuous tapered shape. Loose speed strokes alone do not create a shape trail. Keep Camera side, height, distance, lens, roll and crop. Keep the leading edge, joints, contact and text legible. Omit in still beats.';
+
+const MOTION_EFFECTS = [
+  {
+    name: 'LOCAL MOTION', japaneseName: '局所の動き',
+    cue: /(?:形の尾|スミア(?:作画|表現)?|輪郭の流れ)を(?:使う|添える|加える|入れる|つける|付ける)|(?:輪郭|動く端)を[^。、「」]{0,18}流す|\b(?:use|add|draw) (?:a |the )?(?:local )?shape trail\b/iu,
+    rule: LOCAL_MOTION_SHAPE,
+    japaneseRule: '高速動作の輪郭を投影した軌道の後方へ伸ばす。動く形の後縁から同じ墨や色の面を切れ目なく細く引き、離れた速度線は補助にする。撮影側・高さ・距離・レンズ・傾き・トリミングを保持し、先端の形・接続・接点・文字を読ませる。静止コマでは省く。',
+  },
+  {
+    name: 'DIRECTIONAL BLUR', japaneseName: '方向ブラー',
+    cue: /(?:モーションブラー|方向ブラー)を(?:使う|添える|加える|入れる|つける|付ける)|\b(?:use|add|apply) (?:a |the )?(?:directional |local )?motion blur\b/iu,
+    rule: 'Blur only the specified moving edge or moving background along its projected path; keep the underlying form, scripted camera, key contact, expressions and lettering readable. Keep stationary areas sharp.',
+    japaneseRule: '指定した動く部分や背景に限り、投影した軌道に沿ってぼかす。元の形、指定Camera、必要な接点・表情・文字は読ませ、止まっている部分の輪郭は保つ。',
+  },
+];
+
+export function buildMotionEffectRules(panelTexts, { japanese = false } = {}) {
+  const actions = panelTexts.map(text => (text.match(/^\s*(?:状況(?:演出)?|Action)\s*[:：]\s*([^\r\n]+)/im)?.[1] || '')
+    .replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\r\n]*"/gu, '')
+    .replace(/\b(?:do not|don't|never)\s+(?:use|add|draw|apply)\s*/giu, ''));
+  return MOTION_EFFECTS.flatMap(({ name, japaneseName, cue, rule, japaneseRule }) => {
+    const panels = actions.flatMap((action, index) => cue.test(action) ? [`P${index + 1}`] : []);
+    if (!panels.length) return [];
+    return [japanese ? `${japaneseName}（${panels.join('、')}のみ）: ${japaneseRule}` : `${name} — ${panels.join(', ')} only: ${rule}`];
+  });
+}
+
 export const EXPRESSIVE_DIRECTION = 'EXPRESSIVE DIRECTION: clear/lively manga; bold height/tilt/foreshortening, full-body exaggeration, weight/silhouette/faces. Actual Camera/Action; speed lines never substitute for motion/perspective. Optional directional motion blur: scripted motion path; focal action/contact/text readable; never invent motion in still scenes. No default eye-level tableau. Build panel contrast: scale/light/VFX. Keep explicit quiet beats, Camera/Action, identity, verbatim dialogue, limbs, prop ownership/facing; exaggeration is not a drawing defect.';
 
 // Keep the same short contract at every compression tier and in single images.

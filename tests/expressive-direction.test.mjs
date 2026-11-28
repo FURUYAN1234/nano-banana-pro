@@ -44,6 +44,31 @@ test('planning and enhancement keep back-view acting without inventing a visible
   }
 });
 
+test('planning and render prompts allow local shape trails only where motion helps the panel', () => {
+  const planning = getScenarioPrompt({ inputMode: 'manual', manualTopic: '工房で風に飛んだ紙を受け止める', targetDate: '2026-11-29', punchlineType: 'Auto', customLocation: '', customOutfit: '' });
+  assert.match(planning, /撮影位置・レンズ・傾き.*投影.*高速動作/);
+  assert.match(planning, /状況.*部位.*軌道/);
+  assert.match(planning, /静止.*形を流さない/);
+
+  for (const providerFamily of ['chatgpt', 'gemini']) {
+    for (const colorMode of ['color', 'monochrome']) {
+      const withMotion = scenario.replace(/^(?:状況|Action):[^\n]+/m,'$& 素早く横に動かす袖口に、台の縁へ向かう形の尾を添える。')
+        .replace(/(\[2コマ目:[^\]]*\][\s\S]*?^(?:状況|Action):[^\n]+)/m,'$1 すばやく移る布の端にモーションブラーを使う。');
+      const prompt = buildMangaPrompt({ providerFamily, colorMode, scenario: withMotion, castList, punchlineType: 'Auto' });
+      assert.match(prompt, /LOCAL MOTION — P1 only:/);
+      assert.match(prompt, /DIRECTIONAL BLUR — P2 only:.*keep the underlying form/i);
+      assert.match(prompt, /same ink or pigment/);
+      assert.match(prompt, /(?:shape trail|形の尾|輪郭を流す)/i);
+      assert.match(prompt, /(?:projected path|投影した軌道)/i);
+      assert.match(prompt, /(?:side, height, distance, lens, roll and crop|側・高さ・距離・レンズ・傾き・トリミング)/i);
+      assert.match(prompt, /(?:omit in still beats|静止コマでは省く)/i);
+      const noMotion = withMotion.replace('形の尾を添える', '形の尾は付けない');
+      assert.doesNotMatch(buildMangaPrompt({ providerFamily, colorMode, scenario: noMotion, castList, punchlineType: 'Auto' }), /LOCAL MOTION —/);
+    }
+  }
+  assert.match(singleImagePrompt.buildSingleImageEmotionalPrompt(), /shape trail/i);
+});
+
 test('both image paths and single-image copy keep visibility subordinate to the scripted view', () => {
   for (const [route, prompt] of [['chatgpt', build('chatgpt')], ['gemini', build('gemini')], ['single', singleImagePrompt.buildSingleImageEmotionalPrompt()]]) {
     if (route === 'single') {

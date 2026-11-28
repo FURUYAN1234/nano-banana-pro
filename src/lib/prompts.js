@@ -313,7 +313,7 @@ ${SCENARIO_BALLOON_LAYOUT_RULES}
 ${scenarioPageCompositionInstruction(scenarioMode)}
 ${page.panelCount>1?buildRecentPageCompositionContext(recentPageCompositions,{book:true}):''}
 【出力】Topic:, Location:, Outfit:, Punchline:, Scenario:の順で出す。Punchlineは本全体の指定モード${requestedPunchlineType||'Auto'}を保持するためのメタデータで、途中ページへ独立したオチを強制しない。
-Scenario:の直後にPageComposition:の1行JSONを置く。次に[1コマ目: 当ページの出来事]から[${page.panelCount}コマ目: 当ページの出来事]まで、実際の指定数だけ出力する。各コマは[Camera: 具体的な撮影位置・投影・距離・向き・レンズと狙い]、[EMOTION: 許可された画風]、状況: 原文に対応する動作・反応・道具と焦点、人物の正式名:「台詞」、BalloonLayout:の既存形式を使う。無言はセリフなしと明示する。台詞の引用符内だけが印字される本文で、人物名・Camera・構図説明は印字しない。指定された数でページを終え、存在しないコマや次ページを足さない。`;
+Scenario:の直後にPageComposition:の1行JSONを置く。次に[1コマ目: 当ページの出来事]から[${page.panelCount}コマ目: 当ページの出来事]まで、実際の指定数だけ出力する。各コマは[Camera: 具体的な撮影位置・投影・距離・向き・レンズと狙い]、[EMOTION: 許可された画風]、状況: 原文に対応する動作・反応・道具と焦点、音が効くコマに演出: 音源横の余白に描き文字「本文」、人物の正式名:「台詞」、BalloonLayout:の既存形式を使う。無言はセリフなしと明示する。吹き出し内は台詞の引用符内だけを印字し、描き文字は音源の横へ。人物名・Camera・構図説明は印字しない。指定された数でページを終え、存在しないコマや次ページを足さない。`;
 }
 export const getScenarioPrompt = ({
   bookOutlineExpansion = false,
@@ -352,8 +352,8 @@ export const getScenarioPrompt = ({
     .replaceAll('1〜3コマ目', beforeEnding).replaceAll('2〜3コマ目', '中盤の各コマ')
     .replaceAll('4コマ目', lastPanel).replaceAll('4コマ', panelTotal + 'コマ') : rule;
   const panelFormat = experimental
-    ? '[1コマ目: 導入]から選んだN（' + panelTotal + '）の[Ｎコマ目: 結末]まで、半角数字で連番の見出しを出力する。各コマに以下の全項目を必ず書く。途中を省略したり、この例のＮをそのまま出力しない。\n[nコマ目: そのコマの役割]\n[EMOTION: XXX]\n[Camera: XXX]\nBalloonLayout: (台詞順のJSON配列)\n状況: (場面内の人物・物の相対関係と変化、そのCamera投影、働きかけと反応)\nキャラ名「短いセリフ。」（発話のない演出ならセリフなし）'
-    : [1, 2, 3, 4].map((n, index) => '[' + n + 'コマ目: ' + ['起', '承', '転', '結'][index] + ']\n[EMOTION: XXX]\n[Camera: XXX]\nBalloonLayout: (上記の形式のJSON配列、台詞順)\n状況: (場面内の人物・物の相対関係と変化、そのCamera投影、働きかけと反応)\nキャラ名「短いセリフ。」').join('\n\n');
+    ? '[1コマ目: 導入]から選んだN（' + panelTotal + '）の[Ｎコマ目: 結末]まで、半角数字で連番の見出しを出力する。各コマに以下の全項目を必ず書く。途中を省略したり、この例のＮをそのまま出力しない。\n[nコマ目: そのコマの役割]\n[EMOTION: XXX]\n[Camera: XXX]\nBalloonLayout: (台詞順のJSON配列)\n状況: (場面内の人物・物の相対関係と変化、そのCamera投影、働きかけと反応)\n演出: (音が動作を伝えるコマだけ、音源・位置と描き文字「本文」。静かな間ではこの行を省く)\nキャラ名「短いセリフ。」（発話のない演出ならセリフなし）'
+    : [1, 2, 3, 4].map((n, index) => '[' + n + 'コマ目: ' + ['起', '承', '転', '結'][index] + ']\n[EMOTION: XXX]\n[Camera: XXX]\nBalloonLayout: (上記の形式のJSON配列、台詞順)\n状況: (場面内の人物・物の相対関係と変化、そのCamera投影、働きかけと反応)\n演出: (音が動作を伝えるコマだけ、音源・位置と描き文字「本文」。静かな間ではこの行を省く)\nキャラ名「短いセリフ。」').join('\n\n');
   const autoPanelInstruction = '【内容に基づくコマ数の自動選択】まず今回の題材・出来事・オチまでの流れを読み、必要な行動・判断・会話・場面転換を整理する。4コマで因果と結末を省略せず読みやすく伝えられるなら4コマを選ぶ。4コマでは必要な展開を省略するか台詞を詰め込む場合だけ5〜8コマの必要最小数を選ぶ。短い原文でも展開が多い場合、長い原文でも単純な流れの場合があるため、文字数・カテゴリ名・偶然・交互選択で決めない。コマ数を増やすための出来事や同じ反応を足さない。PanelCountReasonに今回の具体的な展開と選択理由を一文で書き、台本と一致させる。4〜8コマのいずれもページ全体の自由配置を設計できる。コマ数を増やすことを大胆な構図の条件にしない。';
   const panelStructure = bookPage ? `【本のページ構成】指定された全${bookPage.panelCount}コマでこのページの出来事を描く。コマを追加せず1から順番に記載し、前後のページを受けた動作・反応・発見を具体的にする。途中ページに独立オチや再導入を足さない。` : autoSelectPanelCount ? autoPanelInstruction : experimental
     ? '【ネイティブ4〜8コマ構成】最初から4〜8コマの完成した1ページとして設計する。題材の因果・行動・判断・掛け合い・帰結を読める必要数Nを選び、1からNまで欠番や重複なく書く。各コマで新しい行動、情報、関係または感情の変化を進める。コマ数を埋めるだけの無言の反応や同じ状況の再掲を足さない。無言は、その瞬間の動作・ためらい・発見・余韻に固有の役割があるときに使い、無言数のノルマや全面禁止は設けない。構成とセリフと画風をこの段階で確定する。'

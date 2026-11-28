@@ -1,44 +1,38 @@
 {
   "format": 1,
-  "version": "8.2.5",
-  "skillSha256": "72e986cf20bd711f1e188405d7a8de354353cfc521870a9ee73a8ed75d850f24",
-  "reviewedAt": "2026-11-27T22:40:25.291Z",
-  "reviewedSince": "v8.2.4 manga skill and production diagnostics review",
+  "version": "8.2.6",
+  "skillSha256": "ec228c2cd41a47052a78f182f057cb5b799e9afcacb6257644988e6a541e7a6b",
+  "reviewedAt": "2026-11-28T23:19:45.035420+00:00",
+  "reviewedSince": "v8.2.5 manga production review",
   "sources": [
-    "The v8.2.4 public-browser diagnostic export and the terminal STEP3 response for the affected run.",
-    "The bundled one-page and multi-page production skill, including the diagnostic and recovery reference.",
-    "User requests for more flexible frames, preservation of camera and cross-frame acting, and real image acceptance."
+    "Four-panel live generation and the downloaded PNG for the latch and tapping sounds.",
+    "Six-panel comparison with the released sheet, ruler contact, diagonal arm and final reaction.",
+    "The bundled book skill and actual script examples from all six production skill placements."
   ],
   "findings": [
     {
-      "disposition": "already_covered",
-      "observation": "A STEP3 transport failure was followed by a different model and a successful terminal response.",
-      "rule": "Trace the exact run and request IDs to their final response and preserve approved work.",
-      "reason": "The skill already describes terminal-event checks and preventing duplicate paid runs. Recovery of the first API request belongs in the app client."
+      "disposition": "updated",
+      "observation": "The latch and tap have distinct lettering while the two quiet panels stay silent.",
+      "rule": "Specify the source, text and position together and preserve explicit silence.",
+      "reason": "These cues pass through page and book production without becoming dialogue."
     },
     {
       "disposition": "not_generalized",
-      "observation": "The source run used a specific five-panel script and several active browser tabs.",
-      "rule": "Keep camera, staging and frame breakout decisions under the existing production guidance.",
-      "reason": "A network transition does not establish a need to change visual decisions or add a duplicate production rule."
-    },
-    {
-      "disposition": "updated",
-      "observation": "The free-layout contract adds diagonal edges and one-level story insets.",
-      "rule": "Author geometry in PageComposition and verify its transport, rendering, reading order and actor continuity before accepting a page.",
-      "reason": "The same accepted script and readback work for both single-page and book workflows."
+      "observation": "One workshop page uses a dark sleeve and a wooden ruler.",
+      "rule": "Preserve material continuity for the objects selected by the script.",
+      "reason": "The scene and its exact objects are specific to this story."
     }
   ],
   "checks": [
     {
-      "name": "Bundled diagnostic and recovery procedure",
+      "name": "Sound lettering and dialogue separation",
       "result": "passed",
-      "evidence": "Read the complete run history, matched OpenAI request and response model IDs and confirmed the existing rules cover diagnostic collection and recovery."
+      "evidence": "Examples from six real skill placements produced the requested lettering and zero spoken lines. The live four-panel PNG contains both intended sounds and preserves two quiet panels."
     },
     {
-      "name": "Authored layout and MCP seam coverage",
+      "name": "Visual staging review",
       "result": "passed",
-      "evidence": "The page-composition and MCP regression run passed 123 tests, including diagonal adjacency, inset containment, picture prompt generation and measured whole-page QA geometry."
+      "evidence": "Inspected all six panels of the comparison PNG. The arm crosses a diagonal border, the inset shows the grip and the last panel holds still. Paper appears in the adjacent panel; the camera and art style have observable deviations."
     }
   ]
 }

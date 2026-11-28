@@ -80,6 +80,7 @@ import {
   LIMB_OWNERSHIP_CHECK,
   LIMB_OWNERSHIP_CHECK_COMPACT,
   EXPRESSIVE_DIRECTION,
+  buildMotionEffectRules,
   FOCAL_READABILITY,
   SKIN_LIGHTING,
   SHARED_IMAGE_QUALITY_CONTRACT_COMPACT,
@@ -927,6 +928,9 @@ ${geminiRearForegroundLock}`;
   if (isDocumentaryEnding(punchlineType)) {
     safePrompt = sanitizeForDocumentary(safePrompt);
   }
+
+  const motionRules = buildMotionEffectRules(panels);
+  if (motionRules.length) safePrompt += `\n${motionRules.join('\n')}`;
 
   const clarifiedPrompt = isChatGPTFamily
     ? compactForSoftTarget(safePrompt)

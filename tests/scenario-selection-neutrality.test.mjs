@@ -38,6 +38,19 @@ test('page comparison distinguishes left, horizontal and later story peaks', () 
   assert.notEqual(recent[0].smallPanels,recent[1].smallPanels);
 });
 
+test('inset history compares parent-relative placement and physical aspect without imposing either', () => {
+  const frames=[{x:0,y:0,w:1,h:.6}, {x:.08,y:.025,w:.2,h:.28,insetOf:1}, {x:.5,y:.6,w:.5,h:.4}, {x:0,y:.6,w:.5,h:.4}];
+  const other=frames.map((frame,index)=>index===1?{x:.6,y:.37,w:.32,h:.13,insetOf:1}:frame);
+  const recentPageCompositions=history.collectRecentPageCompositions([page(frames,1),page(other,1)]);
+  assert.deepEqual(recentPageCompositions.map(profile=>profile.insets),[['left-upper-tall'],['right-lower-wide']]);
+  const prompt=getScenarioPrompt({...options,scenarioMode:'experimental-manga',recentPageCompositions});
+  assert.match(prompt,/left-upper-tall.*right-lower-wide/);
+  assert.match(prompt,/差し込みの位置.*縦横/);
+  const authored=composition.readPageComposition(page(frames,1),4);
+  assert.deepEqual(authored.frames,frames);
+  assert.match(composition.pageCompositionRendering({composition:authored}),/tall inset.*upper left/i);
+});
+
 test('ordinary free-mode authoring uses actual recent layouts without a canonical right-side example or diversity retries', () => {
   const recentPageCompositions=history.collectRecentPageCompositions([page(rightStack(5),1,'a'),page(rightStack(6),1,'b')]);
   const prompt=getScenarioPrompt({...options,scenarioMode:'experimental-manga',recentPageCompositions});

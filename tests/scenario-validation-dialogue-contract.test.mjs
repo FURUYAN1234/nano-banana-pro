@@ -97,6 +97,15 @@ test('only an explicit user eye-level directive can override the automatic camer
   assert.throws(() => assertGeneratedScenarioCameraContract(firstTwoFlat, '1コマ目は俯瞰、2コマ目はアイレベルで撮る。'), { code: 'CAMERA_CONTRACT' });
 });
 
+test('panel shorthand can explicitly retain a rear eye-level telephoto shot', () => {
+  const scenario = [1, 2, 3, 4].map(n => `[${n}コマ目]\n[Camera: ${n === 2 ? '右後方からの目線高さの望遠' : '俯瞰'}]\nセリフなし`).join('\n');
+  assert.equal(assertGeneratedScenarioCameraContract(scenario, 'P2は右後方からの目線高さの望遠で静止を描く。'), true);
+  assert.equal(assertGeneratedScenarioCameraContract(scenario, 'Ｐ２は無言、目線の高さの望遠。'), true);
+  for (const topic of ['P3は目線高さの望遠。', 'P2の目線高さの望遠は使わない。', 'P2は棚を目線高さまで持ち上げる。']) {
+    assert.throws(() => assertGeneratedScenarioCameraContract(scenario, topic), { code: 'CAMERA_CONTRACT' });
+  }
+});
+
 test('accepts explicit silent beats but not accidentally missing dialogue', () => {
   for (const marker of ['セリフなし', 'セリフ: なし', '無言', 'Dialogue: none', 'No dialogue']) {
     const result = validateMangaScenario(fourPanels(`状況: 箱を渡す。\n${marker}`), CAST_LIST);

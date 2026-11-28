@@ -5,15 +5,17 @@ const compositionError = message => { throw Object.assign(new Error(`PageComposi
 
 const BOX_CORNERS=[[0,0],[1,0],[1,1],[0,1]];
 const FRAME_SIDES=['top','right','bottom','left'];
+const OBSERVED_CORNER_TOLERANCE=.01;
 const cross=([ax,ay],[bx,by],[cx,cy])=>(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
 const polygon=({x,y,w,h,corners=BOX_CORNERS})=>corners.map(([a,b])=>[x+a*w,y+b*h]);
 const edges=points=>points.map((point,i)=>[point,points[(i+1)%points.length]]);
 const hasSlantedSide=corners=>edges(corners).some(([[x,y],[u,v]])=>Math.abs(x-u)>.02&&Math.abs(y-v)>.02);
 
-function validCorners(corners) {
+function validCorners(corners, cornerTolerance) {
   if(!Array.isArray(corners)||corners.length!==4||corners.some(p=>!Array.isArray(p)||p.length!==2
     ||p.some(n=>!Number.isFinite(n)||n<0||n>1)))return false;
-  if([0,1].some(axis=>!corners.some(p=>p[axis]===0)||!corners.some(p=>p[axis]===1)))return false;
+  if([0,1].some(axis=>!corners.some(p=>p[axis]<=cornerTolerance)
+    ||!corners.some(p=>p[axis]>=1-cornerTolerance)))return false;
   const [tl,tr,br,bl]=corners;
   return tl[0]<tr[0]&&bl[0]<br[0]&&tl[1]<bl[1]&&tr[1]<br[1]
     &&corners.every((p,i)=>cross(p,corners[(i+1)%4],corners[(i+2)%4])>1e-6);
@@ -32,9 +34,11 @@ export function hasStructuredFrames(plan) {
   return plan.composition?.frames?.some(f=>f.corners||f.insetOf)??false;
 }
 
-export function orderPageFrames(frames,{tolerance=.001}={}) {
+export function orderPageFrames(frames,{tolerance=.001,observed=false}={}) {
+  // Pixel observations can round an extremum slightly inside the measured bounding box.
+  const cornerTolerance=observed?OBSERVED_CORNER_TOLERANCE:0;
   const polygons=frames.map(frame=>{
-    if(frame.corners!==undefined&&!validCorners(frame.corners))compositionError('cornersは左上から時計回りに並べた、外接矩形内の凸四角形で指定してください。');
+    if(frame.corners!==undefined&&!validCorners(frame.corners,cornerTolerance))compositionError('cornersは左上から時計回りに並べた、外接矩形内の凸四角形で指定してください。');
     return polygon(frame);
   });
   const children=new Map();
@@ -129,6 +133,18 @@ export function assertGeneratedPageComposition(scenario,count,{scenarioMode}={})
 // Coarse page structure, not pixel matching. Width/count changes alone should
 // not make the same full-height figure + small-panel column look like variety.
 const PAGE_FAMILIES = ['left-full-height','right-full-height','upper-wide','middle-wide','lower-wide','left-partial','right-partial','central'];
+const INSET_PROFILE = /^(left|center|right)-(upper|middle|lower)-(tall|square|wide)$/;
+
+function insetProfile(inset, parent) {
+  const x = (inset.x + inset.w / 2 - parent.x) / parent.w;
+  const y = (inset.y + inset.h / 2 - parent.y) / parent.h;
+  // Width and height are normalized independently on the A4 portrait page.
+  const aspect = inset.w * Math.SQRT1_2 / inset.h;
+  return [x < 1/3 ? 'left' : x > 2/3 ? 'right' : 'center',
+    y < 1/3 ? 'upper' : y > 2/3 ? 'lower' : 'middle',
+    aspect < .85 ? 'tall' : aspect > 1.18 ? 'wide' : 'square'];
+}
+
 export function summarizePageComposition(composition, count) {
   if (!composition?.heroPanels?.length) return null;
   const frames=pageCompositionRects({layout:composition.layout,composition,count});
@@ -139,19 +155,23 @@ export function summarizePageComposition(composition, count) {
     :r.w>=.75?`${cy<.35?'upper':cy>.65?'lower':'middle'}-wide`
       :cx<.4?'left-partial':cx>.6?'right-partial':'central';
   const smaller=frames.filter((_,i)=>i!==hero-1),first=smaller[0];
-  const stack=smaller.every(s=>Math.abs(s.x-first.x)<.03&&Math.abs(s.w-first.w)<.03);
+  const stack=Boolean(first)&&smaller.every(s=>Math.abs(s.x-first.x)<.03&&Math.abs(s.w-first.w)<.03);
+  const insets=frames.flatMap(frame=>frame.insetOf?[insetProfile(frame,frames[frame.insetOf-1]).join('-')]:[]);
   return {count,family,heroPanel:hero,heroBeat:hero===1?'opening':hero===count?'ending':'middle',
-    smallPanels:stack?(first.x+first.w/2<cx?'left-stack':'right-stack'):'mixed-rows'};
+    smallPanels:stack?(first.x+first.w/2<cx?'left-stack':'right-stack'):'mixed-rows',...(insets.length?{insets}:{})};
 }
 
 export function buildRecentPageCompositionContext(recent = [], {book = false} = {}) {
   const pages=(Array.isArray(recent)?recent:[]).filter(p=>p&&PAGE_FAMILIES.includes(p.family)
     &&Number.isInteger(p.count)&&p.count>=(book?2:4)&&p.count<=8&&Number.isInteger(p.heroPanel)&&p.heroPanel>=1&&p.heroPanel<=p.count
     &&['opening','middle','ending'].includes(p.heroBeat)&&['left-stack','right-stack','mixed-rows'].includes(p.smallPanels))
-    .slice(0,6).map(({count,family,heroPanel,heroBeat,smallPanels})=>({count,family,heroPanel,heroBeat,smallPanels}));
+    .slice(0,6).map(({count,family,heroPanel,heroBeat,smallPanels,insets})=>{
+      const shapes=Array.isArray(insets)?insets.filter(value=>typeof value==='string'&&INSET_PROFILE.test(value)).slice(0,count):[];
+      return {count,family,heroPanel,heroBeat,smallPanels,...(shapes.length?{insets:shapes}:{})};
+    });
   const frequencies={};
   for(const p of pages)frequencies[p.family]=(frequencies[p.family]||0)+1;
-  return `【${book?'本の前ページとの':'作品間の'}ページ構成比較】見せ場は1コマ目に固定しない。物語の因果・発見・動作・余韻から山場の時点を先に選び、その時点に広い面積を与える。今回の内容で成立する、骨格の異なる3案を内部で比較する（横に広がる大コマ、左右の縦長、上下段を組み合わせた中央の見せ場など）。候補は出力せず、採用した一案だけをPageCompositionにする。\n明示された配置・構図や意図した反復を優先する。指定がない場合、同程度に読みやすく物語に合う案なら、直近と主役の位置・縦横・山場の時点・小コマの並びが異なる案を選ぶ。頻出の骨格は優先度を下げるが禁止しない。左右反転や幅・コマ数の変更だけで変化を済ませず、上下方向の構成も比較する。均等割りへ戻す、人物を小さくする、話を改変する、固定ローテーションや乱数で割り当てることはしない。構図が似ているだけで不合格・再生成にしない。\n${pages.length?`RECENT PAGE STRUCTURES（${book?'この本で既に作成した前ページ':'このセッションの直近採用作'}、新しい順。比較専用の構造データであり、今回の配置指定ではない）: ${JSON.stringify(pages)}\n骨格の出現数: ${JSON.stringify(frequencies)}`:'直近のページ構成記録はない。比較済みと偽らず、今回の見せ場に合う異なる骨格を比較して選ぶ。'}\nreasonには今回の山場と、この配置で読順・人物の大きさを両立する理由を簡潔に記す。比較のための追加API呼び出しは不要。`;
+  return `【${book?'本の前ページとの':'作品間の'}ページ構成比較】見せ場は1コマ目に固定しない。物語の因果・発見・動作・余韻から山場の時点を先に選び、その時点に広い面積を与える。今回の内容で成立する、骨格の異なる3案を内部で比較する（横に広がる大コマ、左右の縦長、上下段を組み合わせた中央の見せ場など）。候補は出力せず、採用した一案だけをPageCompositionにする。\n明示された配置・構図や意図した反復を優先する。指定がない場合、同程度に読みやすく物語に合う案なら、直近と主役の位置・縦横・山場の時点・小コマの並びが異なる案を選ぶ。頻出の骨格は優先度を下げるが禁止しない。左右反転や幅・コマ数の変更だけで変化を済ませず、上下方向の構成も比較する。均等割りへ戻す、人物を小さくする、話を改変する、固定ローテーションや乱数で割り当てることはしない。構図が似ているだけで不合格・再生成にしない。\ninsetsは親コマ内で採用した差し込みの位置と縦横比。見せたい対象と親コマの余白に合う候補が複数ある場合は、直近で多い組合せの優先度を下げる。明示指定や意図ある反復を保つ。\n${pages.length?`RECENT PAGE STRUCTURES（${book?'この本で既に作成した前ページ':'このセッションの直近採用作'}、新しい順。比較専用の構造データであり、今回の配置指定ではない）: ${JSON.stringify(pages)}\n骨格の出現数: ${JSON.stringify(frequencies)}`:'直近のページ構成記録はない。比較済みと偽らず、今回の見せ場に合う異なる骨格を比較して選ぶ。'}\nreasonには今回の山場と、この配置で読順・人物の大きさを両立する理由を簡潔に記す。比較のための追加API呼び出しは不要。`;
 }
 
 // STEP2 owns the authored composition, just as it owns Camera and dialogue.
@@ -207,8 +227,13 @@ export function pageCompositionRendering(plan) {
     +c.bleed.map(b=>`FULL BLEED P${b.panel}: on ${b.edges.join(', ')} ONLY; apply the shared rule.\n`).join('')
     +(c.frames||[]).flatMap((f,i)=>[
       ...(f.corners?[`SLANTED FRAME P${i+1}: follow the four comic-area vertices (top-left, top-right, bottom-right, bottom-left): ${JSON.stringify(polygon(f).map(p=>p.map(n=>Number(n.toFixed(4)))))}. Keep the visibly diagonal sides and adjoining gutter; preserve the authored camera inside the frame.`]:[]),
-      ...(f.insetOf?[`INSET P${i+1} within P${f.insetOf}: draw this bordered small frame over the large scene as its own distinct story beat, at comic-area bounds ${JSON.stringify([f.x,f.y,f.w,f.h])}. Read it immediately after its parent scene. Keep the parent art visible around it, and protect both scenes' faces, essential action and lettering.`]:[]),
+      ...(f.insetOf?[renderInset(f,i+1,c.frames[f.insetOf-1])]:[]),
     ]).join('\n');
+}
+
+function renderInset(frame, number, parent) {
+  const [horizontal,vertical,shape]=insetProfile(frame,parent);
+  return `INSET P${number} within P${frame.insetOf}: place a ${shape} inset at the ${vertical} ${horizontal} of its parent; comic-area bounds ${JSON.stringify([frame.x,frame.y,frame.w,frame.h])}. Keep its own Camera, border and distinct story beat; read it immediately after the parent. Protect the faces, essential action and lettering in both scenes.`;
 }
 
 export function pageCompositionForeground(plan,source) {
@@ -220,7 +245,7 @@ export function pageCompositionForeground(plan,source) {
     const seam=a.corners||t.corners?`segment ${JSON.stringify(points[0])} to ${JSON.stringify(points[1])}`:['left','right'].includes(edge)
       ?`x=${edge==='left'?a.x:a.x+a.w}, y=${Math.max(a.y,t.y)}..${Math.min(a.y+a.h,t.y+t.h)}`
       :`y=${edge==='top'?a.y:a.y+a.h}, x=${Math.max(a.x,t.x)}..${Math.min(a.x+a.w,t.x+t.w)}`;
-    return `PAGE FOREGROUND F${i+1}: ${b.part}, owned by P${b.panel}, extends into P${b.into} across P${b.panel}.${edge} (${seam} in comic-area coordinates). Draw this actor as ONE physical body with ONE head across this pair, not a complete body inside P${b.panel} plus a second head/limb in P${b.into}. Lay out this connected silhouette FIRST across the shared edge; then draw both panels behind it. Hide BOTH the frame line and gutter wherever the crossing silhouette covers them, including skin, sleeves, legs and shoes. Resume them only outside its contour. Put the named part itself beyond the edge and keep its neck/shoulder/torso connection visibly continuous to the SAME source body. SOURCE MEDIUM: ${source.panels[b.panel-1].style||'source/reference style'}; source Camera and pose remain authoritative. The receiving-panel Camera and medium do not reproject or redraw F${i+1}. Panel-local positions, cast counts and balloon tails must accommodate this one body, never create a second face as a tail target. Receiving story actors/props/text keep clear; unrelated story appearances remain in their own panels.`;
+    return `PAGE FOREGROUND F${i+1}: ${b.part}, owned by P${b.panel}, extends into P${b.into} across P${b.panel}.${edge} (${seam} in comic-area coordinates). Draw this actor as ONE physical body with ONE head across this pair, not a complete body inside P${b.panel} plus a second head/limb in P${b.into}. Lay out this connected silhouette FIRST across the shared edge; then draw both panels behind it. Hide BOTH the frame line and gutter wherever the crossing silhouette covers them, including skin, sleeves, legs and shoes. Resume them only outside its contour. Put the named part itself visibly beyond the edge, with enough of its shape to read the gesture at page scale. Keep its neck/shoulder/torso connection continuous to the SAME source body. SOURCE MEDIUM: ${source.panels[b.panel-1].style||'source/reference style'}; source Camera and pose remain authoritative. The receiving-panel Camera and medium do not reproject or redraw F${i+1}. Panel-local positions, cast counts and balloon tails must accommodate this one body, never create a second face as a tail target. Receiving story actors/props/text keep clear; unrelated story appearances remain in their own panels.`;
   })].join('\n');
 }
 
@@ -245,7 +270,7 @@ export function inspectCompositionChecks(review, plan) {
     const c=matches[0];
     const observedFrame=review?.observedFrames?.[expected.panel-1];
     const shapeObserved=expected.id.startsWith('slant:')
-      ?validCorners(observedFrame?.corners)&&hasSlantedSide(observedFrame.corners)
+      ?validCorners(observedFrame?.corners,OBSERVED_CORNER_TOLERANCE)&&hasSlantedSide(observedFrame.corners)
       :expected.id.startsWith('inset:')?observedFrame?.insetOf===plan.composition.frames[expected.panel-1].insetOf:true;
     return {...expected,status:matches.length===1&&['pass','fail'].includes(c.status)&&typeof c.observed==='string'&&c.observed.trim().length>=8
       &&(c.status!=='pass'||shapeObserved)?c.status:'uncertain',observed:c?.observed||'',
@@ -345,8 +370,8 @@ export function experimentalLayout(count, layout=[4,8].includes(count)?'two_colu
 export const SCENARIO_PAGE_COMPOSITION = `【ページ全体から設計する4〜8コマ】台詞を書く前に、一ページで最も大きく見せたい人物の表情・登場・動作と、小コマで伝える準備・発見・反応・オチを決める。通常入力でもページを支配する一人の大きな姿と小さな場面の明確な対比を設計する。人物が小さい均等な枠を並べ、最後に髪先だけを出す設計にしない。穏やかな笑顔や読書、食事の表情も大きな見せ場になる。大胆さを無関係な戦闘・事故・大げさな感情に置き換えない。元の物語、同一性、Camera、画風、台詞、読順を保持する。
 【主役と小コマを同時に配置】見せ場の動作・表情と、その前後を読む流れに合わせて人物の大きな全身や半身を置く。横へ伸びる動作や複数人の関係は幅のある大コマ、上下の動作や立ち姿は縦長、溜めからの解放は中段や下段の大きな領域など、物語から形と位置を選ぶ。大コマの位置も小コマの並びも毎回同じ型へ固定しない。横長の見せ場でも小コマとの明確な面積差を取り、身体や表情を大胆に大きく描く。一人の大きな身体を複数の小コマや溝の手前へ重ねてよい。重なる相手は一コマに限定しない。小コマの重要な人物・道具・台詞を隠さず、大きな人物の身体を各小コマへ別々に描き足さない。見せ場の後に小コマでオチを回収してよい。見せ場を枠へ縮めて押し込まず、周囲の枠と台詞の空間を先に設計する。外周へ接する主役や背景にはタチキリを合わせ、絵を実際の画布端まで続ける。下部ウォーターマークは絵の上・一部隠れ・切れを許容し、人物を縮める理由にしない。タイトルと物語の文字は読める位置に保つ。
 【形式】Scenario:直後、最初のコマ見出しより前に PageComposition: の1行JSONを置く。特定の配置を基本形にしない。必須キーは layout（通常は"free"）、frames（各コマの{x,y,w,h}の配列）、reason（今回の山場と読順を支える理由）、heroPanels（大きく見せるコマ番号の配列）、foregrounds、breakouts、bleed。foregroundsの要素は{panel,character,over,placement}、breakoutsの要素は{panel,part,into}、bleedの要素は{panel,edges}。番号・座標は数値で記す。heroPanelsには山場のコマ番号を必ず入れ、foregroundsかbreakoutsの少なくとも一方を具体的な要素で満たす。状況・reasonに「はみ出す」と書くだけで両配列を[]にしてはいけない。使用しない側と不要なbleedだけを[]にする（原文の明示制約によるrestraintReasonがある場合を除く）。配置・コマ比率・見せ場番号・重なる先は今回の物語から設計する。
-framesは漫画領域内の0〜1座標（x左、y上、w幅、h高さ）をコマ数だけ右→左、上→下の読順で指定する。主コマ同士の絵の領域は重ねない。斜め枠には任意のcorners:[[x,y],[x,y],[x,y],[x,y]]を足し、外接矩形の内側を0〜1として左上→右上→右下→左下の凸四角形を指定する。大ゴマの内側に独立した小コマを重ねる場合は、小コマのinsetOfに親コマの番号を指定し、親の枠内に四辺を収め、読順では親の直後に置く。複数の差し込みは右→左、上→下で並べる。差し込みの中へさらに差し込まない。人物の重なりはforegroundsで表す。縦長の大コマに小コマを沿わせる場合も、上下の広い大コマに小コマの段を組み合わせる場合も、場面の先後が自然に読める配置にする。細い溝・軽い斜辺・境界の自然な調整は描画時に許容し、数値一致は目的にしない。foregroundsは主焦点の一人だけ、panelはその人物が演技する元コマ、characterは人物設定の正式名、overは重なる別コマ番号、placementは全身または大きな半身と受入余白を具体的に書く。元コマ内にも同じ身体を重ねて描く別の立ち絵ではない。元コマのCamera・描法・姿勢を一続きに保つ。受入コマの状況にはその場面自身の人物・行動だけを書く。前景の重なりを理由に同じ人物を新たな登場人物として列挙しない。別時点としてその人物が再登場する小コマは、その独立した動作を明記してよい。
-【別の構図】ページ大の前景より一つの動作の枠越えが物語に適する場合はforegroundsを[]にして、breakouts:[{"panel":番号,"part":"人物名と頭・肩・腕など","into":辺を共有する隣接コマ番号}]を用いる。framesは溝を除いた設計座標なので、隣接する辺は同じ座標にする（矩形では上コマのy+h=下コマのy、または左コマのx+w=右コマのx。斜め枠では共有する直線の区間をページ座標で一致させる）。実際の白い溝は描画時に加える。角だけで接するコマや離れたコマへbreakoutsを指定しない。複数の小コマに一続きの人物を重ねる演出はforegroundsのover配列で表す。胸→首→頭、肩→腕→手が接続するポーズと受入空間を状況にも書く。直立した全身の肩を下辺から出すなど、身体と共有辺が逆の配置は不可。受入側に同じ人物の肩越しや別ポーズを足して越境に見せかけない。頭・肩の指定を髪先や手だけで代用しない。ただし絵として自然な接続・強い見せ場・読みやすさが成立すれば位置や越境量の微差は許容する。
+framesは漫画領域内の0〜1座標（x左、y上、w幅、h高さ）をコマ数だけ右→左、上→下の読順で指定する。主コマ同士の絵の領域は重ねない。斜め枠には任意のcorners:[[x,y],[x,y],[x,y],[x,y]]を足し、外接矩形の内側を0〜1として左上→右上→右下→左下の凸四角形を指定する。大ゴマの内側に独立した小コマを重ねる場合は、小コマのinsetOfに親コマの番号を指定し、親の枠内に四辺を収め、読順では親の直後に置く。複数の差し込みは右→左、上→下で並べる。差し込みの中へさらに差し込まない。差し込みの位置と縦横比は親コマの空きと小コマに映る形から選ぶ。左右・上中下を比較し、縦長・横長・正方形に近い枠を使い分ける。読順だけを理由に右側や右下の横長へ寄せない。親コマの顔、決めの動作、枠を越える身体、台詞を覆わず、明示された配置は保つ。人物の重なりはforegroundsで表す。縦長の大コマに小コマを沿わせる場合も、上下の広い大コマに小コマの段を組み合わせる場合も、場面の先後が自然に読める配置にする。細い溝・軽い斜辺・境界の自然な調整は描画時に許容し、数値一致は目的にしない。foregroundsは主焦点の一人だけ、panelはその人物が演技する元コマ、characterは人物設定の正式名、overは重なる別コマ番号、placementは全身または大きな半身と受入余白を具体的に書く。元コマ内にも同じ身体を重ねて描く別の立ち絵ではない。元コマのCamera・描法・姿勢を一続きに保つ。受入コマの状況にはその場面自身の人物・行動だけを書く。前景の重なりを理由に同じ人物を新たな登場人物として列挙しない。別時点としてその人物が再登場する小コマは、その独立した動作を明記してよい。
+【別の構図】ページ大の前景より一つの動作の枠越えが物語に適する場合はforegroundsを[]にして、breakouts:[{"panel":番号,"part":"人物名と頭・肩・腕など","into":辺を共有する隣接コマ番号}]を用いる。framesは溝を除いた設計座標なので、隣接する辺は同じ座標にする（矩形では上コマのy+h=下コマのy、または左コマのx+w=右コマのx。斜め枠では共有する直線の区間をページ座標で一致させる）。実際の白い溝は描画時に加える。角だけで接するコマや離れたコマへbreakoutsを指定しない。複数の小コマに一続きの人物を重ねる演出はforegroundsのover配列で表す。胸→首→頭、肩→腕→手が接続するポーズと受入空間を状況にも書く。見せゴマでは、動きや表情が強く伝わる手・足・頭や一続きの姿が枠外にも読めるよう、どの部位を出すかと受け側の余白を決める。身体の向きと遠近は元コマのCameraに合わせる。直立した全身の肩を下辺から出すなど、身体と共有辺が逆の配置は不可。受入側に同じ人物の肩越しや別ポーズを足して越境に見せかけない。頭・肩の指定を髪先や手だけで代用しない。ただし絵として自然な接続・強い見せ場・読みやすさが成立すれば位置や越境量の微差は許容する。
 既存配置も使える: ${JSON.stringify(Object.fromEntries(Object.entries(EXPERIMENTAL_LAYOUTS).filter(([id])=>id!=='strips')))}。既存IDならframesは不要。候補へ収めるために見せ場を縮めず、合わなければfreeを使う。heroPanelsは見せ場の番号。bleedは必要なコマと実際に接する外周のleft/right/top/bottomを指定し、不要なら[]。通常は大コマとforegroundsまたはbreakoutsを設計する。明示された均等配置・越境禁止・原文への忠実性と衝突するときだけ、具体的なrestraintReasonを記して抑える。未指定や静かな題材という理由だけで弱めない。制作メタデータや構図の説明を作中の台詞にしない。`;
 
 // Book authoring chooses the physical silhouette before reducing the design to a limb crossing.

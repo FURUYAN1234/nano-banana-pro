@@ -1,11 +1,11 @@
 import {normalizeBookPromptMetadata,bookPromptContext} from './book-prompt-metadata.js';
 import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
 export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } from './manga-page-composition.js';
-import { getScenarioPanelBlocks, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange } from './scenario-validation.js';
+import { getScenarioPanelBlocks, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
 import { readBookPageMode } from './page-production-contract.js';
 import { collectCastNameEntries, extractActionOnly, extractDialogueOnly, extractEmotionStyle, cleanCastList, stripWeightTags, extractCastLimitRule, buildActorMediumInstruction, buildIdentityMatrix, buildNormalPanelRendering, resolveScriptedReferenceRoles, buildScriptedReferenceRoleInstruction } from './panel-utils.js';
-import { buildImageQualityContract, FUNCTIONAL_SURFACE_ORIENTATION_LOCK, OBJECT_GEOMETRY_LOCK, BODY_ACTING_BASELINE, EXPRESSIVE_DIRECTION, FUNCTIONAL_SURFACE_PROJECTION_RULE, HEAD_VOLUME_LOCK, SKIN_LIGHTING, WARDROBE_COMPONENT_LOCK } from './shared-image-quality.js';
+import { buildImageQualityContract, FUNCTIONAL_SURFACE_ORIENTATION_LOCK, OBJECT_GEOMETRY_LOCK, BODY_ACTING_BASELINE, EXPRESSIVE_DIRECTION, FUNCTIONAL_SURFACE_PROJECTION_RULE, HEAD_VOLUME_LOCK, buildMotionEffectRules, SKIN_LIGHTING, WARDROBE_COMPONENT_LOCK } from './shared-image-quality.js';
 import { COMPACT_EMOTION_STYLES, GEKIGA_FACE_CONSTRUCTION, SYSTEM_VERSION } from './constants.js';
 import { extractScenarioTitle, buildMangaWatermark, PROMPT_PROVIDER_FAMILIES, normalizePromptProviderFamily, buildMonochromePanelInkLock } from './prompt-assembler.js';
 import { translateMonochromeCompilerRules } from './monochrome-compiler-prose.js';
@@ -28,7 +28,7 @@ import { inspectBalloonOwnership } from './manga-balloon-ownership.js';
 import { inspectHeadInventory } from './manga-head-inventory.js';
 import { buildCastRepairConservation } from './manga-cast-repair.js';
 import { inspectDepictedFigures } from './manga-depicted-figures.js';
-import { MANGA_SFX_LETTERING_LOCK, hasScriptedSfx } from './manga-sfx.js';
+import { buildMangaSfxLettering } from './manga-sfx.js';
 
 const fail = message => { throw new Error(`実験的コマ割り: ${message}`); };
 const cancelled = signal => { if (signal?.aborted) throw new DOMException('実験を停止しました。', 'AbortError'); };
@@ -52,9 +52,7 @@ export const EXPERIMENTAL_VISUAL_EFFECTS = Object.freeze({
 });
 
 function readingFlowDirection(source) {
-  const authoredEyeLevel = readBookPageMode(source.scenarioMode)
-    ? source.panels.filter(panel=>classifyCameraElevation(panel.camera)==='eye').map(panel=>'P'+panel.id)
-    : [];
+  const authoredEyeLevel = source.panels.filter(panel=>classifyCameraElevation(panel.camera)==='eye').map(panel=>'P'+panel.id);
   const cameraRule = authoredEyeLevel.length
     ? `Eye-level is required only for ${authoredEyeLevel.join(', ')} as explicitly written in the accepted scenario. Other panels keep their scripted higher or lower projection.`
     : 'No eye-level shots: 座位/ちび人物にも明確な高低差を設け、顔・体・背景の上面/下面を投影。';
@@ -75,7 +73,7 @@ export function readExperimentalSource({ scenario, bookMetadata, castList, color
   const sourcePanels = getScenarioPanelBlocks(scenario).map(panel => {
     const camera = direction(panel.text, 'Camera');
     if (!camera) fail(`${panel.num}コマ目にCamera指定がありません。`);
-    if (!readBookPageMode(scenarioMode) && classifyCameraElevation(camera) === 'eye') fail(`${panel.num}コマ目: 実験モードではアイレベルを使用できません。俯瞰またはアオリで指定してください。`);
+    if (!readBookPageMode(scenarioMode) && classifyCameraElevation(camera) === 'eye' && !userRequestsEyeLevel(userDirection, panel.num)) fail(`${panel.num}コマ目: 実験モードではアイレベルを使用できません。俯瞰またはアオリで指定してください。`);
     return {...panel,camera};
   });
   const dialogue = [];
@@ -281,7 +279,7 @@ export function validateExperimentalPlan(plan, source) {
   if(!Number.isInteger(plan?.count)||plan.count<minimum||plan.count>maximum||!Array.isArray(plan.panels)||plan.panels.length!==plan.count) fail(`コマ数は${minimum}〜${maximum}で、配置案と一致する必要があります。`);
   if(plan.count!==source.panels.length) fail('STEP2のコマ数と配置案が一致しません。コマの追加・削除はできません。');
   if(typeof plan.reason!=='string'||!plan.reason.trim()) fail('配置を選んだ理由が必要です。');
-  if(!readBookPageMode(source.scenarioMode)&&plan.panels.some(panel=>classifyCameraElevation(panel.camera)==='eye')) fail('実験モードではアイレベルを使用できません。俯瞰またはアオリで配置を設計してください。');
+  if(!readBookPageMode(source.scenarioMode)&&plan.panels.some((panel,index)=>classifyCameraElevation(panel.camera)==='eye'&&classifyCameraElevation(source.panels[index].camera)!=='eye')) fail('実験モードではアイレベルを使用できません。俯瞰またはアオリで配置を設計してください。');
   if(plan.layout!=='free'&&!experimentalLayoutOptions(plan.count).some(option=>option.id===plan.layout)) fail('コマ数に対応する配置が必要です。');
   if(!sourceLayoutOptions(source).some(option=>option.id===plan.layout)) throw Object.assign(new Error(`明示された縦連結コマ P${requiredSpanningPanels(source).join('/P')} を保持してください。使用可能な配置: ${sourceLayoutOptions(source).map(option=>option.id).join(', ')}。Camera・動作・台詞は変更しません。`),{code:'EXPLICIT_LAYOUT_CONTRACT'});
   if(source.composition && JSON.stringify(applyPageComposition(plan,source))!==JSON.stringify(plan)) fail('PageCompositionの演出指定が配置案で失われています。');
@@ -399,7 +397,7 @@ export function orderObservedFrames(observations,count,{structured=false}={}) {
     if(new Set(identifiers).size!==observations.length||identifiers.some(n=>!Number.isInteger(n)||n<1||n>observations.length))return invalid();
     const frames=observations.map(({bounds:[x,y,w,h],corners,insetOf})=>({x,y,w,h,
       ...(corners!=null?{corners}:{}),...(insetOf!=null?{insetOf:identifiers.indexOf(insetOf)+1}:{})}));
-    try {return orderPageFrames(frames,{tolerance:.015}).map(i=>observations[i]);} catch {return invalid();}
+    try {return orderPageFrames(frames,{tolerance:.015,observed:true}).map(i=>observations[i]);} catch {return invalid();}
   }
   for(let i=0;i<observations.length;i++) for(let j=i+1;j<observations.length;j++) {
     const [x,y,w,h]=observations[i].bounds,[a,b,c,d]=observations[j].bounds;
@@ -722,6 +720,8 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   });
   const title=extractScenarioTitle(source.bookMetadata?source.context:source.scenario);
   const sourceFacts=experimentalStoryFacts(source);
+  const motionRules=buildMotionEffectRules(source.panels.map(panel=>panel.text),{japanese:true});
+  const motionRule=motionRules.length?`${motionRules.join('\n')}\n`:'';
   const activeOutfit=readExplicitOutfit(source.context);
   // Move only the authored global line, outside reference observations. Keep the
   // source intact for panel scopes/QA and preserve every other context byte.
@@ -764,6 +764,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   // not the large solid shadow planes used by the previous recipe.
   const recipes={NORMAL:hasCharacterReferences && imageReferenceCount!==0?'Use the established source/reference character drawing style throughout faces, clothing, props and setting. Preserve the usual eye geometry and clean contours; do not inherit another frame’s special medium or hatch treatment.':buildNormalPanelRendering(colorMode),...(colorMode==='monochrome'?MONOCHROME_EMOTION_STYLES:COMPACT_EMOTION_STYLES),
     GEKIGA:`In THIS PANEL ONLY, fully redraw faces as realistic GEKIGA manga. ${GEKIGA_FACE_CONSTRUCTION} Primary facial shading is dense fine pen hatching and crossing strokes, retaining narrow light gaps between lines. Solid black is a secondary accent in local occlusion/contact shadows. Keep recognizable identity/age, scripted emotion, gaze, Camera/Action and body acting. ${colorMode==='monochrome'?'BLACK AND WHITE ink on paper.':'FULL COLOR; opaque local color beneath the pen drawing.'}`};
+  const sfxLettering = buildMangaSfxLettering(source.scenario);
   const effects=[...new Set(plan.panels.flatMap(p=>p.visualEffects??[]))];
   // With no visual inputs the script is the image model's only scene reference.
   // Keep each authored beat inside its own reviewable frame, with its own speech.
@@ -800,7 +801,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
       scopedOutfit||panelOutfits.some(Boolean)?OUTFIT_SCOPE_CONTRACT:'',
       showTitle && `Top title EXACTLY ${JSON.stringify(title)}: 上部の読みやすい位置に大きな極太長体ゴシック。${topBleed?'上タチキリの絵を題字の背後まで続ける。':'第1コマより上の白地に置く。'}`,
       '台詞は各DialogueのBn本文だけを吹き出しに一度ずつ、漫画明朝の縦書き。B1から右→左、尾を指定話者へ。SILENTは無言。Camera・話者名・枠番号は非印字。',
-      hasScriptedSfx(source.scenario) && MANGA_SFX_LETTERING_LOCK,
+      sfxLettering,
       composition ? pageCompositionRendering(plan) : `PAGE PLAN: ${plan.reason}`,
       plan.pageIntent && plan.pageIntent!==plan.reason && `演出: ${plan.pageIntent}`,
       composition && pageCompositionForeground(plan,source),
@@ -809,6 +810,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
       ...frames,
       ...effects.map(id=>`Applies only to ${plan.panels.flatMap((p,i)=>p.visualEffects?.includes(id)?[`P${i+1}`]:[]).join(', ')}: ${EXPERIMENTAL_VISUAL_EFFECTS[id].instruction}`),
       '各場面で登場人物は一人につき一つの身体。Cameraの高さ・レンズ・向きと人物同士や道具への視線を絵に反映。俯瞰は上面、アオリは下面と背景の遠近で表現。前景と背景の位置を保ち、動作に応じて本人が手の届く距離から道具に触れる。表情と動作の前後を読めるようにする。',
+      motionRule.trimEnd(),
       buildRenderOptionsContract(renderOptions),
       !mosaicCopyrightedCharacters && COPYRIGHT_MOSAIC_TARGET_SCOPE,
       buildProtectedCastContract(collectCastNameEntries(source.castList).map(entry=>entry.displayName)),
@@ -871,12 +873,12 @@ ${[...commonCast].filter(([,panels])=>panels.length>1).map(([rule,panels])=>`App
 ${effects.map(id=>`Applies only to ${plan.panels.flatMap((p,i)=>(p.visualEffects??[]).includes(id)?[`P${i+1}`]:[]).join(', ')}: ${EXPERIMENTAL_VISUAL_EFFECTS[id].instruction}`).join('\n')}
 LETTERING: Dialogueの引用符内Bn本文だけ原文通り各一回、漫画明朝の縦書き。ID/話者名/metadata/Camera/Style/Actionは非印字。B1右端→左へ。TAIL TIP LOCK: 近さで話者を変えない。SILENTは発話なし。
 ${VERTICAL_DIALOGUE_GEOMETRY}
-${hasScriptedSfx(source.scenario)?MANGA_SFX_LETTERING_LOCK:''}
+${sfxLettering}
 場面内の隣接/前後/向かい/席位置を移動/転換の根拠なく入替えない。画面左右の固定ではない。俯瞰/アオリ/切返し/アップ/望遠の奥行圧縮/寄引き/遮蔽と自然な移動を許容。登場指定を守り、全員を毎回横一列にしない。
 ${readingFlowDirection(source)}
 ${MONOCHROME_FOCAL_READABILITY}
 BODY ACTING: 原文の身振り/視線/表情、head pitch/shoulder tension、重心/四肢支持/接触/強い短縮を保持。参照ポーズを反復しない。Camera距離/高低/側/レンズ/切取り固定。high/low/wide/telephoto/fisheye/rearを正面水平バストへ均さない。後姿に顔を捏造しない。
-LIMB OWNERSHIP CHECK: 手→手首→肘→本人の肩、足→足首→膝→本人の腰を辿る。自然な遮蔽は隠す。余分/融合/分離/道具貫通/全身画角強制禁止。情報操作面は作中の読者/操作者/受取人へ向け、Camera通り表裏と文字を投影。漫画読者へ回転しない。
+${motionRule}LIMB OWNERSHIP CHECK: 手→手首→肘→本人の肩、足→足首→膝→本人の腰を辿る。自然な遮蔽は隠す。余分/融合/分離/道具貫通/全身画角強制禁止。情報操作面は作中の読者/操作者/受取人へ向け、Camera通り表裏と文字を投影。漫画読者へ回転しない。
 PANEL EDGE CONTINUITY LOCK: 明示タチキリ以外の外周保持。越境は元人物の一続きの層。腕/脚/衣装/頭を含む越境輪郭の後ろで枠/溝を止め、輪郭の外で再開。身体の切断/複製、必要顔/手/道具/台詞の遮蔽禁止。大前景/REQUIRED BREAKOUTを省かず、身体でなく隣の余白を調整。別時点間の干渉禁止。
 ${MONOCHROME_RENDERING_LOCK_COMPACT}
 ${MONOCHROME_FINAL_CHROMA_AUDIT_COMPACT}
@@ -908,7 +910,7 @@ ${watermarkTexts?'':showWatermarks?`FOOTER ONLY: Bottom-left EXACTLY ${JSON.stri
   const hasDominantFigure=Boolean(plan.composition?.foregrounds?.length);
   const render=(compact, sharedMedia=new Map(), translateMonochrome=false)=>`Create ONE complete Japanese manga page with EXACTLY ${plan.count} ${hasDominantFigure?`story scenes: one page-dominant foreground scene and ${plan.count-1} smaller story panels. Do not enclose the dominant silhouette in an isolated box.`:'framed panels.'} ${plan.composition?.bleed.length?'A4縦。基本の左右余白は各0.6%。下記FULL BLEED指定辺だけ絵を画布端まで延長し白余白と外枠線を除く。その他の辺は保持。':'A4縦、外周全体を保持。左右白余白各0.6%、残り98.8%をコマに使用し切り落とさない。'}${showTitle?'上6.5%は題字、中91.3%はコマと溝、下2.2%はフッター。':'題字と題字用の空白帯は不要。小さな上端安全余白から下2.2%のフッターまで、旧題字領域も含めコマと溝へ配分。'}${hasDominantFigure?'小コマ同士は白溝で分離し、大きな前景人物の背後では枠線と溝を止める。':'コマ間は白溝で明瞭に分離し、外余白で代用しない。'}${plan.composition?'\n'+pageCompositionRendering(plan):''}
 ${plan.composition?pageCompositionForeground(plan,source)+'\n'+(plan.composition.foregrounds?.length?'PAGE LAYER PRIORITY: the dominant figure keeps its SOURCE Camera and medium across the page. Receiving frame CAST/ALL ACTORS/MEDIUM rules apply to local scene actors, not to the connected overlaid figure.\n':''):''}${showTitle?`Top title EXACTLY ${JSON.stringify(title)}: ${topBleed?'指定コマの絵を画布上端まで連続させ、その上の安全域中央に読みやすく題字を置く。全面白帯で絵を止めない。':'白地中央に'}大きい極太長体ゴシック、囲み枠/帯/罫線なし。`:noPageTitle}台詞は縦書き漫画明朝。コマ番号/計画ラベル/Camera/参照トークンは印字禁止。RTL READING ORDER: P1〜P${plan.count}は右→左、上→下の順。${plan.composition?'各時点と読順を保持し、矩形は構図と可読性を両立する空間の目安にする。':'指定矩形と各時点を厳守。'}
-${VERTICAL_DIALOGUE_GEOMETRY}${hasScriptedSfx(source.scenario)?'\n'+MANGA_SFX_LETTERING_LOCK:''}
+${VERTICAL_DIALOGUE_GEOMETRY}${sfxLettering?'\n'+sfxLettering:''}
 PHYSICAL READING PATH（非印字）: ${rects.map((_,i)=>`P${i+1}`).join(' -> ')}. ${hasDominantFigure?'各場面は指定位置へ。前景人物の所属する場面も一場面として数え、同じ身体を枠内にもう一度描かない。':'各場面は指定枠へ。'}結末の台詞/反応はP${plan.count}。${spans.length?`\nSPANNING FRAMES（非印字）: ${spans.join(' ')} 先に全${plan.count}枠を確保し、無言の動作も一枠ずつ描く。動作の接触と反動を同じ絵へ統合してコマを省かない。`:''}
 ${readingPairs.length?`ROW CHRONOLOGY: ${readingPairs.join('; ')}. 各組の先行場面が先。絵/吹き出しの均衡のために入替えない。ページ位置であり、コマ内Camera/Actionの方向ではない。`:''}
 ${colorMode==='monochrome'?'BLACK AND WHITE ink and screentones only, no colored regions.\n'+MONOCHROME_REFERENCE_SEPARATION:'Full color; preserve each source panel art style.'}
@@ -957,7 +959,7 @@ ${sceneOutfit&&!renderedContext?'':`SOURCE FACTS (not captions): preserve every 
 ${styles.includes('GEKIGA')?`GEKIGA CAST CHECK (${plan.panels.flatMap((p,i)=>source.panels[p.sourcePanel-1].style==='GEKIGA'?[`P${i+1}`]:[]).join(', ')} only): HATCH-FIRST FACE CONSTRUCTION — DEEP-CUT GEKIGA。ペン線で意図的に深い彫りを作る。穏やか・微笑・遠景・眼鏡を含む全可視顔を再構築。ハッチ前に頭蓋と顔面を組立て、眉骨下へくぼむ眼、眼球を包む厚い瞼と狭い開口・小さい虹彩、突出する鼻梁/鼻側面/小鼻、明瞭な頬骨/顎角を陰影なしでも読める輪郭にする。眼窩/こめかみ/鼻側面/頬下面/首へ、各面と脚本の光に沿う細い交差ペン線。線間隔/角度/筆圧を変え、個々の線と狭い紙白の隙間を残す。明部へ線を先細りさせ、影は広い塗潰しや柔らかなグラデでなく線の層で深める。内部は細線、外輪郭は強弱ある太い筆線。黒ベタは鼻孔/顎下など最深部の小さな遮蔽の補助だけ。顔のハッチを大きな平坦セル影で代替しない。彫った顔の量感であり、汚れ/装飾傷/加齢皺/灰色テクスチャ被せではない。柔光でも同じ光向きでハッチ密度差を明瞭にし、穏やかな感情で彫りを弱めない。${colorMode==='monochrome'?'墨と紙白。顔の陰影はペン線で、均一な灰色網点にしない。':'主となるハッチの下に不透明色。明部の肌色と顔の影全体の細線を保持。'}参照の眼形状/簡略鼻を上書き。劇画の柔らかさは感情で、丸いアニメ顔ではない。年齢/髪/肌色/眼鏡/顔の識別点で同一性を保つ。微笑は口と頬を緩め、目を拡大せず、彫った面/密な顔ハッチを消さない。脚本の視線/Camera/切取り/表情と性別表現を保持し、怒り/加齢/皺を追加しない。冷静な顔は冷静に。他コマは各自の顔構造/媒体を保持。`:''}
 ${[...commonCast].filter(([,panels])=>panels.length>1).map(([rule,panels])=>`Applies only to ${panels.map(n=>`P${n}`).join(', ')}: ${rule}`).join('\n')}
 ${effects.map(id=>`Applies only to ${plan.panels.flatMap((p,i)=>(p.visualEffects??[]).includes(id)?[`P${i+1}`]:[]).join(', ')}: ${EXPERIMENTAL_VISUAL_EFFECTS[id].instruction}`).join('\n')}
-${translateMonochrome?translateMonochromeCompilerRules(qualityContract):qualityContract}${colorMode==='monochrome'?'\n'+(translateMonochrome?translateMonochromeCompilerRules(MONOCHROME_RENDERING_LOCK_COMPACT):MONOCHROME_RENDERING_LOCK_COMPACT)+'\n'+MONOCHROME_FINAL_CHROMA_AUDIT_COMPACT:''}
+${motionRule}${translateMonochrome?translateMonochromeCompilerRules(qualityContract):qualityContract}${colorMode==='monochrome'?'\n'+(translateMonochrome?translateMonochromeCompilerRules(MONOCHROME_RENDERING_LOCK_COMPACT):MONOCHROME_RENDERING_LOCK_COMPACT)+'\n'+MONOCHROME_FINAL_CHROMA_AUDIT_COMPACT:''}
 PANEL EDGE CONTINUITY LOCK: PAGE CONTAINMENT: ${plan.composition?.bleed.length?'FULL BLEEDで指定したコマの辺だけタチキリ必須。他の外周は余白付きで保持。':'外枠の四辺/四隅を余白付きで画布内へ収め、切落とし/画外拡張は禁止。明示の枠なし/裁切り指定は優先。'}内部の枠越えは外周裁切りの許可ではない。道具/画面/文字は自枠内、隣場面への流出は明示時のみ。${hasDominantFigure?'小コマの独立人物は枠内へ。PAGE DOMINANT FIGUREは枠を越える大きさを保つ。':'原則、見える頭と髪の全輪郭を余裕付きで枠内に。'}演出上の枠越えは一つの連続した前景層とし、枠線と溝は腕・脚・衣装・顔・髪を含む越境シルエットの後ろで止まり、輪郭の外で再開。身体や衣装を枠線で貫く・輪郭の切断・外側断片の複製・枠内外の位置ずれは禁止。${hasDominantFigure?'PAGE DOMINANT FIGUREと指定のREQUIRED BREAKOUTは省略しない。人物を縮めず周囲の枠と台詞の余白を調整し、一続きの輪郭を描く。':plan.composition?.breakouts.length?'REQUIRED BREAKOUTは省略しない。隣接の余白を調整し一続きの輪郭を描く。':'綺麗に越えられなければ全輪郭を枠内に保持。'}
 LIMB OWNERSHIP CHECK (internal; never print): 全コマの各人物の左右の腕/手/脚/足を可視・自然な遮蔽・画面外に分類。見える手→手首→肘→本人の肩、足→足首→膝→本人の腰を辿り、隠れた部分も自然につなぐ。所有者不明/余分/融合/分離/理由のない欠落、家具や他人の体から出る手足は禁止。指定の解剖/ポーズ/接触/Camera/切取り/短縮を保持し、隠れた四肢の露出や全身画角を強制しない。仕上げ前に所有/接続の曖昧さだけを直し、動作や構図を変えない。
 ${buildRenderOptionsContract({mosaicCopyrightedCharacters,showWatermarks,showTitle,bottomBleed,fullBleed,watermarkTexts})}

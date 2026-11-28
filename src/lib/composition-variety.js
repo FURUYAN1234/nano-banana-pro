@@ -117,7 +117,7 @@ const RELATIVE_CAMERA_ORIGIN_RE = new RegExp(RELATIVE_CAMERA_ORIGIN);
 
 // Strip only named camera terms under a prohibition, including Japanese lists;
 // keep affirmative directions in the same sentence for every camera consumer.
-const CAMERA_TERM = '(?:魚眼|フィッシュアイ|樽型(?:の)?(?:歪み|ひずみ)|バレル(?:ディストーション|歪み)|超広角|広角|望遠|長焦点|長い焦点距離|アイレベル|目線の高さ|目の高さ|俯瞰|バード(?:ズ)?アイ|アオリ|煽り|ローアングル|ハイアングル|ダッチ(?:アングル)?|ズームイン|ズームアウト|アップ|接写|全身|全景|遠景|ワイドショット)(?:レンズ)?(?:の歪み)?';
+const CAMERA_TERM = '(?:魚眼|フィッシュアイ|樽型(?:の)?(?:歪み|ひずみ)|バレル(?:ディストーション|歪み)|超広角|広角|望遠|長焦点|長い焦点距離|アイレベル|目線(?:の)?高さ|目の高さ|俯瞰|バード(?:ズ)?アイ|アオリ|煽り|ローアングル|ハイアングル|ダッチ(?:アングル)?|ズームイン|ズームアウト|アップ|接写|全身|全景|遠景|ワイドショット)(?:レンズ)?(?:の歪み)?';
 const CAMERA_PROHIBITION = '(?:なし|無し|使わない|使わず|使用しない|使用せず|用いない|用いず|追加しない|追加せず|描かない|描かず|描写しない|描写せず|禁止|避ける|避け|不可)';
 const CAMERA_NEGATION = `(?:(?:は|を|も)?${CAMERA_PROHIBITION}|に(?:は|も)?(?:しない|しません|せず)|ではなく|ではない|でなく|でない)`;
 const NEGATED_RELATIVE_CAMERA_ORIGIN_RE = new RegExp(`${RELATIVE_CAMERA_ORIGIN}(?:の(?:広角|望遠|中景|全景|引き|視点|位置))?\\s*(?:(?:は|を)?(?:撮らない|撮らず|撮影しない|撮影せず)|${CAMERA_NEGATION})`, 'g');
@@ -192,7 +192,7 @@ export const classifyCameraElevation = (camera = '') => {
   const eyeLevelText = text.replace(/(?:above|below)\s+(?:the\s+)?eye[ -]?level/gi, '');
   // A comparison can include an adverb or a distance before the direction.
   // The benchmark itself says nothing about an equal-height camera.
-  if (/(?:アイレベル|eye[ -]?level|(?:目(?:線)?|視線)(?:の高さ|と同じ高さ))(?!\s*より)/i.test(eyeLevelText)) return 'eye';
+  if (/(?:アイレベル|eye[ -]?level|目線高さ|(?:目(?:線)?|視線)(?:の高さ|と同じ高さ))(?!\s*より)/i.test(eyeLevelText)) return 'eye';
   const placement = text.match(/\bcamera\s+(?:(?:is\s+)?(?:positioned|placed|set)\s+)?(?:is\s+)?(?:slightly\s+)?(above|below)\b/i)?.[1]?.toLowerCase();
   const pitches = new Set([...text.matchAll(/(俯角|仰角)\s*[:：]?\s*(?:約|およそ|おおよそ)?\s*\+?(?:[1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)\s*(?:度|°)/g)].map(match=>match[1]));
   const lateralHeight = text.match(RELATIVE_CAMERA_ORIGIN_RE)?.[1];

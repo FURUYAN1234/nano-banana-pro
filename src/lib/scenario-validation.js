@@ -107,18 +107,18 @@ export const resolveAutoScenarioMode = ({ scenario, panelCountReason } = {}) => 
   return { scenarioMode, panelCount, reason };
 };
 
-const userRequestsEyeLevel = (userTopic, panelNumber) => {
+export const userRequestsEyeLevel = (userTopic, panelNumber) => {
   const source = String(userTopic || '').normalize('NFKC');
   const negated = /禁止|しない|使わない|用いない|避け|不可|ではなく|でなく|以外|\b(?:not|never|no|avoid)\b/i;
   const userPanel = getScenarioPanelBlocks(source).find(panel => panel.num === panelNumber && panel.found);
   const explicitCamera = userPanel?.text.match(/\[Camera\s*[:：]\s*([^\]]+)\]/i)?.[1];
   if (explicitCamera && !negated.test(explicitCamera) && classifyCameraElevation(explicitCamera) === 'eye') return true;
-  const panelNumbers = sentence => [...sentence.matchAll(/([1-8一二三四五六七八])\s*コマ目/gu)]
-    .map(match => normalizePanelNumber(match[1]));
+  const panelNumbers = sentence => [...sentence.matchAll(/([1-8一二三四五六七八])\s*コマ目|(?<![\p{L}\p{N}])P\s*([1-8])(?!\d)/giu)]
+    .map(match => normalizePanelNumber(match[1] || match[2]));
   return source.split('\n').some(line => {
     const sentences = line.split(/[。！？、，,;；]/u).map(sentence => sentence.trim()).filter(Boolean);
     return sentences.some((sentence, index) => {
-      if (!/(?:アイレベル(?:で|に|の)|eye[ -]level\s+(?:shot|view|camera))/i.test(sentence)
+      if (!/(?:アイレベル(?:で|に|の)|eye[ -]level\s+(?:shot|view|camera)|(?:目線(?:の)?高さ|目の高さ)(?:で(?:撮|映|捉|望遠|広角)|の(?:望遠|広角|視点|カメラ|画角|ショット)))/i.test(sentence)
         || negated.test(sentence)) return false;
       const panels = panelNumbers(sentence);
       if (panels.length) return panels.includes(panelNumber);
@@ -126,7 +126,7 @@ const userRequestsEyeLevel = (userTopic, panelNumber) => {
       // A page outline can put the medium and Camera in neighboring sentences.
       // Bind that Camera only to the immediately preceding numbered panel on the same line.
       const prior = sentences[index - 1] || '';
-      if (/^(?:第\s*)?[1-8一二三四五六七八]\s*コマ目/u.test(prior)) {
+      if (/^(?:(?:第\s*)?[1-8一二三四五六七八]\s*コマ目|P\s*[1-8](?!\d))/iu.test(prior)) {
         const assigned = panelNumbers(prior);
         return assigned.length === 1 && assigned[0] === panelNumber && !negated.test(prior);
       }

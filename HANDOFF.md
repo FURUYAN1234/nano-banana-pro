@@ -1,3 +1,7 @@
+# v8.2.6 release candidate
+
+Verified source-based lettering and quiet panels in a four-panel API run. Reviewed diagonal frame crossing, localized motion effects, an inset and the final still frame on the saved six-panel comparison. See [v8.2.6 release notes](docs/releases/v8.2.6.md).
+
 # v8.2.5 release candidate
 
 OpenAI STEP1–3 Chat Completions retry the first model once after a pre-response network interruption. The application keeps its camera, scene and frame breakout instructions in the original request. The PDF manuals describe operation and setup, including the retry behavior. See [v8.2.5 release notes](docs/releases/v8.2.5.md).

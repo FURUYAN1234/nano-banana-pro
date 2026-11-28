@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.2.5** / 現在のソース版: **v8.2.5**
+> Current source version: **v8.2.6** / 現在のソース版: **v8.2.6**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -284,6 +284,10 @@ For OpenAI image generation, a built-in technique guide is attached automaticall
 Hand-ink cues use pressure variation, entry/lift, slight wobble and dry accents only in shadows/hatching. Selected media, readable faces/hands/text, camera and acting remain primary; watercolor/pencil are not forced into ink. / 墨の媒体では筆圧の太細・入り抜き・微小な揺らぎと、影やハッチ部分だけのかすれを加える指示です。各画風・顔や手と文字の判読性・カメラ・演技を保ち、水彩や鉛筆へ墨を強制しません。
 
 ## Visual direction and reading / 演出と読みやすさ
+
+At STEP2, describe the sound source, exact lettering and placement on the same direction line, for example a small 「カチッ」 beside a closing latch. STEP3 carries it outside the dialogue balloons. At STEP4, read the page in order and check both the audible action and silent reactions. Explicit silence takes priority. / STEP2の演出行には、音源・文字・置き場所を一緒に書きます。例は「閉まる掛け金の横に小さく描き文字『カチッ』」。STEP3で吹き出しと区別した作画指示を確認し、STEP4で音のある動作と、無音を指定した反応の両方を読順どおりに確認します。
+
+For moving objects, describe which trailing edge blurs. For a sleeve or a tool, identify the material color that extends along the motion and keep the grip and contact point readable. Describe a diagonal crossing or an inset only when the action calls for it. / 動く紙ならどの後縁をぼかすか、袖や道具ならどの布色・木色を動きに沿って引くかを指定します。握りと接点は明瞭に保ち、斜め枠を越える腕や差し込みの位置は、その動作に必要なときに記します。
 
 Sound effects are drawn as part of the manga artwork, outside speech balloons. The scenario can place motivated Japanese lettering beside movement, impacts and everyday sounds in any ending mode. The image generator renders it in the selected medium; the app does not overlay typed text afterward. Explicit silence or no-SFX instructions take priority, and dialogue, faces and action contacts remain readable. / 擬音は吹き出しの外に、絵の一部として描きます。どの結末でも、動き・衝撃・生活音に合う描き文字を台本で指定し、画像AIが各画風で描画します。生成後に文字を重ねる処理ではありません。無音・擬音なしの明示指定を優先し、台詞・顔・動作の接触点を隠さないよう指示します。
 
@@ -859,7 +863,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.5/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.5/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.6/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.6/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -923,7 +927,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.2.5 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.2.5 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.2.6 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.2.6 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 
@@ -995,6 +999,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.2.6 (2026-11-28)
+- **[Fix & UX]** Place sound lettering at its source and preserve silent beats. Direct motion blur, material-colored trails and actions crossing diagonal panels in free layouts. / 音源に沿う描き文字と無音の間を両立し、自由配置で紙のブラー、袖や道具の残像、斜め枠を越える動作を指定できます。
 
 ### v8.2.5 (2026-11-28)
 
