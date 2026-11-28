@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "dd4d7a8b34363797e6b72fb135e1851da44f706ed10e7487141d3da142845647",
-  "manualVersion": "8.2.5",
-  "manualSourceSha256": "fbfd5ac0d30d74dd6e5e77c325dcf55b126d46a559c2b0c8251a8d6692ddbc21",
+  "manualVersion": "8.2.6",
+  "manualSourceSha256": "075c78620149e4b4cdd3f0f836bc46dcae82567f82d0d9d6cea83aca89b87b82",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "bbb784450b7872050555e62282508854adbc1677885924a4050847bc00d36a9e"
+      "sha256": "a8e956b6ce35c2fa55b4f9851bb37247c6d27e4616f088a602f969d1c7624435"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "e0feaa7ea7ef92007c0218551f5b92020caca0443922245075272ffc84855eee"
+      "sha256": "c5710e2b347f645a7a2d7f308546333c9a658d57c44d27f18adbecf0b7991008"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "392d2bf9b5a173093a2c9c2fb296de94b85929eae30f9975f44b23f447c78a34"
+      "sha256": "047d78a65c1cc5027e7dbd86cc01b3b714ec49d359486ee120949b73cfa4eeef"
     }
   ],
-  "readmeSha256": "4be2692264a720285a6697ab0541abfc35cad214cec3dcf44b6a33e2813422b5",
+  "readmeSha256": "c63bec3f8b7737eab8a691b7ecb13508bb0f308a8d9ab1543649f8b66d4da42a",
   "readmeLanguageGaps": [],
-  "sourceTree": "71ad6074b19c9ebded93fd1b5a5cce4e3a40859a",
-  "publicTree": "8d73d6deb2c0b4bb64db7523a8e0d57d513c660a",
-  "packageSha256": "286618dfdc25f4cc7bc28c4d5ac7607f3baea2046fa508ce8b56ecc493067625",
+  "sourceTree": "902747dfbf0adc5e38236ce5cdcf20a7bdb5ee17",
+  "publicTree": "1d08f566de07937e9db03872034aa4ed55ac7f28",
+  "packageSha256": "42b92bc438f02707d4379c2afe36f7543fdad91f48a7512376277738972f1be1",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,16 +44,16 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Reviewed the v8.2.5 operation manual pages 15, 26, 40 and 41. The history and download instructions now describe a single PNG for the ordinary screen and project folders for MCP. Development verification results are excluded. Visually checked page 43 of the 47-page manual after updating the pairing and session renewal instructions. The ten-minute and eight-hour guidance matches the runtime.",
-  "findings": "Reviewed the changed history, ordinary download, restoration, and release instructions against the running app. Compared the unchanged sections with the previously audited candidate. Both languages distinguish ordinary single-PNG downloads and the MCP project export, and the changelog includes flexible panels and the one-time network retry. Compared the new Japanese and English MCP recovery instructions with the heartbeat client, service expiry and real loopback results. v8.2.5 manual PNG wording was checked against Step4Panel and saveImageToChosenLocation: a supported file picker chooses the file; other browsers download a second copy. The automatic single-page download remains independent.",
+  "manualFindings": "The updated lettering instructions on page 18 of the 47-page operation manual were read back from the PDF and its rendered page. The two credential setup manuals retain their original setup instructions and carry the current edition.",
+  "findings": "Compared the complete README to the preceding version. The visual direction section adds source, wording and placement as well as motion and grip continuity in both languages. The version, current asset links and changelog advance; older sections, media and setup content are retained.",
   "pricingReview": {
-    "version": "8.2.5",
+    "version": "8.2.6",
     "sourceSha256": "dd4d7a8b34363797e6b72fb135e1851da44f706ed10e7487141d3da142845647",
-    "checkedAt": "2026-11-27T22:04:54.900Z",
+    "checkedAt": "2026-11-28T23:21:14.506812+00:00",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Compared Standard rates on both official tables. GPT-6 Luna is $0.10 input, $0.01 cached and $0.50 output per million short-context tokens. Listed GPT-6.2 and GPT-5.6 route prices match. GPT Image 2.6 Sunburst image input/output is $8/$30 per million. Gemini 3.8 Flash is $0.75/$3.75 per million through December 31, 2026 and Nano Banana 2.1 is $0.0336 per 1K image. Updated reference dates. Standard and Batch are distinct."
+    "findings": "Rechecked the official OpenAI and Google pricing pages against the unchanged pricing configuration. Sunburst Standard image input/output are $8/$30 per million and Batch is $4/$15. No price settings or API routes are changed by this release."
   }
 }
