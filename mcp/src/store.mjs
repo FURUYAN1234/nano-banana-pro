@@ -3,6 +3,8 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { assertSafeIdentifier, assertNoSecrets, validatePageSettings, validateBookPresentation, DEFAULT_PAGE_SETTINGS, MangaControlError } from '../../src/lib/mcp/contract.js';
 import { AssetStore } from './assets.mjs';
+import { isBookPanelCount, outlinePanelCount, validateOutlinePanelCount } from '../../src/lib/mcp/book-panel-count.js';
+import { getScenarioPanelBlocks } from '../../src/lib/scenario-validation.js';
 
 const clone = value => structuredClone(value);
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
@@ -18,7 +20,7 @@ const semanticPlan = project => ({
   externalBindings: Object.fromEntries(Object.entries(project.assetBindings ?? {}).filter(([, b]) =>
     !(b.source === 'generated' && b.initialSlotFill === true && project.assetSpecs.some(s => s.id === b.specId && s.revision === b.specRevision)))),
   plan: project.plan ? { outline: project.plan.outline, detail: project.plan.detail } : null,
-  pages: project.pages.map(p => ({ id: p.id, kind: p.kind, panelCount: p.panelCount, settings: p.settings, presentation: p.presentation, assetOverrides: p.assetOverrides })),
+  pages: project.pages.map(p => ({ id: p.id, kind: p.kind, panelCount: p.panelCount, panelCountMode:p.panelCountMode, suppliedScript:p.suppliedScript, settings: p.settings, presentation: p.presentation, assetOverrides: p.assetOverrides })),
 });
 export function approvalHash(project) { return hash(semanticPlan(project)); }
 // Export receipts, selection flags and diagnostics do not change approved
@@ -107,10 +109,12 @@ export class ProjectStore {
       }
       const now = new Date().toISOString(), id = randomUUID(), total = input.totalPages ?? 1;
       if (!Number.isInteger(total) || total < 1 || total > 50) throw new MangaControlError('INVALID_PAGE_COUNT', 'totalPages includes the cover and must be between 1 and 50.');
+      const panelDefaults = total > 1 && input.settings?.engine !== 'gemini'
+        ? {panelCountMode:'auto',panelCount:null} : {panelCount:4};
       const project = { format: 1, id, name: input.name, brief: input.brief ?? '', revision: 1, createdAt: now, updatedAt: now,
         assetMode: input.assetMode ?? null, settings: { ...DEFAULT_PAGE_SETTINGS, ...input.settings },
         castBible: '', assetSpecs: [], assetAssignments: {}, assetBindings: {}, plan: null, approval: null, requests: {},
-        pages: Array.from({ length: total }, (_, i) => ({ id: randomUUID(), index: i + 1, revision: 1, kind: 'comic', panelCount: 4, settings: {}, presentation: {}, assetOverrides: {}, snapshot: null })) };
+        pages: Array.from({ length: total }, (_, i) => ({ id: randomUUID(), index: i + 1, revision: 1, kind: 'comic', ...panelDefaults, settings: {}, presentation: {}, assetOverrides: {}, snapshot: null })) };
       await this.atomic(await this.projectPath(id), project);
       registry[requestId] = { fingerprint, projectId: id }; await this.atomic(registryFile, registry); return clone(project);
     });
@@ -155,21 +159,32 @@ export class ProjectStore {
   updatePage({ projectId, pageId, expectedRevision, idempotencyKey, settings = {}, panelCount, kind, presentation }) {
     validatePageSettings(settings);
     if(presentation!==undefined)validateBookPresentation(presentation);
-    if (panelCount !== undefined && (!Number.isInteger(panelCount) || panelCount < 1 || panelCount > 8)) throw new MangaControlError('INVALID_PANEL_COUNT', 'Book pages support 1–8 panels; ordinary single-page rules are unchanged.');
+    if (panelCount !== undefined && panelCount !== 'auto' && !isBookPanelCount(panelCount)) throw new MangaControlError('INVALID_PANEL_COUNT', 'Choose auto or a fixed count from 1 to 8.');
     if (kind !== undefined && !['comic', 'illustration'].includes(kind)) throw new MangaControlError('INVALID_PAGE_KIND', 'Choose comic or illustration.');
     return this.mutate(projectId, expectedRevision, idempotencyKey, { operation: 'page_update', pageId, settings, panelCount, kind, presentation }, p => {
       const page = p.pages.find(item => item.id === pageId); if (!page) throw new MangaControlError('PAGE_NOT_FOUND', 'Read the project to obtain its page identifier.');
-      const before=JSON.stringify({settings:page.settings,panelCount:page.panelCount,kind:page.kind,presentation:page.presentation});
-      const structuralChange=(panelCount!==undefined&&panelCount!==page.panelCount)||(kind!==undefined&&kind!==page.kind);
+      const previousCount=page.panelCount, previousKind=page.kind;
+      const before=JSON.stringify([page.settings,page.panelCount,page.panelCountMode,page.kind,page.presentation]);
       Object.assign(page.settings, settings);
-      if (panelCount !== undefined) page.panelCount = panelCount;
       if (kind !== undefined) page.kind = kind;
+      if (panelCount === 'auto') {
+        if (p.pages.length < 2 || page.kind !== 'comic' || (page.settings.engine ?? p.settings.engine) === 'gemini')
+          throw new MangaControlError('INVALID_PANEL_COUNT','Automatic counts require a multi-page OpenAI comic.');
+        page.panelCountMode='auto';
+        page.panelCount=null;
+      } else if (panelCount !== undefined) {
+        page.panelCount=panelCount;
+        page.panelCountMode='fixed';
+      }
       if (presentation !== undefined) page.presentation = clone(presentation);
       if(page.kind==='illustration'&&page.panelCount!==1)throw new MangaControlError('ILLUSTRATION_PANEL_COUNT','An illustration cover has one scene; set panelCount=1 explicitly.');
       if(page.presentation.coverLayout==='illustration'&&page.kind!=='illustration'||page.presentation.coverLayout==='hero_top'&&page.kind!=='comic')throw new MangaControlError('PRESENTATION_KIND_MISMATCH','Use illustration presentation for an illustration cover, or hero_top for a comic page.');
-      if(before!==JSON.stringify({settings:page.settings,panelCount:page.panelCount,kind:page.kind,presentation:page.presentation})){
+      if(before!==JSON.stringify([page.settings,page.panelCount,page.panelCountMode,page.kind,page.presentation])){
         for(const affected of p.pages)if(affected.index>=page.index&&affected.snapshot){affected.snapshot.accepted=false;affected.snapshot.finalPrompt='';affected.snapshot.assembly={};}
-        if(structuralChange&&p.plan)p.plan.detail=null;
+        if(previousCount!==page.panelCount||previousKind!==page.kind){
+          delete page.suppliedScript;
+          if(p.plan)p.plan.detail=null;
+        }
       }
       page.revision += 1;
     });
@@ -186,10 +201,50 @@ export class ProjectStore {
       if(previous!==JSON.stringify({brief:p.brief,assetMode:p.assetMode,settings:p.settings}))for(const page of p.pages)if(page.snapshot){page.snapshot.accepted=false;page.snapshot.finalPrompt='';page.snapshot.assembly={};}
     });
   }
-  setPlan({ projectId, expectedRevision, idempotencyKey, outline, detail, castBible, assetSpecs }) {
+  setPlan({ projectId, expectedRevision, idempotencyKey, outline, detail, castBible, assetSpecs }, {generated=false, engine} = {}) {
     return this.mutate(projectId, expectedRevision, idempotencyKey, { operation: 'plan', outline, detail, castBible, assetSpecs }, p => {
       const previous = { plan: clone(p.plan), castBible: p.castBible, assetSpecs: clone(p.assetSpecs) };
       const changedOutline = outline !== undefined && JSON.stringify(canonical(outline)) !== JSON.stringify(canonical(p.plan?.outline));
+      const changedDetail = detail !== undefined && JSON.stringify(canonical(detail)) !== JSON.stringify(canonical(p.plan?.detail));
+      if (Array.isArray(outline?.pages) && (generated ? detail === undefined : changedOutline)) {
+        for (const proposal of outline.pages) {
+          const page=p.pages.find(item=>item.id===proposal.pageId);
+          if (!page) throw new MangaControlError('PLAN_INVALID','The outline refers to an unknown page.');
+          if (generated) validateOutlinePanelCount(outlinePanelCount(p,page,engine),proposal);
+          if (proposal.panelCount !== undefined) {
+            if (!isBookPanelCount(proposal.panelCount) || (page.kind==='illustration' && proposal.panelCount!==1))
+              throw new MangaControlError('PLAN_INVALID','Invalid outline panel count.');
+            if (!generated && page.panelCountMode==='fixed' && page.panelCount!==proposal.panelCount)
+              throw new MangaControlError('PLAN_INVALID','The supplied layout conflicts with an explicit page count.');
+            if (page.panelCount!==proposal.panelCount) page.revision++;
+            page.panelCount=proposal.panelCount;
+            if (!generated && page.panelCountMode==='auto') page.panelCountMode='fixed';
+          }
+        }
+      }
+      if (!generated && changedDetail && Array.isArray(detail?.pages)) {
+        const suppliedIds=new Set(detail.pages.map(entry=>entry.pageId));
+        if (suppliedIds.size!==detail.pages.length)
+          throw new MangaControlError('PLAN_INVALID','Each supplied script page must appear once.');
+        for(const page of p.pages) if (!suppliedIds.has(page.id)) delete page.suppliedScript;
+        for (const entry of detail.pages) {
+          const page=p.pages.find(item=>item.id===entry.pageId);
+          if (!page) throw new MangaControlError('PLAN_INVALID','The script refers to an unknown page.');
+          const blocks=getScenarioPanelBlocks(entry.scenario);
+          const count=entry.panelCount ?? (blocks.length || (Array.isArray(entry.panels) ? entry.panels.length : undefined));
+          if (typeof entry.scenario==='string' && entry.scenario.trim()) page.suppliedScript=clone(entry);
+          if (count===undefined) continue;
+          if (!isBookPanelCount(count) || (blocks.length && (blocks.length!==count || blocks.some((block,i)=>block.num!==i+1))))
+            throw new MangaControlError('PLAN_INVALID','The supplied panel headings and count must agree in reading order.');
+          if (Array.isArray(entry.panels) && entry.panels.length!==count)
+            throw new MangaControlError('PLAN_INVALID','The supplied panels and count must agree.');
+          if ((page.kind==='illustration' && count!==1) || (page.panelCountMode==='fixed' && page.panelCount!==count))
+            throw new MangaControlError('PLAN_INVALID','The supplied script conflicts with an explicit page count.');
+          if (page.panelCount!==count) page.revision++;
+          page.panelCount=count;
+          if (page.panelCountMode!=='fixed') page.panelCountMode='script';
+        }
+      }
       p.plan = { revision: (p.plan?.revision ?? 0), outline: outline ?? p.plan?.outline ?? '',
         detail: detail !== undefined ? detail : changedOutline ? null : p.plan?.detail ?? null };
       if (castBible !== undefined) p.castBible = castBible;

@@ -1,32 +1,37 @@
 {
   "format": 1,
-  "version": "8.2.8",
-  "skillSha256": "d573999057b23b6f1137b010be70b9e43f9d6645a43ce5877d0bc9fe31911015",
-  "reviewedAt": "2026-11-29T20:34:16.706Z",
-  "reviewedSince": "v8.2.7 production review",
+  "version": "8.2.9",
+  "skillSha256": "469f0cea8a01d752702fa12e8fcf3d5db83a67d3d423bf255b8491956121979b",
+  "reviewedAt": "2026-11-29T22:08:39.768Z",
+  "reviewedSince": "v8.2.8 production review",
   "sources": [
-    "v8.2.7 browser export, latest STEP2 failure on an explicitly placed close-up in a five-panel page.",
-    "Bundled manga production skill and its troubleshooting reference."
+    "Feedback on repeated four-panel pages in a short book and on the difference between direct STEP2 and book planning.",
+    "Bundled manga scenario skill, MCP production reference, project store, book outline and detailed-script workflows."
   ],
   "findings": [
     {
-      "disposition": "already_covered",
-      "observation": "The saved STEP2 scenario specifies camera elevation relative to a surface in a close-up.",
-      "rule": "Preserve the camera height, facing and framing specified for the panel. Use the complete diagnostic JSON to identify a processing error.",
-      "reason": "This bug required a shared parser correction. The existing production directions already preserve the accepted camera and no additional wording requirement is needed."
+      "disposition": "updated",
+      "observation": "New books and the accompanying skill treated an unspecified count like a four-panel author instruction.",
+      "rule": "Allocate the whole story to pages first. Choose one to eight panels for each automatic OpenAI book page from the focal moment, dialogue, silent timing and page turn. Preserve specified counts, supplied layouts and approved scripts.",
+      "reason": "Recording the decision in the outline lets detailed scripting and drawing use the same count."
     },
     {
       "disposition": "not_generalized",
-      "observation": "The reported close-up used a particular furnishing as the height reference.",
-      "rule": "Select each camera and its reference point from the scene.",
-      "reason": "The furnishing is case-specific. The regression covers both higher and lower viewpoints using unrelated subjects."
+      "observation": "A particular short story used a silent full-page reveal and repeated the same count on other pages.",
+      "rule": "Select counts according to each story. A specific number, count distribution, signature and personal production settings belong to the individual work.",
+      "reason": "The pace of one sample is not an author-independent default."
     }
   ],
   "checks": [
     {
-      "name": "Replay reported camera and independent regressions",
+      "name": "Book-planning controls",
       "result": "passed",
-      "evidence": "Exact five-panel replay passed the corrected STEP2 validator. The drawing cue retains tight framing and downward projection. The focused 60-test run also covered negation, missing elevation and the explicit eye-level exception."
+      "evidence": "The store and planner regression cases cover 1, 4, 8, a repeated count, author locks, imported numbered pages, reset, old projects and invalid automatic decisions."
+    },
+    {
+      "name": "Generic distribution skill",
+      "result": "passed",
+      "evidence": "The skill passed quick_validate. The installed and bundled SKILL.md and MCP production reference have matching SHA-256 digests. The change introduces no personal preference file or work-specific identity."
     }
   ]
 }

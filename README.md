@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.2.8** / 現在のソース版: **v8.2.8**
+> Current source version: **v8.2.9** / 現在のソース版: **v8.2.9**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -89,6 +89,8 @@ The left image shows previous-release connection and reference controls; current
 https://github.com/user-attachments/assets/15608ccc-8d86-4b78-9ff3-785201b42629
 
 ## Multipage production through MCP / MCPで複数ページを制作
+
+OpenAI starts a new multi-page comic with automatic panel counts. The outline assigns the story to pages first, then chooses one to eight panels for each automatic page. It records how the focal moment, dialogue, silent beats and page turn informed the choice. For example, a conversation may use several panels and the reveal after the turn may fill a page. An author can fix any page at a specific count, including four. Supplied panel sequences and approved scripts carry through to drawing. / OpenAIで複数ページの漫画を始めると、本文のコマ数は「おまかせ」です。まず物語をページに割り振り、各ページの見せ場・台詞量・無言の間・めくりの位置から1〜8コマを選び、構成案に理由を記録します。例えば会話は数コマで交わし、めくった先の光景は1コマで見せられます。作者は4コマを含む任意の数をページごとに指定できます。持ち込み原稿のコマ割りと承認済みの台本を作画に引き継ぎます。
 
 The production skill presents a complete recommended script with direction suited to each scene. When two approaches have meaningfully different effects, it shows both scripts in full, explains the difference and recommends one with a reason. After approval, it carries the intended reveal, pacing and focus into drawing and checks them on the finished pages. / 制作スキルは、場面の狙いに合わせた演出を織り込んだおすすめ台本を提示します。読後の印象が大きく変わる場合だけ、A案・B案の全文、違いとおすすめの理由を示します。承認後は、見せる順番や間、視線の誘導を作画に引き継ぎ、完成ページで確認します。
 
@@ -546,7 +548,7 @@ If the connection drops before the first OpenAI Chat Completions request receive
 
 GPT-6.2 Astra and GPT-6.2 Sol can be selected in STEP1–3. Astra 6.2 can fall back to Sol 6.2, followed by the existing Sol 6.1 route. Sol 6.2 starts its fallback at Sol 6.1. Existing selections and automatic routes keep their original order. / STEP1〜3でGPT-6.2 AstraとSolを選べます。6.2 Astraを選ぶと、失敗時は6.2 Sol、次に6.1 Solの経路へ進みます。6.2 Solの次は6.1 Solです。既存の選択と自動経路は従来の順序を保ちます。
 
-| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-11-28） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
+| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-11-30） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
 | --- | ---: | ---: | ---: |
 | `gpt-6.2-astra` | $8 | $0.40 | $40 |
 | `gpt-6.2-sol` | $2 | $0.10 | $10 |
@@ -754,9 +756,9 @@ To update, save needed images and text, stop the old launcher, extract a fresh s
 
 Generation prompts retain a per-person limb ownership check even after Web-copy compaction: trace hands to shoulders and feet to hips, distinguish natural occlusion or cropping from missing limbs, and reject ownerless limbs near furniture or other bodies while preserving the scripted pose and camera. This is a drawing instruction, not an independent inspection of the finished Web image. / 生成指示には、Web貼り付け用の短縮後も人物ごとの手足確認を残します。手から肩、足から骨盤への接続を確認し、自然な遮蔽・画角外と欠損を区別し、指定した演技・構図を保ちながら家具や他人の身体の付近に出る所属不明の手足を防ぐよう指示します。これは作画指示であり、Web完成画像を独立して検査する機能ではありません。
 
-STEP4 selects GPT Image 2.6 Sunburst / max when the connected OpenAI project lists it, then 2.5 Sunburst / max or 2.5 Flare / xhigh as the initial choice. If model discovery has no supported result, the visible 2.6 default is retained; a provider refusal stops the request. GPT Image 2.0 is no longer selectable. The quality menu also offers 2.6 Sunburst / high and xhigh and retains the previous manual options. An image request error does not switch the model automatically. Choose A4 large (2240×3168) or standard (1120×1584); the app normalizes the returned page to the selected 210:297 canvas. ChatGPT Web output does not run through this normalizer. As of 2026-11-28, the 2.6 Sunburst reference rates are $8 image input ($2 cached), $30 image output, and $5 text input ($1.25 cached) per million tokens. Actual charges vary with token usage and any additional inspection or repair calls. / STEP4の初期選択は、OpenAIの接続先で使えるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順です。候補を取得できなければ2.6の既定値を表示し、利用できない場合はエラーを表示して停止します。2.0は選択できません。プルダウンでは2.6 Sunburstのhigh・xhighや従来の選択肢も使えます。画像APIがエラーになっても、モデルを自動で切り替えません。A4大（2240×3168）と標準（1120×1584）を選べ、受け取った画像は210:297の指定寸法に揃えます。ChatGPT Webの画像にはこの調整がかかりません。2026-11-28時点の2.6 Sunburstの参考単価は、100万トークンあたり画像入力8ドル（キャッシュ2ドル）、画像出力30ドル、テキスト入力5ドル（キャッシュ1.25ドル）です。実際の料金はトークン数や追加の検査・修正で変わります。 [OpenAI model pricing / モデル単価](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst)
+STEP4 selects GPT Image 2.6 Sunburst / max when the connected OpenAI project lists it, then 2.5 Sunburst / max or 2.5 Flare / xhigh as the initial choice. If model discovery has no supported result, the visible 2.6 default is retained; a provider refusal stops the request. GPT Image 2.0 is no longer selectable. The quality menu also offers 2.6 Sunburst / high and xhigh and retains the previous manual options. An image request error does not switch the model automatically. Choose A4 large (2240×3168) or standard (1120×1584); the app normalizes the returned page to the selected 210:297 canvas. ChatGPT Web output does not run through this normalizer. As of 2026-11-30, the 2.6 Sunburst reference rates are $8 image input ($2 cached), $30 image output, and $5 text input ($1.25 cached) per million tokens. Actual charges vary with token usage and any additional inspection or repair calls. / STEP4の初期選択は、OpenAIの接続先で使えるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順です。候補を取得できなければ2.6の既定値を表示し、利用できない場合はエラーを表示して停止します。2.0は選択できません。プルダウンでは2.6 Sunburstのhigh・xhighや従来の選択肢も使えます。画像APIがエラーになっても、モデルを自動で切り替えません。A4大（2240×3168）と標準（1120×1584）を選べ、受け取った画像は210:297の指定寸法に揃えます。ChatGPT Webの画像にはこの調整がかかりません。2026-11-30時点の2.6 Sunburstの参考単価は、100万トークンあたり画像入力8ドル（キャッシュ2ドル）、画像出力30ドル、テキスト入力5ドル（キャッシュ1.25ドル）です。実際の料金はトークン数や追加の検査・修正で変わります。 [OpenAI model pricing / モデル単価](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst)
 
-On the Gemini route, STEP2 starts with Gemini 3.8 Flash; failure-only fallback proceeds through the models shown in Model Chain. STEP4 uses Nano Banana 2.1 (`gemini-nano-banana-2.1`) through the Interactions API with `1K / 3:4`, then normalizes the full page to A4. There is no separate Gemini quality selector. As of 2026-11-28, the official reference prices are $0.0336 per 1K image, $1.50 input and $7.50 text/thinking output per million tokens. QA and repair requests can add charges; these are reference prices, not live billing. / GeminiのSTEP2はGemini 3.8 Flashから開始し、失敗時だけModel Chainの候補へ切り替えます。STEP4はNano Banana 2.1 (`gemini-nano-banana-2.1`) のInteractions APIへ`1K / 3:4`で送信し、ページ全体をA4へ正規化します。Geminiに独立した品質選択はありません。2026-11-28時点の公式参考価格は1K画像$0.0336／枚、入力$1.50、テキスト・思考出力$7.50／100万トークンです。精査と修正にも料金がかかり、表示は実際の請求額ではありません。
+On the Gemini route, STEP2 starts with Gemini 3.8 Flash; failure-only fallback proceeds through the models shown in Model Chain. STEP4 uses Nano Banana 2.1 (`gemini-nano-banana-2.1`) through the Interactions API with `1K / 3:4`, then normalizes the full page to A4. There is no separate Gemini quality selector. As of 2026-11-30, the official reference prices are $0.0336 per 1K image, $1.50 input and $7.50 text/thinking output per million tokens. QA and repair requests can add charges; these are reference prices, not live billing. / GeminiのSTEP2はGemini 3.8 Flashから開始し、失敗時だけModel Chainの候補へ切り替えます。STEP4はNano Banana 2.1 (`gemini-nano-banana-2.1`) のInteractions APIへ`1K / 3:4`で送信し、ページ全体をA4へ正規化します。Geminiに独立した品質選択はありません。2026-11-30時点の公式参考価格は1K画像$0.0336／枚、入力$1.50、テキスト・思考出力$7.50／100万トークンです。精査と修正にも料金がかかり、表示は実際の請求額ではありません。
 
 The three OpenAI text model selectors appear before STEP1. STEP1 and image quality review use the image-analysis selection, STEP2 and enhancement use the scenario selection, and STEP3 uses its prompt selection. All three start at GPT-6 Luna after reload or full reset. Local Luna validation stops on failure without automatic substitution for STEP2 and STEP3; other selections retain their failure-only fallback order. Model Chain displays all three active routes and lists upper choices such as Astra as Selectable (manual selection only). The progress log records selected and adopted models. STEP4 image generation retains its separate image-model selector. / OpenAIの文章モデル選択はSTEP1の前に3つあります。STEP1は画像解析の選択、STEP2と任意の強化はシナリオの選択、STEP3は描画指示の選択を使います。再読み込みと全リセット後は3つともGPT-6 Lunaから始まります。ローカルのSTEP1・STEP2・STEP3でLunaを選んだ場合は失敗時も別モデルへ自動切替せず、他の選択には失敗時だけのフォールバック順を適用します。Model Chainは3つの有効経路を表示し、Astra等の上位候補もSelectable（手動選択のみ）として残します。進捗ログは選択・採用モデルを記録します。STEP4画像生成には別の画像モデル選択があります。
 
@@ -887,7 +889,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.8/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.8/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.9/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.9/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -951,7 +953,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.2.8 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.2.8 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.2.9 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.2.9 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 
@@ -1023,6 +1025,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.2.9 (2026-11-30)
+- **[Fix & UX]** OpenAI book planning assigns the story to pages before selecting one to eight panels per automatic page. Author-specified counts and supplied or approved layouts carry forward. / OpenAIの複数ページ制作は物語のページ配分を決めてから、おまかせの本文を1〜8コマで構成します。作者指定・持ち込み・承認済み台本のコマ割りを引き継ぎます。
 
 ### v8.2.8 (2026-11-30)
 - **[Fix & UX]** STEP2 recognizes close-ups from a height relative to a scene object and carries the specified viewpoint into STEP3. / STEP2で基準物より上または下からの寄りを正しく読み取り、指定の撮影位置をSTEP3へ渡します。

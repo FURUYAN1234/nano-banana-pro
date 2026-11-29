@@ -47,6 +47,7 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
     return {
       contractVersion: MCP_CONTRACT_VERSION, totalPagesIncludesCover: true,
       bookPanelCountsByProvider: { openai: [1, 2, 3, 4, 5, 6, 7, 8], gemini: [4] }, ordinaryPageCountsUnchanged: true,
+      bookPanelPlanning:{openaiMultiPageDefault:'auto',phase:'outline',explicitCount:'manga_page_update.panelCount',decision:'plan.outline.pages[].panelCountReason'},
       operations: MCP_OPERATION_COVERAGE, settings: PAGE_SETTING_TYPES, settingChoices: getMcpSettingCatalog(),
       stateEditActions:MCP_STATE_EDIT_ACTIONS, diagnostics:{read:'manga_run(read_state, input:{includeDiagnostics:true})',failedJob:'manga_job_get.error.failureContext',scope:'this-browser-origin',bounded:true},
       historyAccess:{read:'manga_snapshot',select:'manga_edit(history_select)',clear:'manga_edit(history_clear, confirm:true)'},
@@ -109,8 +110,8 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
     ...mutation, name: z.string().min(1).max(160).optional(), brief: text.optional(),
     assetMode: z.enum(['user_supplied', 'ai_generated']).optional(), settings: settings.optional(),
   }).strict(), a => store.updateProject(a));
-  register('manga_page_update', 'Update one book page. false values are preserved. Substantive changes invalidate approval. This does not change ordinary single-page generation rules.', z.object({
-    ...mutation, pageId: id, settings: settings.optional(), panelCount: z.number().int().min(1).max(8).optional(),
+  register('manga_page_update', 'Update one book page. OpenAI multi-page comics default to auto: the outline assigns the story to pages, then selects 1–8 panels per page. To fix an author-specified count send its number, including 4. To return to automatic planning send "auto". Substantive changes invalidate approval.', z.object({
+    ...mutation, pageId: id, settings: settings.optional(), panelCount: z.union([z.literal('auto'),z.number().int().min(1).max(8)]).optional(),
     kind: z.enum(['comic', 'illustration']).optional(), presentation: z.record(z.string(), z.unknown()).optional(),
   }).strict(), a => store.updatePage(a));
   register('manga_snapshot', 'Read or write one persisted non-secret page snapshot. This first slice persists state; browser workflow hydration is advertised separately.', z.object({

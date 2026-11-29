@@ -146,6 +146,8 @@ Production sequence: / 制作の流れは次のとおりです。
 
 1. Choose supplied sheets or AI-created original characters and sheets. / キャラクターシートを用意するか、AIでキャラクターとシートを作るかを決めます。
 2. Discuss a short synopsis, then the detailed page plan. / 短いあらすじを相談し、ページごとの詳細シナリオへ進みます。
+
+   For a new OpenAI multi-page book, leave `panelCount` out of page updates to keep the automatic setting. In the outline, assign the story to pages first. For each automatic page, inspect `panelCountReason` and the selected count from 1 to 8. Fix a page by passing a number to `manga_page_update`; passing `"auto"` lets the next outline decide again. For a supplied script, send its page ID, numbered scenario and any specified count in `manga_plan`. The detailed script and its panel order can then go to production as supplied. / OpenAIの複数ページ制作では、未指定の本文は「おまかせ」です。`manga_page_update`でコマ数を省き、構成案で各ページの配分、`panelCountReason`と採用した1〜8コマを確認します。「このページは4コマ」は数値の4を渡します。`"auto"`を渡すと次の構成案で再選定できます。持ち込み台本は`manga_plan`でページID・番号付き原文・指定があればコマ数を渡し、確定したコマ割りと読順で制作します。
 3. Review the cast, action, dialogue, layout, cover and ending, then approve or reject the plan. / 人物、動作、台詞、コマ数、表紙、結末を確認し、その案で生成するか返答します。
 4. Prepare approved shared assets and generate pages in order. / 承認した仕様から共通資料をそろえ、ページ順に生成します。
 5. Save each completed page to Downloads as PNG and matching production JSON. / 完成したページから、PNGと同名の制作情報JSONをダウンロードフォルダーへ保存します。

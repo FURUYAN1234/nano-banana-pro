@@ -1,3 +1,7 @@
+# v8.2.9 release candidate
+
+OpenAI multi-page comic planning starts with an unset panel count. The structured outline allocates all story beats before returning a decision for each automatic page. The detailed scenario uses the resolved count. Explicit counts, supplied numbered scripts, approved plans and old saved layouts are preserved. The ferry test produced and persisted 3, 4 (specified), 1 and 3 panel headings. See [v8.2.9](docs/releases/v8.2.9.md).
+
 # v8.2.8 release candidate
 
 STEP2 recognizes close-up camera origins expressed as a height relative to a scene object followed by an approach direction. The exact five-panel diagnostic replay passes. In the browser, GPT-6 Luna with fallback disabled accepted a new five-panel scenario in 93.177 seconds. STEP3 completed in 12.540 seconds and kept all five Camera lines verbatim, including the high and low close-ups. See [v8.2.8](docs/releases/v8.2.8.md).

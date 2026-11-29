@@ -2,6 +2,7 @@ import {extractDialogueOnly} from '../panel-utils.js';
 import {sanitizeFailureContext} from '../diagnostic-failure-context.js';
 import { createBookPageMode } from '../page-production-contract.js';
 import { MangaControlError } from './contract.js';
+import { isBookPanelCount } from './book-panel-count.js';
 import {getScenarioPanelBlocks} from '../scenario-validation.js';
 import { applyBookHeroTop, bookHeroTopFrames } from '../book-presentation.js';
 import {readPageComposition, summarizePageComposition} from '../manga-page-composition.js';
@@ -38,6 +39,8 @@ export function assertBookDetailDialogue(project,pages,castBible) {
 export async function buildBookDetail(project, generateScenario, { onProgress = () => {}, signal } = {}) {
   const outline = project.plan?.outline;
   if (!outline?.pages || outline.pages.length !== project.pages.length) throw new MangaControlError('OUTLINE_REQUIRED', 'Generate and review the book outline first.');
+  if (project.pages.some(page => !isBookPanelCount(page.panelCount)))
+    throw new MangaControlError('PANEL_COUNT_PENDING','Complete the book outline to resolve automatic page counts before writing detailed scenes.');
   const castBible = project.castBible || (outline.cast || []).map((cast, i) => `## ${i + 1}. ${cast.name || cast.id}\n${cast.description}`).join('\n\n');
   if (castBible.length < 20) throw new MangaControlError('CAST_REQUIRED', 'The plan needs a usable shared cast description before detailed scenes can be generated.');
   const pages = [];
@@ -46,6 +49,10 @@ export async function buildBookDetail(project, generateScenario, { onProgress = 
     const beat = outline.pages[index];
     if (beat.pageId !== page.id) throw new MangaControlError('PLAN_INVALID', 'Outline page order does not match this project.');
     const settings = { ...project.settings, ...page.settings };
+    if (page.suppliedScript) {
+      pages.push({...page.suppliedScript,kind:page.kind,panelCount:page.panelCount,settings});
+      continue;
+    }
     // Only this page is user staging input. Structured book context must never
     // enter manual-staging extraction (other pages can contain panel numbers,
     // speech locks and cover-only directions).
@@ -81,7 +88,8 @@ export async function buildBookDetail(project, generateScenario, { onProgress = 
     pages.push({ pageId: page.id, kind: page.kind, panelCount: page.panelCount, scenario: applyBookHeroTop(result.scenario,page.panelCount,page.presentation),
       location: result.location, outfit: result.outfit, model: result.usedModel, settings });
   }
-  assertBookDetailDialogue(project,pages,castBible);
+  if (project.pages.some(page=>page.kind!=='illustration' && !page.suppliedScript))
+    assertBookDetailDialogue(project,pages,castBible);
   const assetSpecs = (outline.assetSpecs || []).map(spec=>({...spec,revision:spec.revision??1}));
   return { outline, castBible, assetSpecs, detail: { castBible, assetSpecs, pages } };
 }

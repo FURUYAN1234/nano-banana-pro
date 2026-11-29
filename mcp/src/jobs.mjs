@@ -126,7 +126,7 @@ export class JobQueue {
       return { job: { id: job.id, attemptId: job.attemptId, operation: job.operation, input,
         projectId: job.projectId, pageId: job.pageId, expectedRevision: job.expectedRevision,
         expectedScenario:page?.snapshot?.scenario??project.plan?.detail?.pages?.find(item=>item.pageId===page?.id)?.scenario??project.plan?.detail?.pages?.find(item=>item.pageId===page?.id)?.direction,
-        project: { id: project.id, brief: project.brief, settings: project.settings, castBible: project.castBible, assetMode: project.assetMode, plan: project.plan,
+        project: { id: project.id, brief: project.brief, settings: project.settings, castBible: project.castBible, assetMode: project.assetMode, plan: project.plan, approval:Boolean(project.approval),
           assetSpecs: project.assetSpecs, assetBindings:project.assetBindings, ...(materialize?{recognition:await hydrate(compact.recognition)}:{}), pages: project.pages.map(({snapshot: _snapshot, ...meta})=>meta) },
         ...(materialize ? { page:page?{...page,snapshot:undefined}:page, snapshot: await hydrate(compact.snapshot), ...(compact.foreignSnapshotOmitted?{recognitionReset:{foreignSnapshotOmitted:true}}:{}),
           assets: await Promise.all(bindings.map(async binding => ({ ...binding, dataUrl: await hydrate(binding.asset) }))),
@@ -180,7 +180,7 @@ export class JobQueue {
         checkpointRevision = checkpoint.revision;
       }
       if (!job.cancelRequested && success && result?.plan) {
-        await this.store.setPlan({ ...result.plan, projectId: job.projectId, expectedRevision: checkpointRevision, idempotencyKey: `plan-${job.id}` });
+        await this.store.setPlan({ ...result.plan, projectId: job.projectId, expectedRevision: checkpointRevision, idempotencyKey: `plan-${job.id}` }, {generated:true,engine:result.planEngine});
       }
       } catch (checkpointError) {
         job.state = job.cancelRequested ? 'cancelled' : 'failed';
