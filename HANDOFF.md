@@ -1,3 +1,7 @@
+# v8.2.8 release candidate
+
+STEP2 recognizes close-up camera origins expressed as a height relative to a scene object followed by an approach direction. The exact five-panel diagnostic replay passes. In the browser, GPT-6 Luna with fallback disabled accepted a new five-panel scenario in 93.177 seconds. STEP3 completed in 12.540 seconds and kept all five Camera lines verbatim, including the high and low close-ups. See [v8.2.8](docs/releases/v8.2.8.md).
+
 # v8.2.7 release candidate
 
 Three production paths used the shared free-layout compiler. Color and ink pages, a local equipment correction and a mirrored English page are shown in the 30-chapter guide. See [v8.2.7](docs/releases/v8.2.7.md).
