@@ -1,7 +1,7 @@
 {
   "pricingSourceSha256": "dd4d7a8b34363797e6b72fb135e1851da44f706ed10e7487141d3da142845647",
   "manualVersion": "8.2.7",
-  "manualSourceSha256": "d99b84552dec2630176a546fb5655a68a726e74c7cc7b45ace59452a1496cded",
+  "manualSourceSha256": "3f4331265da8040e226fb6996cb386ad61d0d36088bbe96371ae478e2d6b8ce1",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -49,7 +49,7 @@
   "pricingReview": {
     "version": "8.2.7",
     "sourceSha256": "dd4d7a8b34363797e6b72fb135e1851da44f706ed10e7487141d3da142845647",
-    "checkedAt": "2026-11-29T10:23:09.095Z",
+    "checkedAt": "2026-11-29T10:24:28.391Z",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
