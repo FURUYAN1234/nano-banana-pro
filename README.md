@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.2.7** / 現在のソース版: **v8.2.7**
+> Current source version: **v8.2.8** / 現在のソース版: **v8.2.8**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -360,6 +360,8 @@ Automatic camera design / 自動カメラ設計: STEP2 requires a high or low vi
 Camera parsing distinguishes prohibitions such as "no fisheye or eye-level shots" from positive instructions, recognizes face-to-chest framing and long lenses, and preserves upward face/body projection through compression. Inspected API examples show gekiga faces, pale watercolor and chibi differentiation; variation remains and unconfirmed findings are not shown as successful. Automatic direction retains rectilinear wide angles and excludes fisheye. Its six style candidates are normal, gekiga, watercolor, pop art, pencil sketch and chibi, selected for each scene and its acting without a fixed order or frequency. Selected-mode locks and imported styles remain supported. QA requires observed figure construction, linework and paint, not background effects or classification labels alone. / 「魚眼・アイレベルは使わない」などの禁止指定を採用指示と取り違えず、「顔〜胸の寄り」「長焦点」も画角として認識します。短縮後も顔・身体のアオリ投影指示を保持します。API作例では劇画の顔・淡い水彩・ちびキャラ等の描き分けを確認しています。生成ごとの差は残り、未確認項目を成功として表示しません。通常の広角は自動構成に残し、魚眼は自動候補から外しています。画風の自動候補は通常・劇画・水彩・ポップアート・鉛筆スケッチ・ちびキャラの6種類です。コマの内容と演技に応じて選び、順番や回数は固定しません。選択モードの画風固定を守り、取り込んだ台本の既存画風も保持します。画像QAは背景効果や分類名だけで合格にせず、人物の形・線・塗りを確認します。
 
 Relative shooting origins such as a wide view from below a reference surface and the front, rear or diagonal side are recognized as camera placement, including full directional names. Actor or prop height alone and rejected viewpoints do not establish a camera; explicit eye-level permission remains panel-specific. Phrases such as “slightly below eye height, looking up” describe a shallow low-angle shot. Camera text, side, lens, acting and projection strength are preserved. / 基準面より低い位置から前方・後方・斜めに捉える広角など、比較で示した撮影起点と方位を認識します。「右前方」等の表記も扱い、人物・物の高さだけや否定された視点とは区別します。「目の高さよりわずかに低い位置から見上げる」は浅いアオリとして読み取ります。アイレベルの例外は明示されたコマに限り、元のCamera・撮影側・レンズ・演技・投影の強さを保持します。
+
+For a detail panel, the Camera line can specify a close-up from slightly above a workbench on the diagonal right. STEP2 reads the relative height and STEP3 carries both the high viewpoint and the tight framing into the drawing instructions. A close-up without a height or pitch leaves the elevation unspecified. / 手元を見せるコマでは、Camera欄に「作業台の高さより少し上、右斜めからの寄り」と書けます。STEP2で基準面との高低差を読み取り、STEP3で撮影位置と寄りの画角を描画指示へ渡します。高さやレンズの向きが書かれていなければ、「寄り」だけでは上下角は決まりません。
 
 Drawing options: STEP2 mosaic masking starts on. STEP3 watermarking starts off and remembers the manual choice in this browser. The former adds a large-mosaic instruction to scenario and image prompts; disabling the latter removes both footer marks. The settings apply to OpenAI/Gemini API and Web-copy prompts. Rebuild from STEP2 for mosaic changes or STEP3 for watermark changes; toggling alone does not call an API. The mosaic setting lasts until a full reset or reload. Changes apply when you generate a new image. / 描画オプション：STEP2の「版権キャラクターにモザイクをかける」は初期状態でオンです。STEP3の「ウオーターマークを表記する」は初回オフで、手動作画での選択はそのブラウザーに保存します。前者はシナリオ構築と最終画像プロンプトに「版権キャラクターにおおきなモザイクをかける」を追加し、後者をOFFにすると左右のフッターの描画指示を外します。OpenAI／GeminiのAPIとWeb用コピーに共通で反映します。設定変更後はモザイクならSTEP2、ウオーターマークならSTEP3から再作成してください。変更だけでAPIは実行されません。モザイクの選択は全設定リセットまたは再読込まで保持します。設定の変更は次の作画から反映し、対象判断・描画は実画像で確認してください。
 
@@ -885,7 +887,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.7/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.7/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.8/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.8/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -949,7 +951,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.2.7 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.2.7 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.2.8 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.2.8 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 
@@ -1021,6 +1023,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.2.8 (2026-11-30)
+- **[Fix & UX]** STEP2 recognizes close-ups from a height relative to a scene object and carries the specified viewpoint into STEP3. / STEP2で基準物より上または下からの寄りを正しく読み取り、指定の撮影位置をSTEP3へ渡します。
 
 ### v8.2.7 (2026-11-29)
 - **[Fix & UX]** Stage an action beat with a large panel, foreshortening and frame crossings. The new full guide shows color and monochrome examples. / 物語の動きに合わせて大ゴマ・強い短縮・枠越えを組み立て、カラーと白黒の作例を全機能動画で紹介。

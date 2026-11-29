@@ -53,6 +53,30 @@ test('a relative height followed by a comma and an explicit shot is a usable cam
   ]) assert.throws(() => assertGeneratedScenarioCameraContract(scenario(camera)), {code:'CAMERA_CONTRACT'}, camera);
 });
 
+test('a close crop after a relative height and azimuth keeps its high or low camera', () => {
+  for (const [camera, height, projection] of [
+    ['作業台の高さより少し上、右斜めからの寄り。手がボタンに触れる場面。', 'high', /look down from/],
+    ['棚板の高さよりわずかに下、左前方からの寄りで工具を捉える。', 'low', /look up: chin/],
+  ]) {
+    assert.equal(classifyCameraElevation(camera), height, camera);
+    assert.doesNotThrow(() => assertGeneratedScenarioCameraContract(scenario(camera)));
+    const execution = getPanelShotExecution(camera);
+    assert.match(execution, /tight crop on focal subject/);
+    assert.match(execution, projection);
+  }
+});
+
+test('close framing alone or a rejected relative close shot cannot set camera elevation', () => {
+  for (const camera of [
+    '右斜めからの寄り。手元だけを捉える。',
+    '作業台の高さより少し上、右斜めからの寄りは使わない。正面の中景。',
+    '工具は棚板の高さより少し下、左側の手前寄りに置く。正面から撮る。',
+    '作業台の高さより少し上、右斜めからの寄り。カメラはアイレベル。',
+  ]) {
+    assert.throws(() => assertGeneratedScenarioCameraContract(scenario(camera)), { code: 'CAMERA_CONTRACT' }, camera);
+  }
+});
+
 test('eye height used as a relative benchmark does not make the shot eye-level', () => {
   for (const [camera, expected] of [
     ['客席前列、人物の正面で目の高さよりわずかに低い位置から丸眼鏡と口元へ見上げる浅いアオリ、望遠寄り。', 'low'],

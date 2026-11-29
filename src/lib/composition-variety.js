@@ -101,7 +101,7 @@ export const SCENARIO_SHOT_DESIGN_RULES = `【画角と身体動作の一体設�
 - Cameraには撮影位置と画面に見える証拠を書く。俯瞰なら頭頂・机天面、床からの煽りなら大きな前景と上へ伸びる身体、傾きなら斜めの環境線、全身なら頭から足先と明記する。`;
 
 const FULL_BODY_SHOT_RE = /full[ -]body|graceful full shot|head.to.(?:toe|feet)|全身|頭から(?:両)?(?:足先|つま先|靴)|足元から上半身/i;
-const CLOSE_SHOT_RE = /close[ -]?up|deep emotion close|zoom[ -]?in|ズームイン|アップ|(?<!側面|正面|背面|横顔|後ろ姿|床|地面|方|側|左|右|前|後|上|下|奥|横)寄り(?:の(?!位置|地点|視点|カメラ|撮影位置)|(?=[。．.!！?？、,;；\s]|$))|寄る|接写/i;
+const CLOSE_SHOT_RE = /close[ -]?up|deep emotion close|zoom[ -]?in|ズームイン|アップ|(?<!側面|正面|背面|横顔|後ろ姿|床|地面|方|側|左|右|前|後|上|下|奥|横)寄り(?:の(?!位置|地点|視点|カメラ|撮影位置)|(?=で|[。．.!！?？、,;；\s]|$))|寄る|接写/i;
 const FLOOR_CAMERA_RE = /(?:floor|ground)[ -]level|(?:床|地面)(?:すれすれ|近く|付近|寄り|から(?!\s*[\d０-９一二三四五六七八九十百]))/i;
 // Require a camera origin or explicit camera placement, not "behind the head"
 // in an occlusion, a panel border or an in-scene character position.
@@ -114,13 +114,14 @@ const CAMERA_AZIMUTH_ORIGIN = `${CAMERA_AZIMUTH}(?:から|より)`;
 const NEAR_FLOOR_UPWARD_RE = new RegExp(`(?:床|地面)に近い(?:撮影)?(?:位置|視点)(?:から|より)\\s*(?:${CAMERA_AZIMUTH}(?:へ|に)\\s*)?仰(?:ぐ|ぎ|いで)(?=[、,。．.!！?？\\s]|$)`);
 const RELATIVE_CAMERA_ORIGIN = `より(?:も)?(高|低)い${CAMERA_AZIMUTH_ORIGIN}`;
 const RELATIVE_CAMERA_ORIGIN_RE = new RegExp(RELATIVE_CAMERA_ORIGIN);
+const RELATIVE_CAMERA_CLOSE_CROP = '寄り(?!の(?:位置|地点|視点|カメラ|撮影位置))';
 
 // Strip only named camera terms under a prohibition, including Japanese lists;
 // keep affirmative directions in the same sentence for every camera consumer.
 const CAMERA_TERM = '(?:魚眼|フィッシュアイ|樽型(?:の)?(?:歪み|ひずみ)|バレル(?:ディストーション|歪み)|超広角|広角|望遠|長焦点|長い焦点距離|アイレベル|目線(?:の)?高さ|目の高さ|俯瞰|バード(?:ズ)?アイ|アオリ|煽り|ローアングル|ハイアングル|ダッチ(?:アングル)?|ズームイン|ズームアウト|アップ|接写|全身|全景|遠景|ワイドショット)(?:レンズ)?(?:の歪み)?';
 const CAMERA_PROHIBITION = '(?:なし|無し|使わない|使わず|使用しない|使用せず|用いない|用いず|追加しない|追加せず|描かない|描かず|描写しない|描写せず|禁止|避ける|避け|不可)';
 const CAMERA_NEGATION = `(?:(?:は|を|も)?${CAMERA_PROHIBITION}|に(?:は|も)?(?:しない|しません|せず)|ではなく|ではない|でなく|でない)`;
-const NEGATED_RELATIVE_CAMERA_ORIGIN_RE = new RegExp(`${RELATIVE_CAMERA_ORIGIN}(?:の(?:広角|望遠|中景|全景|引き|視点|位置))?\\s*(?:(?:は|を)?(?:撮らない|撮らず|撮影しない|撮影せず)|${CAMERA_NEGATION})`, 'g');
+const NEGATED_RELATIVE_CAMERA_ORIGIN_RE = new RegExp(`${RELATIVE_CAMERA_ORIGIN}(?:の(?:広角|望遠|中景|全景|引き|視点|位置|${RELATIVE_CAMERA_CLOSE_CROP}))?\\s*(?:(?:は|を)?(?:撮らない|撮らず|撮影しない|撮影せず)|${CAMERA_NEGATION})`, 'g');
 const NEGATED_CAMERA_TERMS_RE = new RegExp([
   `非${CAMERA_TERM}`,
   `${CAMERA_TERM}(?:\\s*(?:[・／/]|と|や|および|及び)\\s*${CAMERA_TERM})+\\s*${CAMERA_NEGATION}`,
@@ -137,7 +138,7 @@ const NEGATED_ENGLISH_CAMERA_TERMS_RE = new RegExp([
 ].join('|'), 'gi');
 const CONTRASTED_CAMERA_CLAUSE_RE = /(^|[。;；\n、,])([^。;；\n、,]+?)(?:ではなく|でなく)(?=\s*[、,])/g;
 const CAMERA_CLAUSE_END_RE = /(?:俯瞰(?:する)?|アオリ|見下ろす|見上げる|撮る|撮影する)(?:\s*(?:Dominant Low|Innocent High|Epic Wide|Over The Shoulder|Hyper Perspective|Aesthetic Thirds|Cinematic Slant))?(?:\s*の)?\s*$/i;
-const CAMERA_ORIGIN_SUFFIX = `(?:の(?:${CAMERA_TERM}|${ENGLISH_CAMERA_TERM}|撮影|カメラ|視点|位置|構図|画角|ショット|映像|画面)|撮|捉|カメラ|視点)`;
+const CAMERA_ORIGIN_SUFFIX = `(?:の(?:${CAMERA_TERM}|${ENGLISH_CAMERA_TERM}|${RELATIVE_CAMERA_CLOSE_CROP}|撮影|カメラ|視点|位置|構図|画角|ショット|映像|画面)|撮|捉|カメラ|視点)`;
 const CAMERA_ORIGIN_SUFFIX_RE = new RegExp(`^${CAMERA_ORIGIN_SUFFIX}`, 'i');
 const COMMA_SEPARATED_CAMERA_ORIGIN_RE = new RegExp(`より(?:も)?(?:少し|やや|わずかに)?([上下])(?:の位置)?[、,]\\s*(${CAMERA_AZIMUTH_ORIGIN})(?=\\s*${CAMERA_ORIGIN_SUFFIX})`, 'gi');
 const REFERENCED_JA_SHOT='(?:前|直前|先ほど|先行|次|後続|別|他)(?:の)?(?:コマ|カット|ショット|場面|ページ|頁)';

@@ -1,43 +1,32 @@
 {
   "format": 1,
-  "version": "8.2.7",
+  "version": "8.2.8",
   "skillSha256": "d573999057b23b6f1137b010be70b9e43f9d6645a43ce5877d0bc9fe31911015",
-  "reviewedAt": "2026-11-29T10:21:15.406Z",
-  "reviewedSince": "v8.2.6 production review for sound lettering and prop contact",
+  "reviewedAt": "2026-11-29T20:34:16.706Z",
+  "reviewedSince": "v8.2.7 production review",
   "sources": [
-    "Manual page Capture the Flag, standalone MCP The Last Relay, and five-app The Great Pillow Wave, all inspected from exported artwork.",
-    "The Last Relay accepted color edit and previous image. Japanese Pillow Wave with sound lettering and accepted horizontally flipped English edition."
+    "v8.2.7 browser export, latest STEP2 failure on an explicitly placed close-up in a five-panel page.",
+    "Bundled manga production skill and its troubleshooting reference."
   ],
   "findings": [
     {
-      "disposition": "updated",
-      "observation": "In The Last Relay, a second wheel-like contour at the skater’s hip made the pose hard to interpret. The local correction removed that contour and retained the large front wheel and baton.",
-      "rule": "Trace support, visible joints and equipment attachment through a foreshortened pose. Where a contour suggests duplicated gear, name the affected area and the parts to preserve in a local edit.",
-      "reason": "The check applies to any prop or costume without imposing the example’s wheel or camera on other pages."
-    },
-    {
       "disposition": "already_covered",
-      "observation": "The handwritten sound at the wave and the quiet clock touch are separate story beats.",
-      "rule": "Place requested sound lettering at its source and preserve scripted silence elsewhere.",
-      "reason": "The existing production skill already covers source, exact lettering and placement."
+      "observation": "The saved STEP2 scenario specifies camera elevation relative to a surface in a close-up.",
+      "rule": "Preserve the camera height, facing and framing specified for the panel. Use the complete diagnostic JSON to identify a processing error.",
+      "reason": "This bug required a shared parser correction. The existing production directions already preserve the accepted camera and no additional wording requirement is needed."
     },
     {
       "disposition": "not_generalized",
-      "observation": "The flag, baton and pillow wave use different silhouettes, contact points and cameras.",
-      "rule": "Select the focal beat, camera and foreground from the actual story.",
-      "reason": "A fixed panel index or a prescribed body part would remove the choices that made the three pages work."
+      "observation": "The reported close-up used a particular furnishing as the height reference.",
+      "rule": "Select each camera and its reference point from the scene.",
+      "reason": "The furnishing is case-specific. The regression covers both higher and lower viewpoints using unrelated subjects."
     }
   ],
   "checks": [
     {
-      "name": "Trace action against the accepted pages",
+      "name": "Replay reported camera and independent regressions",
       "result": "passed",
-      "evidence": "The manual monochrome flag grab, the accepted isolated color correction and the ink wave show the selected focal beat. The handoff retains one quiet beat after the wave."
-    },
-    {
-      "name": "Compare the two translation pages",
-      "result": "passed",
-      "evidence": "The accepted English image changes the reading direction and keeps the stop at the clock. The author accepted the usual horizontal-flip setting."
+      "evidence": "Exact five-panel replay passed the corrected STEP2 validator. The drawing cue retains tight framing and downward projection. The focused 60-test run also covered negation, missing elevation and the explicit eye-level exception."
     }
   ]
 }
