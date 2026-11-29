@@ -19,16 +19,18 @@ after(async () => { await server?.close(); });
 
 test('the actual history selection callback changes only the selected image, retaining topic and scenario', () => {
   const state = { topic: 'original request', scenario: 'completed scenario', image: 'old' };
-  const tree = GenerationHistory({ generationHistory: [{ id: 1, img: 'retained' }], generatedImage: state.image,
+  const tree = GenerationHistory({ generationHistory: [{ id: 1, img: 'retained' }, { id: 2, img: 'poster', rejectedReason: 'non_comic_output' }], generatedImage: state.image,
     setGeneratedImage: value => { state.image = value; }, setGenerationHistory() {} });
-  let select;
+  let select, rejected;
   const walk = element => {
     if (!element || typeof element !== 'object') return;
-    if (element.key === '1' && element.props.onClick) select = element.props.onClick;
+    if (element.type === 'button' && element.props['aria-label'] === '履歴の画像2を表示') select = element.props.onClick;
+    if (element.type === 'button' && element.props['aria-label'] === '不採用の画像') rejected = element;
     React.Children.forEach(element.props?.children, walk);
   };
   walk(tree);
   assert.equal(typeof select, 'function');
+  assert.equal(rejected?.props.disabled,true);
   select();
   assert.deepEqual(state, { topic: 'original request', scenario: 'completed scenario', image: 'retained' });
 });

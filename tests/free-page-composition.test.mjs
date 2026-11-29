@@ -38,6 +38,17 @@ try {
     assert.equal(v.resolveAutoScenarioMode({scenario:input.scenario.replace(/^PageComposition:.*\n/m,''),panelCountReason:'四つの出来事で伝わる。'}).scenarioMode,'four-panel','legacy four strips remain supported');
   });
 
+  test('text-only monochrome leads with this page’s story and frames before generic rendering rules',async()=>{
+    const scenario=input.scenario.replace('Title: 朝の発見','Title: 朝の発見\nLogline: 風が散らした手紙を窓辺で拾う。');
+    const settings={...input,scenario,providerFamily:'chatgpt',imageReferenceCount:0};
+    const source=m.readExperimentalSource(settings);
+    const prepared=await m.prepareExperimentalManga(settings,async()=>JSON.stringify({count:4,layout:'two_columns',reason:'source frames',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',action:p.text,dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))}));
+    const prompt=prepared.prompt;
+    assert.ok(prompt.indexOf('風が散らした手紙')>0 && prompt.indexOf('風が散らした手紙')<160);
+    assert.ok(prompt.indexOf('[END PAGE FRAME P4]')<prompt.indexOf('WARDROBE COMPONENT LOCK:'));
+    assert.equal(prompt.split('風が散らした手紙').length,2);
+  });
+
   test('multiple bleed edges share the compiler contract without losing edge ownership',()=>{
     const withBleed={...composition,bleed:[...composition.bleed,{panel:4,edges:['left','bottom']}]};
     const instructions=c.pageCompositionRendering({composition:withBleed});
@@ -45,6 +56,109 @@ try {
     assert.match(instructions,/FULL BLEED P4:.*left.*bottom/);
     assert.equal(instructions.split('Footer credits may overlay artwork').length-1,1);
     assert.ok(instructions.includes(composition.reason));
+  });
+
+  test('open and curved borders retain scene ownership and two foregrounds through color and ink prompts',()=>{
+    const expressive=structuredClone(composition);
+    expressive.frames[0].borders={left:'curved'};
+    expressive.frames[2].borders={bottom:'open'};
+    expressive.heroPanels.push(3);
+    expressive.foregrounds.push({panel:3,character:'ミオ',over:[4],placement:'左中段から最後のコマへ、ユウの前景の奥にミオの肩を連続させる。'});
+    const direction='主要な輪郭は荒い筆インク、ハッチングは目と接点の周囲に絞り、動く部分の後ろを紙白で抜く。';
+    const scenario=scenarioFor(expressive);
+    const normalized=c.readPageComposition(scenario,4);
+    assert.deepEqual(normalized,expressive);
+    const compiled={layout:'free',count:4,composition:normalized};
+    assert.doesNotMatch(c.scenarioPageCompositionInstruction('experimental-manga'),/foregroundsは主焦点の一人だけ/);
+    assert.doesNotMatch(c.pageCompositionRendering(compiled),/one dominant character\/action/);
+    assert.match(c.pageCompositionRendering(compiled),/CURVED BORDER P1: left/);
+    assert.match(c.pageCompositionRendering(compiled),/OPEN BORDER P3: bottom/);
+    const review={observedFrames:[{edgeEvidence:'隣の場面と区切る左辺が見える。'}, {}, {edgeEvidence:'下の場面と輪郭の境界を読める。'}],
+      compositionChecks:[{id:'border:P1:left',status:'pass',appearance:'curved',observed:'左側の実線が肩に沿って弧を描く。'},
+        {id:'border:P3:bottom',status:'pass',appearance:'ruled',observed:'下のコマと分ける黒い直線が見える。'}]};
+    const borderStatus=()=>c.inspectCompositionChecks(review,compiled).checks.filter(check=>check.id.startsWith('border:')).map(check=>check.status);
+    assert.deepEqual(borderStatus(),['pass','uncertain']);
+    Object.assign(review.compositionChecks[1],{appearance:'open',observed:'下辺の線がなく、袖の輪郭と紙白で二場面を読み分けられる。'});
+    assert.deepEqual(borderStatus(),['pass','pass']);
+    delete review.compositionChecks[1].appearance;
+    review.compositionChecks[1].observed='appearance=open。下辺の実線がなく白い溝で二つの場面が分かれる。';
+    assert.deepEqual(borderStatus(),['pass','pass']);
+    for (const colorMode of ['color','monochrome']) {
+      const source=m.readExperimentalSource({...input,scenario,colorMode,userDirection:direction});
+      const plan=c.applyPageComposition({...compiled,panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',action:p.text,camera:p.camera,dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))},source);
+      for (const imageReferenceCount of [0,1]) {
+        const prompt=m.buildExperimentalImagePrompt(plan,source,{colorMode,providerFamily:'chatgpt',imageReferenceCount});
+        assert.ok(prompt.includes(direction));
+        assert.match(prompt,/PAGE DOMINANT FIGURE F2.*ミオ/);
+        assert.match(prompt,/CURVED BORDER P1: left/);
+        assert.match(prompt,/OPEN BORDER P3: bottom/);
+        assert.match(prompt,/ACTION STAGING/);
+      }
+    }
+    const invalid=structuredClone(expressive);
+    invalid.frames[0].borders.right='curved';
+    assert.throws(()=>c.readPageComposition(scenarioFor(invalid),4),/タチキリ/);
+    invalid.frames[0].borders={top:'unknown'};
+    assert.throws(()=>c.readPageComposition(scenarioFor(invalid),4),/borders/);
+    invalid.frames[0].borders={};
+    invalid.foregrounds.push(invalid.foregrounds[0]);
+    assert.throws(()=>c.readPageComposition(scenarioFor(invalid),4),/重複/);
+  });
+
+  test('a lens rush projects one foreground into the named receiving scene in both color modes',()=>{
+    const dynamic=input.scenario.replace('床から見上げる全身','床すれすれから超広角で見上げ、手前の拳から奥の顔までを強く短縮する。')
+      .replace('ユウが窓を開ける。','ユウが前方へ踏み込む。拳を突き出し、窓が大きく開く。');
+    const compile=(scenario,colorMode,references)=>{
+      const source=m.readExperimentalSource({...input,scenario,colorMode});
+      const plan=c.applyPageComposition({count:4,layout:'free',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',action:p.text,camera:p.camera,dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))},source);
+      return m.buildExperimentalImagePrompt(plan,source,{colorMode,providerFamily:'chatgpt',imageReferenceCount:references});
+    };
+    for(const mode of ['color','monochrome'])for(const refs of [0,1]){
+      const prompt=compile(dynamic,mode,refs);
+      const peak=prompt.match(/^ACTION CLIMAX P1:.*$/m)?.[0] || '';
+      assert.match(peak,/重心/);
+      assert.match(peak,/流線の束/);
+      assert.match(peak,/描き文字/);
+      assert.match(prompt,/P1 → P2/);
+      assert.doesNotMatch(compile(input.scenario,mode,refs),/ACTION CLIMAX/);
+      const silent=compile(dynamic.replace('拳を突き出し','擬音・速度線は使わない。拳を突き出し'),mode,refs);
+      const silentPeak=silent.match(/^ACTION CLIMAX P1:.*$/m)?.[0] || '';
+      assert.match(silentPeak,/重心/);
+      assert.doesNotMatch(silentPeak,/流線の束|描き文字/);
+      const quietEnd=dynamic.replace('ミオが窓辺を調べる。','ミオが窓辺を調べる。無音。速度線なし。');
+      assert.match(compile(quietEnd,mode,refs),/^ACTION CLIMAX P1:.*流線の束.*描き文字/m);
+    }
+  });
+
+  test('independently observed facing curves explain a shared bounding strip but not an ambiguous overlap',()=>{
+    const upper={panel:1,bounds:[0,.284,1,.532],edgeEvidence:'中央の走行場面。下辺は中央が上がる弧状の黒枠。'};
+    const lower={panel:2,bounds:[0,.782,1,.218],edgeEvidence:'手渡し場面。上辺は中央が高い弧状の黒枠で、下辺は直線の黒枠。'};
+    const order=(a,b)=>m.orderObservedFrames([a,b],2,{structured:true}).map(f=>f.panel);
+    assert.deepEqual(order(upper,lower),[1,2]);
+    assert.throws(()=>order(upper,{...lower,edgeEvidence:'上辺は直線の黒枠。下辺に弧状の線がある。'}));
+    assert.throws(()=>order(upper,{...lower,bounds:[0,.64,1,.36]}));
+    assert.throws(()=>order(upper,{...lower,edgeEvidence:'上辺の曲線は確認できない。'}));
+  });
+
+  test('a separately observed open edge can share a narrow measured strip with closed slanted panels',()=>{
+    const right={panel:1,bounds:[.438,.095,.535,.27],corners:[[.11,0],[1,0],[1,.89],[0,1]],edgeEvidence:'右上の枠。下辺もわずかに傾く黒い枠線が見える。'};
+    const left={panel:2,bounds:[.028,.095,.452,.291],corners:[[0,0],[1,.082],[.879,1],[0,.996]],edgeEvidence:'四辺の黒線と白い溝で場面が区切られている。'};
+    const open={panel:3,bounds:[.018,.336,.962,.647],edgeEvidence:'上辺に罫線はなく、白地と絵の切替で上段から分かれる。'};
+    const inset={panel:4,bounds:[.548,.744,.426,.227],insetOf:3,edgeEvidence:'大コマの右下に四辺のある独立した小枠。'};
+    const order=(first,second,third)=>m.orderObservedFrames([first,second,third,inset],4,{structured:true}).map(f=>f.panel);
+    assert.deepEqual(order(right,left,open),[1,2,3,4]);
+    const plan={composition:{heroPanels:[],foregrounds:[],breakouts:[],bleed:[],frames:[{},{},{borders:{top:'open'}},{}]}};
+    const check={id:'border:P3:top',status:'pass',observed:'P3上辺は罫線で閉じず、白い余白と絵の切替で上段のコマから分かれている。'};
+    const checkBorder=(frame,observation)=>c.inspectCompositionChecks({observedFrames:[right,left,frame,inset],compositionChecks:[observation]},plan).checks[0].status;
+    assert.equal(checkBorder(open,check),'pass');
+    assert.equal(checkBorder(open,{...check,appearance:'uncertain'}),'uncertain');
+    assert.equal(checkBorder(open,{...check,observed:'P3上辺は枠線で閉じており、白い余白で上段から分かれる。'}),'uncertain');
+    assert.equal(checkBorder({...open,edgeEvidence:'上辺には黒い枠線が見える。'},check),'uncertain');
+    assert.throws(()=>order(right,left,{...open,edgeEvidence:'上辺に罫線はなく、どちらの場面かは不明。'}));
+    assert.throws(()=>order(right,left,{...open,edgeEvidence:'上辺に黒枠、左辺に罫線はなく、白地と絵の切替で分かれる。'}));
+    assert.throws(()=>order({...right,edgeEvidence:'背景に斜線がある。'},left,open));
+    assert.throws(()=>order(right,left,{...open,bounds:[.018,.25,.962,.733]}));
+    assert.throws(()=>c.orderPageFrames([right,left,open].map(({bounds:[x,y,w,h],corners,edgeEvidence})=>({x,y,w,h,corners,edgeEvidence})),{observed:false}));
   });
 
   test('free geometry rejects overlapping frames and ambiguous reading order without restricting to a catalog',()=>{

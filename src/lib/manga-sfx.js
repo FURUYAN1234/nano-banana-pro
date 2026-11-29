@@ -19,19 +19,31 @@ export const hasScriptedSfx = source => /(?:描き文字|擬音|効果音|SFX)[^
 const audibleAction = /(?:物音|足音|羽音|摩擦音|音を(?:立て|たて|響か|鳴ら)|鳴り響|鳴ら[すし]|鳴っ|響[くい]|叩[くきい]|ぶつか[るりっ]|打ち付け|打ちつけ|踏み鳴ら|蹴[るりっ]|擦れ[るた]|こすれ[るた]|滑り込|滑らせ|はため[くきい]|羽ばた[くきい]|弾け[るた]|砕け[るた]|\b(?:slams?|clatters?|rattles?|rustles?|scrapes?|thuds?|snaps?|footsteps?)\b)/iu;
 const quietDirection = /(?:無音|静寂|静かな間|(?:擬音|効果音|描き文字|文字)\s*(?:は|を)?\s*(?:なし|無し|禁止|入れない|描かない)|\b(?:no (?:sfx|sound effects|lettering)|in silence)\b)/iu;
 
-export function buildMangaSfxLettering(source) {
-  if (hasScriptedSfx(source)) return MANGA_SFX_LETTERING_LOCK;
+const inkEffects = '(?:擬音|効果音|描き文字|文字|流線|集中線|速度線|スピード線|効果線|モーションブラー|残像)';
+const omittedEffects = '(?:\\s*[・、,／/やと]\\s*' + inkEffects + ')*\\s*(?:は|を|も)?\\s*(?:なし|無し|禁止|入れない|描かない|加えない|使わない|省く)';
+const omittedSfx = new RegExp('(?:擬音|効果音|描き文字|文字)' + omittedEffects, 'u');
+const omittedLines = new RegExp('(?:流線|集中線|速度線|スピード線|効果線)' + omittedEffects, 'u');
+const quietPanel = text => quietDirection.test(text) || omittedSfx.test(text);
+
+export function allowsPanelSpeedLines(panel, context = '') {
+  const omitted = text => omittedLines.test(text) || /\b(?:no|without) (?:speed|motion|action) lines\b/iu.test(text);
+  return !omitted(panel) && !String(context).split(/\r?\n/u).some(line =>
+    /^\s*(?:(?:指示|演出|Direction)\s*[:：]\s*)?(?:全(?:編|コマ|ページ)|作品全体|ページ全体|速度線|流線|no speed lines)/iu.test(line) && omitted(line));
+}
+
+export function buildMangaSfxLettering(source, { actionClimax = false } = {}) {
   const panels = getScenarioPanelBlocks(source);
-  if (!panels.length) return '';
+  if (!panels.length) return hasScriptedSfx(source) && !quietPanel(source) ? MANGA_SFX_LETTERING_LOCK : '';
   const header = String(source).split(panels[0].header)[0];
   const pageWideSilence = header.split(/\r?\n/u).some(line =>
     /^(?:\s*(?:演出|指示|Direction)\s*[:：])?\s*(?:全(?:編|コマ|ページ)|作品全体|ページ全体|擬音なし|文字なし|no sfx)/iu.test(line)
-    && quietDirection.test(line));
+    && quietPanel(line));
   if (pageWideSilence) return '';
+  if (panels.some(({text}) => hasScriptedSfx(text) && !quietPanel(text))) return MANGA_SFX_LETTERING_LOCK;
   const audiblePanels = panels.filter(({text}) => {
     const staging = [...text.matchAll(/^\s*(?:状況(?:演出)?|演出|動作|Action)\s*[:：]\s*([^\r\n]+)/gmi)]
       .map(match => match[1].replace(/「[^」]*」/gu, ''));
-    return !quietDirection.test(text) && staging.some(line => audibleAction.test(line));
+    return !quietPanel(text) && staging.some(line => audibleAction.test(line) || (actionClimax && /踏み込|踏み切|蹴り出/u.test(line)));
   });
   if (!audiblePanels.length) return '';
   const targets = audiblePanels.map(panel => 'P' + panel.num).join('・');

@@ -6,6 +6,14 @@ import {readDiagnostics, subscribeDiagnosticErrors} from '../src/lib/diagnostics
 import { SCENARIO_BALLOON_LAYOUT_RULES } from '../src/lib/composition-variety.js';
 import { extractDialogueOnly } from '../src/lib/panel-utils.js';
 
+test('a missing-title report is contradicted only by the exact requested title in the actual script',()=>{
+  const review={...STRONG_GAG_REVIEW,pass:false,reason_codes:['MISSING_REQUIRED_TITLE']};
+  const options={punchlineType:'Gag',scenario:'## タイトル: 旗をつかめ\n[1コマ目]',userTopic:'タイトルは『旗をつかめ』。'};
+  assert.equal(evaluateScenarioPayoffReview(review,options).ok,true);
+  assert.equal(evaluateScenarioPayoffReview(review,{...options,scenario:'## タイトル: 別の旗'}).ok,false);
+  assert.equal(evaluateScenarioPayoffReview({...review,reason_codes:['MISSING_REQUIRED_TITLE','OTHER_CONCRETE_ERROR']},options).ok,false);
+});
+
 import {
   buildScenarioPayoffRepairPrompt,
   buildScenarioPayoffReviewPrompt,

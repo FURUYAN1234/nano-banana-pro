@@ -425,7 +425,7 @@ test('invalid page geometry keeps its own error code and repair guidance through
 
 test('a malformed breakout retries its own schema and accepts the corrected bold composition',async()=>{
  const good={layout:'tall_right_middle',reason:'札を持ち上げる動作を大きく見せ、周囲の反応をつなぐ',heroPanels:[3],breakouts:[{panel:3,part:'Aの頭髪',into:1}],bleed:[{panel:3,edges:['right','bottom']}]};
- const bad={...good,breakouts:[{panel:3,part:'Aの頭髪',into:[1]}]};
+ const bad={...good,breakouts:[{panel:3,part:'Aの頭髪',into:[1,2]}]};
  let generations=0; const notices=[];
  setFixtureResponse(async prompt=>{
   if(prompt.includes('構成監査'))return {text:JSON.stringify(reviewFor(5)),model:'fixture'};
@@ -436,6 +436,20 @@ test('a malformed breakout retries its own schema and accepts the corrected bold
  const result=await provider.generateScenario({...args,...mode,onProgress:m=>notices.push(m)});
  assert.equal(generations,2);assert.match(result.scenario,/"part":"Aの頭髪","into":1/);
  assert(notices.some(m=>m.includes('ページ演出')));
+});
+
+test('STEP2 accepts an unambiguous model-generated breakout without regenerating the script',async()=>{
+ const composition={layout:'tall_right_middle',reason:'主役が札を持ち上げる動きと小コマの反応をつなぐ',heroPanels:[3],breakouts:[{panel:3,part:'Aの頭髪',into:[1]}],bleed:[]};
+ const draft='PageComposition: '+JSON.stringify(composition)+'\n'+panels(5).replace(/^PageComposition:.*\n/,'');
+ let generations=0;
+ setFixtureResponse(async prompt=>{
+  if(prompt.includes('構成監査'))return {text:JSON.stringify(reviewFor(5)),model:'fixture'};
+  generations++;
+  return {text:'Topic: 札\nScenario:\n'+draft,model:'fixture'};
+ });
+ const result=await provider.generateScenario({...args,...mode});
+ assert.equal(generations,1);
+ assert.ok(result.scenario.includes('"part":"Aの頭髪","into":1'));
 });
 
 test('ordinary pages and every book page author completed speech with the same endings before approval', async () => {

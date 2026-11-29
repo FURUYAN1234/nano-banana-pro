@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.2.6** / 現在のソース版: **v8.2.6**
+> Current source version: **v8.2.7** / 現在のソース版: **v8.2.7**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -64,7 +64,15 @@ The API connection dialog shows the usage, OpenAI API and Gemini API manuals in 
 
 ## Introduction video / 紹介動画
 
-**v8.2.2 full introduction / v8.2.2 全体紹介**
+**Full narrated guide, 30 chapters, 12 min 55 sec / ナレーション付き全機能ガイド、全30章・12分55秒**
+
+[![Watch the full guide with Japanese narration and captions / 日本語の音声と字幕で全機能ガイドを再生](docs/assets/expressive-guide-poster.jpg)](https://youtu.be/ctLAW8qb9lA)
+
+Follow a first page from reference materials and STEP2 dialogue through drawing, quality checks, local edits and export. Later chapters cover single-app MCP, books, the five-app workflow, flipped English translation and video tools. / 人物資料と台本を用意し、作画、検査、部分修正、保存まで1ページの流れを追えます。後半では単体MCP、複数ページ、5アプリ連携、左右反転する英訳、漫画の動画化を紹介します。
+
+[4:12 Free layout / 自由なコマ割り](https://www.youtube.com/watch?v=ctLAW8qb9lA&t=252s) · [7:31 Local corrections / 部分修正](https://www.youtube.com/watch?v=ctLAW8qb9lA&t=451s) · [11:17 Five apps and translation / 5アプリ連携と翻訳](https://www.youtube.com/watch?v=ctLAW8qb9lA&t=677s)
+
+**v8.2.2 full introduction (archive) / v8.2.2の全体紹介（旧版）**
 
 https://github.com/user-attachments/assets/34a671b6-45c4-45b7-82fe-f94191a786a4
 
@@ -227,6 +235,18 @@ In OpenAI free layout, ask for diagonal borders or a distinct inset panel in STE
 
 For MCP production, use the same line in the page script and read back the saved script and drawing prompt before generation. For a local change on a page with diagonal borders or insets, use the free-text editor and identify the panel and change. / MCP制作でもページ台本に同じ行を記し、作画前に保存済み台本と描画指示を読み戻します。斜め枠や差し込みのある完成ページを部分修正するときは「自由入力」で対象コマと変更内容を指定します。
 
+For a curved or open edge, add `borders` to the frame, for example `"borders":{"left":"curved","bottom":"open"}`. An open edge separates scenes through blank space, values or silhouettes. Use `bleed` for artwork that reaches the page edge and choose one treatment per edge. For multiple foreground figures, use a distinct source panel for each entry in `foregrounds`, include those panels in `heroPanels`, and list the figures nearest first. This works with both color and monochrome. / 枠の辺を曲線にしたり枠線を開いたりするには、対象コマに `"borders":{"left":"curved","bottom":"open"}` のように指定します。開いた辺では余白・明暗・輪郭で場面を分けます。絵を用紙の端まで伸ばす断ち切りには `bleed` を使い、同じ辺に両方は指定しません。前景を複数出すときは、異なる元コマを `heroPanels` に入れ、`foregrounds` を手前の人物から順に並べます。カラーと白黒の両方で使えます。
+
+### An action beat in color and ink / カラーと白黒で描く動きの見せ場
+
+In OpenAI free layout, describe who moves, what supports their weight, what comes toward the reader and how the action ends. STEP2 selects the beat that benefits from a large panel. A low, wide view can enlarge a near hand, foot or prop and leave the face small in the distance. The staging follows the script and camera. A pause or a telephoto shot can remain quiet. / OpenAIの自由配置では、誰が何を支えに動くか、何が読者に迫るか、どこで止まるかを題材に書けます。STEP2は大きく見せる場面を台本から選びます。地面に近い広角なら、手前の手足や小道具を大きく、奥の顔を小さく描きます。静かな間や望遠を指定した場面には、その意図を引き継ぎます。
+
+| Manual drawing / 単体画面『旗をつかめ』 | Standalone MCP / 単体MCP『ラスト・リレー』 | Five apps / 5アプリ『まくらの大波』 | English layout / 英訳・左右反転 |
+| --- | --- | --- | --- |
+| [![A flag caught in midair / 旗をつかむ瞬間](docs/assets/expressive-catch-the-flag.jpg)](docs/assets/expressive-catch-the-flag.jpg) | [![A wheel and baton in the foreground / 前輪とバトンが迫る大ゴマ](docs/assets/expressive-last-relay.jpg)](docs/assets/expressive-last-relay.jpg) | [![An inked pillow wave with sound lettering / 描き文字を添えた枕の大波](docs/assets/expressive-pillow-wave-ja.jpg)](docs/assets/expressive-pillow-wave-ja.jpg) | [![The same story read from left to right / 左上から読む英語版](docs/assets/expressive-pillow-wave-en.jpg)](docs/assets/expressive-pillow-wave-en.jpg) |
+
+In the relay, check the support leg, skate, front wheel and baton against the approach of the skater. The adopted page keeps the enlarged front wheel after a local edit removed an extra wheel-shaped arc behind the hip. In the pillow story, the large panel carries the sound of the wave. The alarm and the final quiet line are separate beats. / カラー作例は支持脚からスケート靴、前輪までを目で追い、腰に現れた余分な輪だけを自由入力の部分修正で取り除きました。白黒作例では波の大ゴマの「ザァッ」と、時計に指を置く「あと五分。」を別の場面で読ませます。
+
 STEP2 creates the required panels from the start; STEP3 preserves their count, order, dialogue, styles and camera directions while assembling the image instructions. Four panels can still use large panels, vertical panels, full bleed and a continuous foreground figure extending across boundaries. / STEP2から必要なコマ数で台本を作り、STEP3でコマ数・順番・台詞・画風・カメラを保って画像指示文を組み立てます。4コマでも大コマ・縦長コマ・タチキリ・境界を越える一続きの前景人物を使えます。
 
 | Request / 指定 | Behavior / 扱い |
@@ -288,6 +308,8 @@ Hand-ink cues use pressure variation, entry/lift, slight wobble and dry accents 
 At STEP2, describe the sound source, exact lettering and placement on the same direction line, for example a small 「カチッ」 beside a closing latch. STEP3 carries it outside the dialogue balloons. At STEP4, read the page in order and check both the audible action and silent reactions. Explicit silence takes priority. / STEP2の演出行には、音源・文字・置き場所を一緒に書きます。例は「閉まる掛け金の横に小さく描き文字『カチッ』」。STEP3で吹き出しと区別した作画指示を確認し、STEP4で音のある動作と、無音を指定した反応の両方を読順どおりに確認します。
 
 For moving objects, describe which trailing edge blurs. For a sleeve or a tool, identify the material color that extends along the motion and keep the grip and contact point readable. Describe a diagonal crossing or an inset only when the action calls for it. / 動く紙ならどの後縁をぼかすか、袖や道具ならどの布色・木色を動きに沿って引くかを指定します。握りと接点は明瞭に保ち、斜め枠を越える腕や差し込みの位置は、その動作に必要なときに記します。
+
+In free layout, use the manual input or MCP project brief to specify how to draw the action and ink. For example, place the camera below a character, exaggerate the near hand, and concentrate brush strokes and hatching around the grip. STEP3 carries these directions into the drawing prompt. Check the resulting silhouettes, contact and reading path in STEP4. / 自由配置の手動入力やMCPの制作概要には、動作と線の描き方を記せます。たとえば「床近くから見上げ、手前の手を大きく、筆のかすれとハッチングは握った部分に集める」と書きます。STEP3で描画指示に引き継がれます。STEP4の画像で輪郭と手の接点を確かめ、ページを読順どおりに読みます。
 
 Sound effects are drawn as part of the manga artwork, outside speech balloons. The scenario can place motivated Japanese lettering beside movement, impacts and everyday sounds in any ending mode. The image generator renders it in the selected medium; the app does not overlay typed text afterward. Explicit silence or no-SFX instructions take priority, and dialogue, faces and action contacts remain readable. / 擬音は吹き出しの外に、絵の一部として描きます。どの結末でも、動き・衝撃・生活音に合う描き文字を台本で指定し、画像AIが各画風で描画します。生成後に文字を重ねる処理ではありません。無音・擬音なしの明示指定を優先し、台詞・顔・動作の接触点を隠さないよう指示します。
 
@@ -863,7 +885,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.6/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.6/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.7/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.2.7/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -927,7 +949,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.2.6 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.2.6 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.2.7 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.2.7 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 
@@ -999,6 +1021,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.2.7 (2026-11-29)
+- **[Fix & UX]** Stage an action beat with a large panel, foreshortening and frame crossings. The new full guide shows color and monochrome examples. / 物語の動きに合わせて大ゴマ・強い短縮・枠越えを組み立て、カラーと白黒の作例を全機能動画で紹介。
 
 ### v8.2.6 (2026-11-28)
 - **[Fix & UX]** Place sound lettering at its source and preserve silent beats. Direct motion blur, material-colored trails and actions crossing diagonal panels in free layouts. / 音源に沿う描き文字と無音の間を両立し、自由配置で紙のブラー、袖や道具の残像、斜め枠を越える動作を指定できます。

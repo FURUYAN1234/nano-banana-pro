@@ -16,7 +16,7 @@
       "sha256": "047d78a65c1cc5027e7dbd86cc01b3b714ec49d359486ee120949b73cfa4eeef"
     }
   ],
-  "readmeSha256": "c63bec3f8b7737eab8a691b7ecb13508bb0f308a8d9ab1543649f8b66d4da42a",
+  "readmeSha256": "aeb403cde13698fc62801825c18104d3693c57ddd4590506b0448b551011881c",
   "readmeLanguageGaps": [],
   "sourceTree": "902747dfbf0adc5e38236ce5cdcf20a7bdb5ee17",
   "publicTree": "1d08f566de07937e9db03872034aa4ed55ac7f28",
@@ -45,7 +45,7 @@
     "CLIP Drop / 習作・ベータ版"
   ],
   "manualFindings": "The updated lettering instructions on page 18 of the 47-page operation manual were read back from the PDF and its rendered page. The two credential setup manuals retain their original setup instructions and carry the current edition.",
-  "findings": "Compared the complete README to the preceding version. The visual direction section adds source, wording and placement as well as motion and grip continuity in both languages. The version, current asset links and changelog advance; older sections, media and setup content are retained.",
+  "findings": "Compared the complete README to the preceding version. The visual direction section adds source, wording and placement as well as motion and grip continuity in both languages. The version, current asset links and changelog advance; older sections, media and setup content are retained. The local expressive-layout update adds two bilingual paragraphs in the existing composition section. Compared all previous README bytes, sections and 132 Markdown or HTML link/media entries in sequence. The new instructions describe open and curved sides, foreground ordering, and using the manual input or MCP brief for ink and movement.",
   "pricingReview": {
     "version": "8.2.6",
     "sourceSha256": "dd4d7a8b34363797e6b72fb135e1851da44f706ed10e7487141d3da142845647",

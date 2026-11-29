@@ -58,6 +58,24 @@ try {
     assert.deepEqual(c.readPageComposition(inputFor().scenario,5).breakouts,composition.breakouts);
   });
 
+  test('generated page coordinates and a single wrapped target normalize without changing the scene',()=>{
+    const frames=[{x:.55,y:0,w:.45,h:.34},{x:0,y:0,w:.55,h:.34,corners:[[.03,.02],[.55,0],[.53,.32],[0,.34]]},
+      {x:.3,y:.37,w:.7,h:.63,borders:{left:'open'}},{x:0,y:.37,w:.3,h:.63,borders:{right:'open'}}];
+    const generated={layout:'free',frames,reason:'旗を追う腕の流れと接点を読む',heroPanels:[3],foregrounds:[],breakouts:[{panel:3,part:'ユウの腕',into:[4]}],bleed:[]};
+    const scenario=`PageComposition: ${JSON.stringify(generated)}\n${body}`;
+    assert.throws(()=>c.readPageComposition(scenario,4),/corners/);
+    const normalized=c.normalizeGeneratedPageComposition(scenario);
+    const parsed=c.readPageComposition(normalized,4);
+    assert.equal(parsed.breakouts[0].into,4);
+    assert.deepEqual(parsed.frames[2],frames[2]);
+    assert.deepEqual(parsed.frames[1].corners,[[.0545454545,.0588235294],[1,0],[.9636363636,.9411764706],[0,1]]);
+    assert.ok(normalized.endsWith(body));
+    assert.equal(c.normalizeGeneratedPageComposition(normalized),normalized);
+    generated.breakouts[0].into=[2,4];
+    const ambiguous=c.normalizeGeneratedPageComposition(`PageComposition: ${JSON.stringify(generated)}\n${body}`);
+    assert.throws(()=>c.readPageComposition(ambiguous,4),/breakouts\[0\]\.into/);
+  });
+
   test('new scenarios require bold default composition or an explicit story-grounded restraint reason',()=>{
     const missing={layout:'hero_bottom',reason:'最後の幕を大きく見せる',heroPanels:[5],breakouts:[],bleed:[{panel:5,edges:['bottom']}]};
     assert.throws(()=>c.assertGeneratedPageComposition(inputFor(missing).scenario,5),/restraintReason/);

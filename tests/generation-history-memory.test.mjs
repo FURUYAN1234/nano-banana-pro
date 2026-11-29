@@ -10,6 +10,18 @@ import {
   MAX_GENERATION_HISTORY_ITEMS
 } from '../src/lib/generation-history.js';
 
+test('a confirmed unrelated image can only be replaced by a retained result from the same page', () => {
+  const meta={scenario:'a flag on a bridge',settings:{color_mode:'monochrome'}};
+  const rejected={id:4,img:'poster',rejectedReason:'non_comic_output',metadataContext:meta,experimentalGroupId:'flag'};
+  const old={id:1,img:'flag',selected:true,metadataContext:meta,experimentalGroupId:'flag'};
+  const previousWork={...old,img:'different',experimentalGroupId:'other'};
+  const pending={...old,img:'pending',selected:false};
+  assert.equal(scenarioHistory.displayableHistoryImage([rejected,previousWork,pending,old],'poster'),'flag');
+  assert.equal(scenarioHistory.displayableHistoryImage([rejected,previousWork,pending],'poster'),'');
+  assert.equal(scenarioHistory.displayableHistoryImage([old],'flag'),'flag');
+  assert.equal(scenarioHistory.displayableHistoryImage([],'legacy'),'legacy');
+});
+
 test('manual source keys identify the same explicit input without retaining its text', async () => {
   const key = await scenarioHistory.createScenarioSourceKey({ inputMode: 'manual', manualTopic: '風鈴を直す。\n二人で支える。' });
   assert.match(key, /^manual:sha256:[a-f0-9]{64}$/);

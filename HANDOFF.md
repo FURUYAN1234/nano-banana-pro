@@ -1,3 +1,7 @@
+# v8.2.7 release candidate
+
+Three production paths used the shared free-layout compiler. Color and ink pages, a local equipment correction and a mirrored English page are shown in the 30-chapter guide. See [v8.2.7](docs/releases/v8.2.7.md).
+
 # v8.2.6 release candidate
 
 Verified source-based lettering and quiet panels in a four-panel API run. Reviewed diagonal frame crossing, localized motion effects, an inset and the final still frame on the saved six-panel comparison. See [v8.2.6 release notes](docs/releases/v8.2.6.md).

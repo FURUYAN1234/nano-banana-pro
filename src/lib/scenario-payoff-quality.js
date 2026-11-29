@@ -384,20 +384,24 @@ export const parseScenarioPayoffReview = (text, { scenarioMode = 'four-panel', p
   return parsed;
 };
 
-export const evaluateScenarioPayoffReview = (review, { punchlineType, recentScenarios = [], scenarioMode = 'four-panel', panelCount = 4 } = {}) => {
+export const evaluateScenarioPayoffReview = (review, { punchlineType, recentScenarios = [], scenarioMode = 'four-panel', panelCount = 4, scenario='', userTopic='' } = {}) => {
   const book=readBookPageMode(scenarioMode),continuation=book&&!book.finalPage;
   const continuationEndingCodes = new Set(['no_setup_seed', 'no_panel3_prediction', 'no_visual_payoff', 'no_payoff_shift', 'unseeded_fact', 'ending_mode_mismatch']);
   // A continuation has no independent ending contract. Ignore only a rejection
   // fully explained by that inapplicable contract; all material evidence below remains authoritative.
-  const inapplicableEndingRejection = continuation && review?.reason_codes?.length > 0
-    && review.reason_codes.every(code => continuationEndingCodes.has(String(code).toLowerCase()));
+  const requestedTitles=new Set([...String(userTopic).matchAll(/(?:タイトル|題名)(?:は|を|[：:])?\s*[『「]([^』」\n]+)[』」]/gu)].map(match=>match[1].trim()));
+  const writtenTitle=String(scenario).match(/^\s*(?:#{1,6}\s*)?(?:タイトル|Title)\s*[:：]\s*([^\r\n]+)$/im)?.[1]?.trim();
+  const hasRequestedTitle=requestedTitles.size===1 && requestedTitles.has(writtenTitle);
+  const dismissCode=code=>(continuation&&continuationEndingCodes.has(String(code).toLowerCase()))
+    || (hasRequestedTitle && String(code).toLowerCase()==='missing_required_title');
+  const disprovedRejection=review?.reason_codes?.length>0 && review.reason_codes.every(dismissCode);
   const policy = getEndingModePolicy(punchlineType);
   const surrealMode = punchlineType === 'Surreal';
   const reasons = surrealMode
     ? new Set()
     : new Set((review?.reason_codes || []).filter(Boolean).map(String)
       // Panel evidence is authoritative, not an unsupported model-generated code.
-      .filter(code => !code.startsWith('flat_ensemble_panel_') && !code.startsWith('unrenderable_panel_')
+      .filter(code => !dismissCode(code) && !code.startsWith('flat_ensemble_panel_') && !code.startsWith('unrenderable_panel_')
         && code !== 'repetitive_camera_sequence' && code !== 'unclear_payoff'
         && code !== 'action_ending_only' && code !== 'action_continuity_unverified'
         && code !== 'flat_action_staging' && code !== 'action_staging_unverified'
@@ -456,7 +460,7 @@ export const evaluateScenarioPayoffReview = (review, { punchlineType, recentScen
   }
   const camera = review?.camera_rhythm;
   if (hasCameraRhythmEvidence(camera, panelCount) && camera.material_repeat && !camera.intentional_repeat) reasons.add('repetitive_camera_sequence');
-  const reviewerAccepted = surrealMode || review?.pass === true || inapplicableEndingRejection;
+  const reviewerAccepted = surrealMode || review?.pass === true || disprovedRejection;
   if (!reviewerAccepted && reasons.size === 0) reasons.add('reviewer_rejected');
 
   return { ok: Boolean(reviewerAccepted) && reasons.size === 0, reasonCodes: [...reasons] };
@@ -467,7 +471,7 @@ export const buildScenarioPayoffRepairPrompt = ({ scenario, punchlineType, revie
   const experimental = isNativePageMode(scenarioMode);
   const policy = getEndingModePolicy(punchlineType);
   const surrealMode = punchlineType === 'Surreal';
-  const reasonCodes = evaluateScenarioPayoffReview(review, { punchlineType, recentScenarios, scenarioMode, panelCount }).reasonCodes;
+  const reasonCodes = evaluateScenarioPayoffReview(review, { punchlineType, recentScenarios, scenarioMode, panelCount, scenario, userTopic }).reasonCodes;
   const stagingOnly = isStagingOnlyRepair(reasonCodes);
   const identityRepair = reasonCodes.some(code => code.startsWith('cast_identity_panel_'));
   const repairReview = { ...review, reason_codes: reasonCodes,
@@ -573,7 +577,7 @@ export const runScenarioPayoffGate = async ({
       mosaicCopyrightedCharacters,
       scenarioMode,
     })), { scenarioMode, panelCount, punchlineType });
-    firstEvaluation = evaluateScenarioPayoffReview(firstReview, { punchlineType, recentScenarios, scenarioMode, panelCount });
+    firstEvaluation = evaluateScenarioPayoffReview(firstReview, { punchlineType, recentScenarios, scenarioMode, panelCount, scenario:original, userTopic });
   } catch (error) {
     await recordDiagnostic('workflow.warning',{...summarizeDiagnosticError(error),failureContext:{
       scenario:original,castList,userTopic,punchlineType,scenarioMode,...error.diagnosticContext,
@@ -653,7 +657,7 @@ export const runScenarioPayoffGate = async ({
         mosaicCopyrightedCharacters,
         scenarioMode,
       })), { scenarioMode, panelCount, punchlineType });
-      const evaluation = evaluateScenarioPayoffReview(review, { punchlineType, recentScenarios, scenarioMode, panelCount });
+      const evaluation = evaluateScenarioPayoffReview(review, { punchlineType, recentScenarios, scenarioMode, panelCount, scenario:repaired, userTopic });
       onProgress(evaluation.ok
         ? `改善案の再検査結果 ${attempt}/${maxRepairs}: 合格。構成と画像化可能な配置を確認しました。`
         : `改善案の再検査結果 ${attempt}/${maxRepairs}: ${formatPayoffReviewReasons(evaluation, review)}。`);

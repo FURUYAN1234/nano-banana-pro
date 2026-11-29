@@ -1,5 +1,6 @@
 import React from 'react';
 import { Loader2, ImageIcon, Trash2, Check } from 'lucide-react';
+import { isRejectedGeneration } from '../lib/generation-history.js';
 
 export default function GenerationHistory({
   generationHistory,
@@ -52,34 +53,39 @@ export default function GenerationHistory({
         <br />履歴は直近10件までです。11件目を追加すると最も古い画像が履歴から外れます。残したい画像は先にダウンロードしてください。
       </p>
       <div className="flex gap-3 overflow-x-auto custom-scrollbar pb-2 pt-1 px-1">
-        {generationHistory.map((historyItem) => (
+        {generationHistory.map((historyItem, index) => (
           <div
             key={historyItem.id}
-            onClick={() => setGeneratedImage(historyItem.img)}
             style={{ width: '64px', height: '96px', flexShrink: 0 }}
-            className={`relative rounded-md overflow-hidden cursor-pointer transition-all border-2 group ${
+            className={`relative rounded-md overflow-hidden transition-all border-2 group ${
               generatedImage === historyItem.img 
                 ? 'border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.6)] scale-105 z-10' 
                 : 'border-white/10 hover:border-white/30 opacity-70 hover:opacity-100'
             }`}
           >
-            <img src={historyItem.img} className="w-full h-full object-cover" alt="History thumbnail" />
+            <button type="button" className="w-full h-full focus-visible:outline-offset-[-3px] disabled:cursor-default"
+              disabled={isRejectedGeneration(historyItem) || isGenerating}
+              aria-label={isRejectedGeneration(historyItem) ? '不採用の画像' : `履歴の画像${generationHistory.length-index}を表示`}
+              onClick={() => setGeneratedImage(historyItem.img)}>
+              <img src={historyItem.img} className="w-full h-full object-cover" alt="" />
+              {isRejectedGeneration(historyItem) && <span className="absolute inset-x-0 bottom-0 bg-black/85 text-xs text-white">不採用</span>}
+            </button>
             {generatedImage === historyItem.img && (
               <div className="absolute top-1 right-1 bg-blue-500 text-white rounded-full p-0.5 shadow-lg">
                 <Check size={10} strokeWidth={3} />
               </div>
             )}
             {/* 個別削除ボタン (Hover) */}
-            <div 
+            <button type="button" aria-label={`履歴の画像${generationHistory.length-index}を削除`} disabled={isGenerating}
               onClick={(e) => {
                 e.stopPropagation();
                 setGenerationHistory(prev => prev.filter(h => h.id !== historyItem.id));
                 if (generatedImage === historyItem.img) setGeneratedImage("");
               }}
-              className="absolute top-1 left-1 bg-black/60 text-red-400 rounded-full p-1 opacity-0 group-hover:opacity-100 hover:bg-red-500 hover:text-white transition-all shadow-lg"
+              className="absolute top-1 left-1 bg-black/60 text-red-400 rounded-full p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-red-500 hover:text-white transition-all shadow-lg"
             >
               <Trash2 size={10} />
-            </div>
+            </button>
           </div>
         ))}
       </div>

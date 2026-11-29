@@ -1,5 +1,5 @@
 import {normalizeBookPromptMetadata,bookPromptContext} from './book-prompt-metadata.js';
-import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
+import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
 export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } from './manga-page-composition.js';
 import { getScenarioPanelBlocks, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
@@ -28,7 +28,8 @@ import { inspectBalloonOwnership } from './manga-balloon-ownership.js';
 import { inspectHeadInventory } from './manga-head-inventory.js';
 import { buildCastRepairConservation } from './manga-cast-repair.js';
 import { inspectDepictedFigures } from './manga-depicted-figures.js';
-import { buildMangaSfxLettering } from './manga-sfx.js';
+import { allowsPanelSpeedLines, buildMangaSfxLettering } from './manga-sfx.js';
+import { REDRAW_SCRIPT_START, REDRAW_SCRIPT_END } from './final-prompt-review-contract.js';
 
 const fail = message => { throw new Error(`実験的コマ割り: ${message}`); };
 const cancelled = signal => { if (signal?.aborted) throw new DOMException('実験を停止しました。', 'AbortError'); };
@@ -395,7 +396,7 @@ export function orderObservedFrames(observations,count,{structured=false}={}) {
   if(structured) {
     const identifiers=observations.map((f,i)=>f.panel??i+1);
     if(new Set(identifiers).size!==observations.length||identifiers.some(n=>!Number.isInteger(n)||n<1||n>observations.length))return invalid();
-    const frames=observations.map(({bounds:[x,y,w,h],corners,insetOf})=>({x,y,w,h,
+    const frames=observations.map(({bounds:[x,y,w,h],corners,insetOf,edgeEvidence,curvedEdges})=>({x,y,w,h,edgeEvidence,curvedEdges,
       ...(corners!=null?{corners}:{}),...(insetOf!=null?{insetOf:identifiers.indexOf(insetOf)+1}:{})}));
     try {return orderPageFrames(frames,{tolerance:.015,observed:true}).map(i=>observations[i]);} catch {return invalid();}
   }
@@ -413,9 +414,9 @@ export function orderObservedFrames(observations,count,{structured=false}={}) {
   return ordered;
 }
 
-function observedFrameRecord({bounds,edgeEvidence,panel,corners,insetOf},structured) {
+function observedFrameRecord({bounds,edgeEvidence,panel,corners,insetOf,curvedEdges},structured) {
   return {bounds,...(edgeEvidence?{edgeEvidence:sanitizeErrorMessage(edgeEvidence)}:{}),
-    ...(structured?{panel,corners:corners??null,insetOf:insetOf??null}:{})};
+    ...(structured?{panel,corners:corners??null,insetOf:insetOf??null,...(Array.isArray(curvedEdges)?{curvedEdges}:{})}:{})};
 }
 
 export async function prepareExperimentalReviewImages(image,plan,signal,{inspect=inspectImageDimensions,crop=extractNativeImageRegion}={},observedFrames=[]) {
@@ -487,6 +488,7 @@ const reviewFormats = {
   }))}),
   assessment:reviewObject({
     compositionChecks:reviewArray(reviewObject({id:{type:'string'},status:reviewVerdict,observed:reviewText,
+      appearance:{type:['string','null'],enum:['open','curved','ruled','uncertain',null]},
       materialImpact:{type:'string',enum:['material','minor_variation','none','uncertain']},impactReason:reviewText})),
     corrections:reviewArray(reviewObject({
       type:{type:'string',enum:['page_composition','panel_layout','cast_count','anatomy','object_geometry','prop_ownership','camera_geometry','bubble_text','bubble_order','title_text','extra_text','story_integrity','wardrobe_continuity','art_style']},
@@ -564,7 +566,7 @@ const wholePageFrameProperties=reviewFormats.whole_page.properties.observedFrame
 reviewFormats.structured_page=reviewObject({...reviewFormats.whole_page.properties,
   observedFrames:reviewArray(reviewObject({...wholePageFrameProperties,
     corners:{...reviewArray({...reviewArray({type:'number',minimum:0,maximum:1}),minItems:2,maxItems:2},true),minItems:4,maxItems:4},
-    insetOf:{type:['integer','null']},
+    insetOf:{type:['integer','null']},curvedEdges:reviewArray({type:'string',enum:['top','right','bottom','left']}),
   })),
 });
 
@@ -630,7 +632,7 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
   const localFrames=Array.isArray(detected)&&detected.length===0?[]:orderObservedFrames(detected);
   const wholePage=localFrames.length<plan.count;
   let frames=wholePage?[]:localFrames;
-  if(wholePage) onPhaseProgress(structured?'斜め枠・差し込み小コマを含むページは、全体画像で枠と内容を検査します。':`ローカルの境界候補は${localFrames.length}件で、全コマを確定できません。予定位置では切り出さず、同じ1回のAPIで全ページの実際の枠と内容を検査します。`);
+  if(wholePage) onPhaseProgress(structured?'変形枠や差し込みを含むページは、全体画像で場面の境界と内容を検査します。':`ローカルの境界候補は${localFrames.length}件で、全コマを確定できません。予定位置では切り出さず、同じ1回のAPIで全ページの実際の枠と内容を検査します。`);
   if(!wholePage&&frames.length!==plan.count) {
     // Count is pixel-derived; incompatible geometry cannot safely bind planned
     // actors or speech to crops. Retain this fact without a paid model review.
@@ -642,6 +644,7 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
   if(wholePage) spatial.instruction='ATTACHED SPATIAL EVIDENCE: Image 1 is the intact full page. Images 2 and 3 enlarge only the left/right footer and are NOT story panels. No panel crops were supplied. First trace independently visible physical frames from the full-page pixels: actual border/gutter continuation on both sides of an overlapping hand/head/foot; an uninterrupted tall frame beside two stacked frames counts once. Ignore title, footer, balloons and decorative elements. Return complete:boolean and observedFrames:[{panel,bounds:[left,top,width,height],edgeEvidence}]. Bounds are fractions of the full image; panel numbers follow physical right-to-left then downward order. Describe concrete visible edges in Japanese. Never copy expected layout coordinates or infer missing boundaries from source events. If any boundary or total is ambiguous, complete=false and no geometry-dependent pass. Each evidence item uses that observed panel number. Body bounds, eyes, gaze targets and balloon center_x are normalized within THAT observed physical frame. Assign a connected breakout body to its source frame once; do not count its crossing hand as another actor in the adjacent frame. Inspect camera, style, action, anatomy and verbatim lettering in those visible regions in the same response. Unreadable details stay null/uncertain.';
   if(structured) spatial.instruction+=' A visibly framed inset with a different story moment counts as a real panel and is read immediately after its enclosing story panel. Return insetOf as the independently observed enclosing panel number for a true inset, otherwise null. Provide corners as four [x,y] points clockwise from top-left, normalized to THAT frame’s own tight bounding box, for a visible diagonal frame, otherwise null. At least one point on each axis is 0 and one is 1. Exclude inset interiors and other scenes across a diagonal edge from the enclosing panel’s body and text inventory. Distinguish a frame from an overlapping limb, balloon or decoration; do not infer observed corners or parent membership from the provided design.';
 
+  if(structured)spatial.instruction+=' Record curvedEdges separately on each actual frame: list only sides visibly following a curved divider, otherwise []. For border checks use the appearance field for the seen edge (open, curved, ruled or uncertain). Other checks use null. Do not infer edge shapes from the script.';
   // Observe pixels and compare the approved source in one response.
   // Local validation still derives dialogue order from observed coordinates.
   let inventoryPrompt=`Observe visible physical bodies and transcribe readable lettering from the attached images. Record any visible punctuation inside or at the end of each balloon, including a surplus full stop at a line or column break. Never infer missing glyphs at a wrap. Record visible pixels separately from the expected script supplied below; never fill observations from that script. Image 1 is the full page; images 2..${frames.length+1} are actual native-pixel panel crops in reading order; the last two images enlarge the left/right footer. In the combined assessment JSON, include pageEvidence (one STRING transcribing the actual title/footer) and evidence (exactly ${frames.length} objects: panel, text_regions, physical_bodies). panel is an integer 1..${frames.length}, not an image number or string. ${frames.map((_,index)=>`Image ${index+2} = P${index+1}`).join('; ')}. Never use the image number as the panel ID. Each physical_bodies array is a pixel-grounded census of ALL distinct physical bodies visible in THAT assigned panel crop only, including partial rear heads and cropped limbs. Never import a person from another panel or infer a fully hidden body. Use [] for no visible bodies. Each body must have id (unique string within the panel), bounds (array of exactly four numbers: left, top, width, height), and features (array of at least two strings describing the actual hair, face, clothing or visible body part). Bounds are normalized within THAT assigned crop: 0<=left,top and left+width<=1, top+height<=1. Describe actual colors, shapes, garments or the visible hand/cuff; never copy schema labels as observations and never guess names. A disconnected hand/limb whose owner is not visible is its own partial-body record; do not duplicate a connected visible body. Depictions inside photos/screens are excluded from physical bodies. For EACH physical body record add gaze, based on pixels independently of names or story: visibility_basis (visible_eyes|closed_eyes|rear_head|outside_frame|non_face_crop|occluded|too_small|uncertain), eye_visibility (visible|not_visible|occluded|too_small|uncertain), direction (in_scene|at_viewer|no_visible_eyes|uncertain), eye_position ([x,y] of the visible eyes within THAT crop, null if unobservable), eye_evidence (actual pupil/iris position relative to eyelids and visible sclera, or the concrete reason eyes are not visible), face_direction (observed face orientation, not an inferred gaze), and target (description and position [x,y] of the actual visible in-scene target, null when unresolved). All positions are crop-normalized. Use your own distinct observations for each body; never repeat a group-level gaze claim. A frontal face or tilted head alone does not establish looking at the viewer. at_viewer requires visible pupil/eyelid evidence that the visual axis points out toward the reader. In-scene claims require an observable target and its position; never infer one from props, dialogue or expected action. Closed eyes, rear heads, heads outside the crop and non-face-only crops may use not_visible/no_visible_eyes with a concrete anatomical/crop explanation; occluded or tiny eyes remain uncertain. Use null for unobservable details, never invent them to satisfy the fields. Each region has region_kind (speech_balloon|printed_object|caption|sound_effect|uncertain), text (verbatim including punctuation, null if unreadable), container_evidence, and center_x for speech balloons (0 left, 1 right within THAT crop, center of the balloon body excluding its tail). Observe coordinates from pixels, never infer them from a character, conversational order, or sentence meaning. A free-floating rounded/thought balloon is speech_balloon; lettering on screens/signs/props is printed_object; standalone noise/action lettering is sound_effect. Use text_regions:[] for a visibly silent crop without lettering. Mark uncertainty; never invent or complete text. Keep these observations separate from the quality verdicts in the same response.`;
@@ -698,6 +701,72 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
     finishReason:response.finishReason,characters:response.text.length,attachedImages:spatial.images.length,requests:1};
 }
 
+function actionClimaxDirection(plan,source) {
+  const c=plan.composition;
+  if(!c||plan.layout!=='free')return '';
+  const candidates=c.heroPanels.length?c.heroPanels:source.panels.map(p=>p.id);
+  const hero=candidates.find(number=>{
+    const p=source.panels[number-1];
+    if(!p||!/超広角|広角|短縮|すれすれ|極端なアオリ|wide[ -]?angle|foreshorten|extreme low/i.test(p.camera)
+      ||/望遠|telephoto/i.test(p.camera))return false;
+    return /蹴|跳|飛び|滑[降走りる]|疾走|駆け|突[き進]|踏み込|振り抜|走り抜|飛び出|dash|jump|leap|lunge|skate|rush|sprint|swing|plunge/i.test(extractActionOnly(p.text,source.castList));
+  });
+  if(!hero)return '';
+  const overlay=c.foregrounds?.find(f=>f.panel===hero);
+  const target=overlay?.over[0]??c.breakouts?.find(b=>b.panel===hero)?.into;
+  const rects=pageCompositionRects(plan);
+  let crossing='';
+  if(target){
+    const a=rects[hero-1],b=rects[target-1];
+    const dx=(b.x+b.w/2)-(a.x+a.w/2),dy=(b.y+b.h/2)-(a.y+a.h/2);
+    const toward=(Math.abs(dy)>.08?(dy<0?'上':'下'):'')+(Math.abs(dx)>.08?(dx<0?'左':'右'):'');
+    crossing=` P${hero} → P${target}: 元の時点はP${hero}、突き出す輪郭を${toward||'受け側'}のP${target}の空間へ置く。既定のplacementどおり輪郭が隣の絵の上を覆い、その背後で枠と白い溝が途切れて両側で再開する。先にこのシルエットを決めてから小コマの顔・台詞を脇へ配置する。`;
+  }
+  const panel = source.panels[hero-1].text;
+  const streaks = allowsPanelSpeedLines(panel,source.context) ? ' 背後に長短・太細のついた流線の束を走らせ、先端の輪郭と接点には紙白を残す。' : '';
+  const sound = buildMangaSfxLettering(`${source.context}\n${panel}`,{actionClimax:true}) ? ' 台本の音源のすぐ横へ、力の向きと強さを筆圧で見せる描き文字を置く。指定の音は原文どおり一度。' : '';
+  return `ACTION CLIMAX P${hero}: 力の起点は奥に小さく。台本の動作の最中、支持点から重心が移る瞬間を選ぶ。腰と肩をずらし、胴の傾きと手前へ重なる形で一続きの強い斜線を描く。輪郭だけでも起点・進行方向・接近が読める姿勢にする。最接近の部位は奥の頭が数個入る大きさでレンズに迫り、縁で大胆に見切れてよい。${streaks}${sound} 山場だけ筆圧と黒、カラーなら明暗と色の差を強める。前後の溜めと静止を残す。${crossing}`;
+}
+
+// A fresh draw after an unrelated return starts from the approved script.
+// The original STEP3 plan and the rejected pixels stay in their own history.
+export function buildScriptRedrawPrompt({scenario,castList,finalPrompt,colorMode,bookPresentation,bookMetadata,userDirection}) {
+  const script=String(scenario||'').replace(/<thought>[\s\S]*?<\/thought>/gi,'').trim();
+  const panels=getScenarioPanelBlocks(script);
+  if (!panels.length) throw new Error('作画に使うコマ台本が見つかりません。');
+  const lines=String(finalPrompt||'').split(/\r?\n/);
+  const render=readRenderOptions(finalPrompt);
+  const footer=readFooterLettering(finalPrompt);
+  const mono=colorMode==='monochrome';
+  const context=script.slice(0,script.indexOf(panels[0].header));
+  const topic=bookPromptContext(context.split(/\r?\n/).filter(line=>!/^\s*PageComposition\s*[:：]/i.test(line)).join('\n').trim(),normalizeBookPromptMetadata(bookMetadata));
+  const composition=readPageComposition(script,panels.length);
+  const frames=lines.filter(line=>/^\[PAGE FRAME P\d+ \||^rect=/.test(line));
+  const printTitle=lines.find(line=>/^Top title EXACTLY /.test(line));
+  const prompt=[
+    `A4縦の日本漫画の完成原稿を1ページ描く。全${panels.length}場面、右から左、上から下。\n${topic}`,
+    mono?'紙白と墨、黒ベタと網点の白黒漫画。':'日本のフルカラー漫画。色と光で焦点と前後の距離を見せる。',
+    '人物設定（非印字）',mono?sanitizeMonochromeSourceDescription(castList||''):castList,
+    REDRAW_SCRIPT_START,
+    ...panels.map(panel=>panel.text.trim()),
+    REDRAW_SCRIPT_END,
+    printTitle || (render.showTitle?`Top title EXACTLY ${JSON.stringify(extractScenarioTitle(script))}`:''),
+    ...lines.filter(line=>/^ACTION CLIMAX P\d+:/.test(line)),
+    buildMangaSfxLettering(script),
+    userDirection ? `演出の希望（非印字）: ${userDirection}` : lines.find(line=>/^演出の希望（非印字）:/.test(line)),
+    composition && `枠・前景・読順の設計（非印字）: ${JSON.stringify(composition)}`,
+    ...frames,
+    ...lines.filter(line=>/^(?:SHARED FRAME MEDIUM RECIPE (?!NORMAL)|画風 (?!NORMAL)|Applies only to P\d+)/.test(line)),
+    mono && MONOCHROME_RENDERING_LOCK_COMPACT,
+    buildRenderOptionsContract({...render,watermarkTexts:footer||undefined,bottomBleed:composition?.bleed?.some(item=>item.edges.includes('bottom')),fullBleed:Boolean(composition?.bleed?.length)}),
+    !footer && lines.find(line=>/^FOOTER ONLY:/.test(line)),
+    !render.mosaicCopyrightedCharacters && COPYRIGHT_MOSAIC_TARGET_SCOPE,
+    buildProtectedCastContract(collectCastNameEntries(castList||'').map(entry=>entry.displayName)),
+    bookPresentation && buildBookPresentation(bookPresentation),
+  ].filter(Boolean).join('\n');
+  return assertImagePromptBudget(prompt);
+}
+
 export function buildExperimentalImagePrompt(plan, source, options={}) {
   const presentation=options.bookPresentation?buildBookPresentation(options.bookPresentation):'';
   if(!presentation)return buildExperimentalImagePromptBase(plan,source,options);
@@ -722,6 +791,12 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   const sourceFacts=experimentalStoryFacts(source);
   const motionRules=buildMotionEffectRules(source.panels.map(panel=>panel.text),{japanese:true});
   const motionRule=motionRules.length?`${motionRules.join('\n')}\n`:'';
+  const authoredDirection=source.userDirection?.trim();
+  const artDirection=authoredDirection?`演出の希望（非印字）: ${authoredDirection}\n画材・線・省略の指示を該当場面に適用し、出力のカラー／白黒設定、台本の動作・台詞・Cameraを保持。` : '';
+  const actionStaging=plan.layout==='free'?'ACTION STAGING: 高速の見せ場では、決めの姿勢と撮影位置から、投影された軌道・極端な短縮遠近・手前と奥の大小差を一枚にする。手前に迫る部位は大きく、必要な接点と元の身体のつながりは読めるようにする。視点やレンズは台本の指定を保つ。効果線・残像・衝撃の描き文字は動線と同じ向きの補助に使う。残像は動く輪郭や物体の軌跡として描き、独立した身体を増やさない。描き込みは主役・接点へ集め、非焦点は明暗の大きな面と余白で抜く。静止の間と素早い山場の差を出し、頼まれていない会話・静止へ速度効果を足さない。':'';
+  const climax=actionClimaxDirection(plan,source);
+  const authoredStaging=[artDirection,actionStaging].filter(Boolean).map(rule=>`\n${rule}`).join('');
+  const openBorders=plan.composition?.frames?.some(f=>Object.values(f.borders||{}).includes('open'));
   const activeOutfit=readExplicitOutfit(source.context);
   // Move only the authored global line, outside reference observations. Keep the
   // source intact for panel scopes/QA and preserve every other context byte.
@@ -793,9 +868,11 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
     });
     const renderOptions={mosaicCopyrightedCharacters,showWatermarks,watermarkTexts,showTitle,bottomBleed,fullBleed};
     return [
-      `Create ONE complete Japanese manga page with EXACTLY ${plan.count} framed panels. A4縦のフルカラー漫画。下の物語を日本式に右から左、上から下へ描く。`,
+      `Create ONE complete Japanese manga page with EXACTLY ${plan.count} ${openBorders||plan.composition?.foregrounds?.length?'distinct story scenes':'framed panels'}. A4縦のフルカラー漫画。下の物語を日本式に右から左、上から下へ描く。`,
+      climax,
       source.context,
       directions.length && `演出の希望（非印字）: ${directions.join('\n')}`,
+      /モノクロ|白黒|monochrome|black[- ]and[- ]white/i.test(authoredDirection||'') && '元の画材と線の希望を活かし、ページ全体の出力は選択されたフルカラー。台本のCamera・動作・台詞を保持。',
       '[TEXT-ONLY CAST]', stripWeightTags(source.castList||''), '[END TEXT-ONLY CAST]',
       '人物設定に沿って外見と衣装を一貫させ、台本の衣装指定を該当人物に適用。各場面の画風で人物・小道具・背景を描く。',
       scopedOutfit||panelOutfits.some(Boolean)?OUTFIT_SCOPE_CONTRACT:'',
@@ -805,6 +882,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
       composition ? pageCompositionRendering(plan) : `PAGE PLAN: ${plan.reason}`,
       plan.pageIntent && plan.pageIntent!==plan.reason && `演出: ${plan.pageIntent}`,
       composition && pageCompositionForeground(plan,source),
+      actionStaging,
       ...spans, ...readingPairs,
       ...[...new Set(styles.map(style=>style||'NORMAL'))].map(style=>`画風 ${style}: ${recipes[style]||style}`),
       ...frames,
@@ -822,6 +900,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   // facts/dialogue local. The color renderer below deliberately remains intact.
   if(colorMode==='monochrome') {
     const dominant=Boolean(plan.composition?.foregrounds?.length);
+    const subjectFirst=effectiveProviderFamily===PROMPT_PROVIDER_FAMILIES.CHATGPT && imageReferenceCount===0;
     const media=styles.map(style=>`SHARED FRAME MEDIUM RECIPE ${style}: ${recipes[style]}`).join('\n');
     const frames=plan.panels.map((p,i)=>{
       const orig=source.panels[p.sourcePanel-1];
@@ -850,9 +929,11 @@ ${incoming.join('\n')}${edge?`\nCROSSING EDGE: P${i+1}.${edge} -> P${p.breakout.
 ${p.breakout?`${p.breakout.required?'REQUIRED BREAKOUT: ':''}${p.breakout.part} of P${i+1} crosses into P${p.breakout.into}. One connected source-owned silhouette; gutter stops behind it and resumes. Preserve adjacent faces, hands, props and dialogue. ${p.breakout.required?'Keep authored crossing; adjust negative space, never sever or omit.':'If impossible keep body inside source frame.'}`:''}
 [END PAGE FRAME P${i+1}]`;
     }).join('\n');
+    const storyFacts=`SOURCE FACTS (not captions): ${renderedContext}\n`;
+    const peak=climax?climax+'\n':'';
     return sharePanelShotExecution(`日本の白黒漫画を一ページ描く。場面数は厳密に ${plan.count} ${dominant?'（ページ大前景を含む）':'コマ'}。A4縦。白紙に墨/限定トーンで直接描く。写真や灰色wash禁止。
-${showTitle?'上6.5%題字、中91.3%漫画/溝、下2.2%フッター。':'題字帯なし、旧題字領域も漫画に配分。下2.2%フッター。'} 左右余白各0.6%、白溝。${plan.composition?.bleed.length?'明示FULL BLEED辺だけ画布端へ。':'外周四辺を画布内へ。'}
-${plan.composition?pageCompositionRendering(plan)+'\n'+pageCompositionForeground(plan,source):''}
+${subjectFirst?storyFacts+peak+frames+'\n':''}${showTitle?'上6.5%題字、中91.3%漫画/溝、下2.2%フッター。':'題字帯なし、旧題字領域も漫画に配分。下2.2%フッター。'} 左右余白各0.6%、白溝。${plan.composition?.bleed.length?'明示FULL BLEED辺だけ画布端へ。':'外周四辺を画布内へ。'}
+${subjectFirst?'':peak}${plan.composition?pageCompositionRendering(plan)+'\n'+pageCompositionForeground(plan,source):''}${authoredStaging}
 ${showTitle?`Top title EXACTLY ${JSON.stringify(title)}、極太長体ゴシック、囲み/帯/罫線なし。${topBleed?'上タチキリの絵を止めず安全域に題字。':'題字背景は紙白。'}`:noPageTitle}
 PHYSICAL READING PATH (never print): ${rects.map((_,i)=>`P${i+1}`).join(' -> ')}. RTL READING ORDER: right to left, top to bottom; final ending P${plan.count}. ${spans.join(' ')} ${readingPairs.join('; ')}
 PAGE PLAN layout=${plan.layout}: 漫画領域内の正規化座標、x=左,y=上。またぎ矩形は未分割一枠。順序/原配置保持。演技/可読性の境界調整は許容、主役を縮めない。
@@ -862,14 +943,12 @@ SOURCE PRIORITY: 各ActionはSource beat原文の事実。原文のCamera/台詞
 CAST: ${sanitizeMonochromeSourceDescription(referenceCast)}
 [END ${hasCharacterReferences?'REFERENCE CAST DATA':'TEXT-ONLY CAST'}]
 ${hasCharacterReferences?MONOCHROME_REFERENCE_SEPARATION:'人物設定テキストが正本。未添付シート不要。描法/背景見本の人物へ置換しない。'}
-${sceneOutfit}SOURCE FACTS (not captions): ${renderedContext}
-${referenceContext}
+${sceneOutfit}${subjectFirst?'':storyFacts}${referenceContext}
 ${WARDROBE_COMPONENT_LOCK}
 ${scopedOutfit||panelOutfits.some(Boolean)?OUTFIT_SCOPE_CONTRACT:''}
 ${media}
 FRAME MEDIUM: 全可視人物/顔/髪/服/道具/背景を各レシピで再構築。年齢/髪/眼鏡/同一性保持、全ページ同じ墨へ均さない。越境前景は受入枠でなくSOURCE媒体/Cameraを保持。
-${frames}
-${[...commonCast].filter(([,panels])=>panels.length>1).map(([rule,panels])=>`Applies only to ${panels.map(n=>`P${n}`).join(', ')}: ${rule}`).join('\n')}
+${subjectFirst?'':frames+'\n'}${[...commonCast].filter(([,panels])=>panels.length>1).map(([rule,panels])=>`Applies only to ${panels.map(n=>`P${n}`).join(', ')}: ${rule}`).join('\n')}
 ${effects.map(id=>`Applies only to ${plan.panels.flatMap((p,i)=>(p.visualEffects??[]).includes(id)?[`P${i+1}`]:[]).join(', ')}: ${EXPERIMENTAL_VISUAL_EFFECTS[id].instruction}`).join('\n')}
 LETTERING: Dialogueの引用符内Bn本文だけ原文通り各一回、漫画明朝の縦書き。ID/話者名/metadata/Camera/Style/Actionは非印字。B1右端→左へ。TAIL TIP LOCK: 近さで話者を変えない。SILENTは発話なし。
 ${VERTICAL_DIALOGUE_GEOMETRY}
@@ -908,15 +987,17 @@ ${watermarkTexts?'':showWatermarks?`FOOTER ONLY: Bottom-left EXACTLY ${JSON.stri
     .replace(FUNCTIONAL_SURFACE_ORIENTATION_LOCK, 'FUNCTIONAL SURFACE ORIENTATION LOCK: 情報/操作/光学/サービス面（画面・モニター・携帯・名札・看板・ラベル・文書・申請書・印刷紙・カード・本・地図・領収書・券・メニュー・新聞・キーボード・操作盤・レンズ・背面画面）の表/裏/対象を解く。対象は保持者でなくActionで決定: 読む/操作=本人、提出/提示=受取人。作中の操作/接客/読書/鑑賞/撮影対象へ正面を向け、漫画読者への読みやすさで回転しない。対象の反対からは裏/縁。モニター背面は筐体/台座、画面を透かさない。机の上向き紙は上から見え、文字の天地は読む人物向き。後ろ向き人物の胸元の紙/端末は胴体に隠れてよく、正面や手を背中に透過させず、見える場合だけ身体に接続した側面/裏/縁を描く。明示Cameraの位置/高さ/仰俯角/レンズ/切取りは固定、可読性のため移動禁止。位置未指定時のみ物でなくCameraを移し、実際に読む人物の後頭部/肩を前景に。カメラ/閲覧者へ提示する例外は脚本で受取人として明示された時だけ。')
     .replace(OBJECT_GEOMETRY_LOCK, 'OBJECT GEOMETRY LOCK: 体積/接触/遮蔽を解き、隠れた輪郭は整合して消失/再開。頭/髪/体/物へ道具を貫通・融合・接線で埋め込まない。重なりか隙間を明確にし、指定接触/Action/Cameraを保持。厚み/綴じ/折り目/角から印字面（表紙/背/本文/小口/ラベル/画面）を識別。文字はその面の軸/透視に従い、画布基準・面またぎ・小口の表紙化は禁止。まず直立した物に各字の天地を含め組版し、一枚の印刷テクスチャとして物と回転/投影。完成Camera像へ直接組版しない。積む/回す時に背文字を再組版したり行だけ回して字を画布に直立させない。縦横書きとも成立し、元の組版を保持。原文に根拠のあるシュールなギャグ/変形は保ち、出来事でなく輪郭を明確化。笑いを無関係な描画欠陥の口実にしない。');
   const hasDominantFigure=Boolean(plan.composition?.foregrounds?.length);
-  const render=(compact, sharedMedia=new Map(), translateMonochrome=false)=>`Create ONE complete Japanese manga page with EXACTLY ${plan.count} ${hasDominantFigure?`story scenes: one page-dominant foreground scene and ${plan.count-1} smaller story panels. Do not enclose the dominant silhouette in an isolated box.`:'framed panels.'} ${plan.composition?.bleed.length?'A4縦。基本の左右余白は各0.6%。下記FULL BLEED指定辺だけ絵を画布端まで延長し白余白と外枠線を除く。その他の辺は保持。':'A4縦、外周全体を保持。左右白余白各0.6%、残り98.8%をコマに使用し切り落とさない。'}${showTitle?'上6.5%は題字、中91.3%はコマと溝、下2.2%はフッター。':'題字と題字用の空白帯は不要。小さな上端安全余白から下2.2%のフッターまで、旧題字領域も含めコマと溝へ配分。'}${hasDominantFigure?'小コマ同士は白溝で分離し、大きな前景人物の背後では枠線と溝を止める。':'コマ間は白溝で明瞭に分離し、外余白で代用しない。'}${plan.composition?'\n'+pageCompositionRendering(plan):''}
+  const colorSceneContract=(hasDominantFigure||openBorders)?'story scenes. Preserve their separate beats, including all foreground scenes and any open borders.':'framed panels.';
+  const colorGutterContract=openBorders?'開放辺は明暗・余白・輪郭で読み分け、他のコマは溝で分離。':hasDominantFigure?'小コマ同士は白溝で分離し、大きな前景人物の背後では枠線と溝を止める。':'コマ間は白溝で明瞭に分離し、外余白で代用しない。';
+  const render=(compact, sharedMedia=new Map(), translateMonochrome=false)=>`Create ONE complete Japanese manga page with EXACTLY ${plan.count} ${colorSceneContract} ${plan.composition?.bleed.length?'A4縦。基本の左右余白は各0.6%。下記FULL BLEED指定辺だけ絵を画布端まで延長し白余白と外枠線を除く。その他の辺は保持。':'A4縦、外周全体を保持。左右白余白各0.6%、残り98.8%をコマに使用し切り落とさない。'}${showTitle?'上6.5%は題字、中91.3%はコマと溝、下2.2%はフッター。':'題字と題字用の空白帯は不要。小さな上端安全余白から下2.2%のフッターまで、旧題字領域も含めコマと溝へ配分。'}${colorGutterContract}${plan.composition?'\n'+pageCompositionRendering(plan):''}
 ${plan.composition?pageCompositionForeground(plan,source)+'\n'+(plan.composition.foregrounds?.length?'PAGE LAYER PRIORITY: the dominant figure keeps its SOURCE Camera and medium across the page. Receiving frame CAST/ALL ACTORS/MEDIUM rules apply to local scene actors, not to the connected overlaid figure.\n':''):''}${showTitle?`Top title EXACTLY ${JSON.stringify(title)}: ${topBleed?'指定コマの絵を画布上端まで連続させ、その上の安全域中央に読みやすく題字を置く。全面白帯で絵を止めない。':'白地中央に'}大きい極太長体ゴシック、囲み枠/帯/罫線なし。`:noPageTitle}台詞は縦書き漫画明朝。コマ番号/計画ラベル/Camera/参照トークンは印字禁止。RTL READING ORDER: P1〜P${plan.count}は右→左、上→下の順。${plan.composition?'各時点と読順を保持し、矩形は構図と可読性を両立する空間の目安にする。':'指定矩形と各時点を厳守。'}
-${VERTICAL_DIALOGUE_GEOMETRY}${sfxLettering?'\n'+sfxLettering:''}
+${climax?climax+'\n':''}${VERTICAL_DIALOGUE_GEOMETRY}${sfxLettering?'\n'+sfxLettering:''}
 PHYSICAL READING PATH（非印字）: ${rects.map((_,i)=>`P${i+1}`).join(' -> ')}. ${hasDominantFigure?'各場面は指定位置へ。前景人物の所属する場面も一場面として数え、同じ身体を枠内にもう一度描かない。':'各場面は指定枠へ。'}結末の台詞/反応はP${plan.count}。${spans.length?`\nSPANNING FRAMES（非印字）: ${spans.join(' ')} 先に全${plan.count}枠を確保し、無言の動作も一枠ずつ描く。動作の接触と反動を同じ絵へ統合してコマを省かない。`:''}
 ${readingPairs.length?`ROW CHRONOLOGY: ${readingPairs.join('; ')}. 各組の先行場面が先。絵/吹き出しの均衡のために入替えない。ページ位置であり、コマ内Camera/Actionの方向ではない。`:''}
 ${colorMode==='monochrome'?'BLACK AND WHITE ink and screentones only, no colored regions.\n'+MONOCHROME_REFERENCE_SEPARATION:'Full color; preserve each source panel art style.'}
 台詞IDは参照専用、印字/重複発話禁止。source beat番号は配置指定でない。
 PAGE PLAN layout=${plan.layout}: rectは漫画領域内の正規化座標、x=左,y=上。細い白溝は枠内側。読順位置固定、またぎ矩形は一枚の未分割コマ。${plan.composition?'台詞・演技・主役の大きさを保つ自然な境界調整を許容。数値差のために人物を縮めない。':'原文条件で配置を変えない。'}
-PAGE DIRECTION: ${typeof plan.pageIntent==='string'?plan.pageIntent:plan.reason}
+PAGE DIRECTION: ${typeof plan.pageIntent==='string'?plan.pageIntent:plan.reason}${authoredStaging}
 強調前にCameraと体/道具の関係を解く。意図した切取りを保持し、接写へ全身を強制しない。顔/体/服/道具/背景を指定媒体で構築し、アニメ顔へのフィルター化は禁止。
 場面内の隣接/前後/向かい/席位置を移動/転換の根拠なく入替えない。画面左右の固定ではない。俯瞰/アオリ/切返し/アップ/望遠の奥行圧縮/寄引き/遮蔽と自然な移動を許容。登場指定を守り、全員を毎回横一列にしない。
 PAGE FRAME内 Camera: execute physical projection at full strength. Camera/Action/原文内の左右・前後はコマ内部の演技で、ページ上の位置ではない。Dialogue: Bnの引用符内の本文だけを原文通り印字。B1から右→左 (rightmost balloon first)。話者名/番号/TAIL TIP LOCK/BALLOON LAYOUTは印字禁止。本文内の呼びかけ/名乗りは保持。TAIL TIP LOCK: proximity never reassigns ownership. SILENTは発話追加禁止。
@@ -1092,10 +1173,12 @@ function independentlyObservedCompositionIssues(review,plan) {
     if((b||f)&&!endpoints.some(e=>concrete(e.breakout)&&concrete(e.anatomy)))return [];
     if(check.id.startsWith('hero:')&&(sourceRecords.length!==1||!concrete(sourceRecords[0].story)
       ||validationErrors.some(error=>error.startsWith(`evidence[${check.panel}].`))))return [];
+    const borderSide=check.id.startsWith('border:')?check.id.split(':')[2]:null;
     const expected=b?`P${b.panel}の${b.part}を同じ身体のままP${b.into}へ接続して越境させる。`
       :f?`P${f.panel}の${f.character}を同じ一身体のまま${f.over.map(n=>`P${n}`).join('・')}へ連続して重ねる。${f.placement} ${authoredCrossingRoute(plan,f.panel,f.over)}`
       :check.id.startsWith('inset:')?pageCompositionRendering(plan).split('\n').find(line=>line.startsWith('INSET P'+check.panel+' '))+ ' Keep the inset distinct and preserve both scenes.'
       :check.id.startsWith('slant:')?pageCompositionRendering(plan).split('\n').find(line=>line.startsWith('SLANTED FRAME P'+check.panel+':'))+' Preserve connected figures across the edge.'
+      :borderSide?renderExpressiveBorder(check.panel,borderSide,plan.composition.frames[check.panel-1].borders[borderSide])
       :check.id.startsWith('bleed:')?`P${check.panel}の${check.id.split(':')[2]}辺は絵を実際の画布端まで連続させる。`
         :`P${check.panel}の人物・主動作を隣接する小コマに対して大きく見せる。`;
     return [{type:'page_composition',panel:check.panel,subject:check.id,materialImpact:'material',

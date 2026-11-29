@@ -52,7 +52,7 @@ import {
   PROMPT_PROVIDER_FAMILIES,
   normalizePromptProviderFamily
 } from '../lib/prompt-assembler';
-import { buildGenerationSaveSnapshot, addGenerationHistoryItem, collectRecentScenarioOutcomes, collectRecentPageCompositions, createScenarioSourceKey, findScenarioSourceKey, getWorkflowStep } from '../lib/generation-history';
+import { buildGenerationSaveSnapshot, addGenerationHistoryItem, displayableHistoryImage, isRejectedGeneration, collectRecentScenarioOutcomes, collectRecentPageCompositions, createScenarioSourceKey, findScenarioSourceKey, getWorkflowStep } from '../lib/generation-history';
 import { createFinalImageSaver, prepareGeneratedImageSave } from '../lib/generated-image-save.js';
 import { inspectImageDimensions, inspectNativeMonochromeChroma, extractMangaPanelCrops, normalizePageCandidate, formatPageLayoutStatus, finalizeMonochromeCandidate } from '../lib/manga-page-layout.js';
 import { generateScenario, enhanceScenarioText } from '../lib/scenario-provider';
@@ -80,7 +80,7 @@ import { getEffectiveEngine } from '../lib/engine-state';
 import { DEFAULT_OPENAI_IMAGE_QUALITY, DEFAULT_OPENAI_IMAGE_SIZE, normalizeOpenAIImageSize, normalizeOpenAIImageQuality, resolveOpenAIImageOption, formatOpenAIImageEngineName, applyOpenAIImageEngineWatermark, selectInitialOpenAIImageQuality, isOpenAIImageVerificationError, OPENAI_IMAGE_VERIFICATION_MESSAGE } from '../lib/openai-image-settings.js';
 import { DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_SCENARIO_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID, OPENAI_SCENARIO_MODEL_OPTIONS, OPENAI_SCENARIO_TEXT_MODEL_IDS, OPENAI_VISION_MODEL_IDS } from '../lib/openai-model-routes.js';
 
-import { prepareExperimentalManga, buildExperimentalReviewPrompt, reviewExperimentalImage, validateExperimentalReview, experimentalRepairIssues, summarizeExperimentalLayouts } from '../lib/experimental-manga.js';
+import { prepareExperimentalManga, buildExperimentalReviewPrompt, buildScriptRedrawPrompt, reviewExperimentalImage, validateExperimentalReview, experimentalRepairIssues, summarizeExperimentalLayouts } from '../lib/experimental-manga.js';
 import { resolveFinalPromptReviewContract } from '../lib/final-prompt-review-contract.js';
 import { resolvePageWorkflow } from '../lib/page-workflow.js';
 
@@ -1530,7 +1530,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setBg360CameraWork(next.bg360CameraWork||null);setBg360CroppedPanels(next.bg360CroppedPanels||[]);
     scenarioUsedModelRef.current=next.scenarioUsedModel||null;setUsedModel(next.usedModel||null);
     updateResolvedPunchlineType(matches?next.resolvedPunchlineType||'':'');
-    setFinalPrompt(matches?next.finalPrompt||'':'');setGeneratedImage(next.generatedImage||null);
+    setFinalPrompt(matches?next.finalPrompt||'':'');setGeneratedImage(displayableHistoryImage(next.generationHistory,next.generatedImage)||null);
     setGenerationHistory(next.generationHistory||[]);setGenLog(next.genLog||[]);setAssembleThought(matches?next.assembleThought||'':'');
     promptAssemblyRunRef.completedRun=matches?next.completedRun:undefined;
     promptAssemblyRunRef.experimentalPrepared=matches?next.experimentalPrepared:undefined;
@@ -2779,7 +2779,26 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         observations:experimentalPrepared?originalCandidate.experimentalReview?.unboundObservations||originalCandidate.experimentalReview?.evidence||[]
           :qualityOutcome.originalReview.bubbleInventory||qualityOutcome.originalReview.observations||[]});
       const qualityResult = qualityOutcome.finalReview;
-      if(qualityOutcome.stopReason==='non_comic_output'){rejectNonComicOutput(finalImageStr,qualityResult);return false;}
+      if(qualityOutcome.stopReason==='non_comic_output'){
+        rejectNonComicOutput(finalImageStr,qualityResult);
+        // Offer a fresh text-only rendering instruction. Starting another paid
+        // request is a separate action. Keep any user's hand-edited prompt.
+        if (experimentalPrepared) {
+          const settings=experimentalInput(generationScenario);
+          const options={sourceScenario:generationScenario,providerFamily:settings.providerFamily};
+          try {
+            if (editablePrompt===prepareFinalPrompt(experimentalPrepared.prompt,options)) {
+              const fresh=buildScriptRedrawPrompt({...settings,finalPrompt:editablePrompt});
+              const next=prepareFinalPrompt(fresh,options);
+              setFinalPrompt(previous=>previous===editablePrompt?next:previous);
+              setGenLog(prev=>[...prev,'[STEP4] 次の作画用に、元の台本と人物設定から最終プロンプトを組み直しました。']);
+            }
+          } catch (error) {
+            setGenLog(prev=>[...prev,`[STEP4] 元の最終プロンプトを保持しました。 ${error.message}`]);
+          }
+        }
+        return false;
+      }
       const hasDefiniteFinalFailure = qualityResult?.pass !== true
         && Array.isArray(qualityResult?.issues)
         && qualityResult.issues.some(issue => isMaterialImageQualityIssue(issue, qualityResult.evidenceContext));
@@ -3140,8 +3159,12 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     fullAutoAbortRef.current=true;isFullAutoModeRef.current=false;isEndlessModeRef.current=false;
     setIsFullAutoMode(false);setIsEndlessMode(false);setTriggerFullAuto(false);
     scenarioRunEpochRef.resume={step:4};
-    setGenerationHistory(items=>items.map(item=>item.img===image?{...item,workflowSource:null,
-      qualityPass:false,selected:false,rejectedReason:'non_comic_output',qualityIssues:review.issues}:item));
+    const markRejected = items => items.map(item=>item.img===image?{...item,workflowSource:null,
+      qualityPass:false,selected:false,rejectedReason:'non_comic_output',qualityIssues:review.issues}:item);
+    const history = markRejected(generationHistoryRef.current);
+    setGeneratedImage(history.some(item=>item.img===image) ? displayableHistoryImage(history,image) : '');
+    if (mcpAcceptedImageRef.current === image) mcpAcceptedImageRef.current = '';
+    setGenerationHistory(markRejected);
     setGenLog(prev=>[...prev,'[ERROR] 漫画として不合格：別形式・別内容の画像を検出したため不採用です。調査用に保持し、自動修正・自動保存・全自動/ループを停止しました。',
       ...(review.issues||[]).map(issue=>`[不合格の根拠] ${issue.reason}`)]);
     showStatus('漫画として不合格です。画像を修正元にせず、STEP4で元の描画指示から新規生成してください。');
@@ -3620,8 +3643,9 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     const planned = project.plan?.detail?.pages?.find(item => item.pageId === page.id);
     setScenario(snapshot?.scenario ?? planned?.scenario ?? planned?.direction ?? '');
     setOriginalScenario(snapshot?.originalScenario ?? planned?.scenario ?? planned?.direction ?? '');
-    setFinalPrompt(snapshot?.finalPrompt?setMangaBackgroundSimplification(snapshot.finalPrompt,settings.backgroundSimplification??false):''); setGeneratedImage(snapshot?.generatedImage || null);
-    mcpAcceptedImageRef.current=snapshot?.accepted?snapshot.generatedImage:'';
+    const restoredImage=displayableHistoryImage(snapshot?.generationHistory,snapshot?.generatedImage);
+    setFinalPrompt(snapshot?.finalPrompt?setMangaBackgroundSimplification(snapshot.finalPrompt,settings.backgroundSimplification??false):''); setGeneratedImage(restoredImage);
+    mcpAcceptedImageRef.current=snapshot?.accepted&&restoredImage===snapshot.generatedImage?restoredImage:'';
     generationHistoryRef.current = (snapshot?.generationHistory || []).map(item=>!restoreNormal&&context.projectTitle&&!item.saveWorkTitle?{...item,saveWorkTitle:context.projectTitle}:item); setGenerationHistory(generationHistoryRef.current);
     setLockedLocation(snapshot?.lockedLocation || planned?.location || ''); setLockedOutfit(snapshot?.lockedOutfit || planned?.outfit || '');
     setStyleJson(snapshot?.styleJson || null);
@@ -3814,7 +3838,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         return true;
       }
       const item=generationHistory.find(item=>String(item.id)===input.historyId);
-      if(!item||item.rejectedReason==='non_comic_output')throw new Error('Choose a retained non-rejected image from this page.');
+      if(!item||isRejectedGeneration(item))throw new Error('Choose a retained non-rejected image from this page.');
       if(typeof savePage!=='function')throw new Error('History adoption requires the project export checkpoint.');
       mcpImageSaveRef.current=savePage;
       try{if(!await autoSaveFinalImage(item,()=>true))return false;}finally{mcpImageSaveRef.current=null;}

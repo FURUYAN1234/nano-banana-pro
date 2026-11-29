@@ -1,6 +1,6 @@
 import { isNativePageMode, readBookPageMode } from './page-production-contract.js';
 import { callAI } from './ai-provider';
-import {readPageComposition, assertGeneratedPageComposition, scenarioPageCompositionInstruction, SCENARIO_PAGE_COMPOSITION, buildRecentPageCompositionContext} from './manga-page-composition.js';
+import {readPageComposition, samePageComposition, normalizeGeneratedPageComposition, assertGeneratedPageComposition, scenarioPageCompositionInstruction, SCENARIO_PAGE_COMPOSITION, buildRecentPageCompositionContext} from './manga-page-composition.js';
 import { getApiWorkSignal, throwIfApiWorkCancelled } from './api-work-cancellation.js';
 import {
   splitSnsExplanation,
@@ -519,6 +519,7 @@ export async function generateScenario({
         parsedScenario.panelCountDecision = resolveAutoScenarioMode(parsedScenario);
       }
       const candidateMode = parsedScenario.panelCountDecision?.scenarioMode || scenarioMode;
+      if(isNativePageMode(candidateMode))parsedScenario.scenario=normalizeGeneratedPageComposition(parsedScenario.scenario);
       if (isDocumentaryEnding(activePunchlineType)) {
         parsedScenario.scenario = normalizeDocumentaryScenarioTimeline(
           parsedScenario.scenario,
@@ -614,10 +615,11 @@ export async function generateScenario({
       useWebSearch: false
     }),
     validateRepair: (candidate) => {
-      let normalizedCandidate = candidate;
+      let normalizedCandidate = isNativePageMode(parsedData.panelCountDecision?.scenarioMode || scenarioMode)
+        ? normalizeGeneratedPageComposition(candidate) : candidate;
       const originalComposition=readPageComposition(parsedData.scenario,getScenarioPanelBlocks(parsedData.scenario).length);
-      const revisedComposition=readPageComposition(candidate,getScenarioPanelBlocks(candidate).length);
-      if(originalComposition&&JSON.stringify(originalComposition)!==JSON.stringify(revisedComposition)) {
+      const revisedComposition=readPageComposition(normalizedCandidate,getScenarioPanelBlocks(normalizedCandidate).length);
+      if(originalComposition&&!samePageComposition(originalComposition,revisedComposition)) {
         throw Object.assign(new Error('PageComposition: 構成監査の修正で決定済みのページ演出を削除・変更できません。'),{code:'PAGE_COMPOSITION_CONTRACT'});
       }
       if (isDocumentaryEnding(resolvedEndingType)) {

@@ -124,6 +124,7 @@ try {
       showStatus:message=>{state.status=message;},translateApiError:error=>{state.lastError=error.message;return error.message;},requests:0,
       updateResolvedPunchlineType:value=>{state.resolvedPunchlineTypeRef.current=value;},
       callAI:async()=>{state.requests++;return {text:JSON.stringify(planFor({...input,scenario:state.scenario}))};}};
+    state.displayableHistoryImage=displayableHistoryImage;
     const scope=new Proxy(state,{has:()=>true,get:(s,k)=>{
       if(k===Symbol.unscopables)return undefined;
       if(k in s)return s[k];
@@ -199,3 +200,4 @@ try {
     assert.match(callback('step1Reset'),/partialReset\(\)/);
   });
 } finally {await server.close();}
+import {displayableHistoryImage} from '../src/lib/generation-history.js';

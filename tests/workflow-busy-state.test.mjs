@@ -51,6 +51,8 @@ function deferred() {
 
 function harness(overrides = {}) {
   const state = {
+    displayableHistoryImage: scenarioHistory.displayableHistoryImage,
+    mcpAcceptedImageRef: { current: '' },
     hasCharacterReferenceImages,
     referenceEditorError: '', isApiProcessing:false, colorMode:'color', castListRef:{current:'cast'}, bg360EnabledRef:{current:false}, bg360ImageRef:{current:null}, bg360CameraWork:null, bg360CroppedPanels:[], usedModel:null, explanation:'', explanationNotice:'', mangaTitle:'', lockedLocation:'', lockedOutfit:'', generatedImage:null, assembleThought:'', resolveAutoScenarioMode, onAutoPageModeChange: enabled => { state.experimentalEnabled = enabled; }, pageModeRef: {current: false}, DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID,
     buildReferenceAssetContext, referenceAssetsRef: { current: [] }, imagesRef: { current: [] },
@@ -859,7 +861,7 @@ for (const outcome of ['success', 'partial', 'retained', 'short', 'error']) {
 
 test('rejected non-comic stays at STEP4, keeps evidence, and resume retries STEP4 instead of a new work',async()=>{
  const photo='data:image/png;base64,unrelated';const valid='data:image/png;base64,prior-comic';const calls=[];
- const {state,bind}=harness({generatedImage:photo,isFullAutoMode:true,isEndlessMode:true,
+ const {state,bind}=harness({generatedImage:photo,mcpAcceptedImageRef:{current:photo},isFullAutoMode:true,isEndlessMode:true,
   finalPrompt:'Approved complete five-scene manga instructions',
   generationHistory:[{img:photo,selected:true,workflowSource:{promptAssemblyRun:7,finalPrompt:'Approved complete five-scene manga instructions'}},{img:valid,selected:true,workflowSource:{promptAssemblyRun:6,finalPrompt:'old'}}],
   generateScenarioFromNews:async()=>{calls.push('WRONG NEW SCENARIO');return 'new';},assemblePrompt:async()=>{calls.push('WRONG STEP3');return 'new';},
@@ -867,7 +869,8 @@ test('rejected non-comic stays at STEP4, keeps evidence, and resume retries STEP
  state.promptAssemblyRunRef.completedRun=7;
  const before=[state.scenario,state.finalPrompt,state.manualTopic];
  assert.equal(bind('rejectNonComicOutput')(photo,{nonComicOutput:true,issues:[{type:'story_integrity',reason:'single unrelated photograph'}]}),true);
- assert.equal(state.generatedImage,photo);assert.equal(state.isGenerationError,true);assert.equal(state.imageQualityNeedsRepair,false);
+ assert.equal(state.generatedImage,'');assert.equal(state.mcpAcceptedImageRef.current,'');
+ assert.equal(state.isGenerationError,true);assert.equal(state.imageQualityNeedsRepair,false);
  assert.equal(state.isFullAutoMode,false);assert.equal(state.isEndlessMode,false);assert.equal(state.scenarioRunEpochRef.resume.step,4);
  const rejected=state.generationHistory.find(x=>x.img===photo);assert.equal(rejected.qualityPass,false);assert.equal(rejected.selected,false);assert.equal(rejected.workflowSource,null);
  assert.equal(state.generationHistory.find(x=>x.img===valid).selected,true);

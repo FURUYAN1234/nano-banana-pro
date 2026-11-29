@@ -93,6 +93,24 @@ export const addGenerationHistoryItem = (history, item, { removeImages = new Set
     .slice(0, MAX_GENERATION_HISTORY_ITEMS);
 };
 
+export const isRejectedGeneration = item => item?.rejectedReason === 'non_comic_output';
+
+// Past snapshots may still point their main preview at a rejected response.
+export function displayableHistoryImage(history = [], image) {
+  if (!image) return '';
+  const rejected = history.find(item => item.img === image && isRejectedGeneration(item));
+  if (!rejected) return image;
+  const replacement = history.find(item => {
+    if (item.img === image || isRejectedGeneration(item) || !(item.selected || item.qualityPass)) return false;
+    if (rejected.experimentalGroupId) return item.experimentalGroupId === rejected.experimentalGroupId;
+    const page = rejected.metadataContext;
+    return Boolean(page?.scenario) && item.metadataContext?.scenario === page.scenario
+      && item.metadataContext?.settings?.color_mode === page.settings?.color_mode
+      && item.workflowSource?.finalPrompt === page.finalPrompt;
+  });
+  return replacement?.img || '';
+}
+
 // Checkpoint the image and its selected generation context as one consistent value.
 export const buildGenerationSaveSnapshot = (snapshot, item) => ({
   ...snapshot,

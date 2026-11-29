@@ -30,8 +30,53 @@ function polygonsOverlap(a,b,tolerance) {
   });
 }
 
+const observedSideNames={top:/上辺|上端|\btop\b/i,right:/右辺|右端|\bright\b/i,bottom:/下辺|下端|\bbottom\b/i,left:/左辺|左端|\bleft\b/i};
+function observedCurve(frame,side) {
+  if(Array.isArray(frame.curvedEdges))return frame.curvedEdges.includes(side);
+  // Older visual inventories identify the edge in prose. Keep separate clauses separate.
+  return String(frame.edgeEvidence||'').split(/[。、，,.;；\n]/).some(clause=>
+    observedSideNames[side].test(clause)&&Object.entries(observedSideNames).every(([other,name])=>other===side||!name.test(clause))
+    &&/弧|曲線|湾曲|カーブ|\b(?:curved|arc|arched)\b/i.test(clause)
+    &&!/不明|不確|曖昧|確認でき|[な無]い|直線|uncertain|unverified|straight|\bnot\b/i.test(clause));
+}
+
+function observedOpenSide(evidence,side) {
+  return String(evidence||'').split(/[。.;；\n]/u).some(sentence=>
+    !/不明|不確|曖昧|判断でき|区別でき|分からな|uncertain|unverified|unclear|ambiguous/i.test(sentence)
+    && sentence.split(/[、，,]/u).some(clause=>observedSideNames[side].test(clause)
+      && Object.entries(observedSideNames).every(([other,name])=>other===side||!name.test(clause))
+      && !/開放されていな|開いていな|\bnot (?:visibly )?(?:open|unruled|borderless)\b/i.test(clause)
+      && /(?:罫線|枠線|実線|境界線)(?:(?:は|が)?(?:なく|無く|ない|無し|なし)|で閉じず)|開放|開いた|\b(?:open|unruled|borderless)\b/i.test(clause))
+    && /(?:白地|紙白|余白|絵の切替|絵の切り替え|silhouette|white space|artwork).*(?:分かれ|区切|境界|separat|divid)/i.test(sentence));
+}
+
+function observedSlantedBorder(frame,side) {
+  if(!frame.corners||!hasSlantedSide(frame.corners))return false;
+  return String(frame.edgeEvidence||'').split(/[。、，,.;；\n]/u).some(clause=>
+    (observedSideNames[side].test(clause)||/四辺|all four (?:edges|sides)/i.test(clause))
+    && /枠線|黒(?:い)?線|実線|黒枠|ruled|inked|black border/i.test(clause)
+    && !/不明|不確|曖昧|[な無]い|なく|途切|uncertain|unverified|absent|missing|\bno\b/i.test(clause));
+}
+
+function shareObservedBoundary(a,b) {
+  // Facing curves, or a clearly separated open scene below a measured ruled
+  // polygon, can put a narrow strip in both boxes without merging the scenes.
+  const joins=(first,second,axis,span,across,width,end,start)=>{
+    const depth=first[axis]+first[span]-second[axis];
+    const common=Math.min(first[across]+first[width],second[across]+second[width])-Math.max(first[across],second[across]);
+    return first[axis]<second[axis]&&second[axis]+second[span]>first[axis]+first[span]
+      &&depth>0&&depth<=Math.min(.06,.24*Math.min(first[span],second[span]))
+      &&common>=.7*Math.min(first[width],second[width])
+      &&((observedCurve(first,end)&&observedCurve(second,start))
+        ||(observedSlantedBorder(first,end)&&observedOpenSide(second.edgeEvidence,start))
+        ||(observedOpenSide(first.edgeEvidence,end)&&observedSlantedBorder(second,start)));
+  };
+  return [[a,b],[b,a]].some(([first,second])=>joins(first,second,'y','h','x','w','bottom','top')
+    ||joins(first,second,'x','w','y','h','right','left'));
+}
+
 export function hasStructuredFrames(plan) {
-  return plan.composition?.frames?.some(f=>f.corners||f.insetOf)??false;
+  return plan.composition?.frames?.some(f=>f.corners||f.insetOf||Object.keys(f.borders||{}).length)??false;
 }
 
 export function orderPageFrames(frames,{tolerance=.001,observed=false}={}) {
@@ -53,7 +98,7 @@ export function orderPageFrames(frames,{tolerance=.001,observed=false}={}) {
   });
   for(let i=0;i<frames.length;i++)for(let j=i+1;j<frames.length;j++) {
     if(frames[j].insetOf===i+1||frames[i].insetOf===j+1)continue;
-    if(polygonsOverlap(polygons[i],polygons[j],tolerance))compositionError('物語のコマ同士を重ねず、差し込み小コマはinsetOf、人物の重なりはforegroundsで指定してください。');
+    if(polygonsOverlap(polygons[i],polygons[j],tolerance)&&!(observed&&shareObservedBoundary(frames[i],frames[j])))compositionError('物語のコマ同士を重ねず、差し込み小コマはinsetOf、人物の重なりはforegroundsで指定してください。');
   }
   const byReadingOrder=indices=>{
     const pending=[...indices].sort((a,b)=>frames[a].y-frames[b].y),ordered=[];
@@ -73,11 +118,65 @@ function freeFrames(frames,count) {
   if(!Array.isArray(frames)||frames.length!==count)compositionError('自由配置は各コマの矩形を読順で一つずつ指定してください。');
   if(frames.some(r=>!r||!['x','y','w','h'].every(k=>Number.isFinite(r[k]))||r.x<0||r.y<0||r.w<.06||r.h<.06||r.x+r.w>1.001||r.y+r.h>1.001))compositionError('自由配置の矩形はページ内に収め、読める幅と高さを確保してください。');
   if(orderPageFrames(frames).some((index,i)=>index!==i))compositionError('自由配置は右から左、上から下の読順で、差し込み小コマは親コマの直後に指定してください。');
-  return frames.map(({x,y,w,h,corners,insetOf})=>({x,y,w,h,...(corners?{corners}:{}),...(insetOf?{insetOf}:{})}));
+  return frames.map(({x,y,w,h,corners,insetOf,borders})=>{
+    if(borders!==undefined&&(!borders||typeof borders!=='object'||Array.isArray(borders)
+      ||Object.entries(borders).some(([edge,kind])=>!FRAME_SIDES.includes(edge)||!['curved','open'].includes(kind)))) {
+      compositionError('bordersは辺（top/right/bottom/left）ごとにcurvedまたはopenを指定してください。');
+    }
+    return {x,y,w,h,...(corners?{corners}:{}),...(insetOf?{insetOf}:{}),
+      ...(Object.keys(borders||{}).length?{borders}:{})};
+  });
+}
+
+// JSON object key order is immaterial. Array order carries panel chronology and foreground depth.
+export function samePageComposition(first,second) {
+  const sortedObject=(_key,value)=>value&&typeof value==='object'&&!Array.isArray(value)
+    ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]])):value;
+  return JSON.stringify(first,sortedObject)===JSON.stringify(second,sortedObject);
 }
 
 export function pageCompositionRects(plan) {
   return plan.layout==='free'?freeFrames(plan.composition?.frames,plan.count):experimentalLayout(plan.count,plan.layout);
+}
+
+export function normalizeGeneratedPageComposition(scenario) {
+  if(typeof scenario!=='string')return scenario;
+  const lines=[...scenario.matchAll(/^([ \t]*PageComposition[ \t]*[:：][ \t]*)([^\r\n]+)$/gm)];
+  if(lines.length!==1)return scenario;
+  const [line,prefix,body]=lines[0];
+  let composition;
+  try { composition=JSON.parse(body); } catch { return scenario; }
+  if(!composition||typeof composition!=='object')return scenario;
+
+  let changed=false;
+  if(composition.layout==='free'&&Array.isArray(composition.frames)) {
+    for(const frame of composition.frames) {
+      const local=pageSpaceCornersToLocal(frame);
+      if(!local)continue;
+      frame.corners=local;
+      changed=true;
+    }
+  }
+  if(Array.isArray(composition.breakouts)) {
+    for(const breakout of composition.breakouts) {
+      if(!Array.isArray(breakout?.into)||breakout.into.length!==1||!Number.isInteger(breakout.into[0]))continue;
+      breakout.into=breakout.into[0];
+      changed=true;
+    }
+  }
+  if(!changed)return scenario;
+  const start=lines[0].index;
+  return scenario.slice(0,start)+prefix+JSON.stringify(composition)+scenario.slice(start+line.length);
+}
+
+function pageSpaceCornersToLocal(frame) {
+  if(!frame)return null;
+  const {x,y,w,h,corners}=frame;
+  if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0||validCorners(corners,0))return null;
+  if(!Array.isArray(corners)||corners.length!==4||corners.some(point=>!Array.isArray(point)
+    ||point.length!==2||!point.every(Number.isFinite)))return null;
+  const local=corners.map(([a,b])=>[Number(((a-x)/w).toFixed(10)),Number(((b-y)/h).toFixed(10))]);
+  return validCorners(local,0)?local:null;
 }
 
 export function readPageComposition(scenario, count) {
@@ -102,17 +201,19 @@ export function readPageComposition(scenario, count) {
     if(!sharedFrameEdge(rects[b.panel-1],rects[b.into-1]))compositionError('枠越え先は辺を共有する隣接コマに限ります。');
   }
   if(c.foregrounds!==undefined) {
-    if(!Array.isArray(c.foregrounds)||c.foregrounds.length>1)compositionError('ページ大の前景人物は主焦点となる一人を指定してください。');
+    if(!Array.isArray(c.foregrounds))compositionError('foregroundsには前景人物を手前から順に配列で指定してください。');
+    if(new Set(c.foregrounds.map(f=>f?.panel)).size!==c.foregrounds.length)compositionError('前景人物の元コマが重複しています。');
     for(const f of c.foregrounds) {
       if(!validPanel(f?.panel)||!c.heroPanels.includes(f.panel)||typeof f.character!=='string'||!f.character.trim()
         ||typeof f.placement!=='string'||f.placement.trim().length<12||!Array.isArray(f.over)||!f.over.length
         ||new Set(f.over).size!==f.over.length||f.over.some(n=>!validPanel(n)||n===f.panel))compositionError('前景の人物・所属する大コマ・重なる小コマ・全体配置を指定してください。');
-      if(c.breakouts.some(b=>b.panel===f.panel))compositionError('同じ人物の前景と小さな枠越えを二重に指定しないでください。');
+      if(c.breakouts.some(b=>b.panel===f.panel))compositionError('同じコマからの前景と小さな枠越えを二重に指定しないでください。');
     }
   }
   for(const b of c.bleed) {
     if(!validPanel(b?.panel)||!Array.isArray(b.edges)||!b.edges.length||new Set(b.edges).size!==b.edges.length)compositionError('タチキリのコマと辺が不正です。');
     const r=rects[b.panel-1],outer={left:[0,0],right:[0,1],top:[1,0],bottom:[1,1]};
+    if(b.edges.some(e=>r.borders?.[e]))compositionError('同じ辺にタチキリとbordersを重ねて指定できません。');
     if(b.edges.some(e=>{
       if(!Object.hasOwn(outer,e))return true;
       const [axis,limit]=outer[e];
@@ -222,13 +323,19 @@ export function pageCompositionRendering(plan) {
   if(!c)return '';
   // Each authored field is rendered in its own execution block below. Repeating
   // the entire JSON here wastes the image API budget and competes with the prose.
-  return `AUTHORED PAGE COMPOSITION: layout=${c.layout}; hero scenes=${c.heroPanels.map(p=>`P${p}`).join(', ')||'none'}. Story emphasis: ${c.reason}${c.restraintReason?` Restraint: ${c.restraintReason}`:''}. Production metadata, NEVER printed. Draw the PAGE AS A WHOLE: one dominant character/action, smaller story beats, clear reading path and lettering. Coordinates guide space allocation; adapt boundaries and silhouette naturally while preserving panel count, order, visual hierarchy, camera, story and legibility. Never shrink the dominant figure to make every rectangle an isolated box.\n`
+  return `AUTHORED PAGE COMPOSITION: layout=${c.layout}; hero scenes=${c.heroPanels.map(p=>`P${p}`).join(', ')||'none'}. Story emphasis: ${c.reason}${c.restraintReason?` Restraint: ${c.restraintReason}`:''}. Production metadata, NEVER printed. Draw the PAGE AS A WHOLE: ${(c.foregrounds?.length||0)>1?'the authored foreground figures in depth order, one clear focal action':'one dominant character/action'}, smaller story beats, clear reading path and lettering. Coordinates guide space allocation; adapt boundaries and silhouette naturally while preserving panel count, order, visual hierarchy, camera, story and legibility. Never shrink the dominant figure to make every rectangle an isolated box.\n`
     +(c.bleed.length?`FULL BLEED RULE: 指定辺の絵を実際の画布端まで連続させ、白余白と外枠線を除く。他の辺の余白は保持。内部の読順と区切りは明確にし、主役の輪郭に合わせ境界を調整。顔・必要な手/道具・台詞・題字は安全域で読めるようにし、背景や非重要の輪郭は端へ続けてよい。Footer credits may overlay artwork or remain hidden/clipped; 絵を縮める理由にしない。Title/footer zonesは文字の安全域で、コマ境界ではない。top/bottom artworkは文字の背後まで連続。No full-width blank band. ページ全体の拡大・裁切りは禁止。\n`: '')
     +c.bleed.map(b=>`FULL BLEED P${b.panel}: on ${b.edges.join(', ')} ONLY; apply the shared rule.\n`).join('')
     +(c.frames||[]).flatMap((f,i)=>[
       ...(f.corners?[`SLANTED FRAME P${i+1}: follow the four comic-area vertices (top-left, top-right, bottom-right, bottom-left): ${JSON.stringify(polygon(f).map(p=>p.map(n=>Number(n.toFixed(4)))))}. Keep the visibly diagonal sides and adjoining gutter; preserve the authored camera inside the frame.`]:[]),
       ...(f.insetOf?[renderInset(f,i+1,c.frames[f.insetOf-1])]:[]),
+      ...Object.entries(f.borders||{}).map(([edge,kind])=>renderExpressiveBorder(i+1,edge,kind)),
     ]).join('\n');
+}
+
+export function renderExpressiveBorder(panel,edge,kind) {
+  if(kind==='curved')return `CURVED BORDER P${panel}: ${edge}. Bend this frame edge with a visible arc while keeping its endpoints and reading path. Adjacent scenes stay separate.`;
+  return `OPEN BORDER P${panel}: ${edge}. Leave this edge unruled. Use negative space, a change of value or an artwork silhouette to keep the story beat distinct. Keep any adjacent scene and its lettering readable. This does not imply full bleed.`;
 }
 
 function renderInset(frame, number, parent) {
@@ -240,13 +347,14 @@ export function pageCompositionForeground(plan,source) {
   if(!plan.composition)return '';
   const rects=pageCompositionRects(plan);
   const dominant=(plan.composition.foregrounds||[]).map((f,i)=>`PAGE DOMINANT FIGURE F${i+1}: ${f.character}, source=P${f.panel}, overlapping ${f.over.map(n=>`P${n}`).join(', ')}. ${f.placement} ページの主役となる大きな一続きの身体を最初に配置し、周囲に小コマと台詞を収める。元場面のCamera・姿勢・道具とSOURCE MEDIUM ${source.panels[f.panel-1].style||'reference style'}を保持。身体と表情を大きく見せ、小コマと明確な大小差を作る。同じ人物の追加立ち絵や分離した頭を貼らない。枠線と溝は身体の背後で止め、その先で再開。越境部分もP${f.panel}の身体で、受入場面の新たな人物ではない。脚本上の別時点の再登場は独立した場面として残す。小コマの動作・顔・必要な道具・吹き出しを読めるように保つ。前景の台詞は元場面の発話一回だけ。境界や重なり量は自然に調整してよく、大きく一続きの人物と読みやすい物語を優先する。`);
-  return [...dominant,...plan.composition.breakouts.map((b,i)=>{
+  const layerOrder=dominant.length>1?'FOREGROUND LAYER ORDER: F1 is nearest, then F2 and later figures. Keep each figure one connected body owned by its own scene and Camera. If layers overlap, retain distinct silhouettes, contacts and dialogue; do not imply a new encounter between different moments.':'';
+  return [layerOrder,...dominant,...plan.composition.breakouts.map((b,i)=>{
     const a=rects[b.panel-1],t=rects[b.into-1],{edge,points}=sharedFrameEdge(a,t);
     const seam=a.corners||t.corners?`segment ${JSON.stringify(points[0])} to ${JSON.stringify(points[1])}`:['left','right'].includes(edge)
       ?`x=${edge==='left'?a.x:a.x+a.w}, y=${Math.max(a.y,t.y)}..${Math.min(a.y+a.h,t.y+t.h)}`
       :`y=${edge==='top'?a.y:a.y+a.h}, x=${Math.max(a.x,t.x)}..${Math.min(a.x+a.w,t.x+t.w)}`;
-    return `PAGE FOREGROUND F${i+1}: ${b.part}, owned by P${b.panel}, extends into P${b.into} across P${b.panel}.${edge} (${seam} in comic-area coordinates). Draw this actor as ONE physical body with ONE head across this pair, not a complete body inside P${b.panel} plus a second head/limb in P${b.into}. Lay out this connected silhouette FIRST across the shared edge; then draw both panels behind it. Hide BOTH the frame line and gutter wherever the crossing silhouette covers them, including skin, sleeves, legs and shoes. Resume them only outside its contour. Put the named part itself visibly beyond the edge, with enough of its shape to read the gesture at page scale. Keep its neck/shoulder/torso connection continuous to the SAME source body. SOURCE MEDIUM: ${source.panels[b.panel-1].style||'source/reference style'}; source Camera and pose remain authoritative. The receiving-panel Camera and medium do not reproject or redraw F${i+1}. Panel-local positions, cast counts and balloon tails must accommodate this one body, never create a second face as a tail target. Receiving story actors/props/text keep clear; unrelated story appearances remain in their own panels.`;
-  })].join('\n');
+    return `PAGE FOREGROUND F${dominant.length+i+1}: ${b.part}, owned by P${b.panel}, extends into P${b.into} across P${b.panel}.${edge} (${seam} in comic-area coordinates). Draw this actor as ONE physical body with ONE head across this pair, not a complete body inside P${b.panel} plus a second head/limb in P${b.into}. Lay out this connected silhouette FIRST across the shared edge; then draw both panels behind it. Hide BOTH the frame line and gutter wherever the crossing silhouette covers them, including skin, sleeves, legs and shoes. Resume them only outside its contour. Put the named part itself visibly beyond the edge, with enough of its shape to read the gesture at page scale. Keep its neck/shoulder/torso connection continuous to the SAME source body. SOURCE MEDIUM: ${source.panels[b.panel-1].style||'source/reference style'}; source Camera and pose remain authoritative. The receiving-panel Camera and medium do not reproject or redraw F${i+1}. Panel-local positions, cast counts and balloon tails must accommodate this one body, never create a second face as a tail target. Receiving story actors/props/text keep clear; unrelated story appearances remain in their own panels.`;
+  })].filter(Boolean).join('\n');
 }
 
 export function requiredCompositionChecks(plan) {
@@ -258,6 +366,7 @@ export function requiredCompositionChecks(plan) {
     ...(c.frames||[]).flatMap((f,i)=>[
       ...(f.corners?[{id:`slant:P${i+1}`,panel:i+1}]:[]),
       ...(f.insetOf?[{id:`inset:P${i+1}`,panel:i+1}]:[]),
+      ...Object.keys(f.borders||{}).map(edge=>({id:`border:P${i+1}:${edge}`,panel:i+1})),
     ]),
     ...c.bleed.flatMap(b=>b.edges.map(edge=>({id:`bleed:P${b.panel}:${edge}`,panel:b.panel})))];
 }
@@ -269,9 +378,18 @@ export function inspectCompositionChecks(review, plan) {
     const matches=(Array.isArray(review?.compositionChecks)?review.compositionChecks:[]).filter(c=>c?.id===expected.id);
     const c=matches[0];
     const observedFrame=review?.observedFrames?.[expected.panel-1];
+    const borderEdge=expected.id.startsWith('border:')?expected.id.split(':')[2]:null;
+    // The earlier strict response schema had no appearance field. Some actual
+    // responses put its explicit value at the start of the observation instead.
+    const reportedAppearance=c?.appearance??(typeof c?.observed==='string'?c.observed.match(/^\s*appearance\s*[=:]\s*(curved|open|ruled|uncertain)\b/i)?.[1]?.toLowerCase():null);
+    // Legacy responses also describe the visible opening in both the frame
+    // inventory and the specific check. Neither the plan nor a lone pass is evidence.
+    const appearance=reportedAppearance??(borderEdge&&observedOpenSide(observedFrame?.edgeEvidence,borderEdge)&&observedOpenSide(c?.observed,borderEdge)?'open':null);
     const shapeObserved=expected.id.startsWith('slant:')
       ?validCorners(observedFrame?.corners,OBSERVED_CORNER_TOLERANCE)&&hasSlantedSide(observedFrame.corners)
-      :expected.id.startsWith('inset:')?observedFrame?.insetOf===plan.composition.frames[expected.panel-1].insetOf:true;
+      :expected.id.startsWith('inset:')?observedFrame?.insetOf===plan.composition.frames[expected.panel-1].insetOf
+        :borderEdge?appearance===plan.composition.frames[expected.panel-1].borders[borderEdge]
+          &&typeof observedFrame?.edgeEvidence==='string'&&observedFrame.edgeEvidence.trim().length>=8:true;
     return {...expected,status:matches.length===1&&['pass','fail'].includes(c.status)&&typeof c.observed==='string'&&c.observed.trim().length>=8
       &&(c.status!=='pass'||shapeObserved)?c.status:'uncertain',observed:c?.observed||'',
       materialImpact:c?.materialImpact,impactReason:c?.impactReason};
@@ -312,7 +430,12 @@ export function observedForegroundBodies(review,plan,panel) {
 export function pageCompositionReview(plan) {
   if(!plan.composition)return '';
   const sceneContinuity = 'SCENE IDENTITY BEFORE FOREGROUND COMPLIANCE: A scripted reappearance in a later panel is its own scene, including a naturally cropped head or shoulder. Do not attach that later actor to the preceding dominant figure merely because the same character was requested to overlap that panel. First trace the actual dominant silhouette across the page. A coherent figure crossing a different neighboring edge/body part is minor_variation when story, dialogue and hierarchy remain readable; a separate scripted reaction is not a severed body. Report a disconnected-body defect only for a visibly detached or duplicated anatomical fragment of the SAME scene/body, with its incompatible contours located. An unconfirmed intended connection is uncertain, never evidence of physical damage. The local CAST COUNT check compares grounded physical counts only; another category\'s defect label cannot turn one observed actor into a missing or duplicate actor.';
-  return `${sceneContinuity}\n${pageCompositionReviewContract(plan)}`;
+  return [sceneContinuity,pageCompositionReviewContract(plan),pageCompositionBorderReview(plan)].filter(Boolean).join('\n');
+}
+
+function pageCompositionBorderReview(plan) {
+  if(!plan.composition?.frames?.some(frame=>Object.keys(frame.borders||{}).length))return '';
+  return 'OPEN/CURVED BORDERS: For each border:Pn:side check, report appearance (open|curved|ruled|uncertain) for that specific side and describe what is visible in observed. Record the frame separation in edgeEvidence: an ink arc, open paper, a change of value or a silhouette. An unruled edge does not remove its scene. Pass only when that side visibly uses its authored treatment. Small differences in curvature and opening length are minor. Report material harm only if it merges scenes, obscures action or disrupts reading order.';
 }
 
 function pageCompositionReviewContract(plan) {
@@ -367,15 +490,20 @@ export function experimentalLayout(count, layout=[4,8].includes(count)?'two_colu
 }
 
 
-export const SCENARIO_PAGE_COMPOSITION = `【ページ全体から設計する4〜8コマ】台詞を書く前に、一ページで最も大きく見せたい人物の表情・登場・動作と、小コマで伝える準備・発見・反応・オチを決める。通常入力でもページを支配する一人の大きな姿と小さな場面の明確な対比を設計する。人物が小さい均等な枠を並べ、最後に髪先だけを出す設計にしない。穏やかな笑顔や読書、食事の表情も大きな見せ場になる。大胆さを無関係な戦闘・事故・大げさな感情に置き換えない。元の物語、同一性、Camera、画風、台詞、読順を保持する。
+const BASE_SCENARIO_PAGE_COMPOSITION = `【ページ全体から設計する4〜8コマ】台詞を書く前に、一ページで最も大きく見せたい人物の表情・登場・動作と、小コマで伝える準備・発見・反応・オチを決める。通常入力でもページを支配する一人の大きな姿と小さな場面の明確な対比を設計する。人物が小さい均等な枠を並べ、最後に髪先だけを出す設計にしない。穏やかな笑顔や読書、食事の表情も大きな見せ場になる。大胆さを無関係な戦闘・事故・大げさな感情に置き換えない。元の物語、同一性、Camera、画風、台詞、読順を保持する。
 【主役と小コマを同時に配置】見せ場の動作・表情と、その前後を読む流れに合わせて人物の大きな全身や半身を置く。横へ伸びる動作や複数人の関係は幅のある大コマ、上下の動作や立ち姿は縦長、溜めからの解放は中段や下段の大きな領域など、物語から形と位置を選ぶ。大コマの位置も小コマの並びも毎回同じ型へ固定しない。横長の見せ場でも小コマとの明確な面積差を取り、身体や表情を大胆に大きく描く。一人の大きな身体を複数の小コマや溝の手前へ重ねてよい。重なる相手は一コマに限定しない。小コマの重要な人物・道具・台詞を隠さず、大きな人物の身体を各小コマへ別々に描き足さない。見せ場の後に小コマでオチを回収してよい。見せ場を枠へ縮めて押し込まず、周囲の枠と台詞の空間を先に設計する。外周へ接する主役や背景にはタチキリを合わせ、絵を実際の画布端まで続ける。下部ウォーターマークは絵の上・一部隠れ・切れを許容し、人物を縮める理由にしない。タイトルと物語の文字は読める位置に保つ。
 【形式】Scenario:直後、最初のコマ見出しより前に PageComposition: の1行JSONを置く。特定の配置を基本形にしない。必須キーは layout（通常は"free"）、frames（各コマの{x,y,w,h}の配列）、reason（今回の山場と読順を支える理由）、heroPanels（大きく見せるコマ番号の配列）、foregrounds、breakouts、bleed。foregroundsの要素は{panel,character,over,placement}、breakoutsの要素は{panel,part,into}、bleedの要素は{panel,edges}。番号・座標は数値で記す。heroPanelsには山場のコマ番号を必ず入れ、foregroundsかbreakoutsの少なくとも一方を具体的な要素で満たす。状況・reasonに「はみ出す」と書くだけで両配列を[]にしてはいけない。使用しない側と不要なbleedだけを[]にする（原文の明示制約によるrestraintReasonがある場合を除く）。配置・コマ比率・見せ場番号・重なる先は今回の物語から設計する。
-framesは漫画領域内の0〜1座標（x左、y上、w幅、h高さ）をコマ数だけ右→左、上→下の読順で指定する。主コマ同士の絵の領域は重ねない。斜め枠には任意のcorners:[[x,y],[x,y],[x,y],[x,y]]を足し、外接矩形の内側を0〜1として左上→右上→右下→左下の凸四角形を指定する。大ゴマの内側に独立した小コマを重ねる場合は、小コマのinsetOfに親コマの番号を指定し、親の枠内に四辺を収め、読順では親の直後に置く。複数の差し込みは右→左、上→下で並べる。差し込みの中へさらに差し込まない。差し込みの位置と縦横比は親コマの空きと小コマに映る形から選ぶ。左右・上中下を比較し、縦長・横長・正方形に近い枠を使い分ける。読順だけを理由に右側や右下の横長へ寄せない。親コマの顔、決めの動作、枠を越える身体、台詞を覆わず、明示された配置は保つ。人物の重なりはforegroundsで表す。縦長の大コマに小コマを沿わせる場合も、上下の広い大コマに小コマの段を組み合わせる場合も、場面の先後が自然に読める配置にする。細い溝・軽い斜辺・境界の自然な調整は描画時に許容し、数値一致は目的にしない。foregroundsは主焦点の一人だけ、panelはその人物が演技する元コマ、characterは人物設定の正式名、overは重なる別コマ番号、placementは全身または大きな半身と受入余白を具体的に書く。元コマ内にも同じ身体を重ねて描く別の立ち絵ではない。元コマのCamera・描法・姿勢を一続きに保つ。受入コマの状況にはその場面自身の人物・行動だけを書く。前景の重なりを理由に同じ人物を新たな登場人物として列挙しない。別時点としてその人物が再登場する小コマは、その独立した動作を明記してよい。
+framesは漫画領域内の0〜1座標（x左、y上、w幅、h高さ）をコマ数だけ右→左、上→下の読順で指定する。主コマ同士の絵の領域は重ねない。斜め枠には任意のcorners:[[x,y],[x,y],[x,y],[x,y]]を足し、外接矩形の内側を0〜1として左上→右上→右下→左下の凸四角形を指定する。大ゴマの内側に独立した小コマを重ねる場合は、小コマのinsetOfに親コマの番号を指定し、親の枠内に四辺を収め、読順では親の直後に置く。複数の差し込みは右→左、上→下で並べる。差し込みの中へさらに差し込まない。差し込みの位置と縦横比は親コマの空きと小コマに映る形から選ぶ。左右・上中下を比較し、縦長・横長・正方形に近い枠を使い分ける。読順だけを理由に右側や右下の横長へ寄せない。親コマの顔、決めの動作、枠を越える身体、台詞を覆わず、明示された配置は保つ。人物の重なりはforegroundsで表す。縦長の大コマに小コマを沿わせる場合も、上下の広い大コマに小コマの段を組み合わせる場合も、場面の先後が自然に読める配置にする。細い溝・軽い斜辺・境界の自然な調整は描画時に許容し、数値一致は目的にしない。foregroundsの各要素は一人の連続した姿を表す。panelはその人物が演技する元コマ、characterは人物設定の正式名、overは重なる別コマ番号、placementは全身または大きな半身と受入余白を具体的に書く。元コマ内にも同じ身体を重ねて描く別の立ち絵ではない。元コマのCamera・描法・姿勢を一続きに保つ。受入コマの状況にはその場面自身の人物・行動だけを書く。前景の重なりを理由に同じ人物を新たな登場人物として列挙しない。別時点としてその人物が再登場する小コマは、その独立した動作を明記してよい。
 【別の構図】ページ大の前景より一つの動作の枠越えが物語に適する場合はforegroundsを[]にして、breakouts:[{"panel":番号,"part":"人物名と頭・肩・腕など","into":辺を共有する隣接コマ番号}]を用いる。framesは溝を除いた設計座標なので、隣接する辺は同じ座標にする（矩形では上コマのy+h=下コマのy、または左コマのx+w=右コマのx。斜め枠では共有する直線の区間をページ座標で一致させる）。実際の白い溝は描画時に加える。角だけで接するコマや離れたコマへbreakoutsを指定しない。複数の小コマに一続きの人物を重ねる演出はforegroundsのover配列で表す。胸→首→頭、肩→腕→手が接続するポーズと受入空間を状況にも書く。見せゴマでは、動きや表情が強く伝わる手・足・頭や一続きの姿が枠外にも読めるよう、どの部位を出すかと受け側の余白を決める。身体の向きと遠近は元コマのCameraに合わせる。直立した全身の肩を下辺から出すなど、身体と共有辺が逆の配置は不可。受入側に同じ人物の肩越しや別ポーズを足して越境に見せかけない。頭・肩の指定を髪先や手だけで代用しない。ただし絵として自然な接続・強い見せ場・読みやすさが成立すれば位置や越境量の微差は許容する。
 既存配置も使える: ${JSON.stringify(Object.fromEntries(Object.entries(EXPERIMENTAL_LAYOUTS).filter(([id])=>id!=='strips')))}。既存IDならframesは不要。候補へ収めるために見せ場を縮めず、合わなければfreeを使う。heroPanelsは見せ場の番号。bleedは必要なコマと実際に接する外周のleft/right/top/bottomを指定し、不要なら[]。通常は大コマとforegroundsまたはbreakoutsを設計する。明示された均等配置・越境禁止・原文への忠実性と衝突するときだけ、具体的なrestraintReasonを記して抑える。未指定や静かな題材という理由だけで弱めない。制作メタデータや構図の説明を作中の台詞にしない。`;
 
 // Book authoring chooses the physical silhouette before reducing the design to a limb crossing.
 export const BOOK_DOMINANT_FIGURE_SELECTION = `【本の見せ場と前景の選択】各ページの山場を、人物の全身または大きな半身を先に置き、小コマを周囲・背後へ配する案と、枠内の大コマで見せる案で比較する。登場・決めの動作・大きな表情そのものを見せたい場面では、物語とCameraに適するなら前者を選び、foregroundsのcharacter・over・placementに一続きの身体と小コマの受入余白を具体化する。腕・剣・足先だけのbreakoutsを、人物全体を大きく見せる前景の代用にしない。局所的な手渡しや道具の動きが焦点ならbreakoutsだけを選んでよい。静かな対話・余韻・明示の構図で枠内が適する時はその理由をrestraintReasonに記し、前景を毎ページ強制しない。既に承認された人物・動作・台詞・Cameraを変えず、見せ場の時点と読順を保つ。\n`;
+const EXPRESSIVE_BORDER_AUTHORING = `【変形枠と複数の前景】曲線や枠線のない区切りが読みやすさと演出に役立つときは、freeのframesに任意のbordersを加える。例: "borders":{"left":"curved","bottom":"open"}。辺はtop/right/bottom/left。curvedは端点を結ぶ曲線、openは線を引かず紙白・明暗・輪郭で別場面と分ける。bordersは描画上の指定で、読順や座標の重複は変えない。タチキリと同じ辺に指定しない。異なる見せ場がそれぞれ前景を必要とするときは、foregroundsに異なる元コマから複数を指定できる。各元コマをheroPanelsに入れ、配列は手前から順。別時点の身体・台詞をつなげない。曲線や開放辺を毎ページに強制しない。`;
+
+const ACTION_CLIMAX_AUTHORING = '【高速アクションの山場】接近・跳躍・滑降などでは運動量の大きい一瞬を選ぶ。運動の起点、最もレンズに近づく部位、抜ける方向を先に紙面へ置く。何を蹴る・押す・支点に回るのか、重心がどこへ移ったかを状況行に描ける言葉で書く。超広角なら奥の顔からねじった胴を通り、手前の部位が何倍にも迫る斜線を作る。動きに合う流線の束を主役の背後に、実際に音が出る瞬間は短い描き文字を音源横の余白に設計する。前後の小コマで溜めと静止を読ませる。無音・効果線なし等の指定は対象コマに適用する。越境は受けコマの方向と部位を通す空間をplacementに記す。原文のカメラ・動作・読順を保ち、静かな話や望遠には固有の間合いを残す。';
+export const SCENARIO_PAGE_COMPOSITION = `${BASE_SCENARIO_PAGE_COMPOSITION}\n${EXPRESSIVE_BORDER_AUTHORING}\n${ACTION_CLIMAX_AUTHORING}`;
+
 export function scenarioPageCompositionInstruction(mode) {
   const book = readBookPageMode(mode);
   if (!book) return SCENARIO_PAGE_COMPOSITION;

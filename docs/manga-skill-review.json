@@ -1,38 +1,43 @@
 {
   "format": 1,
-  "version": "8.2.6",
-  "skillSha256": "ec228c2cd41a47052a78f182f057cb5b799e9afcacb6257644988e6a541e7a6b",
-  "reviewedAt": "2026-11-28T23:19:45.035420+00:00",
-  "reviewedSince": "v8.2.5 manga production review",
+  "version": "8.2.7",
+  "skillSha256": "d573999057b23b6f1137b010be70b9e43f9d6645a43ce5877d0bc9fe31911015",
+  "reviewedAt": "2026-11-29T10:21:15.406Z",
+  "reviewedSince": "v8.2.6 production review for sound lettering and prop contact",
   "sources": [
-    "Four-panel live generation and the downloaded PNG for the latch and tapping sounds.",
-    "Six-panel comparison with the released sheet, ruler contact, diagonal arm and final reaction.",
-    "The bundled book skill and actual script examples from all six production skill placements."
+    "Manual page Capture the Flag, standalone MCP The Last Relay, and five-app The Great Pillow Wave, all inspected from exported artwork.",
+    "The Last Relay accepted color edit and previous image. Japanese Pillow Wave with sound lettering and accepted horizontally flipped English edition."
   ],
   "findings": [
     {
       "disposition": "updated",
-      "observation": "The latch and tap have distinct lettering while the two quiet panels stay silent.",
-      "rule": "Specify the source, text and position together and preserve explicit silence.",
-      "reason": "These cues pass through page and book production without becoming dialogue."
+      "observation": "In The Last Relay, a second wheel-like contour at the skater’s hip made the pose hard to interpret. The local correction removed that contour and retained the large front wheel and baton.",
+      "rule": "Trace support, visible joints and equipment attachment through a foreshortened pose. Where a contour suggests duplicated gear, name the affected area and the parts to preserve in a local edit.",
+      "reason": "The check applies to any prop or costume without imposing the example’s wheel or camera on other pages."
+    },
+    {
+      "disposition": "already_covered",
+      "observation": "The handwritten sound at the wave and the quiet clock touch are separate story beats.",
+      "rule": "Place requested sound lettering at its source and preserve scripted silence elsewhere.",
+      "reason": "The existing production skill already covers source, exact lettering and placement."
     },
     {
       "disposition": "not_generalized",
-      "observation": "One workshop page uses a dark sleeve and a wooden ruler.",
-      "rule": "Preserve material continuity for the objects selected by the script.",
-      "reason": "The scene and its exact objects are specific to this story."
+      "observation": "The flag, baton and pillow wave use different silhouettes, contact points and cameras.",
+      "rule": "Select the focal beat, camera and foreground from the actual story.",
+      "reason": "A fixed panel index or a prescribed body part would remove the choices that made the three pages work."
     }
   ],
   "checks": [
     {
-      "name": "Sound lettering and dialogue separation",
+      "name": "Trace action against the accepted pages",
       "result": "passed",
-      "evidence": "Examples from six real skill placements produced the requested lettering and zero spoken lines. The live four-panel PNG contains both intended sounds and preserves two quiet panels."
+      "evidence": "The manual monochrome flag grab, the accepted isolated color correction and the ink wave show the selected focal beat. The handoff retains one quiet beat after the wave."
     },
     {
-      "name": "Visual staging review",
+      "name": "Compare the two translation pages",
       "result": "passed",
-      "evidence": "Inspected all six panels of the comparison PNG. The arm crosses a diagonal border, the inset shows the grip and the last panel holds still. Paper appears in the adjacent panel; the camera and art style have observable deviations."
+      "evidence": "The accepted English image changes the reading direction and keeps the stop at the clock. The author accepted the usual horizontal-flip setting."
     }
   ]
 }

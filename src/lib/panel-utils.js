@@ -809,6 +809,7 @@ export const readOffscreenCast = (source, castList, extraNames = []) => {
   const location = '(?:[^。！？\\n、はがを]{1,40}?(?:に|で))?';
   const absent = new Set();
   const rules = [
+    new RegExp(`${group}(?:は|を)\\s*(?:この|本)(?:コマ|画面|フレーム)(?:に|へ)は?(?:入れない|登場させない|出さない)(?=[。！？\\n、]|$)`, 'gu'),
     new RegExp(`${group}の声(?:は|が)${outsidePosition}から(?:届く|届いた|聞こえる|聞こえた|響く|響いた)(?=[。！？\\n、]|$)`, 'gu'),
     new RegExp(`${outsidePosition}の${group}から(?:届く|聞こえる|響く)声`, 'gu'),
     new RegExp(`${group}(?:は|を)\\s*(?:描かない|描かず|描くな|表示しない|映さない|写さない|登場しない)(?=[。！？\\n、]|$)`, 'gu'),

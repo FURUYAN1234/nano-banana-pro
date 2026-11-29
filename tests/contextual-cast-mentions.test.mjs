@@ -4,6 +4,12 @@ import { createServer } from 'vite';
 import { extractCastLimitRule, extractDialogueOnly, extractActionOnly, buildPanelEyeLineRule } from '../src/lib/panel-utils.js';
 
 const cast = '## 甲\n## 乙\n## 丙';
+test('explicit exclusion from this frame never adds another body, but inability to enter a room is visible action',()=>{
+  const absent=extractCastLimitRule('状況: 甲が旗を指す。乙はこのコマには入れない。\n甲「旗が！」',cast,{compact:true});
+  assert.doesNotMatch(absent,/CAST COUNT:[^\n]*\[乙\]/);
+  const present=extractCastLimitRule('状況: 甲が旗を指す。乙は部屋に入れないのでドアを押す。\n甲「旗が！」',cast,{compact:true});
+  assert.match(present,/CAST COUNT:[^\n]*\[乙\]/);
+});
 const camera = '[Camera: 右上から甲と乙を俯瞰で捉える。]';
 const historical = '丙が組んだ模型は机の上に置かれている。';
 const scene = (description = historical, extra = '') => `${camera}\n状況: ${description}画面内は二人。甲は右、乙は左で向かい合って会話する。${extra}\n甲「きれいだね。」`;

@@ -1,4 +1,5 @@
 import React from 'react';
+import { displayableHistoryImage, isRejectedGeneration } from '../lib/generation-history.js';
 import { buildRenderOptionsContract, readRenderOptions, readFooterLettering, DEFAULT_LEFT_WATERMARK, NO_PAGE_TITLE, hasMangaBackgroundSimplification, setMangaBackgroundSimplification } from '../lib/render-options.js';
 import {
   Copy,
@@ -358,7 +359,7 @@ export default function Step4Panel({
   genLogRef,
   genLog,
   imageResultRef,
-  generatedImage,
+  generatedImage: requestedImage,
   images = [],
   generationHistory = [],
   historyPanel = null,
@@ -385,12 +386,15 @@ export default function Step4Panel({
   const isChatGPTWebGuide = isOpenAIImageMode || enableChatGPTMode;
   const imageEditorBusy = isGeneratingImage || isSearching || isAssembling || isEnhancing || isAnalyzing || isFixingPolicy || isFullAutoMode;
   const isSeriousEnhancementMode = getEndingModePolicy(punchlineType).endingTone === 'serious';
+  const generatedImage = displayableHistoryImage(generationHistory, requestedImage);
   const displayedHistory = generationHistory.find(item => item.img === generatedImage);
+  const rejectedPage = isRejectedGeneration(generationHistory[0]) && !isGeneratingImage
+    && (generationHistory[0].img === requestedImage || generationHistory[0].metadataContext?.scenario === scenario);
   const isImportedManga = displayedHistory?.metadataContext?.settings?.imported_manga === true;
   const hasFixedPageLayout = displayedHistory?.pageLayout?.applied === true;
   const isFourPanelPage = !isImportedManga && !experimentalEnabled && inferImageQualityMode(finalPrompt) === 'four-panel';
   const generationWaitLog = genLog.find(log => String(log).startsWith('[WAIT]'));
-  const hasImageActivity = Boolean(isGeneratingImage || isFixingPolicy || policyAutoRetrying || showPolicyChoice || genLog.length || generatedImage);
+  const hasImageActivity = Boolean(isGeneratingImage || isFixingPolicy || policyAutoRetrying || showPolicyChoice || genLog.length || generatedImage || rejectedPage);
   const visibleGenLog = genLog.filter(log => !String(log).startsWith('[WAIT]'));
   if (!isGeneratingImage && generationWaitLog) visibleGenLog.push(generationWaitLog);
   // Each request resets the log. This receipt accompanies the current request's
@@ -1430,7 +1434,7 @@ No explanations. No partial results.`;
       {/* 右: 生成画像エリア */}
       {hasImageActivity && (<section className="relative group bg-[#0d1117] rounded-xl border border-white/5 min-h-[600px] flex flex-col overflow-hidden">
         {/* 描画エリアロックオーバーレイ */}
-        {(((!generatedImage && !isGeneratingImage) || isSearching || isAssembling || isEnhancing || (isFullAutoMode && fullAutoStep > 0 && fullAutoStep < 4)) && !isGeneratingImage) && (
+        {(((!generatedImage && !isGeneratingImage && !rejectedPage) || isSearching || isAssembling || isEnhancing || (isFullAutoMode && fullAutoStep > 0 && fullAutoStep < 4)) && !isGeneratingImage) && (
           <div style={{ position: 'absolute', inset: 0, zIndex: 200, backgroundColor: 'rgba(10,12,16,0.85)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', pointerEvents: 'auto', borderRadius: '0.75rem' }} className="flex flex-col items-center justify-center">
             {(isSearching || isAssembling || isEnhancing || (isFullAutoMode && fullAutoStep > 0 && fullAutoStep < 4)) && (
               <div className="flex flex-col items-center gap-3 bg-black/60 px-8 py-6 rounded-2xl border border-white/10 shadow-2xl animate-pulse">
@@ -1459,6 +1463,9 @@ No explanations. No partial results.`;
           )}
         </div>
 
+        {rejectedPage && <p role="status" className="mx-4 mt-4 text-sm text-amber-200">
+          台本と異なる画像が返ったため不採用にしました。{generatedImage && '前の原稿を表示しています。'}STEP4の「APIで新しい画像を生成する」から描き直せます。
+        </p>}
         <div className="flex-1 flex flex-col items-center justify-center relative p-4 bg-[url('https://www.transparenttextures.com/patterns/dark-matter.png')]">
           {generatedImage ? (
             <div className="w-full h-full flex flex-col items-center justify-center gap-4">
@@ -1562,13 +1569,13 @@ No explanations. No partial results.`;
           ) : (
             <div ref={imageResultRef} className="step4-image-display" data-empty="true">
               {isGeneratingImage && processingStatus}
-              <div className="opacity-30 space-y-6 flex flex-col items-center justify-center w-full h-full text-center">
+              {!rejectedPage && <div className="opacity-30 space-y-6 flex flex-col items-center justify-center w-full h-full text-center">
                 <BrainCircuit size={80} className="mx-auto" />
                 <div className="space-y-2 text-center">
                   <p className="text-sm font-black uppercase tracking-[0.5em] text-slate-500">Ready to Start</p>
                   <p className="text-[10px] font-bold text-slate-600">ここに生成された画像が表示されます</p>
                 </div>
-              </div>
+              </div>}
             </div>
           )}
         </div>

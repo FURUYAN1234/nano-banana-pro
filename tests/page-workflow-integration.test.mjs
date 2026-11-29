@@ -15,7 +15,7 @@ const reviewServer=await createServer({appType:'custom',logLevel:'silent',server
 let experimentalRepairIssues;
 try { ({experimentalRepairIssues}=await reviewServer.ssrLoadModule('/src/lib/experimental-manga.js')); }
 finally { await reviewServer.close(); }
-import { getWorkflowStep } from '../src/lib/generation-history.js';
+import { displayableHistoryImage, getWorkflowStep } from '../src/lib/generation-history.js';
 import { selectPanelMediumStyles } from '../src/lib/panel-medium-reference.js';
 
 const source=await readFile(new URL('../src/hooks/useMangaWorkflow.js',import.meta.url),'utf8');
@@ -90,6 +90,7 @@ function modeHarness() {
     bg360Analysis:null,styleJson:{},getCurrentPromptProviderFamily:()=> 'chatgpt',
     promptAssemblyRunRef:{current:4,completedRun:4},finalPrompt:'normal prompt',generatedImage:'normal image',
     generationHistory:[{image:'normal image',workflowSource:{promptAssemblyRun:4,finalPrompt:'normal prompt'}}],genLog:['normal log'],assembleThought:'normal assembly'};
+  state.displayableHistoryImage=displayableHistoryImage;
   state.pageModeRef={current:false};
   state.isExperimentalPage=()=>state.pageModeRef.current;
   state.invalidatePromptAssembly=()=>{state.promptAssemblyRunRef.current++;};
