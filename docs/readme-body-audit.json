@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "dd4d7a8b34363797e6b72fb135e1851da44f706ed10e7487141d3da142845647",
-  "manualVersion": "8.2.6",
-  "manualSourceSha256": "075c78620149e4b4cdd3f0f836bc46dcae82567f82d0d9d6cea83aca89b87b82",
+  "manualVersion": "8.2.7",
+  "manualSourceSha256": "d99b84552dec2630176a546fb5655a68a726e74c7cc7b45ace59452a1496cded",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "a8e956b6ce35c2fa55b4f9851bb37247c6d27e4616f088a602f969d1c7624435"
+      "sha256": "ff23c9deec27150a299bd46eaf031198d71a7f32811106bf519e9a973d12dea9"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "c5710e2b347f645a7a2d7f308546333c9a658d57c44d27f18adbecf0b7991008"
+      "sha256": "1e3fb87193461d928b9992abdcfd7f03dd35cadb3f334e5757c83017a5e09968"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "047d78a65c1cc5027e7dbd86cc01b3b714ec49d359486ee120949b73cfa4eeef"
+      "sha256": "ebeff6766285fc60fa220643029d54b2c80b2d91fbc94dc74d6603a2032e557a"
     }
   ],
-  "readmeSha256": "aeb403cde13698fc62801825c18104d3693c57ddd4590506b0448b551011881c",
+  "readmeSha256": "d65788e4298502984e52e635b238aa0e5a8b4f0eea508c2cd4fdccae0ee2b7cf",
   "readmeLanguageGaps": [],
-  "sourceTree": "902747dfbf0adc5e38236ce5cdcf20a7bdb5ee17",
-  "publicTree": "1d08f566de07937e9db03872034aa4ed55ac7f28",
-  "packageSha256": "42b92bc438f02707d4379c2afe36f7543fdad91f48a7512376277738972f1be1",
+  "sourceTree": "cd48151ceeeb3c77f1dbee0a91523afde380c0e6",
+  "publicTree": "0c48190f2c64c8ffec9acad6881aeba359dfbb36",
+  "packageSha256": "26f3503d7265d13d992f9fb1ee8c43db65fc9d2f906d28fe71a3aeeaaf457a0b",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,16 +44,16 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "The updated lettering instructions on page 18 of the 47-page operation manual were read back from the PDF and its rendered page. The two credential setup manuals retain their original setup instructions and carry the current edition.",
-  "findings": "Compared the complete README to the preceding version. The visual direction section adds source, wording and placement as well as motion and grip continuity in both languages. The version, current asset links and changelog advance; older sections, media and setup content are retained. The local expressive-layout update adds two bilingual paragraphs in the existing composition section. Compared all previous README bytes, sections and 132 Markdown or HTML link/media entries in sequence. The new instructions describe open and curved sides, foreground ordering, and using the manual input or MCP brief for ink and movement.",
+  "manualFindings": "Read all 48 pages of the manga operation manual and the 12-page Gemini and 19-page OpenAI setup guides as rendered. Checked the new page 16 at full size and the corrected page 2 contents against pages 15–48. The operating example covers camera choice, audio lettering and selective equipment correction. The API guides retain the credential setup sequence and carry the current version.",
+  "findings": "Compared the complete preceding README and the candidate. All existing sections and examples remain. The old introduction is labelled as the v8.2.2 archive. The added English and Japanese text links the 30-chapter guide and four images from the three production routes and English translation. Checked each sample path and bilingual readme coverage. Updated current-version links and the changelog.",
   "pricingReview": {
-    "version": "8.2.6",
+    "version": "8.2.7",
     "sourceSha256": "dd4d7a8b34363797e6b72fb135e1851da44f706ed10e7487141d3da142845647",
-    "checkedAt": "2026-11-28T23:21:14.506812+00:00",
+    "checkedAt": "2026-11-29T10:23:09.095Z",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Rechecked the official OpenAI and Google pricing pages against the unchanged pricing configuration. Sunburst Standard image input/output are $8/$30 per million and Batch is $4/$15. No price settings or API routes are changed by this release."
+    "findings": "The official Sunburst Standard image input/output rates are $8/$30 per million tokens, and Batch is $4/$15. Google lists Nano Banana 2.1 Standard image output as $0.0336 at 1K, plus input at $1.50 per million. Batch 1K output is $0.0168. The current interactive settings use Standard."
   }
 }
