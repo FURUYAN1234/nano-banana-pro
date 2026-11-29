@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "dd4d7a8b34363797e6b72fb135e1851da44f706ed10e7487141d3da142845647",
-  "manualVersion": "8.2.7",
-  "manualSourceSha256": "3f4331265da8040e226fb6996cb386ad61d0d36088bbe96371ae478e2d6b8ce1",
+  "manualVersion": "8.2.8",
+  "manualSourceSha256": "d5e80df84c7cd14d9712187f555ea497ba78d27caace2e43e6521a4cd2631a12",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "ff23c9deec27150a299bd46eaf031198d71a7f32811106bf519e9a973d12dea9"
+      "sha256": "5c83c60076a65a22f3e412443c7e3f2eaaa12ad015473ca0acfc38a2d2746633"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "1e3fb87193461d928b9992abdcfd7f03dd35cadb3f334e5757c83017a5e09968"
+      "sha256": "f6a228e5db880c8678cf7f0d889425b0cb9acc080ed09586577e263186443eca"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "ebeff6766285fc60fa220643029d54b2c80b2d91fbc94dc74d6603a2032e557a"
+      "sha256": "7ea1637330f3e8d1c13d73e9b8b486145ae01fb2cdc05c4b40a45dfbb8ca7a98"
     }
   ],
-  "readmeSha256": "d65788e4298502984e52e635b238aa0e5a8b4f0eea508c2cd4fdccae0ee2b7cf",
+  "readmeSha256": "a0d367647556cb355ff6ddd9a0b5ed5e73321208fce10bf1d67ecfdb81e12326",
   "readmeLanguageGaps": [],
-  "sourceTree": "cd48151ceeeb3c77f1dbee0a91523afde380c0e6",
-  "publicTree": "0c48190f2c64c8ffec9acad6881aeba359dfbb36",
-  "packageSha256": "26f3503d7265d13d992f9fb1ee8c43db65fc9d2f906d28fe71a3aeeaaf457a0b",
+  "sourceTree": "821df1bb0c48ad5790ffa3729de3eef68300a245",
+  "publicTree": "b880b69193205d7d9bf629338033148cb9f842a2",
+  "packageSha256": "c325980cd2b89662b61cc909f0f8065a2864417c6cbae13154c73d238cfa651a",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,16 +44,16 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Read all 48 pages of the manga operation manual and the 12-page Gemini and 19-page OpenAI setup guides as rendered. Checked the new page 16 at full size and the corrected page 2 contents against pages 15–48. The operating example covers camera choice, audio lettering and selective equipment correction. The API guides retain the credential setup sequence and carry the current version.",
-  "findings": "Compared the complete preceding README and the candidate. All existing sections and examples remain. The old introduction is labelled as the v8.2.2 archive. The added English and Japanese text links the 30-chapter guide and four images from the three production routes and English translation. Checked each sample path and bilingual readme coverage. Updated current-version links and the changelog.",
+  "manualFindings": "Compared all 79 extracted pages with the previous edition after normalizing the version and date and compared every page link in order. Only operation guide page 14 changes in substance, with the relative-height close-up example. Rendered and visually inspected the changed page and the two revised API guide cover footers.",
+  "findings": "Compared every current README section against the v8.2.7 version by diff and checked the affected camera, usage, release and distribution sections against the corrected validator, compiler and manual. Existing section and media order is preserved. The new paragraph explains the close-up, what STEP2 and STEP3 do, and the required elevation. Updated version and release URLs to the candidate.",
   "pricingReview": {
-    "version": "8.2.7",
+    "version": "8.2.8",
     "sourceSha256": "dd4d7a8b34363797e6b72fb135e1851da44f706ed10e7487141d3da142845647",
-    "checkedAt": "2026-11-29T10:24:28.391Z",
+    "checkedAt": "2026-11-29T20:43:42.468Z",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "The official Sunburst Standard image input/output rates are $8/$30 per million tokens, and Batch is $4/$15. Google lists Nano Banana 2.1 Standard image output as $0.0336 at 1K, plus input at $1.50 per million. Batch 1K output is $0.0168. The current interactive settings use Standard."
+    "findings": "Official current Standard rates match all ten listed OpenAI text models, including Luna input/cache/output $0.10/$0.01/$0.50 per million; Batch is half for Luna. Image 2.6 Sunburst and 2.5 Sunburst and Flare match $8/$2/$30 for image input/cache/output and $5/$1.25 for text input/cache, per million. Gemini 3.8 Flash is $0.75/$0.075/$3.75 for input/cache/output per million through December 31. Nano Banana 2.1 Standard is $1.50 input and $7.50 text output per million, and $0.0336 per 1K image, with Batch at $0.0168 per 1K. No displayed Standard amount changed."
   }
 }
