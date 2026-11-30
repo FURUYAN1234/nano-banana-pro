@@ -218,6 +218,13 @@ export const restoreFocusBefore756 = (value, { hierarchy = true } = {}) => Strin
 // Local hand-ink experiment: exact inverse of its bounded compiler-only delta.
 // Frozen historical hashes still reject any other camera, style, actor or source change.
 const handInkContracts = JSON.parse(readFileSync(new URL('../fixtures/hand-ink-normalization.json', import.meta.url), 'utf8'));
+// Invert only the reviewed cross-panel grip clauses on compiler-owned lines.
+// The frozen art hashes and the length of the actual API prompt are still checked.
+const gripChanges = JSON.parse(readFileSync(new URL('../fixtures/cross-panel-grip-normalization.json', import.meta.url), 'utf8'));
+const restoreGripBefore831 = value => String(value).split('\n').map(line => {
+  if (!/^(?:HAND \/ PROP KINEMATICS LOCK:|LIMB OWNERSHIP CHECK|PAGE FOREGROUND F\d+:|(?:REQUIRED BREAKOUT: )?Intentional border breakout:)/.test(line)) return line;
+  return gripChanges.reduce((text, [current, previous]) => text.replace(current, previous), line);
+}).join('\n');
 // v8.0.4: neutral body counts replace human-only nouns with equal-length text.
 // Preserve every numeric count, actor name and other instruction in old art
 // snapshots; only these five reviewed output clauses have an inverse mapping.
@@ -230,9 +237,9 @@ export function restoreCastCountWordingBefore804(value) {
 }
 export const restoreHandInkBeforeLocal = value => handInkContracts.mappings.reduce(
   (text, [current, previous]) => text.replaceAll(current, previous),
-  restoreCastCountWordingBefore804(value).replaceAll(handInkContracts.cue + ' ', ''));
+  restoreCastCountWordingBefore804(restoreGripBefore831(value)).replaceAll(handInkContracts.cue + ' ', ''));
 
-export const restorePanelEdgePolicyBefore820 = value => String(value)
+export const restorePanelEdgePolicyBefore820 = value => restoreGripBefore831(value)
   .replaceAll('the frame line and gutter both stop where the continuous silhouette overlaps them, including limbs, clothing, face and hair, and resume only beyond it. Never draw a border through that silhouette, sever it, duplicate an outside fragment, or shift the inside and outside segments. Preserve authored crossings by adjusting nearby open space. An optional crossing may be omitted if it would obscure the story.', 'the border line stops behind the complete head/hair silhouette and resumes after it. Never run a border through the face or hair, sever the silhouette, duplicate an outside fragment, or shift the inside and outside segments. If a clean breakthrough cannot be rendered, keep the complete silhouette inside the panel.')
   .replaceAll('EDGE breakout: uncut body/clothes; gutter/line behind.', 'EDGE breakout: line behind hair; uncut/aligned.')
   .replaceAll('枠線と溝は腕・脚・衣装・顔・髪を含む越境シルエットの後ろで止まり、輪郭の外で再開。身体や衣装を枠線で貫く', '枠線は頭/髪の全輪郭の後ろで止まり、その後に再開。顔/髪を枠線で貫く')

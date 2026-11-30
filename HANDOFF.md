@@ -1,3 +1,7 @@
+# v8.3.1 release candidate
+
+Cross-panel limbs now retain a natural reach from the source camera, and the text-only OpenAI color route carries the shared grip instructions. Adjacent recipients and previous prop owners do not produce an extra local body. The original and repaired five-panel API images were recovered and inspected. The phone is supported by visible fingers, with a remaining lettering duplication in the repaired sample. The single automatic edit is recorded as repaired and unverified by the automatic reviewer. The four border directions are covered by regression tests. See [v8.3.1](docs/releases/v8.3.1.md).
+
 # v8.3.0 release candidate
 
 Selected-panel editing compares the new margins with the source and validates the saved PNG dimensions and pixels outside the selected rectangle. Single-subject sheets use the matching specification. Optional measured room views carry independent pitch, lens, roll and background sightlines into the authored panels. The saved-page review compares newly revealed story objects with the actual drawing and reads back the identifying evidence. Author placement and distribution settings belong to each project. See [v8.3.0](docs/releases/v8.3.0.md).

@@ -2140,19 +2140,39 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
   // separate local action/dialogue remains authoritative.
   // Tokenize all known names longest-first so a foreign short name cannot mask a different registered actor.
   const incomingAliases=[...new Set([...Object.keys(flatCharLookup),...scriptedNames,...pageCast])].sort((a,b)=>b.length-a.length);
-  const incomingMention=pageCast.size&&incomingAliases.length?new RegExp(`(${incomingAliases.map(escapeRegex).join('|')})`,'gu'):null;
-  const localActionText=resolveLocalCastBodyReferences(resolveLocalCastSubjects(actionAndMetaLines.join('\n'), castList), castList).replace(/[^。！？\n]+/gu,clause=>{
-    if(!incomingMention||!/(?:コマ|パネル|枠|panel|frame|gutter)/iu.test(clause))return clause;
-    const mentions=[...clause.matchAll(incomingMention)];
+  const castMention=incomingAliases.length?new RegExp(incomingAliases.map(escapeRegex).join('|'),'gu'):null;
+  const actionText=resolveLocalCastBodyReferences(resolveLocalCastSubjects(actionAndMetaLines.join('\n'),castList),castList);
+  // An explicitly neighbouring actor can also be named as the target of a gaze
+  // or gesture. Only those references move outside the local body census.
+  const adjacentBefore=/(?:次|前|隣|別|[左右上下])の?(?:コマ|パネル|枠)(?:にいる|内の|の)\s*$/u;
+  const adjacentAfter=/^の(?:いる|立つ|待つ)(?:次|前|[左右上下]?隣|[左右上下])(?:の?(?:コマ|枠|パネル)|へ|に|側)/u;
+  const adjacentTargets=new Set();
+  const unquoted=actionText.replace(/「[^」]*」|『[^』]*』|"[^"\n]*"|“[^”]*”/gu,' ');
+  for(const mention of castMention?unquoted.matchAll(castMention):[]) {
+    if(adjacentBefore.test(unquoted.slice(0,mention.index))||adjacentAfter.test(unquoted.slice(mention.index+mention[0].length)))
+      adjacentTargets.add(resolvePageName(mention[0]));
+  }
+  const localActionText=actionText.replace(/[^。！？\n]+/gu,clause=>{
+    if(!castMention||(!pageCast.size&&!adjacentTargets.size))return clause;
+    const mentions=[...clause.matchAll(castMention)];
     let local=clause;
     for(let i=mentions.length-1;i>=0;i--) {
       const mention=mentions[i],end=mention.index+mention[0].length;
-      if(!pageCast.has(resolvePageName(mention[0])))continue;
+      const name=resolvePageName(mention[0]);
+      const before=clause.slice(0,mention.index);
       const ownAction=clause.slice(end,mentions[i+1]?.index??clause.length).split(/(?:が、|一方|しかし|けれど|whereas|while)/iu)[0];
-      const fromSource=/(?:コマ|パネル|枠|panel|frame|gutter)[^。！？\n、]{0,40}(?:越える|越えた|はみ出す|はみ出した|越境する|越境した)\s*$/iu.test(clause.slice(0,mention.index));
-      const ownedPart=/^(?:自身|自分)?の(?:同じ|一続きの|大きな|小さな|右|左)*(?:身体|体|全身|半身|頭|顔|肩|腕|手|胴|腰|胸|脚|足|輪郭|シルエット)/u.test(ownAction);
-      const crossing=(ownedPart||/(?:コマ|パネル|枠|panel|frame|gutter)/iu.test(ownAction))&&/(?:越え|はみ出|越境|extends? into|cross(?:es|ing)?)/iu.test(ownAction);
-      if(fromSource||crossing)
+      const adjacentReference=adjacentTargets.has(name)&&(adjacentBefore.test(before)||adjacentAfter.test(ownAction)
+        ||/^(?:を(?:見|眺め|向)|(?:に|へ)(?:向|届|差し出|渡|見せ)|の(?:方|ほう)(?:へ|を|に))/u.test(ownAction));
+      const fromSource=/(?:コマ|パネル|枠|panel|frame|gutter)[^。！？\n、]{0,40}(?:越える|越えた|はみ出す|はみ出した|越境する|越境した)\s*$/iu.test(before);
+      const ownedPart=/^(?:自身|自分)?の(?:同じ|一続きの|大きな|小さな|右|左)*(?:身体|体|全身|半身|頭|顔|肩|腕|手|指|胴|腰|胸|脚|足|輪郭|シルエット)(?:首|先|元|のひら)?(?=[はがのへをにでもとや、・\s]|から|$)/u.test(ownAction);
+      const crossing=/(?:コマ|パネル|枠|panel|frame|gutter)/iu.test(clause)
+        &&(ownedPart||/(?:コマ|パネル|枠|panel|frame|gutter)/iu.test(ownAction))&&/(?:越え|はみ出|越境|extends? into|cross(?:es|ing)?)/iu.test(ownAction);
+      // The owner of a received item need not have a second body here. A
+      // visible body part, separate action or speaking appearance still counts.
+      const priorTransfer=/^から(?:手)?渡された|^から(?:受け取った|借りた|預かった|もらった)/u.test(ownAction);
+      const heldProperty=!ownedPart&&/^の[^、。！？\n]{1,32}を/u.test(ownAction)
+        &&/(?:受け取|受けと|受取|受け継|取り上げ|渡され|掲げ|見せ|差し出|握|持[つちっ]|調べ)/u.test(ownAction);
+      if(adjacentReference||(pageCast.has(name)&&(fromSource||crossing||priorTransfer||heldProperty)))
         local=local.slice(0,mention.index)+' '.repeat(mention[0].length)+local.slice(end);
     }
     return local;
@@ -2164,7 +2184,7 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
   // Visual Action テキストからも登場キャラ名を検出
   const allPanelCharacters = speakers.filter(speaker => !offscreenCast.has(speaker));
   const canonicalValidCharacters = [...new Set(Object.values(charLookup).map(obj => obj.name))];
-  const explicitRearSubject = extractExplicitRearSubject(pageCast.size?localActionText:fullPanelText, collectCastNameEntries(castList)).subject;
+  const explicitRearSubject = extractExplicitRearSubject((pageCast.size||adjacentTargets.size)?localActionText:fullPanelText, collectCastNameEntries(castList)).subject;
   // An unqualified group subject refers to the registered cast, not unnamed mobs.
   // Keep qualified groups such as 社員全員 separate from the main cast.
   const hasUnqualifiedCastGroup = /(?:^|[。！？\n:：／、])\s*(?:全員|一同|みんな|他のメンバー)(?:が|は|も|で|、)/u.test(actionAndMetaText);
@@ -2200,14 +2220,14 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
     if(!offscreenCast.has(name)&&!allPanelCharacters.includes(name))allPanelCharacters.push(name);
   }
   const visibleActionMentions = actionAndMetaText.replace(/「[^」]*」|『[^』]*』|"[^"\n]*"|“[^”]*”/gu, '');
-  const foreignPhysicalMentions=new Set(incomingMention?[...visibleActionMentions.matchAll(incomingMention)].map(match=>resolvePageName(match[0])).filter(name=>pageCast.has(name)):[]);
+  const foreignPhysicalMentions=new Set(castMention?[...visibleActionMentions.matchAll(castMention)].map(match=>resolvePageName(match[0])).filter(name=>pageCast.has(name)):[]);
   validCharacters.forEach(charName => {
     const canonicalName = charLookup[charName].name;
     if (!offscreenCast.has(canonicalName) && !allPanelCharacters.includes(canonicalName) && (pageCast.has(canonicalName)?foreignPhysicalMentions.has(canonicalName):visibleActionMentions.includes(charName))) {
       allPanelCharacters.push(canonicalName);
     }
   });
-  const localScriptedFigures=pageCast.size?scriptedFigurePresence(localActionText,castList,scriptedNames)
+  const localScriptedFigures=(pageCast.size||adjacentTargets.size)?scriptedFigurePresence(localActionText,castList,scriptedNames)
     .map(figure=>({...figure,name:flatCharLookup[figure.name]||figure.name}))
     .filter(figure=>!pageCast.has(figure.name)||foreignPhysicalMentions.has(figure.name)):scriptedFigures;
   for (const figure of localScriptedFigures) {

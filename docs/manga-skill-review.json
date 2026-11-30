@@ -1,61 +1,55 @@
 {
   "format": 1,
-  "version": "8.3.0",
-  "skillSha256": "c6680b0f58a257db545309a6ff19eb211fbd2dfb7692e292c932c41170b3b9dd",
-  "reviewedAt": "2026-11-30T03:01:32.339Z",
-  "reviewedSince": "v8.2.9 production review",
+  "version": "8.3.1",
+  "skillSha256": "d181a3814b1bf6f45508a1ce0b61c7a1a258a79d4838c4bc363376d8a9515ce5",
+  "reviewedAt": "2026-11-30T08:48:37.062Z",
+  "reviewedSince": "v8.3.0 production review",
   "sources": [
-    "Published manga and its saved panel-edit evidence, author feedback on the localized edit and on individual reference sheets.",
-    "Independent room-camera comparison in the old and candidate application, the accepted script, saved images, and actual final-review findings.",
-    "Bundled and installed production-skill texts and the five-app distribution compared with the existing editions."
+    "The supplied five-panel page, its shared Web drawing instructions and the author’s correction about the visible grip.",
+    "The previous public production skill, current compiler and the four-direction transfer and local-cast regression tests.",
+    "The recovered original and edited API images, all 65 app diagnostic events, and the current production skill distribution files."
   ],
   "findings": [
     {
       "disposition": "updated",
-      "observation": "A wide edited panel acquired new bands along its short axis. The page remained the original size.",
-      "rule": "Check every side of the selected frame, its existing treatment and the final page at reading size. Compare text and acting before adoption.",
-      "reason": "The page dimensions alone do not show loss of usable artwork inside a panel."
+      "observation": "A named recipient in the adjoining scene was counted locally. A name on a held item also produced an extra local cast instruction.",
+      "rule": "Count independent local appearances and speakers. Match a crossing body to its source, and distinguish simultaneous contact from later possession.",
+      "reason": "A person can be mentioned or own an item without having a second independent body in the scene."
     },
     {
       "disposition": "updated",
-      "observation": "A single-subject reference can pick up information about another cast member.",
-      "rule": "Bind each sheet to its specified person or object, including nonhuman subjects. Retain deliberately requested groups and multiple views.",
-      "reason": "The asset specification determines how many subjects the sheet depicts."
-    },
-    {
-      "disposition": "updated",
-      "observation": "A reference of a room can impose a former viewpoint and a plausible prop can replace the important one.",
-      "rule": "Use a measured scene when available. Check which fixed object is revealed and its identifying features. Check authored pitch, roll, lens, frame crossings and motion in the finished panel.",
-      "reason": "Story continuity and expressive staging can be inspected independently."
-    },
-    {
-      "disposition": "updated",
-      "observation": "A named publisher workflow used a specific signature, watermark, destination, editions and social links.",
-      "rule": "Read byline placement, publication settings, links, editions and accompanying assets from the current author and project.",
-      "reason": "These are editorial choices that vary between creators."
+      "observation": "An arm crossed the gutter with implausible reach and the visible hand did not read as supporting the held object.",
+      "rule": "Trace a limb from its source body in the scripted view. Establish support and visible contact on the actual object, preserving occlusion and authored perspective.",
+      "reason": "The same geometry applies to either axis, to hands and feet, and to different props."
     },
     {
       "disposition": "not_generalized",
-      "observation": "A test story uses a specific cabinet, lens angle, image roll and direction of travel.",
-      "rule": "Keep its layout and values in the test case. Choose cameras, props and geometry for each story.",
-      "reason": "One test sequence cannot establish universal camera angles or panel counts."
+      "observation": "The example has a particular device, wardrobe, dialogue and direction of travel.",
+      "rule": "Choose cast, object, camera, direction and visible fingers from each story. Give intentional exaggeration and natural occlusion their place.",
+      "reason": "The example cannot set a fixed pose, length ratio or nail count for other works."
+    },
+    {
+      "disposition": "already_covered",
+      "observation": "The edited page kept the connected arm and readable grip, while one phrase was repeated and automatic post-edit review was not performed.",
+      "rule": "Read back the saved final page and distinguish visible findings from automatic status before adoption.",
+      "reason": "The production skill already requires direct full-page review and a concrete issue before further generation. Browser-specific download recovery is a local operation."
     }
   ],
   "checks": [
     {
-      "name": "Distribution scope",
+      "name": "Four edge directions and different props",
       "result": "passed",
-      "evidence": "The native and five-app generic skills both passed quick_validate. The installed native public texts were byte-compared to the bundled files; private preference files are outside the shipped directory."
+      "evidence": "The candidate prompts preserve the donor and receiver for left, right, above and below using a pass, wristwatch, tape measure and envelope."
     },
     {
-      "name": "Selected panel and saved output",
+      "name": "Web and API directives and local QA",
       "result": "passed",
-      "evidence": "A 2,193 by 601 pixel selection was edited with the image API. The saved accepted page matched the preview in all RGBA channels and had zero changed pixels outside the selection."
+      "evidence": "Both color and monochrome preserve the same grip instructions in joined Web chunks and the API prompt. A reported material defect is actionable while passing and uncertain observations are excluded."
     },
     {
-      "name": "Mapped camera and review controls",
+      "name": "Five-panel image and grip readback",
       "result": "passed",
-      "evidence": "The projection, prompt transport and review tests cover signed pitch and roll, authorship, occlusion changes and missing or contradictory visual evidence."
+      "evidence": "Both original and edited 2240 by 3168 PNGs decoded and matched their saved hashes. Visual comparison identified the connected shoulder, sleeve, wrist and contacting fingertips. Remaining lettering and post-edit review limitations were recorded separately."
     }
   ]
 }
