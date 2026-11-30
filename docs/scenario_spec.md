@@ -105,11 +105,15 @@ Scenario:
 
 `[Camera: XXX]` 形式で各コマのカメラアングルを指定する。
 
+同じ部屋を別の方向から描く場合、最初のコマの前に `RoomLayout:`（固定物の中心・寸法）、見取り図を使うコマに `RoomView:`（撮影地点・注視点）をそれぞれ1行のJSONで記載できる。どちらも任意。仰俯角は撮影地点から注視点への向き、`hfov` は水平画角、`rollDeg` は画面の傾きを表す。近似した座標と明示のCameraが食い違う場合は、台本の演出を優先する。通常の台本解析はこの2行を演技・台詞から除き、保存原稿には元の指定を残す。
+
+For a room with a measured plan, an optional `RoomLayout` before the first panel and a `RoomView` in each mapped panel describe the sightline to fixed landmarks. Pitch, horizontal field of view and image roll describe different aspects of the shot. The saved script retains the metadata. [Field definitions and example / 書式と記入例](../mcp/README.md#room-views)
+
 | 値 | 説明 |
 |:---|:---|
-| `俯瞰/バードアイ` | 真上から見下ろす |
-| `ローアングル/アオリ` | 膝の高さから見上げる |
-| `ダッチアングル` | 画面を15〜30度傾ける |
+| `俯瞰/バードアイ` | 高所からレンズを下へ向ける。浅く見下ろす構図から真上の鳥瞰まで、台本で選ぶ |
+| `ローアングル/アオリ` | 低い撮影地点から見上げる。膝の高さから人物を見上げる構図や、床から机の裏を見せる構図など |
+| `ダッチアングル` | 光軸を中心に画面を傾ける。15〜30度は一例で、作者が指定した向きと角度に従う |
 | `広角` | 奥行きの強い直線投影。自動候補に魚眼は含めず、ユーザーの明示指定のみ例外 |
 | `望遠圧縮` | 遠近感の圧縮 |
 | `ワームズアイ` | 地面すれすれから見上げる |
