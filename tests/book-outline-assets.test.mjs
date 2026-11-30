@@ -1,10 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseBookOutline,buildBookOutlineRequest} from '../src/lib/mcp/book-plan.js';
+import {buildBookAssetPrompt,parseBookOutline,buildBookOutlineRequest} from '../src/lib/mcp/book-plan.js';
 const sha='a'.repeat(64),sha2='b'.repeat(64);
 const project={pages:[{id:'one'}],assetBindings:{sheet:{asset:{id:sha},role:'character_sheet',description:'Recognized original'},sheet2:{asset:{id:sha2},role:'character_sheet'}}};
 const spec=(id,role='character_sheet')=>({id,role,description:'Approved description differing from recognition'});
 const parse=(specs,p=project)=>parseBookOutline(JSON.stringify({outline:{cast:[],assetSpecs:specs,pages:[{pageId:'one',beat:'Existing characters meet'}]}}),p).outline.assetSpecs;
+test('legacy or ambiguous cast data and descriptions mentioning another actor cannot contaminate a sheet', () => {
+  const slot = {id:'traveler', name:'Elm', role:'character_sheet', details:{wardrobe:'green shirt'}};
+  const traveler = {id:'traveler', name:'Elm', description:'Carries a second character named BIRCH.'};
+  const neighbor = {id:'neighbor', name:'Birch', description:'Purple jacket.'};
+  for (const cast of [undefined, 'old unstructured cast list', [traveler, neighbor], [{...traveler,id:'other'}, {...neighbor,id:'traveler'}]]) {
+    const prompt = buildBookAssetPrompt(slot, cast);
+    assert.match(prompt, /green shirt/);
+    assert.doesNotMatch(prompt, /birch|purple jacket|old unstructured/i);
+  }
+});
 test('same-role unique immutable asset references normalize to existing slots without changing story or binding',()=>{
  const before=structuredClone(project);
  assert.deepEqual(parse([spec(sha),spec(sha2),spec('new-prop','prop')]),[spec('sheet'),spec('sheet2'),spec('new-prop','prop')]);

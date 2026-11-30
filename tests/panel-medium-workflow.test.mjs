@@ -8,6 +8,8 @@ import { applyOpenAIImageEngineWatermark, resolveOpenAIImageOption } from '../sr
 import { ensureWebPromptTrailingNewline } from '../src/lib/web-prompt-chunks.js';
 import { selectPanelMediumStyles } from '../src/lib/panel-medium-reference.js';
 import { assertImagePromptBudget } from '../src/lib/image-prompt-budget.js';
+import { appendRoomViewNotes } from '../src/lib/room-view.js';
+import * as bookPlan from '../src/lib/mcp/book-plan.js';
 
 const workflow = readFileSync(new URL('../src/hooks/useMangaWorkflow.js', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -57,7 +59,7 @@ function setup(overrides = {}) {
   const plans = [];
   const images = [image('first character'), image('second character')];
   const context = {bookPageContextRef:{current:null},project:{settings:{colorMode:'color'}},
-    ...references, applyOpenAIImageEngineWatermark, resolveOpenAIImageOption, ensureWebPromptTrailingNewline, assertImagePromptBudget,
+    ...references, applyOpenAIImageEngineWatermark, resolveOpenAIImageOption, ensureWebPromptTrailingNewline, assertImagePromptBudget, appendRoomViewNotes,
     isExperimentalPage:()=>false, inferImageQualityMode:()=> 'single-image',
     getCurrentPromptProviderFamily:()=> 'chatgpt', PROMPT_PROVIDER_FAMILIES:{CHATGPT:'chatgpt'},
     getBuiltinPanelMediumReference: options => {
@@ -81,6 +83,25 @@ function setup(overrides = {}) {
   return { context, plans };
 }
 const guideInputs = plan => plan.imageInputs.filter((_, i) => plan.referenceRoles?.[i] === 'style_reference');
+
+test('background coordinates leave the same camera, effects and dialogue in the Web, native and API image prompts',async()=>{
+  const layout='RoomLayout: {"id":"stage","anchors":[{"name":"ceiling lamp","center":[0,2,-3]}]}';
+  const camera='[Camera: 背後の高所から望遠。次に左手前・床からの超広角アオリ、時計回り25度のダッチアングル。]';
+  const acting='状況: 強パースで手が隣のコマに飛び出す。指先は鋭く、後ろの袖にモーションブラー。\n台詞: 「来た！」';
+  const script=layout+'\n[1コマ目: 接近]\n'+camera+'\n'+acting+'\nRoomView: {"room":"stage","from":[0,0,0],"at":[0,0,-3],"hfov":110,"rollDeg":25}';
+  for (const experimentalEnabled of [true,false]) {
+    const h=setup({scenario:script,experimentalEnabled});
+    const authored=camera+'\n'+acting;
+    const result=callback('prepareFinalPrompt',h.context)(authored);
+    assert.ok(result.includes(authored));
+    assert.match(result,/P1: "ceiling lamp" right/);
+    assert.doesNotMatch(result,/RoomLayout:|RoomView:/);
+    assert.equal(callback('prepareWebCopyPrompt',h.context)(result),result);
+    const halt=new Error('capture request');
+    h.context.generateImageWithOpenAI=async function(prompt){assert.equal(prompt,result);throw halt;};
+    await assert.rejects(callback('generateImageCandidate',h.context)(result),e=>e===halt);
+  }
+});
 
 test('all real planner expressions use the same builtin guide with complete attachment budget', () => {
   const planners = pagePlanners();
@@ -237,4 +258,37 @@ test('all actual planners and App pass the selected guide for native monochrome 
 test('new original-asset planner is separate from page references and does not inherit page media or identity sheets',()=>{
  const asset=calls('buildOpenAIReferencePlan').find(node=>node.start>=assetGenerator.start&&node.end<=assetGenerator.end);assert.ok(asset);
  const plan=evaluate(workflow,asset,setup().context);assert.equal(plan.imageInputs.length,0);assert.equal(pagePlanners().length,5);assert.equal(calls('buildOpenAIReferencePlan').length,6);
+});
+
+test('individual, prop, background and explicitly grouped asset specifications reach both providers in isolation', async () => {
+  const cast = [
+    { id: 'lantern', name: 'Lamp', description: 'Three bronze ribs and a blue glass eye.' },
+    { id: 'collector', name: 'Reed', description: 'Copper curls and an indigo coat.' },
+  ];
+  const specs = [
+    { id: 'lantern', role: 'character_sheet', description: 'Only the small living lantern, seen from two angles.' },
+    { id: 'case', role: 'prop', description: 'A white case with a brass latch.' },
+    { id: 'hall', role: 'background', description: 'An empty vaulted hall of white tile.' },
+    { id: 'pair', role: 'character_sheet', description: 'Lamp and Reed together, side by side to compare their heights.' },
+  ];
+  for (const engine of ['openai', 'gemini']) {
+    const prompts = [];
+    const generate = async prompt => { prompts.push(prompt); return { base64Img: 'aW1n' }; };
+    const project = { settings: {engine}, assetSpecs: specs, castBible: 'UNRELATED_CAST_TEXT: Reed, Lamp and their neighbors.',
+      plan: {outline: {cast}, detail: {castBible:'UNRELATED_DETAIL_CAST_TEXT'}} };
+    const run = evaluate(workflow, assetGenerator.init, {
+      ...setup().context, apiKey: 'fixture', isApiProcessing: false, effectiveEngine: engine, isOpenAIEngine: engine === 'openai',
+      buildBookAssetPrompt: bookPlan.buildBookAssetPrompt, assertImagePromptBudget, openAIImageQuality: 'low', openAIImageSize: 'auto',
+      generateImageWithOpenAI: generate, generateImageWithImagen: generate, getApiWorkSignal: () => ({aborted:false}),
+      beginApiWork() {}, setIsGeneratingImage() {}, setMcpGeneratedAssets() {}, setGenLog() {},
+    });
+    await run(project, {onAsset: async () => {}});
+    assert.equal(prompts.length, specs.length);
+    prompts.forEach((prompt, index) => { assert.ok(prompt.includes(specs[index].description)); assert.doesNotMatch(prompt, /UNRELATED_|SHARED CAST DATA/); });
+    assert.match(prompts[0], /Three bronze ribs/);
+    for (const prompt of prompts.slice(0, 3)) assert.doesNotMatch(prompt, /Reed|Copper curls/);
+    for (const prompt of prompts.slice(1, 3)) assert.doesNotMatch(prompt, /Lamp|bronze ribs/);
+    assert.match(prompts[3], /Lamp and Reed together/);
+    assert.doesNotMatch(prompts[3], /SAME person/);
+  }
 });

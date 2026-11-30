@@ -158,6 +158,22 @@ Before rendering with supplied or generated reference images, the AI applies a p
 
 Total pages include the cover. Cover numbering is separate. An approval request alone is not consent; a material plan change needs review, while resuming the same approved plan does not. / 総ページ数には表紙を含めます。表紙のページ番号を出すかどうかは別に指定します。確認を求めただけでは承認になりません。内容が変わる場合は変更後の案を確認し、同じ承認済み案の再開だけなら承認を繰り返し求めません。
 
+<a id="room-views"></a>
+## Background views / 背景を切り返す
+
+Keep the camera and action in the authored scenario. When a dimensioned plan is available, put one `RoomLayout` line before the first panel and a `RoomView` line in each mapped panel. Use one scale for all coordinates. In this example a shelf blocks the sign from the doorway. Moving down the aisle can expose the sign. The raw coordinates stay in the project.
+
+```text
+RoomLayout: {"id":"studio","anchors":[{"name":"shelf","center":[0,1,0],"size":[1,2,1]},{"name":"sign","center":[0,1,-3]}]}
+[1コマ目: 入口から棚を見る]
+[Camera: 入口の床から少し見上げる広角。]
+RoomView: {"room":"studio","from":[0,0.8,3],"at":[0,1,-1],"hfov":80,"rollDeg":0}
+```
+
+`from` is the eye, `at` is its target, +Y is up. Looking along −Z with zero roll places +X on screen right. `hfov` is horizontal field of view in degrees. Positive `rollDeg` rotates the image clockwise. Both values are optional. The eye-to-target ray also gives the lens pitch. For example, looking down at a table on a long lens can show its top, while looking up from underneath can show its underside. The pitch and clockwise image roll describe independent rotations. A conflicting pitch from an approximate room map yields to the scripted shot. With a specified field, a shot described by Camera uses the level-camera basis unless a roll is requested. An unmeasured Dutch angle retains bearing and occlusion without a screen-side constraint. Named anchors can have an opaque axis-aligned box described by its centre and full `size`. A specified `cutaway` can omit named walls marked `"kind":"wall"`. The app tests a ray to a landmark’s centre and its horizontal projection. When a mapped sightline opens between panels, the saved-book review checks the identifying features in the actual panel against the supplied background and script. If the other checks pass, positive identifications trigger one additional text comparison on that page. The report records a different object as a defect and inconclusive evidence as unverified. This permits partial visibility, including an object whose centre is off screen.
+
+日本語のCamera欄だけでも構図を指定できます。既知の見取り図を使うときは、ページ冒頭に固定物の中心と必要な寸法、対象コマに撮影地点と注視点を書きます。水平画角があり、画面の傾きを指定していない撮影では、標準の水平軸で左右と画角外を求めます。ダッチアングルを数値で指定したコマはその傾きを使い、角度を言葉だけで指定したコマは左右を固定しません。上限は目印24個です。撮影地点と注視点の高低差から、レンズが見上げる仰角と見下ろす俯角も求めます。近似した見取り図が台本のアオリ・俯瞰・アイレベルと食い違うとき、その数値の仰俯角は作画指示から外します。上下端の切れ方、隠れた面の模様、実際の部屋の寸法は画像から復元しません。枠越えや遠近の誇張、残像などはCameraと状況の指定を引き継ぎます。単独設定画の生成にはその素材の仕様と、対応が一意な人物の情報を渡します。複数人が必要な資料では同じ仕様に対象を明記してください。 ある固定物の前の遮蔽が解けたページでは、全巻査読で実画像の特徴を記録します。ほかの査読項目を通過し、物語で見せる物を確認できたとした場合に、そのページにつき1回だけ言語モデルが特徴と物の種類を照合します。別物や判別不能なら画像を保持して要確認とします。
+
 ## Pages and references / ページと資料
 
 | Option / 項目 | Behavior / 扱い |
@@ -165,7 +181,7 @@ Total pages include the cover. Cover numbering is separate. An approval request 
 | Panels / コマ数 | OpenAI book pages support 1–8 panels; Gemini uses its existing four-panel route and rejects unsupported counts. / OpenAIの複数ページ制作は1～8コマ。A4縦の1コマ大コマ・縦2コマ・3コマを含みます。Geminiは既存の4コマ経路を使用し、未対応のコマ数を4へ丸めません。 |
 | Color / カラー／白黒 | Common settings with explicit per-page overrides. / 作品共通の設定とページごとの上書きを使います。 |
 | Cover / 表紙 | A full illustration, or a large opening panel with a pop title logo. / 1枚絵、または最初のページの上半分大コマとポップな題字。 |
-| Author credit / 作者名 | The skill asks for a name or no credit. Set `presentation.authorName` on the cover page; prefer clear space at bottom right. / スキルが作者名または表記なしを確認し、扉ページの`presentation.authorName`へ保存します。右下の余白を基本に、人物や題字を避けて配置します。 |
+| Author credit / 作者名 | The skill asks for a name or no credit. Set `presentation.authorName` and optionally `presentation.authorPosition` for the requested position on a credited page. The cover default is clear space at bottom right. / スキルが作者名または表記なしを確認し、扉ページの`presentation.authorName`へ保存します。位置指定は `presentation.authorPosition` に保存します。省略時は扉の右下の余白を使い、人物や題字を避けます。 |
 | Presentation / 表示 | Title, watermark and page numbers are independent. / タイトル、ウォーターマーク、ページ番号は独立した指定です。 |
 | Ending / 最終コマ | Choose ending words such as “END”, “おしまい” or “おわり” to suit the story, preserving an explicitly selected string. Place them inside the final panel at lower-right; if occupied, use lower-center, then lower-left, with lettering matching the title’s mood. Keep faces, necessary actions, dialogue, page numbers and footer marks readable. Ending lettering may overlap the artwork. / 終幕語は漫画に合う「END」「おしまい」「おわり」等を選び、明示した文字列はそのまま保ちます。最終コマの右下を基本に、空きがなければ下中央、次に左下へ置き、タイトルの雰囲気に合う字体を使います。顔・必要な動作・台詞・ページ番号・下端の表示を隠しません。 絵への重なりも指定できます。 |
 | Composition / ページ演出 | Book pages retain full bleed, connected foreground figures and panel breakouts, including pages with 1–3 panels. / 複数ページでもタチキリ、コマをまたぐ前景人物、枠からのはみ出しを使えます。1～3コマでも、物語の見せ場に合わせて選びます。 When a person crosses a frame, the border and gutter are hidden behind the visible body or clothing. / 人物が枠を越えるときは、見える身体や衣装の後ろで枠線と溝を止めます。 |

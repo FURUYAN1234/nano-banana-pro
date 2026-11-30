@@ -38,7 +38,9 @@ export function buildBookPresentation({ presentation = {}, kind, pageIndex, disp
   if (showTitle && presentation.logoText) instructions.push(`Cover/title lettering: ${JSON.stringify(presentation.logoText)}. Draw it as an integrated pop logo without obscuring the required face/action.`);
   if ((kind==='illustration'||pageIndex===1) && presentation.authorName?.trim()) {
     const name=JSON.stringify(presentation.authorName);
-    instructions.push(kind!=='illustration' && showTitle
+    if (presentation.authorPosition?.trim()) {
+      instructions.push(`Author credit: print exactly ${name} once at the requested placement ${JSON.stringify(presentation.authorPosition.trim())}. Keep required faces, dialogue and actions legible. The placement is direction, never printed text.`);
+    } else instructions.push(kind!=='illustration' && showTitle
       ? `Title byline: print exactly ${name} once, small and horizontal beside the lower-right edge of the title, above the first comic panel. Keep it separate from the bottom footer and any product watermark.`
       : `Cover author credit: print exactly ${name}. Prefer readable lower-right negative space, adapting its position to the artwork; avoid faces, title lettering, necessary actions and dialogue. This explicitly requested author credit is independent of the title/logo and watermark switches. Do not repeat it on body pages unless separately requested.`);
   }

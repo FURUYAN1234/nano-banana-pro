@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "e8e7f4aba6a2e59ac38db5aabac9e8ccac40ff18ffe780ead81f5493c5a72584",
-  "manualVersion": "8.2.9",
-  "manualSourceSha256": "28b17fa1bcb099e674038592030cc1a7609cc8a89e34de092708c2b45adbc726",
+  "manualVersion": "8.3.0",
+  "manualSourceSha256": "a1b3d8b105bab141485c68f4f7f0e8edd5b72218d145d3adc9a825a7142f5684",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "296ee138dbf00cf742d67efd8044a759fcff62adcddcb4f12a44d0d8adc92a29"
+      "sha256": "f43ba4ea9418418070f530686144d2b0c542b362a8f3206b95d8c0aaadbfcb88"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "965f3432c9d7038b0ce5a1159de28080838ef40c49cec70309a67bd56e4c6040"
+      "sha256": "4ee7d390ec346c4e78eb68593254c9d718a5352d1ae9ca8d9f09a64b82a27917"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "b9058fd51c75057e7519a5623888bf806c09029cb456eeb5ce892794f2e90994"
+      "sha256": "badf3f13608f0962092aba80d15e300c2b941a3c45b6f23c4227ecfe290c7209"
     }
   ],
-  "readmeSha256": "64559beb32caa441e88ab587aac4bbe27a4218026d7426a15fdfb83444da1104",
+  "readmeSha256": "355d88749180847a3df16a3dff1e61418f0d0cc3aa22b6d0209097bc4e4783fb",
   "readmeLanguageGaps": [],
-  "sourceTree": "e6ed69bc79a89008cb5d1018efe3ffa5e654afe0",
-  "publicTree": "a8fd43e0c047e3b671cb26542d8961ef3b5ba846",
-  "packageSha256": "f679b2939faa3d250d1bb74021bd6d1e5bbe9db5dac50651d7cb9be4ca6f06dc",
+  "sourceTree": "e9dfd0107b28e5381fffeca17ae3b8c2a0e388b3",
+  "publicTree": "edad08a11752db565408e592e7e4440aa2b21fcd",
+  "packageSha256": "f5a445a3ee924e293c8175d40f6e65019afd4b18abd01ef4cd84bda5e293e2b0",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,16 +44,16 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Compared all 79 pages with the v8.2.8 PDFs, including the ordered hyperlink annotations, extracted body text and rasterized pages. The multipage procedure on page 45 of the full manual gained the automatic-count example and was inspected at reading size. The remaining body text matches after normalizing the version. PDF text bounds and layout checks passed.",
-  "findings": "The multipage MCP section now explains the order of story allocation and panel selection, manual locks, supplied scripts and the saved decision. The single-page STEP2 contract remains documented separately. Reviewed the README sections and the changed bilingual version, price dates and links against the prior edition. All 104 existing URLs are present in the same order, including the release asset at the candidate version.",
+  "manualFindings": "Compared the 79 pages in the previous manuals with all 80 current pages. Both API setup guides retain their body and all links. The full manual expands pages 20, 26, 45 and 46 and adds page 49 with the measured-room workflow. Ordered links and rasterized content were compared; PDF scope checks passed.",
+  "findings": "Checked all 20 existing README sections, both versions of the public skill, the native MCP room example and the three manuals. The 104 existing absolute URLs retain their order and targets apart from the two versioned workflow package links advanced to this release. The body and release notes explain saved-panel dimensions, subject isolation, byline settings and optional room directions.",
   "pricingReview": {
-    "version": "8.2.9",
+    "version": "8.3.0",
     "sourceSha256": "e8e7f4aba6a2e59ac38db5aabac9e8ccac40ff18ffe780ead81f5493c5a72584",
-    "checkedAt": "2026-11-29T22:12:28.805Z",
+    "checkedAt": "2026-11-30T02:06:58.919436+00:00",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Compared all ten configured Standard OpenAI input, output and cached-read rates with the official pricing table. Luna is $0.10/$0.50/$0.01 per million in that order. The supported OpenAI image rates and the Gemini 3.8 Flash and Nano Banana 2.1 Standard rates match the application tables. Nano Banana 2.1 is $0.0336 per 1K image. The application and README now show the November 30 review date."
+    "findings": "Compared standard online rates for the ten configured OpenAI text models, the supported images and Gemini models with both official sources. Standard rates match. Batch rates and long-context pricing are distinct. The checked Gemini per-image Nano Banana 2.1 rate is $0.0336 at 1K."
   }
 }

@@ -168,6 +168,7 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
             </figure>)}
           </div>
           <p style={copyStyle}>修正内容と台詞・人物・構図を比較し、採用するか元画像を保つか選んでください。</p>
+          {candidate.framingReviewRequired && <p role="status" style={copyStyle}>元のコマより広い帯が見つかりました。上下と左右を見比べ、意図した演出かを確認してください。</p>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }} className="flex flex-wrap gap-2">
             <button type="button" style={actionStyle} className={buttonClass} disabled={locked} onClick={() => {
               if (candidate.sourceImage !== image) return;

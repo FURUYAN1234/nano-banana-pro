@@ -8,3 +8,14 @@ test('first titled comic page sets the byline once beside the title, above panel
   assert.match(prompt,/title.*above (?:the )?first (?:comic )?panel/i);
   assert.doesNotMatch(prompt,/lower-right negative space/i);
 });
+
+test('an author can choose the byline location independently of the title and watermark defaults',()=>{
+  const presentation = validateBookPresentation({authorName:'A. Pine',authorPosition:'upper left beside the window'});
+  for (const kind of ['illustration','comic']) {
+    const prompt = buildBookPresentation({presentation,kind,pageIndex:1,showTitle:true});
+    assert.equal(prompt.split('A. Pine').length - 1, 1);
+    assert.match(prompt,/upper left beside the window/);
+    assert.doesNotMatch(prompt,/lower-right|bottom right/i);
+  }
+  assert.doesNotMatch(buildBookPresentation({presentation:{authorPosition:'upper left'},kind:'comic',pageIndex:1}), /upper left/);
+});

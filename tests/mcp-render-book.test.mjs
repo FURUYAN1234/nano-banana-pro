@@ -1,7 +1,40 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBookFinalReviewPrompt, parseBookFinalReview, renderBookInOrder } from '../src/lib/mcp/render-book.js';
+import { buildBookFinalReviewPrompt, parseBookFinalReview, confirmRoomObservationIdentities, renderBookInOrder } from '../src/lib/mcp/render-book.js';
+
+test('a positive checkbox cannot contradict what the observer actually described', async () => {
+  const seen = {panel:2,landmark:'wall sign',status:'seen',evidence:'A brass kettle has a spout and handle.'};
+  const review={status:'pass',findings:[],roomObservations:[seen]};
+  let calls=0;
+  const read=decision=>async prompt=>{
+    calls++;assert.ok(prompt.includes(seen.evidence));assert.ok(prompt.includes('wall sign'));
+    return JSON.stringify([{id:1,identity:decision,reason:'The object described has a spout and handle.'}]);
+  };
+  assert.equal((await confirmRoomObservationIdentities(review,read('different'))).status,'defect');
+  assert.equal((await confirmRoomObservationIdentities(review,read('unclear'))).status,'unverified');
+  assert.equal((await confirmRoomObservationIdentities(review,read('same'))).status,'pass');
+  await assert.rejects(confirmRoomObservationIdentities(review,async()=>JSON.stringify([])));
+  const unrelated={status:'pass',findings:[]};
+  assert.equal(await confirmRoomObservationIdentities(unrelated,read('same')),unrelated);
+  assert.equal(calls,3);
+});
+
+test('a mapped reveal needs evidence in the actual panel, while incidental scenery can stay out of view', () => {
+  const checks=[{panel:2,landmark:'wall sign',previousBlocker:'pillar'}];
+  const reply = observations => JSON.stringify({checked:true,findings:[],roomObservations:observations});
+  const observation={panel:2,landmark:'wall sign',evidence:'A brass kettle with a handle occupies the wall opening.'};
+  assert.throws(()=>parseBookFinalReview(reply([]),4,checks));
+  assert.throws(()=>parseBookFinalReview(reply([{...observation,panel:1,status:'seen'}]),4,checks));
+  assert.throws(()=>parseBookFinalReview(reply([{...observation,status:'seen',evidence:''}]),4,checks));
+  assert.equal(parseBookFinalReview(reply([{...observation,status:'wrong_or_missing'}]),4,checks).status,'defect');
+  assert.equal(parseBookFinalReview(reply([{...observation,status:'uncertain'}]),4,checks).status,'unverified');
+  assert.equal(parseBookFinalReview(reply([{...observation,status:'incidental'}]),4,checks).status,'pass');
+  assert.equal(parseBookFinalReview(reply([{...observation,status:'seen',evidence:'A rectangular sign with lettering hangs above the opening.'}]),4,checks).status,'pass');
+  const prompt=buildBookFinalReviewPrompt({page:{index:1,kind:'comic',panelCount:4},scenario:'',references:[{role:'background'}],roomReveals:checks});
+  assert.match(prompt,/roomObservations/);
+  assert.match(prompt,/wall sign/);
+});
 
 function bookRun({ faultyPage, cancelled, noSavedImage } = {}) {
   const pages = [

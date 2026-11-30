@@ -1,7 +1,7 @@
 import {normalizeBookPromptMetadata,bookPromptContext} from './book-prompt-metadata.js';
 import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
 export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } from './manga-page-composition.js';
-import { getScenarioPanelBlocks, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
+import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
 import { readBookPageMode } from './page-production-contract.js';
 import { collectCastNameEntries, extractActionOnly, extractDialogueOnly, extractEmotionStyle, cleanCastList, stripWeightTags, extractCastLimitRule, buildActorMediumInstruction, buildIdentityMatrix, buildNormalPanelRendering, resolveScriptedReferenceRoles, buildScriptedReferenceRoleInstruction } from './panel-utils.js';
@@ -88,7 +88,7 @@ export function readExperimentalSource({ scenario, bookMetadata, castList, color
     // Match the shared four-panel interpretation; keep authored emotion/acting in text.
     return { id: panel.num, header:panel.header, text: panel.text, camera, style: direction(panel.text, 'EMOTION') ? extractEmotionStyle(panel.text) : '', dialogueIds };
   });
-  const withoutThought=String(scenario).replace(/<thought>[\s\S]*?<\/thought>/gi,'');
+  const withoutThought=stripRoomViewMetadata(scenario).replace(/<thought>[\s\S]*?<\/thought>/gi,'');
   const context=withoutThought.slice(0,withoutThought.indexOf(panels[0].header)).trim();
   const approvedBookMetadata=normalizeBookPromptMetadata(bookMetadata);
   return { scenario, scenarioMode, ...(approvedBookMetadata?{bookMetadata:approvedBookMetadata}:{}), context:bookPromptContext(context.replace(/^\s*PageComposition\s*[:：].*$/gm,'').trim(),approvedBookMetadata), castList, colorMode, panels, dialogue, userDirection, composition };

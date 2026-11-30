@@ -1,37 +1,61 @@
 {
   "format": 1,
-  "version": "8.2.9",
-  "skillSha256": "469f0cea8a01d752702fa12e8fcf3d5db83a67d3d423bf255b8491956121979b",
-  "reviewedAt": "2026-11-29T22:08:39.768Z",
-  "reviewedSince": "v8.2.8 production review",
+  "version": "8.3.0",
+  "skillSha256": "c6680b0f58a257db545309a6ff19eb211fbd2dfb7692e292c932c41170b3b9dd",
+  "reviewedAt": "2026-11-30T03:01:32.339Z",
+  "reviewedSince": "v8.2.9 production review",
   "sources": [
-    "Feedback on repeated four-panel pages in a short book and on the difference between direct STEP2 and book planning.",
-    "Bundled manga scenario skill, MCP production reference, project store, book outline and detailed-script workflows."
+    "Published manga and its saved panel-edit evidence, author feedback on the localized edit and on individual reference sheets.",
+    "Independent room-camera comparison in the old and candidate application, the accepted script, saved images, and actual final-review findings.",
+    "Bundled and installed production-skill texts and the five-app distribution compared with the existing editions."
   ],
   "findings": [
     {
       "disposition": "updated",
-      "observation": "New books and the accompanying skill treated an unspecified count like a four-panel author instruction.",
-      "rule": "Allocate the whole story to pages first. Choose one to eight panels for each automatic OpenAI book page from the focal moment, dialogue, silent timing and page turn. Preserve specified counts, supplied layouts and approved scripts.",
-      "reason": "Recording the decision in the outline lets detailed scripting and drawing use the same count."
+      "observation": "A wide edited panel acquired new bands along its short axis. The page remained the original size.",
+      "rule": "Check every side of the selected frame, its existing treatment and the final page at reading size. Compare text and acting before adoption.",
+      "reason": "The page dimensions alone do not show loss of usable artwork inside a panel."
+    },
+    {
+      "disposition": "updated",
+      "observation": "A single-subject reference can pick up information about another cast member.",
+      "rule": "Bind each sheet to its specified person or object, including nonhuman subjects. Retain deliberately requested groups and multiple views.",
+      "reason": "The asset specification determines how many subjects the sheet depicts."
+    },
+    {
+      "disposition": "updated",
+      "observation": "A reference of a room can impose a former viewpoint and a plausible prop can replace the important one.",
+      "rule": "Use a measured scene when available. Check which fixed object is revealed and its identifying features. Check authored pitch, roll, lens, frame crossings and motion in the finished panel.",
+      "reason": "Story continuity and expressive staging can be inspected independently."
+    },
+    {
+      "disposition": "updated",
+      "observation": "A named publisher workflow used a specific signature, watermark, destination, editions and social links.",
+      "rule": "Read byline placement, publication settings, links, editions and accompanying assets from the current author and project.",
+      "reason": "These are editorial choices that vary between creators."
     },
     {
       "disposition": "not_generalized",
-      "observation": "A particular short story used a silent full-page reveal and repeated the same count on other pages.",
-      "rule": "Select counts according to each story. A specific number, count distribution, signature and personal production settings belong to the individual work.",
-      "reason": "The pace of one sample is not an author-independent default."
+      "observation": "A test story uses a specific cabinet, lens angle, image roll and direction of travel.",
+      "rule": "Keep its layout and values in the test case. Choose cameras, props and geometry for each story.",
+      "reason": "One test sequence cannot establish universal camera angles or panel counts."
     }
   ],
   "checks": [
     {
-      "name": "Book-planning controls",
+      "name": "Distribution scope",
       "result": "passed",
-      "evidence": "The store and planner regression cases cover 1, 4, 8, a repeated count, author locks, imported numbered pages, reset, old projects and invalid automatic decisions."
+      "evidence": "The native and five-app generic skills both passed quick_validate. The installed native public texts were byte-compared to the bundled files; private preference files are outside the shipped directory."
     },
     {
-      "name": "Generic distribution skill",
+      "name": "Selected panel and saved output",
       "result": "passed",
-      "evidence": "The skill passed quick_validate. The installed and bundled SKILL.md and MCP production reference have matching SHA-256 digests. The change introduces no personal preference file or work-specific identity."
+      "evidence": "A 2,193 by 601 pixel selection was edited with the image API. The saved accepted page matched the preview in all RGBA channels and had zero changed pixels outside the selection."
+    },
+    {
+      "name": "Mapped camera and review controls",
+      "result": "passed",
+      "evidence": "The projection, prompt transport and review tests cover signed pitch and roll, authorship, occlusion changes and missing or contradictory visual evidence."
     }
   ]
 }

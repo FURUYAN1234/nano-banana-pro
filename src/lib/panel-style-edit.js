@@ -75,6 +75,7 @@ export function buildPanelStyleEditRequest(paddedSource, plan, { mode = 'style',
       'SELECTED PANEL EDIT: the supplied image is the complete selected panel, edge to edge.',
       `Its source dimensions are ${plan.canvas.width} x ${plan.canvas.height}. Preserve this aspect ratio and the complete panel bounds.`,
       'Apply requested scene and camera changes inside this panel. Do not add page padding or crop its edges.',
+      'When moving to a new camera position within the same room, keep its fixed landmarks in place. Draw the surfaces and overlaps seen from that position; do not mirror the old composition.',
       'USER PANEL INSTRUCTION:', instruction.trim(),
       'Return exactly one complete edited panel filling the image. The app fits the whole returned image into the original panel rectangle.',
     ].join('\n'), {colorMode});
@@ -256,19 +257,40 @@ function pairedEdgeStrips(image, bounds, axis) {
 }
 
 function insetArtwork(image, bounds) {
-  const [left, right] = pairedEdgeStrips(image, bounds, 'x');
+  let [left, right] = pairedEdgeStrips(image, bounds, 'x');
   const horizontal = { ...bounds, x: bounds.x + left, width: bounds.width - left - right };
   const [top, bottom] = pairedEdgeStrips(image, horizontal, 'y');
-  return left && top ? { ...horizontal, y: bounds.y + top, height: bounds.height - top - bottom } : null;
+  const vertical = { ...bounds, y: bounds.y + top, height: bounds.height - top - bottom };
+  // The outer pair can cover the ends of a differently coloured inner pair.
+  if (top && !left) [left, right] = pairedEdgeStrips(image, vertical, 'x');
+  return { ...vertical, x: bounds.x + left, width: bounds.width - left - right };
+}
+
+function fitsPanel(art, region) {
+  return Math.abs(Math.log((art.width / art.height) / (region.width / region.height))) <= .025;
+}
+
+function bandCoverage(image, bounds) {
+  const art = insetArtwork(image, bounds);
+  return { x: 1 - art.width / bounds.width, y: 1 - art.height / bounds.height };
+}
+
+function hasAdditionalBands(before, after) {
+  return after.x > before.x + .025 || after.y > before.y + .025;
 }
 
 export function findPanelEditArtwork(original, region, returned) {
   const returnedBounds = { x: 0, y: 0, width: returned.width, height: returned.height };
   const inset = insetArtwork(returned, returnedBounds);
-  const targetRatio = region.width / region.height;
-  // 既存の黒ベタや構図上の余白は保持。四辺の対称な無地帯で、内側が元の縦横比に合う場合だけ外す。
-  return inset && Math.abs(Math.log(inset.width / inset.height / targetRatio)) <= .025
-    && !insetArtwork(original, region) ? inset : returnedBounds;
+  if (!inset.x && !inset.y) return returnedBounds;
+  const sourceArt = insetArtwork(original, region);
+  const xInset = sourceArt.width === region.width && inset.x ? { x: inset.x, width: inset.width } : {};
+  const yInset = sourceArt.height === region.height && inset.y ? { y: inset.y, height: inset.height } : {};
+  // Consider each axis separately: a valid source letterbox may be inside new pillarboxing.
+  for (const crop of [{ ...returnedBounds, ...xInset, ...yInset }, { ...returnedBounds, ...xInset }, { ...returnedBounds, ...yInset }]) {
+    if ((crop.x || crop.y) && fitsPanel(crop, region)) return crop;
+  }
+  return returnedBounds;
 }
 
 export async function composePanelStyleEdit(sourceDataUrl, returnedDataUrl, plan) {
@@ -278,23 +300,16 @@ export async function composePanelStyleEdit(sourceDataUrl, returnedDataUrl, plan
   const { image: returnedImage, pixels: returned } = await readPixels(returnedDataUrl);
   const { canvas: patchCanvas, context: patchContext } = canvasFor(plan.region.width, plan.region.height);
   const art = findPanelEditArtwork(original, plan.region, returned);
-  const removedMargins = art.x > 0 && art.y > 0;
-  const scale = Math.min(plan.region.width / art.width, plan.region.height / art.height);
-  const fittedWidth = Math.max(1, Math.min(plan.region.width, Math.round(art.width * scale)));
-  const fittedHeight = Math.max(1, Math.min(plan.region.height, Math.round(art.height * scale)));
-  const left = Math.floor((plan.region.width - fittedWidth) / 2);
-  const top = Math.floor((plan.region.height - fittedHeight) / 2);
-  if (fittedWidth !== plan.region.width || fittedHeight !== plan.region.height) {
-    patchContext.fillStyle = '#ffffff'; patchContext.fillRect(0, 0, patchCanvas.width, patchCanvas.height);
-  }
+  const removedMargins = Boolean(art.x || art.y);
+  if (!fitsPanel(art, plan.region)) throw new Error('返された絵の縦横比が元のコマと合いません。絵を切ったり余白を足したりせず、元画像を保持しました。');
   patchContext.imageSmoothingEnabled = true;
   patchContext.imageSmoothingQuality = 'high';
-  patchContext.drawImage(returnedImage, art.x, art.y, art.width, art.height, left, top, fittedWidth, fittedHeight);
+  patchContext.drawImage(returnedImage, art.x, art.y, art.width, art.height, 0, 0, patchCanvas.width, patchCanvas.height);
   const after = patchCanvas.toDataURL('image/png');
   const { pixels: patch } = await readPixels(after);
-  if (removedMargins && insetArtwork(patch, { x: 0, y: 0, width: patch.width, height: patch.height })) {
-    throw new Error('コマの内側に追加された余白が残っています。元画像は変更していません。');
-  }
+  const expectedBands = bandCoverage(returned, art);
+  const patchBands = bandCoverage(patch, { x: 0, y: 0, width: patch.width, height: patch.height });
+  if (hasAdditionalBands(expectedBands, patchBands)) throw new Error('コマの合成で新しい帯が生じました。元画像を保持しました。');
   const result = composePanelPixels(original, patch, plan.region);
   const { canvas, context } = canvasFor(result.width, result.height);
   const output = context.createImageData(result.width, result.height);
@@ -303,6 +318,9 @@ export async function composePanelStyleEdit(sourceDataUrl, returnedDataUrl, plan
   // Check the actual PNG round-trip as well, including alpha and canvas codecs.
   const { pixels: verified } = await readPixels(dataUrl);
   if (verified.width !== original.width || verified.height !== original.height) throw new RangeError('合成画像の寸法が元画像と一致しません。');
+  const finalBands = bandCoverage(verified, plan.region);
+  if (hasAdditionalBands(expectedBands, finalBands)) throw new Error('合成したページのコマ内に新しい帯が生じました。元画像を保持しました。');
+  const framingReviewRequired = hasAdditionalBands(bandCoverage(original, plan.region), finalBands);
   const { x, y, width, height } = plan.region;
   for (let row = 0; row < result.height; row++) for (let column = 0; column < result.width; column++) {
     if (row >= y && row < y + height && column >= x && column < x + width) continue;
@@ -311,5 +329,5 @@ export async function composePanelStyleEdit(sourceDataUrl, returnedDataUrl, plan
       if (original.data[offset + channel] !== verified.data[offset + channel]) throw new Error('コマ外の画素一致を確認できません。元画像は変更していません。');
     }
   }
-  return { dataUrl, width: result.width, height: result.height, after, outsidePixelsUnchanged: true, removedMargins };
+  return { dataUrl, width: result.width, height: result.height, after, outsidePixelsUnchanged: true, removedMargins, framingReviewRequired };
 }

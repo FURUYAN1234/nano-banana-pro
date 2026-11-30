@@ -402,11 +402,12 @@ test('local source and returned PNG above the JSON limit retain pixels and remai
   // Valid RGBA PNG bytes; the canvas double models their local decoded pixels.
   env.registry.set(largeUrl, pixels);
   env.onEncode = result => result.width === pixels.width && result.height === pixels.height ? largeUrl : undefined;
-  const plan = createPanelStyleEditPlan(pixels, region, '2240x3168');
+  const portraitRegion = { ...region, width: 70, height: 99 };
+  const plan = createPanelStyleEditPlan(pixels, portraitRegion, '2240x3168');
   const result = await composePanelStyleEdit(largeUrl, largeUrl, plan);
   assert.equal(result.outsidePixelsUnchanged, true);
   assert.equal(result.dataUrl, largeUrl, 'the oversized local PNG round-trip is retained');
-  assert.equal(env.registry.get(result.after).data.length, region.width * region.height * 4);
+  assert.equal(env.registry.get(result.after).data.length, portraitRegion.width * portraitRegion.height * 4);
   assert.throws(() => normalizeOpenAIImageDataUrl(largeUrl), /API.*上限/);
   assert.equal(buildPanelStyleEditRequest(largeUrl, plan, { mode: 'free', instruction: '小物だけ修正する。' }).imageInputs[0].image_url, largeUrl);
 }));
@@ -440,11 +441,11 @@ test('panel-only input and complete same-size API output retain all four corners
   }
 }));
 
-test('different-resolution and different-aspect returns keep every corner in the same fixed replacement box', async () => withCanvas(async env => {
+test('resizing keeps all corners; an incompatible crop cannot create a padded candidate', async () => withCanvas(async env => {
   const pixels=image(200,240), source=env.add(pixels);
   const plan=createPanelStyleEditPlan(pixels,region);
   const colors=[[230,20,20,255],[20,230,20,255],[20,20,230,255],[30,30,30,255]];
-  for(const [width,height] of [[160,120],[120,160]]) {
+  for(const [width,height] of [[160,120],[159,120]]) {
     const returned=image(width,height,(x,y)=>colors[(y>=height/2?2:0)+(x>=width/2?1:0)]);
     const result=await composePanelStyleEdit(source,env.add(returned),plan);
     const patch=env.registry.get(result.after);
@@ -454,6 +455,9 @@ test('different-resolution and different-aspect returns keep every corner in the
     assert.deepEqual(env.registry.get(result.dataUrl),composePanelPixels(pixels,patch,region));
     assert.deepEqual(env.registry.get(source),pixels);
   }
+  const incompatible = image(120, 160, (x,y)=>colors[(y>=80?2:0)+(x>=60?1:0)]);
+  await assert.rejects(composePanelStyleEdit(source, env.add(incompatible), plan), /縦横比/);
+  assert.deepEqual(env.registry.get(source), pixels);
 }));
 
 const panelInk = (x, y) => [60 + x % 90, 85 + y % 80, 130, 255];
@@ -462,6 +466,39 @@ const framedArtwork = (width, height, xMargin, yMargin) => image(width, height, 
   if (y < yMargin || y >= height - yMargin) return [0, 0, 0, 255];
   return panelInk(x - xMargin, y - yMargin);
 });
+
+test('new bars on either axis are removed and the final panel fills the original frame', async () => withCanvas(async env => {
+  const page = image(200, 240, panelInk);
+  const plan = createPanelStyleEditPlan(page, region);
+  const expected = image(region.width, region.height, panelInk);
+  for (const [width, height, xMargin, yMargin] of [[80, 76, 0, 8], [100, 60, 10, 0]]) {
+    const returned = framedArtwork(width, height, xMargin, yMargin);
+    const composed = await composePanelStyleEdit(env.add(page), env.add(returned), plan);
+    assert.equal(composed.removedMargins, true);
+    assert.deepEqual(env.registry.get(composed.after), expected);
+    assert.deepEqual(env.registry.get(composed.dataUrl), composePanelPixels(page, expected, region));
+  }
+}));
+
+test('protects authored letterboxing while removing new pillarboxing from a returned image', async () => withCanvas(async env => {
+  const approved = framedArtwork(80, 60, 0, 6);
+  const page = composePanelPixels(image(200, 240), approved, region);
+  const returned = framedArtwork(100, 60, 10, 6);
+  const result = await composePanelStyleEdit(env.add(page), env.add(returned), createPanelStyleEditPlan(page, region));
+  assert.deepEqual(env.registry.get(result.after), approved);
+  assert.equal(result.framingReviewRequired, false);
+}));
+
+test('checks the encoded patch even when the provider returned no margins', async () => withCanvas(async env => {
+  const page = image(200, 240, panelInk);
+  const source = env.add(page);
+  const returned = env.add(image(80, 60, panelInk));
+  env.onEncode = patch => {
+    if (patch.width === 80 && patch.height === 60) patch.data.set(framedArtwork(80, 60, 0, 6).data);
+  };
+  await assert.rejects(composePanelStyleEdit(source, returned, createPanelStyleEditPlan(page, region)), /余白|帯/);
+  assert.deepEqual(env.registry.get(source), page);
+}));
 
 test('new centered black bands and white margins are removed before the corrected panel is fitted', async () => withCanvas(async env => {
   const source = image(200, 240, panelInk);
@@ -486,4 +523,5 @@ test('uniform borders already present in the source and a one-sided drawn edge a
   const fullSource = image(200, 240, panelInk);
   const styled = await composePanelStyleEdit(env.add(fullSource), env.add(blackBars), createPanelStyleEditPlan(fullSource, region));
   assert.deepEqual(env.registry.get(styled.after), blackBars);
+  assert.equal(styled.framingReviewRequired, true);
 }));

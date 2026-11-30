@@ -55,8 +55,12 @@ const NO_DIALOGUE_PLACEHOLDER = '(Characters interact without dialogue in this p
 const hasSpeechBubbleDialogue = (panelText, castList) =>
   extractDialogueOnly(panelText, castList) !== NO_DIALOGUE_PLACEHOLDER;
 
-export const getScenarioPanelBlocks = (scenarioText) => {
-  const text = stripThoughtBlocks(scenarioText);
+// Room coordinates are production metadata. Keep the saved script intact while parsing acting and speech.
+export const stripRoomViewMetadata = text => String(text).replace(/^[ \t]*Room(?:Layout|View):[^\r\n]*(?:\r?\n|$)/gm, '');
+
+export const getScenarioPanelBlocks = (scenarioText, {includeRoomData = false} = {}) => {
+  const source = stripThoughtBlocks(scenarioText);
+  const text = includeRoomData ? source : stripRoomViewMetadata(source);
   const matches = findPanelHeaders(text);
   return matches.map((match, index) => ({
     num: match.num,

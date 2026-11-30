@@ -50,7 +50,7 @@ export function resolvePageAssetBindings(project,page) {
 }
 
 export function validateBookPresentation(value={}) {
-  const rules={coverLayout:['illustration','hero_top'],logoText:'string',authorName:'string',endingText:'string',endingOverlap:'boolean',pageNumberStart:'number'};
+  const rules={coverLayout:['illustration','hero_top'],logoText:'string',authorName:'string',authorPosition:'string',endingText:'string',endingOverlap:'boolean',pageNumberStart:'number'};
   if(!value||typeof value!=='object'||Array.isArray(value))throw new MangaControlError('INVALID_PRESENTATION','Presentation must be an object.');
   for(const [key,item] of Object.entries(value)) {
     const type=rules[key];
