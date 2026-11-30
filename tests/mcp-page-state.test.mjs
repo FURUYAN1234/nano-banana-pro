@@ -23,6 +23,18 @@ test('only an empty pre-commit normal snapshot is recoverable; authored or forei
  assert.throws(()=>selectMcpPageSnapshot({format:1,scenario:'User-authored scene'},'p','page'),{code:'PAGE_SNAPSHOT_MISMATCH'});
  assert.throws(()=>selectMcpPageSnapshot({bookPageContext:{projectId:'other',pageId:'page'}},'p','page'),{code:'PAGE_SNAPSHOT_MISMATCH'});
 });
+
+test('a stored script import restores the editable cast, including an intentional empty edit',()=>{
+ const imported={scenario:'A silent entrance',castEditorText:'  Cast\nSecond line  '};
+ const restored=selectMcpPageSnapshot(imported,'project','page');
+ assert.equal(restored.castList,imported.castEditorText);
+ assert.equal(restored.scenario,imported.scenario);
+ assert.equal(selectMcpPageSnapshot({castEditorText:''},'project','page').castList,'');
+ assert.equal(selectMcpPageSnapshot({scenario:'No cast supplied'},'project','page').castList,undefined);
+ assert.throws(()=>selectMcpPageSnapshot({format:1,castEditorText:'Unassigned notes'},'project','page'),{code:'PAGE_SNAPSHOT_MISMATCH'});
+ assert.throws(()=>selectMcpPageSnapshot({...imported,bookPageContext:{projectId:'another',pageId:'page'}},'project','page'),{code:'PAGE_SNAPSHOT_MISMATCH'});
+ assert.equal(imported.castList,undefined);
+});
 test('material slots filled after an earlier apply cannot hide new assets behind an empty saved image array',()=>{
  const snapshot={format:1,bookPageContext:{projectId:'p',pageId:'page',assetSignature:[]},images:[],referenceAssets:[],scenario:'Approved scene',finalPrompt:'Old prompt',generatedImage:'Retained result'};
  const restored=selectMcpPageSnapshot(snapshot,'p','page',['sheet:sha:character_sheet']);

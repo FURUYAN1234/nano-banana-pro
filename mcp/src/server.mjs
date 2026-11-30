@@ -13,6 +13,7 @@ import { startBridge } from './bridge.mjs';
 import { MCP_CONTRACT_VERSION, MCP_OPERATION_COVERAGE, MCP_STATE_EDIT_ACTIONS, PAGE_SETTING_TYPES, assertNoSecrets, MangaControlError } from '../../src/lib/mcp/contract.js';
 import { readMcpSaveStatus } from './save-status.mjs';
 import { getMcpSettingCatalog } from '../../src/lib/mcp/catalog.js';
+import { normalizeMcpCastSnapshot } from '../../src/lib/mcp/page-state.js';
 import { relocateProjectExports } from './exports.mjs';
 
 const id = z.string().min(1).max(128);
@@ -122,8 +123,10 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
     if (a.action === 'read') {
       const p = await store.get(a.projectId), page = p.pages.find(x => x.id === a.pageId);
       if (!page) throw new Error('Page not found.');
-      const serialized = JSON.stringify(page.snapshot);
-      const content = serialized.length <= 32000 && a.offset === undefined ? { snapshot: page.snapshot }
+      const state = normalizeMcpCastSnapshot(page.snapshot);
+      const snapshot = typeof state?.castList === 'string' ? {...state, castEditorText: state.castList} : state;
+      const serialized = JSON.stringify(snapshot);
+      const content = serialized.length <= 32000 && a.offset === undefined ? { snapshot }
         : { content: serialized.slice(a.offset ?? 0, (a.offset ?? 0) + (a.limit ?? 8000)), offset: a.offset ?? 0,
           totalCharacters: serialized.length, nextOffset: (a.offset ?? 0) + (a.limit ?? 8000) < serialized.length ? (a.offset ?? 0) + (a.limit ?? 8000) : null };
       return { projectId: p.id, revision: p.revision, pageId: page.id, settings: { ...p.settings, ...page.settings }, ...content };
@@ -131,7 +134,8 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
     if (!a.snapshot || !a.expectedRevision || !a.idempotencyKey) throw new Error('Writing requires snapshot, expectedRevision and idempotencyKey.');
     return store.mutate(a.projectId, a.expectedRevision, a.idempotencyKey, a, p => {
       const page = p.pages.find(x => x.id === a.pageId); if (!page) throw new Error('Page not found.');
-      page.snapshot = structuredClone(a.snapshot); page.revision += 1;
+      page.snapshot = structuredClone(normalizeMcpCastSnapshot(a.snapshot, page.snapshot));
+      page.revision += 1;
     }, { invalidateApproval: true });
   });
   register('manga_plan', 'Read or set a simple outline and detailed production plan. This slice accepts supplied plans; engine planning requires the connected browser capability. An outline change explicitly invalidates older detail.', z.object({

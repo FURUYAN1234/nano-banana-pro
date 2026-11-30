@@ -21,7 +21,18 @@ export function preserveMcpRecognitionScenario(snapshot,source,project,pageId){
  return snapshot;
 }
 
-export function selectMcpPageSnapshot(snapshot,projectId,pageId,assetSignature){
+// MCP script editors send castEditorText. The page and its native editor store
+// one castList. A client may read both spellings and edit just one of them.
+export function normalizeMcpCastSnapshot(snapshot, previous) {
+ if (typeof snapshot?.castEditorText !== 'string') return snapshot;
+ const {castEditorText, ...state} = snapshot;
+ const previousCast = previous?.castEditorText ?? previous?.castList;
+ const editedNativeCast = typeof state.castList === 'string' && castEditorText === previousCast;
+ return {...state, castList: editedNativeCast ? state.castList : castEditorText};
+}
+
+export function selectMcpPageSnapshot(input,projectId,pageId,assetSignature){
+ const snapshot=normalizeMcpCastSnapshot(input);
  if(!snapshot)return undefined;
  const owner=snapshot.bookPageContext;
  if(owner&&(owner.projectId!==projectId||owner.pageId!==pageId))throw new MangaControlError('PAGE_SNAPSHOT_MISMATCH','The saved state belongs to another project/page.');

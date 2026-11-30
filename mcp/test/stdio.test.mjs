@@ -40,11 +40,24 @@ test('official SDK stdio discovers tools, persists false settings and snapshot a
     const saveStatus = await call('manga_save_status', {projectId:p.id}); assert.equal(saveStatus.enabled,true); assert.equal(saveStatus.verification.status,'not_generated'); assert.equal(saveStatus.browserDownloads.required,false); assert.equal(cap.exports.statusTool,'manga_save_status');
     const pageId = p.pages[0].id;
     const updated = await call('manga_page_update', { projectId: p.id, pageId, expectedRevision: p.revision, idempotencyKey: 'page', settings: { pageNumber: false }, panelCount: 2 });
-    await call('manga_snapshot', { projectId: p.id, pageId, action: 'write', expectedRevision: updated.revision, idempotencyKey: 'snapshot', snapshot: { format: 1, scenario: 'Saved scenario', finalPrompt: 'Saved prompt', settings: { showTitle: false, showWatermarks: false } } });
+    const address={projectId:p.id,pageId};
+    const readPage=()=>call('manga_snapshot',{...address,action:'read'});
+    const writePage=(revision,key,contents)=>call('manga_snapshot',{...address,action:'write',expectedRevision:revision,idempotencyKey:key,snapshot:contents});
+    await writePage(updated.revision,'snapshot',{format:1,bookPageContext:{projectId:p.id,pageId},scenario:'Saved scenario',castEditorText:'  Shared cast\nRole  ',finalPrompt:'Saved prompt',settings:{showTitle:false,showWatermarks:false}});
     await client.close(); client = await connect();
-    const snapshot = await call('manga_snapshot', { projectId: p.id, pageId, action: 'read' });
+    let snapshot = await readPage();
     assert.equal(snapshot.settings.showTitle, false); assert.equal(snapshot.settings.showWatermarks, false); assert.equal(snapshot.settings.pageNumber, false);
     assert.equal(snapshot.snapshot.scenario, 'Saved scenario');
+    assert.equal(snapshot.snapshot.castList,'  Shared cast\nRole  ');
+    assert.equal(snapshot.snapshot.castEditorText,snapshot.snapshot.castList);
+    for(const [field,value,key] of [['castEditorText','New imported cast','import-edit'],['castList','Author edit','native-edit'],['castEditorText','','clear-cast']]){
+      await writePage(snapshot.revision,key,{...snapshot.snapshot,[field]:value});
+      snapshot=await readPage();
+      assert.equal(snapshot.snapshot.castEditorText,value);
+      assert.equal(snapshot.snapshot.castList,value);
+      assert.equal(snapshot.snapshot.scenario,'Saved scenario');
+      assert.equal(snapshot.snapshot.finalPrompt,'Saved prompt');
+    }
     const forbidden = await client.callTool({ name: 'manga_snapshot', arguments: { projectId: p.id, pageId, action: 'write', expectedRevision: snapshot.revision, idempotencyKey: 'secret', snapshot: { apiKey: 'not allowed' } } });
     assert.equal(forbidden.isError, true);
     const plan = await call('manga_plan', { projectId: p.id, expectedRevision: snapshot.revision, idempotencyKey: 'plan', action: 'set', outline: 'Outline', detail: 'Detailed plan' });

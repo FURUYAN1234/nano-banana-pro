@@ -16,9 +16,9 @@
       "sha256": "badf3f13608f0962092aba80d15e300c2b941a3c45b6f23c4227ecfe290c7209"
     }
   ],
-  "readmeSha256": "355d88749180847a3df16a3dff1e61418f0d0cc3aa22b6d0209097bc4e4783fb",
+  "readmeSha256": "31836e4faa965b69d9b9c83dfff0aefe216db03c12fcfa8c4a5e78e1c3335719",
   "readmeLanguageGaps": [],
-  "sourceTree": "e9dfd0107b28e5381fffeca17ae3b8c2a0e388b3",
+  "sourceTree": "c2fc0306a72b627b18e397e457a609925b5e94c9",
   "publicTree": "edad08a11752db565408e592e7e4440aa2b21fcd",
   "packageSha256": "f5a445a3ee924e293c8175d40f6e65019afd4b18abd01ef4cd84bda5e293e2b0",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -45,7 +45,7 @@
     "CLIP Drop / 習作・ベータ版"
   ],
   "manualFindings": "Compared the 79 pages in the previous manuals with all 80 current pages. Both API setup guides retain their body and all links. The full manual expands pages 20, 26, 45 and 46 and adds page 49 with the measured-room workflow. Ordered links and rasterized content were compared; PDF scope checks passed.",
-  "findings": "Checked all 20 existing README sections, both versions of the public skill, the native MCP room example and the three manuals. The 104 existing absolute URLs retain their order and targets apart from the two versioned workflow package links advanced to this release. The body and release notes explain saved-panel dimensions, subject isolation, byline settings and optional room directions.",
+  "findings": "Checked all 20 existing README sections, both versions of the public skill, the native MCP room example and the three manuals. The 104 existing absolute URLs retain their order and targets apart from the two versioned workflow package links advanced to this release. The body and release notes explain saved-panel dimensions, subject isolation, byline settings and optional room directions. Reopened the real Story Maker output using the page workflow. Verified the added bilingual receiving instructions against the editors. The former README paragraphs, 20 headings and all release links are preserved.",
   "pricingReview": {
     "version": "8.3.0",
     "sourceSha256": "e8e7f4aba6a2e59ac38db5aabac9e8ccac40ff18ffe780ead81f5493c5a72584",

@@ -216,6 +216,8 @@ Mutations use an expected revision and idempotency key. Refresh on conflicts and
 
 ## Production skill / 制作スキル
 
+For an imported script, read the target page with `manga_snapshot`, then write the script in `scenario` and its character profiles in `castEditorText` using the returned revision. Reopening the page restores the profiles to STEP1 and the script to STEP2. The native `castList` field and the imported `castEditorText` represent the same text. Editing either field after a read updates the cast. An explicit empty string clears it. / 持ち込み台本は、対象ページを `manga_snapshot` で読み、その版に対して `scenario` に台本、`castEditorText` に人物設定を書き込みます。保存ページを開くとSTEP1に人物設定、STEP2に台本が戻ります。読み取った `castList` と `castEditorText` は同じ人物設定を表し、どちらからでも編集できます。空文字での明示的な削除も反映します。
+
 [**Download the production skill (ZIP) / 漫画シナリオ制作スキルをダウンロード（ZIP）**](https://github.com/FURUYAN1234/nano-banana-pro/releases/latest/download/SuperFURU-Manga-Skill.zip)
 
 The application ZIP also contains the complete skill in `mcp/skills/manga-book-production`. Use the separate ZIP when you only need the skill. Manual single-page production does not require it. / アプリZIPを展開したフォルダー内の `mcp/skills/manga-book-production` にも同じ一式を含めています。スキルだけが必要なら、上の単体ZIPを使えます。手動で1ページを制作する場合は不要です。
