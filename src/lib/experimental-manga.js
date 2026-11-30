@@ -16,7 +16,7 @@ import { createApiError, formatApiErrorDetails, getApiErrorInfo, sanitizeErrorMe
 import { selectImageQualityCandidate, runPageImageQuality, isMaterialImageQualityIssue } from './image-quality-failsafe.js';
 import { inspectImageDimensions, extractNativeImageRegion, inspectVariablePanelFrames } from './manga-page-layout.js';
 import { extractPanelCastContracts, castInventoryIssues, groundWardrobeIssue, WARDROBE_CONTINUITY_QA_CONTRACT } from './image-quality-qa.js';
-import { LIMB_REACH_AND_GRIP, LIMB_AND_SCENE_QA, SCENE_CONTINUITY_QA, WARDROBE_AND_PROP_QA } from './shared-image-quality.js';
+import { gestureDrawingDirection, LIMB_REACH_AND_GRIP, LIMB_AND_SCENE_QA, SCENE_CONTINUITY_QA, WARDROBE_AND_PROP_QA } from './shared-image-quality.js';
 import { classifyCameraElevation, getPanelShotExecution, sharePanelShotExecution } from './composition-variety.js';
 import { assertImagePromptBudget, OPENAI_IMAGE_PROMPT_MAX_CHARS } from './image-prompt-budget.js';
 import { withScenarioBalloonLayoutRecovery } from './prompt-assembly-recovery.js';
@@ -514,6 +514,15 @@ const reviewFormats = {
     }))},true),
     evidence:reviewArray(reviewObject({
       panel:{type:'integer'},story:reviewText,anatomy:reviewText,breakout:reviewText,
+      gesture_observations:reviewArray(reviewObject({
+        subject:{type:'string'},location:{type:'string'},
+        ordinary_human_hand:{type:['boolean','null']},
+        palm_visibility:{type:'string',enum:['fully_open','partly_hidden','not_open','uncertain']},
+        visible_digits:{type:['integer','null'],minimum:0},digit_evidence:reviewText,
+        shoulder_attachment:{type:'string',enum:['plausible','visibly_displaced','uncertain']},
+        attachment_basis:{type:'string',enum:['visible_mismatch','compatible_path','occlusion_only','uncertain']},
+        shoulder_landmark:reviewText,arm_landmark:reviewText,
+      })),
       view:reviewObject({elevation:{type:'string',enum:['high','low','eye_level','uncertain']},
         gaze:{type:'string',enum:['in_scene','at_viewer','no_visible_eyes','uncertain']},evidence:reviewText},true),
       style_observation:reviewObject({medium:reviewMedium,status:reviewVerdict,evidence:reviewText,
@@ -654,6 +663,7 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
     ? "Use the supplied strict JSON schema; do not repeat its template or field definitions. Root checks are verdicts. Panel view.evidence, style_observation.evidence, story and anatomy are concise Japanese pixel observations (at least 8 characters), not verdict labels. Observe first, derive verdicts second. Before returning, match evidence IDs one-to-one with the independently observed physical frames, including P1; retain an entry with null/uncertain fields for an unreadable frame, never omit it or repeat another panel ID. Missing evidence stays null/uncertain."
     : '\nROOT VERDICTS ONLY: the top-level camera/style/story/anatomy fields are pass/fail/uncertain. PANEL OBSERVATIONS ARE PROSE: view.evidence, style_observation.evidence, story and anatomy describe actual visible evidence in concise Japanese (at least 8 characters), never verdict labels. Angular enums belong only to evidence[].view.elevation. Each evidence object has this shape, filling all prose from the pixels, not copying this template: {"panel":1,"story":"<visible action and prop evidence>","anatomy":"<visible body continuity and duplication evidence>","view":{"elevation":"uncertain","gaze":"uncertain","evidence":"<visible projection and gaze targets>"},"style_observation":{"medium":"<observed medium>","status":"<pass|fail|uncertain>","evidence":"<visible setting and clothing medium>","actors":[{"body_id":"<independent inventory id>","medium":"<observed medium>","status":"<pass|fail|uncertain>","face_visibility":"<visible|hidden|too_small|uncertain>","face":"<visible facial construction or reason it cannot be inspected>","shading":"<visible shading marks or reason they cannot be inspected>"}]},"body_dispositions":[],"cast_instances":[{"name":"<required cast name>","status":"<ok|defect|uncertain>","instances":[{"body_id":"<independent inventory id>","location":"<distinct visible body location>","feature_indices":[0,1]}]}],"text_regions":[]}. Never compress observations into verdict labels.\nREQUIRED ASSESSMENT FIELDS (types and choices, not prefilled answers): observedCount: integer counted from the full page; null only when actual panel boundaries cannot be resolved, with the visual ambiguity stated in issues. Do not substitute the requested count or the number of supplied crops. Assess each required check independently: readingOrder, camera, style, story, anatomy, pageText each take exactly one of pass/fail/uncertain from the actual observations. Use pass for supported compliance, fail for a concrete material violation, uncertain only for an unresolved observation; name that unresolved observation in issues. An uncertain check must not erase a confirmed failure or make unrelated checks uncertain. status: warning when a concrete failure is present; otherwise unverified if any required check is unresolved; otherwise pass. breakout: pass/fail/uncertain when requested, not_requested otherwise. issues: array of concrete Japanese problems or unresolved observations, empty only when none. pageEvidence: one string transcribing observed lettering. evidence: array containing every panel observation. Complete observations first and derive every root verdict from them before returning JSON. These fields have no default verdict. Never use a boolean, sentence or object for a root verdict. Supply every panel observation in evidence. Each evidence item MUST include text_regions: an array of observed regions with region_kind (speech_balloon|printed_object|caption|sound_effect|uncertain), text (verbatim or null), container_evidence, and center_x for speech balloons (0 left, 1 right within its native crop, body center excluding tail). A free-floating rounded/thought balloon is speech_balloon; lettering on camera screens, signs or props is printed_object. Standalone action/noise lettering is sound_effect, NEVER speech. Include text_regions:[] in a visibly silent frame without lettering. Do not write silence descriptions as speech. Never guess uncertain text. The program filters speech_balloon regions and sorts their coordinates; your JSON order is not the reading order.';
   const response=await phaseRequest(structured?'structured_page':wholePage?'whole_page':'assessment',[inventoryPrompt,prompt,spatial.instruction,
+    'For each clearly featured open palm, pointing arm or crossing limb, add a gesture_observations record for the physical panel where it is visible. Identify subject and location. For ordinary_human_hand count visible fingertips from actual distinct outlines including the thumb, even if there are six. A fully_open palm shows all digits; folded, overlapping or cropped fingers can be partly_hidden. Use null for unreadable counts. Trace the pointing arm back to its own shoulder, including within one panel. Inspect where the shoulder/sleeve and forearm disappear and reappear on either side of a balloon. Put those two actual landmarks in shoulder_landmark and arm_landmark. Use visibly_displaced only if their visible origins/directions make a plausible joint path impossible. Set attachment_basis to visible_mismatch only for two visibly incompatible landmarks, compatible_path for a plausible continuation, occlusion_only for a hidden joint, or uncertain. A hidden root alone is uncertain. Use [] when there is no prominent gesture.',
     'HEAD LANDMARKS BEFORE BODY DESCRIPTION: First fill head_inventory for each panel with ONLY distinct visible head/hair rectangles and neutral body_id values. Sweep top-to-bottom across the ENTIRE frame, including below/alongside balloons and behind the foreground actor. Do not identify names, clothing, gestures or expected cast size during this first enumeration. Two spatially separate heads with the same hair are two entries, even if they depict the same person. Then create one physical_bodies entry per landmark, using its exact body_id and copying its rectangle into head_bounds; attach only the body actually connected to that head. Never combine an upper head with the hands/torso beneath a different lower head. A headless visible partial body may have head_bounds=null and no landmark. Reflections or printed depictions are excluded. Compare the two inventories before deriving identities and corrections. Missing or inconsistent coverage remains uncertain, not pass.',
     'GLYPH TRANSCRIPTION, NOT LANGUAGE REPAIR: For each speech_balloon, reading_units is an array with ONE verbatim visible vertical column per string, columns RIGHT TO LEFT and characters TOP TO BOTTOM. For horizontally written speech use one visible row per string, rows top to bottom. Trace every printed glyph; keep repeated words, extra columns, broken grammar and malformed but recognizable lettering exactly as drawn. Never silently correct, complete, deduplicate, paraphrase or infer a natural sentence. Revisit the final column and repeated-looking columns before returning. A genuinely unreadable unit is null, never guessed. Set speech text=null; the program joins reading_units and compares them against withheld expected speech. Non-speech regions use reading_units=null and their verbatim text. Do not omit a visible column to make the sentence sensible.',
     'Return physical_bodies and text_regions once per panel; derive no dialogue array. SPATIAL CENSUS BEFORE IDENTITY: sweep the complete frame from top to bottom and left to right, registering every distinct head with its connected body or visible partial body. Assign neutral spatial IDs (body_1, body_2, ...), never cast names. Similar hair, glasses and clothes at two different positions are TWO body records; never collapse them into one character record or stop at the expected cast size. Only then bind cast and style to those body IDs, retaining every duplicate instance. Never invent hidden bodies. Store projection once in view.evidence, medium once in style_observation.evidence, and pupil/lid observations once in gaze.eye_evidence; omit panel camera/style and gaze.pupil_placement. Cast and body dispositions use feature_indices into their same-panel body features, not copied feature strings. Only per-character counts are derived from instances. Root observedCount is the number of physical comic FRAMES, never a sum of bodies or appearances. Keep the shortest sufficient observation; use null only where unobservable.',
@@ -697,7 +707,7 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
   try { expectedStyles=JSON.parse(prompt.match(/^EXPECTED PANEL STYLES: (.+)$/m)?.[1]); } catch { /* Missing source media cannot establish style compliance. */ }
   let expectedOutfits=null;
   try { expectedOutfits=JSON.parse(prompt.match(/^EXPECTED OUTFIT SCOPES: (.+)$/m)?.[1]); } catch { /* Missing authority is never supplied by the reviewer. */ }
-  return {review:{...assessed,...(wholePage?{inspectionKind:'whole-page-assessment'}:{}),inspectionVersion:EXPERIMENTAL_INSPECTION_VERSION,pageEvidence:inventory.pageEvidence,expectedPageText,pageTextOptional,expectedStyles,expectedOutfits,evidence,observedFrames:frames.map(frame=>observedFrameRecord(frame,structured))},model:response.model,
+  return {review:{...assessed,gestureInspection:1,...(wholePage?{inspectionKind:'whole-page-assessment'}:{}),inspectionVersion:EXPERIMENTAL_INSPECTION_VERSION,pageEvidence:inventory.pageEvidence,expectedPageText,pageTextOptional,expectedStyles,expectedOutfits,evidence,observedFrames:frames.map(frame=>observedFrameRecord(frame,structured))},model:response.model,
     finishReason:response.finishReason,characters:response.text.length,attachedImages:spatial.images.length,requests:1};
 }
 
@@ -777,6 +787,7 @@ export function buildExperimentalImagePrompt(plan, source, options={}) {
   return prompt;
 }
 function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFamily=PROMPT_PROVIDER_FAMILIES.GEMINI, mosaicCopyrightedCharacters=false, showWatermarks:watermarksEnabled=false, watermarkTexts, showTitle=true, referenceContext='', hasCharacterReferences=true, imageReferenceCount, imageEngineLabel='Gemini', scenarioModelLabel, promptMaxChars=OPENAI_IMAGE_PROMPT_MAX_CHARS }={}) {
+  const limbDirection=LIMB_REACH_AND_GRIP+gestureDrawingDirection(source.panels.map(p=>p.action));
   const effectiveProviderFamily=normalizePromptProviderFamily(providerFamily);
   const showWatermarks=hasVisibleWatermarks(watermarksEnabled,watermarkTexts);
   validateExperimentalPlan(plan,source);
@@ -888,7 +899,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
       ...frames,
       ...effects.map(id=>`Applies only to ${plan.panels.flatMap((p,i)=>p.visualEffects?.includes(id)?[`P${i+1}`]:[]).join(', ')}: ${EXPERIMENTAL_VISUAL_EFFECTS[id].instruction}`),
       '各場面で登場人物は一人につき一つの身体。Cameraの高さ・レンズ・向きと人物同士や道具への視線を絵に反映。俯瞰は上面、アオリは下面と背景の遠近で表現。前景と背景の位置を保ち、動作に応じて本人が手の届く距離から道具に触れる。表情と動作の前後を読めるようにする。',
-      LIMB_REACH_AND_GRIP,
+      limbDirection,
       motionRule.trimEnd(),
       buildRenderOptionsContract(renderOptions),
       !mosaicCopyrightedCharacters && COPYRIGHT_MOSAIC_TARGET_SCOPE,
@@ -958,7 +969,7 @@ ${sfxLettering}
 ${readingFlowDirection(source)}
 ${MONOCHROME_FOCAL_READABILITY}
 BODY ACTING: 原文の身振り/視線/表情、head pitch/shoulder tension、重心/四肢支持/接触/強い短縮を保持。参照ポーズを反復しない。Camera距離/高低/側/レンズ/切取り固定。high/low/wide/telephoto/fisheye/rearを正面水平バストへ均さない。後姿に顔を捏造しない。
-${motionRule}LIMB OWNERSHIP CHECK: 手→手首→肘→本人の肩、足→足首→膝→本人の腰を辿る。自然な遮蔽は隠す。余分/融合/分離/道具貫通/全身画角強制禁止。${LIMB_REACH_AND_GRIP} 情報操作面は作中の読者/操作者/受取人へ向け、Camera通り表裏と文字を投影。漫画読者へ回転しない。
+${motionRule}LIMB OWNERSHIP CHECK: 手→手首→肘→本人の肩、足→足首→膝→本人の腰を辿る。自然な遮蔽は隠す。余分/融合/分離/道具貫通/全身画角強制禁止。${limbDirection} 情報操作面は作中の読者/操作者/受取人へ向け、Camera通り表裏と文字を投影。漫画読者へ回転しない。
 PANEL EDGE CONTINUITY LOCK: 明示タチキリ以外の外周保持。越境は元人物の一続きの層。腕/脚/衣装/頭を含む越境輪郭の後ろで枠/溝を止め、輪郭の外で再開。身体の切断/複製、必要顔/手/道具/台詞の遮蔽禁止。大前景/REQUIRED BREAKOUTを省かず、身体でなく隣の余白を調整。別時点間の干渉禁止。
 ${MONOCHROME_RENDERING_LOCK_COMPACT}
 ${MONOCHROME_FINAL_CHROMA_AUDIT_COMPACT}
@@ -1043,7 +1054,7 @@ ${[...commonCast].filter(([,panels])=>panels.length>1).map(([rule,panels])=>`App
 ${effects.map(id=>`Applies only to ${plan.panels.flatMap((p,i)=>(p.visualEffects??[]).includes(id)?[`P${i+1}`]:[]).join(', ')}: ${EXPERIMENTAL_VISUAL_EFFECTS[id].instruction}`).join('\n')}
 ${motionRule}${translateMonochrome?translateMonochromeCompilerRules(qualityContract):qualityContract}${colorMode==='monochrome'?'\n'+(translateMonochrome?translateMonochromeCompilerRules(MONOCHROME_RENDERING_LOCK_COMPACT):MONOCHROME_RENDERING_LOCK_COMPACT)+'\n'+MONOCHROME_FINAL_CHROMA_AUDIT_COMPACT:''}
 PANEL EDGE CONTINUITY LOCK: PAGE CONTAINMENT: ${plan.composition?.bleed.length?'FULL BLEEDで指定したコマの辺だけタチキリ必須。他の外周は余白付きで保持。':'外枠の四辺/四隅を余白付きで画布内へ収め、切落とし/画外拡張は禁止。明示の枠なし/裁切り指定は優先。'}内部の枠越えは外周裁切りの許可ではない。道具/画面/文字は自枠内、隣場面への流出は明示時のみ。${hasDominantFigure?'小コマの独立人物は枠内へ。PAGE DOMINANT FIGUREは枠を越える大きさを保つ。':'原則、見える頭と髪の全輪郭を余裕付きで枠内に。'}演出上の枠越えは一つの連続した前景層とし、枠線と溝は腕・脚・衣装・顔・髪を含む越境シルエットの後ろで止まり、輪郭の外で再開。身体や衣装を枠線で貫く・輪郭の切断・外側断片の複製・枠内外の位置ずれは禁止。${hasDominantFigure?'PAGE DOMINANT FIGUREと指定のREQUIRED BREAKOUTは省略しない。人物を縮めず周囲の枠と台詞の余白を調整し、一続きの輪郭を描く。':plan.composition?.breakouts.length?'REQUIRED BREAKOUTは省略しない。隣接の余白を調整し一続きの輪郭を描く。':'綺麗に越えられなければ全輪郭を枠内に保持。'}
-LIMB OWNERSHIP CHECK (internal; never print): 全コマの各人物の左右の腕/手/脚/足を可視・自然な遮蔽・画面外に分類。見える手→手首→肘→本人の肩、足→足首→膝→本人の腰を辿り、隠れた部分も自然につなぐ。所有者不明/余分/融合/分離/理由のない欠落、家具や他人の体から出る手足は禁止。指定の解剖/ポーズ/接触/Camera/切取り/短縮を保持し、隠れた四肢の露出や全身画角を強制しない。${LIMB_REACH_AND_GRIP} 動作や構図を変えない。
+LIMB OWNERSHIP CHECK (internal; never print): 全コマの各人物の左右の腕/手/脚/足を可視・自然な遮蔽・画面外に分類。見える手→手首→肘→本人の肩、足→足首→膝→本人の腰を辿り、隠れた部分も自然につなぐ。所有者不明/余分/融合/分離/理由のない欠落、家具や他人の体から出る手足は禁止。指定の解剖/ポーズ/接触/Camera/切取り/短縮を保持し、隠れた四肢の露出や全身画角を強制しない。${limbDirection} 動作や構図を変えない。
 ${buildRenderOptionsContract({mosaicCopyrightedCharacters,showWatermarks,showTitle,bottomBleed,fullBleed,watermarkTexts})}
 ${mosaicCopyrightedCharacters?'':COPYRIGHT_MOSAIC_TARGET_SCOPE}
 ${buildProtectedCastContract(collectCastNameEntries(source.castList).map(entry=>entry.displayName))}
@@ -1193,6 +1204,33 @@ function independentlyObservedCompositionIssues(review,plan) {
 // must retain their position: an extra full stop inside a balloon changes the line.
 const spokenLetteringKey = line => line.normalize('NFKC').replace(/[\s\p{P}]/gu, mark => '。!?'.includes(mark) ? mark : '');
 
+export function observedGestureIssues(evidence, count) {
+  const issues = [];
+  for (const panel of Array.isArray(evidence) ? evidence : []) {
+    if (!Number.isInteger(panel?.panel) || panel.panel<1 || panel.panel>count
+      || evidence.filter(item=>item?.panel===panel.panel).length!==1 || !Array.isArray(panel.gesture_observations)) continue;
+    for (const gesture of panel.gesture_observations) {
+      const described = value=>typeof value==='string' && value.trim().length>=4;
+      if (!gesture || !described(gesture.location) || typeof gesture.subject!=='string' || !gesture.subject.trim()) continue;
+      const common = {type:'anatomy',panel:panel.panel,subject:gesture.subject,materialImpact:'material'};
+      const digits = gesture.visible_digits;
+      if (gesture.ordinary_human_hand===true && Number.isSafeInteger(digits) && digits>=0 && described(gesture.digit_evidence)
+        && (gesture.palm_visibility==='fully_open' && digits!==5 || gesture.palm_visibility==='partly_hidden' && digits>5)) {
+        issues.push({...common, reason:gesture.location+' / '+gesture.digit_evidence+'（見える指 '+digits+'本）',
+          impactReason:'手の輪郭に見える指の本数が指の形と一致しない。',
+          correction:'対象の手を親指1本とほかの4本が自然につく形に直す。元の手の向き、短縮、指の重なりと台詞を保つ。'});
+      }
+      if (gesture.shoulder_attachment==='visibly_displaced' && gesture.attachment_basis==='visible_mismatch' && described(gesture.shoulder_landmark)
+        && described(gesture.arm_landmark) && gesture.shoulder_landmark.trim()!==gesture.arm_landmark.trim()) {
+        issues.push({...common,reason:gesture.location+' / '+gesture.shoulder_landmark+' / '+gesture.arm_landmark,
+          impactReason:'肩と腕の見えている位置・向きが合わず、その人物の身振りとしてつながらない。',
+          correction:'本人の肩と袖の付け根を起点に上腕・肘・前腕・手をつなぐ。遮蔽物の前後で同じ腕の方向と太さが続くようにし、吹き出し・台詞・指差す先・画角を保つ。'});
+      }
+    }
+  }
+  return issues;
+}
+
 export function experimentalRepairIssues(review, plan) {
   if(review?.nonComicOutput===true&&isConfirmedNonComic(normalizePageContent(review.pageContent)))return [{type:'story_integrity',panel:null,
     subject:'page content',reason:review.pageContent.evidence,correction:'不合格画像は編集せず、元の台本・描画指示から新規生成する。'}];
@@ -1200,8 +1238,9 @@ export function experimentalRepairIssues(review, plan) {
     ||review.validationErrors.every(error=>/^evidence\[[1-9]\d*\]\./.test(error)));
   const depictionIssues=located&&review?.inspectionVersion>=12?(plan.expectedCast||[]).flatMap(({panel,depictedNames})=>
     inspectDepictedFigures(review.evidence?.find(entry=>entry.panel===panel),depictedNames,panel).issues.filter(issue=>issue.type==='story_integrity')):[];
-  if(review?.validationErrors?.length)return [...independentlyObservedCompositionIssues(review,plan),...depictionIssues];
-  if(!Array.isArray(review?.corrections))return [];
+  const gestures=located?observedGestureIssues(review.evidence,plan.count):[];
+  if(review?.validationErrors?.length)return [...independentlyObservedCompositionIssues(review,plan),...depictionIssues,...gestures];
+  if(!Array.isArray(review?.corrections))return gestures;
   const compositionIssues=independentlyObservedCompositionIssues(review,plan);
   const knownNames=[...new Set((plan.expectedCast||[]).flatMap(entry=>entry.names))];
   const castIssues=(plan.expectedCast||[]).flatMap(({panel,names})=>{
@@ -1237,7 +1276,7 @@ export function experimentalRepairIssues(review, plan) {
   const category={page_composition:'pageComposition',panel_layout:'readingOrder',cast_count:'anatomy',anatomy:'anatomy',object_geometry:'anatomy',
     prop_ownership:'story',camera_geometry:'camera',bubble_text:'readingOrder',bubble_order:'readingOrder',
     title_text:'pageText',extra_text:'pageText',story_integrity:'story',wardrobe_continuity:'story',art_style:'style'};
-  return [...speechIssues,...castIssues,...compositionIssues,...depictionIssues,...(review.balloonOwnershipIssues||[]).filter(issue=>issue.type==='bubble_speaker'),...review.corrections.filter(issue=>!(issue.type==='page_composition'&&compositionIssues.some(grounded=>grounded.panel===issue.panel))&&!(issue.type==='cast_count'&&castIssues.some(grounded=>grounded.panel===issue.panel))&&issue?.materialImpact==='material'&&review[category[issue.type]]==='fail'
+  return [...speechIssues,...castIssues,...compositionIssues,...depictionIssues,...gestures,...(review.balloonOwnershipIssues||[]).filter(issue=>issue.type==='bubble_speaker'),...review.corrections.filter(issue=>!(issue?.type==='anatomy'&&gestures.some(g=>g.panel===issue.panel&&g.subject===issue.subject))&&!(issue.type==='page_composition'&&compositionIssues.some(grounded=>grounded.panel===issue.panel))&&!(issue.type==='cast_count'&&castIssues.some(grounded=>grounded.panel===issue.panel))&&issue?.materialImpact==='material'&&review[category[issue.type]]==='fail'
     &&(issue.panel===null||Number.isInteger(issue.panel)&&issue.panel>=1&&issue.panel<=plan.count)
     &&['subject','observed','expected','correction','impactReason'].every(key=>typeof issue[key]==='string'&&issue[key].trim())
     &&issue.observed.trim()!==issue.expected.trim()
@@ -1404,9 +1443,19 @@ export function validateExperimentalReview(review, plan) {
       review.issues=[...new Set([...(Array.isArray(review.issues)?review.issues:[]),'題字・クレジットの独立転記が指定と一致しないため未確認です。誤読もあり得るので目視で確認してください。'])];
     }
   }
+  const gestureIssues=observedGestureIssues(review.evidence,plan.count);
+  if (gestureIssues.length) {
+    review.anatomy='fail';
+    review.issues=[...new Set([...(Array.isArray(review.issues)?review.issues:[]),...gestureIssues.map(issue=>issue.panel+'コマ / '+issue.reason)])];
+  }
   plan.panels.forEach((p,i)=>{
     const observed=Array.isArray(review?.evidence)?review.evidence.filter(e=>e?.panel===i+1):[];
     if(observed.length!==1) {validationErrors.push(`evidence[${i+1}]: missing or duplicate`);return;}
+    if (review.gestureInspection===1 && /指(?:差|さ|を[指差さ]|し示)|手の[ひ平]ら|手の平|掌を|point(?:s|ing)? (?:at|toward)|open palm/i.test(p.action || '')
+      && !observed[0].gesture_observations?.length && review.anatomy!=='fail') {
+      review.anatomy='uncertain';
+      review.issues=[...new Set([...(Array.isArray(review.issues)?review.issues:[]),`${i+1}コマ / 手と肩の見え方を確認できません。`])];
+    }
     if(review.inspectionVersion>=4) {
       const view=observed[0].view;
       if(!view||!['high','low','eye_level','uncertain'].includes(view.elevation)||!['in_scene','at_viewer','no_visible_eyes','uncertain'].includes(view.gaze)||!text(view.evidence)) {
@@ -1654,13 +1703,14 @@ export function validateExperimentalReview(review, plan) {
       ...(Array.isArray(review?.observedFrames)?{observedFrames:structured(review.observedFrames)}:{}),
       ...(Array.isArray(review?.compositionChecks)?{compositionChecks:structured(review.compositionChecks)}:{}),
       ...(Number.isInteger(review?.inspectionVersion)?{inspectionVersion:review.inspectionVersion}:{}),
+      ...(review?.gestureInspection===1?{gestureInspection:1}:{}),
       ...(Object.hasOwn(review||{},'expectedPageText')?{expectedPageText:Array.isArray(review.expectedPageText)?review.expectedPageText.map(clean):null}:{}),
       ...(review?.pageTextOptional===true?{pageTextOptional:true}:{}),
       ...(Object.hasOwn(review||{},'expectedStyles')?{expectedStyles:structured(review.expectedStyles)}:{}),
       ...(Object.hasOwn(review||{},'expectedOutfits')?{expectedOutfits:structured(review.expectedOutfits)}:{}),
       ...(Object.hasOwn(review||{},'wardrobe_observation')?{wardrobe_observation:structured(review.wardrobe_observation)}:{}),
       ...Object.fromEntries([...keys,'breakout','pageEvidence'].map(k=>[k,clean(review?.[k])])),
-      evidence:Array.isArray(review?.evidence)?review.evidence.slice(0,16).map(e=>({panel:Number.isInteger(e?.panel)?e.panel:null,bounds:structured(e?.bounds),center:Array.isArray(e?.center)?e.center.filter(Number.isFinite).slice(0,2):null,...Object.fromEntries(['camera','style','story','anatomy','breakout'].map(k=>[k,clean(e?.[k])])),style_observation:structured(e?.style_observation),view:structured(e?.view),cast_instances:structured(e?.cast_instances),body_dispositions:structured(e?.body_dispositions),head_inventory:structured(e?.head_inventory),physical_bodies:structured(e?.physical_bodies),depicted_figures:structured(e?.depicted_figures),text_regions:structured(e?.text_regions),dialogue:Array.isArray(e?.dialogue)?e.dialogue.map(clean):null})):[],
+      evidence:Array.isArray(review?.evidence)?review.evidence.slice(0,16).map(e=>({panel:Number.isInteger(e?.panel)?e.panel:null,bounds:structured(e?.bounds),center:Array.isArray(e?.center)?e.center.filter(Number.isFinite).slice(0,2):null,...Object.fromEntries(['camera','style','story','anatomy','breakout'].map(k=>[k,clean(e?.[k])])),gesture_observations:structured(e?.gesture_observations),style_observation:structured(e?.style_observation),view:structured(e?.view),cast_instances:structured(e?.cast_instances),body_dispositions:structured(e?.body_dispositions),head_inventory:structured(e?.head_inventory),physical_bodies:structured(e?.physical_bodies),depicted_figures:structured(e?.depicted_figures),text_regions:structured(e?.text_regions),dialogue:Array.isArray(e?.dialogue)?e.dialogue.map(clean):null})):[],
       validationErrors:[...new Set(validationErrors)],issues:safeIssues&&review.issues.length?[...new Set(review.issues.map(clean))]:['画像検査の形式または各コマの観察根拠が不十分です。目視確認が必要です。']};
   }
   const composition=inspectCompositionChecks(review,plan);

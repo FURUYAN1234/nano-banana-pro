@@ -1,3 +1,7 @@
+# v8.3.2 release candidate
+
+The editor recovers interrupted straight borders, accepts native outlines and protected cutouts, and checks the decoded PNG beyond the selected area. On a six-panel page, GPT-6 Luna returned all six outlines. Two approved GPT Image 2.6 Sunburst / max edits corrected an open palm and an arm hidden by a speech balloon. Both edits were compared with the original page. The areas outside both selections matched in all RGBA channels. Review the [v8.3.2 notes](docs/releases/v8.3.2.md) for the geometry and inspection limits.
+
 # v8.3.1 release candidate
 
 Cross-panel limbs now retain a natural reach from the source camera, and the text-only OpenAI color route carries the shared grip instructions. Adjacent recipients and previous prop owners do not produce an extra local body. The original and repaired five-panel API images were recovered and inspected. The phone is supported by visible fingers, with a remaining lettering duplication in the repaired sample. The single automatic edit is recorded as repaired and unverified by the automatic reviewer. The four border directions are covered by regression tests. See [v8.3.1](docs/releases/v8.3.1.md).

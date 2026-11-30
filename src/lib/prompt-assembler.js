@@ -78,6 +78,7 @@ import {
   WARDROBE_COMPONENT_LOCK,
   WARDROBE_COMPONENT_LOCK_COMPACT,
   LIMB_OWNERSHIP_CHECK,
+  gestureDrawingDirection,
   LIMB_OWNERSHIP_CHECK_COMPACT,
   EXPRESSIVE_DIRECTION,
   buildMotionEffectRules,
@@ -801,7 +802,8 @@ export const buildMangaPromptArtifact = ({
   const mediumIsolationLock = mixedColorMedia
     ? 'PANEL MEDIA: IDENTITY CONTINUITY: 髪・眼鏡・服・人物・固有色・照明方向を保持。表情は場面、彩度・明度・黒量・輪郭・紙白・にじみは各コマ画材に従う。他コマ色調継承・均色化禁止。明示共通色調優先。'
     : '';
-  const sceneLocks = [scriptLock, scopedOutfit||panelOutfits.some(Boolean)?OUTFIT_SCOPE_CONTRACT:'', mediumIsolationLock || identityContinuityLock, documentarySourceFactLock, compositionVarietyLock, gestureVarietyLock, actingIdentityNotes, `${HAND_PROP_KINEMATICS_LOCK}\n${LIMB_OWNERSHIP_CHECK}`, visualStoryEvidenceLock, settingContinuityLock, finalPanelStagingLock, MANGA_READING_RHYTHM_LOCK]
+  const gestureDirection = gestureDrawingDirection(panels.map(panel => extractActionOnly(panel, castList)));
+  const sceneLocks = [scriptLock, scopedOutfit||panelOutfits.some(Boolean)?OUTFIT_SCOPE_CONTRACT:'', mediumIsolationLock || identityContinuityLock, documentarySourceFactLock, compositionVarietyLock, gestureVarietyLock, actingIdentityNotes, `${HAND_PROP_KINEMATICS_LOCK}\n${LIMB_OWNERSHIP_CHECK}`, gestureDirection, visualStoryEvidenceLock, settingContinuityLock, finalPanelStagingLock, MANGA_READING_RHYTHM_LOCK]
     .filter(Boolean)
     .join('\n');
   const panelEyeLineRules = panels.map((panel) => buildPanelEyeLineRule(panel, castList));

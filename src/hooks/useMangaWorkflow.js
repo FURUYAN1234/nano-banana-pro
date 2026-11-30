@@ -24,7 +24,7 @@ import { generateImageWithImagen } from '../lib/imagen';
 import { assertRenderOptions, DEFAULT_SHOW_WATERMARKS, isValidWatermarkText, readRenderOptions, readWatermarkPreference, writeWatermarkPreference, readWatermarkTextPreference, writeWatermarkTextPreference, resolveWatermarkTexts, hasMangaBackgroundSimplification, setMangaBackgroundSimplification } from '../lib/render-options.js';
 import { collectCastNameEntries } from '../lib/panel-utils.js';
 import { buildImageEditRequest } from '../lib/image-edit.js';
-import { readPanelStyleEditFrames, preparePanelStyleEdit, composePanelStyleEdit } from '../lib/panel-style-edit.js';
+import { readPanelStyleEditFrames, preparePanelStyleEdit, composePanelStyleEdit, inspectPanelOutlines } from '../lib/panel-style-edit.js';
 import { formatApiErrorGuide } from '../lib/api-errors.js';
 import { generateImageWithOpenAI, setOpenAIApiKey } from '../lib/openai';
 import {buildOpenAIReferencePlan, appendOpenAIReferencePrompt, appendOpenAIWebReferencePrompt, getOpenAIPromptBodyBudget, measureOpenAIImagePrompt, stripImageReferenceManifest} from '../lib/openai-image-references.js';
@@ -2064,7 +2064,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
   const panelStyleEditBusy = () => isGeneratingImage || isSearching || isAssembling || isEnhancing
     || isAnalyzing || is360CameraWorking || isFixingPolicy || isFullAutoMode;
-  const preparePanelStyleEditor = async ({ sourceImage, panelCount }) => {
+  const preparePanelStyleEditor = async ({ sourceImage, panelCount, method = 'local', manual }) => {
+    if (!['local','manual','vision'].includes(method) || (method==='manual' && !Array.isArray(manual?.outline))) {
+      throw new Error('コマの解析方法と指定した輪郭を確認してください。');
+    }
     const sourceCount = generationHistory.find(item => item.img === sourceImage)?.metadataContext?.settings?.panel_count;
     if (!isOpenAIEngine && (panelCount !== 4 || (Number.isInteger(sourceCount) && sourceCount !== 4))) {
       throw new Error('Geminiは4コマのみ対応しています。');
@@ -2082,14 +2085,42 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       && ancestor.metadataContext.settings.panel_edit?.region && ancestor.sourceImage) {
       if (visited.has(ancestor.img) || editLineage.length >= 10) throw new Error('コマ修正の履歴が不正です。');
       visited.add(ancestor.img);
-      editLineage.push({ sourceImage: ancestor.sourceImage, region: ancestor.metadataContext.settings.panel_edit.region });
+      const { region, selection_method } = ancestor.metadataContext.settings.panel_edit;
+      // A single hand-drawn selection does not describe all frames. A saved
+      // full inspection is reusable only after checking pixels outside the edit.
+      if (selection_method === 'manual') break;
+      editLineage.push({ sourceImage: ancestor.sourceImage, region,
+        ...(ancestor.panelInspection ? {inspection:ancestor.panelInspection} : {}) });
+      if (ancestor.panelInspection) break;
       ancestor = generationHistory.find(item => item.img === ancestor.sourceImage);
     }
-    const prepared = await readPanelStyleEditFrames(sourceImage, panelCount, { plan: sourceHistory?.experimentalPlan, editLineage });
-    if (imageEditRunRef.displayedImage !== sourceImage || scenarioRunEpochRef.current !== epoch) {
+    const ticket = {};
+    imageEditRunRef.preparing = ticket;
+    let observation;
+    if (method === 'vision') {
+      const run = { epoch, phase:'panel-inspection' };
+      imageEditRunRef.current = run;
+      setIsAnalyzing(true);
+      try {
+        beginApiWork('panel_inspect');
+        observation = await createImageReviewBudget().run(signal => inspectPanelOutlines(sourceImage, panelCount,
+          (prompt, parts) => callAI(prompt, parts, null, () => {}, { visionModelId:analysisModelId,
+            responseFormat:'json_object', outputProfile:'image-quality-review', signal })), getApiWorkSignal());
+      } finally {
+        if (imageEditRunRef.current === run) {
+          imageEditRunRef.current = null;
+          if (scenarioRunEpochRef.current===epoch) setIsAnalyzing(false);
+        }
+      }
+    }
+    const prepared = await readPanelStyleEditFrames(sourceImage, panelCount, { plan: sourceHistory?.experimentalPlan, editLineage,
+      interactive:true, observation, manual: method === 'manual' ? manual : undefined });
+    if (imageEditRunRef.displayedImage !== sourceImage || scenarioRunEpochRef.current !== epoch || imageEditRunRef.preparing !== ticket) {
       throw new Error('修正元が変わりました。対象コマを確認し直してください。');
     }
     imageEditRunRef.prepared = { ...prepared, panelCount };
+    recordDiagnostic('panel.frames',{operation:'panel_inspect',outcome:prepared.selectionMethod || 'needs_outline',
+      panelCount,frameCount:prepared.frames.length,width:prepared.width,height:prepared.height});
     return prepared;
   };
   const discardPanelStyleEdit = () => {
@@ -2105,6 +2136,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }
     if (!sourceImage || sourceImage !== generatedImage || prepared?.sourceImage !== sourceImage
       || !frame || ['x', 'y', 'width', 'height'].some(key => frame.region[key] !== region?.[key])
+      || ['outline','exclusions'].some(key=>region?.[key]!==undefined && JSON.stringify(region[key])!==JSON.stringify(frame.region[key]))
       || panelStyleEditBusy() || imageEditRunRef.current?.epoch === epoch
       || imageEditRunRef.candidate?.epoch === epoch) {
       showStatus('修正元と対象コマを確認し直してください。');
@@ -2126,7 +2158,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }, 1000);
     try {
       const editInstruction = typeof instruction === 'string' ? instruction.trim() : instruction;
-      const edit = await preparePanelStyleEdit(sourceImage, region, {
+      const edit = await preparePanelStyleEdit(sourceImage, frame.region, {
         requestedSize: openAIImageSize, provider: isOpenAIEngine ? 'openai' : 'gemini', mode, style, instruction: editInstruction,
         colorMode: sourceHistory?.metadataContext?.settings?.color_mode || colorMode,
       });
@@ -2150,7 +2182,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       if (result.removedMargins) log('[コマ修正] 生成画像で追加された帯と余白を除き、元の枠に収まることを確認しました。');
       const candidate = {
         sourceImage, sourceHistory, panelIndex, panelNumber: frame.panelNumber, panelCount: prepared.panelCount,
-        region: { ...region }, mode, style, instruction: editInstruction,
+        ...(prepared.selectionMethod==='vision' ? {panelInspection:prepared.frames.map(({index,panelNumber,region,ambiguousOverlap})=>({index,panelNumber,region,...(ambiguousOverlap?{ambiguousOverlap:true}:{})}))} : {}),
+        region: { ...frame.region }, selectionMethod: prepared.selectionMethod, mode, style, instruction: editInstruction,
         before: edit.before, after: result.after, image: result.dataUrl,
         modelId: response.usedModel, provider: isOpenAIEngine ? 'openai' : 'gemini', prompt: edit.request.prompt,
         inputImages: edit.request.imageInputs.map(item => ({ role: 'edit_source', dataUrl: item.image_url })),
@@ -2188,6 +2221,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     const item = {
       id: timestamp, img: candidate.image, sourceImage, workflowSource: sourceHistory?.workflowSource,
       experimentalPlan: sourceHistory?.experimentalPlan,
+      ...(candidate.panelInspection ? {panelInspection:candidate.panelInspection} : {}),
       originalImage: sourceImage, mimeType: 'image/png', modelId: candidate.modelId,
       generatedAt: new Date(timestamp).toISOString(), selected: true, qualityPass: false,
       editInstruction: `${candidate.panelNumber ? `${candidate.panelNumber}コマ目` : `選択範囲${candidate.panelIndex + 1}`}: ${candidate.mode === 'free' ? candidate.instruction : `画風 ${candidate.style}`}`,
@@ -2196,7 +2230,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         inputImages: candidate.inputImages,
         settings: { ...sourceHistory?.metadataContext?.settings,
           panel_count: candidate.panelCount,
-          panel_edit: { panel_index: candidate.panelIndex, panel_number: candidate.panelNumber ?? null, region: candidate.region,
+          panel_edit: { panel_index: candidate.panelIndex, panel_number: candidate.panelNumber ?? null, region: candidate.region, selection_method:candidate.selectionMethod,
             mode: candidate.mode, ...(candidate.mode === 'free' ? { instruction: candidate.instruction } : { style: candidate.style }) },
           panel_style_edit: candidate.mode === 'style'
             ? { panel_index: candidate.panelIndex, region: candidate.region, style: candidate.style } : undefined,
@@ -3858,7 +3892,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     } else if(input.action==='normalize_image') {
       if(isExperimentalPage()||inferImageQualityMode(finalPrompt)!=='four-panel')throw new Error('Normalization applies only to the retained horizontal four-panel workflow; native geometry is preserved.');
       await normalizeDisplayedPage();
-    } else if(input.action==='panel_inspect')return preparePanelStyleEditor({sourceImage:generatedImage,panelCount:bookPageContextRef.current.panelCount});
+    } else if(input.action==='panel_inspect')return preparePanelStyleEditor({sourceImage:generatedImage,
+      panelCount:bookPageContextRef.current.panelCount,method:input.inspectMethod,manual:input.manual});
     else if(input.action==='panel_generate') {
       const candidate=await generatePanelStyleEdit({sourceImage:generatedImage,panelIndex:input.panelIndex,region:input.region,mode:input.mode||'style',style:input.style,instruction:input.instruction});
       if(!candidate)return false;

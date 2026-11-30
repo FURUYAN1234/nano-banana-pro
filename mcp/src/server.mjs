@@ -52,7 +52,7 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
       operations: MCP_OPERATION_COVERAGE, settings: PAGE_SETTING_TYPES, settingChoices: getMcpSettingCatalog(),
       stateEditActions:MCP_STATE_EDIT_ACTIONS, diagnostics:{read:'manga_run(read_state, input:{includeDiagnostics:true})',failedJob:'manga_job_get.error.failureContext',scope:'this-browser-origin',bounded:true},
       historyAccess:{read:'manga_snapshot',select:'manga_edit(history_select)',clear:'manga_edit(history_clear, confirm:true)'},
-      advancedEdits:{inspect:'panel_inspect',generate:'panel_generate',adopt:'panel_adopt',discard:'panel_discard',modes:['style','free'],regions:'Use the exact inspected frame rectangle; free means a free-form instruction, not an arbitrary crop.'},
+      advancedEdits:{inspect:'panel_inspect',inspectMethods:['local','manual','vision'],generate:'panel_generate',adopt:'panel_adopt',discard:'panel_discard',modes:['style','free'],regions:'Start with local inspection. For needsOutline, use manual native page outline/exclusions or request a paid vision inspection. Send the selected panelIndex and its x/y/width/height to panel_generate; the application retains the inspected shape and inset mask.'},
       exports:{statusTool:'manga_save_status',automatic:Boolean(jobs),method:'mcp_server_filesystem',browserDownloadPermission:'unknown_and_independent',finishedPages:'PNG + same-stem JSON + portable asset folder and project manifest',text:'manga_snapshot provides the editable final prompt, scenario and explanation for copy/TXT equivalents; image metadata is retained on generation history items'},
       manualBoundaries:{providerCredentials:'normal application UI only',microphone:'AI client transcript -> typed topic edit; no remote microphone control',legacyNormalization:'retained four-panel artifacts only; never reshape a native page'},
       connection: { status: client ? 'connected' : 'not_connected', browserBridge: bridge ? 'enabled' : 'start_server_with_--bridge', operations: client?.operations ?? [], availableFeatures:['asset-refs-v1'], negotiatedFeatures:client?.features??[] },
@@ -153,10 +153,14 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
     decision: z.enum(['approve', 'reject']).optional(), userResponse: text.optional(),
   }).strict(), a => store.requestApproval(a));
   if (jobs) {
-    register('manga_edit','Edit the explicitly applied page using existing application actions. No evaluation or arbitrary setter is available. panel_generate is paid and requires plan approval; panel_adopt requires the active verified candidate ID.',z.object({
+    register('manga_edit','Edit the explicitly applied page using existing application actions. Vision panel_inspect and panel_generate make paid API calls and require plan approval. Local/manual panel_inspect is free. panel_adopt requires the active verified candidate ID.',z.object({
       ...mutation,pageId:id,action:z.enum(MCP_STATE_EDIT_ACTIONS),text:text.optional(),field:z.enum(['name','description','location','lighting','spatialType','objects','mood']).optional(),
       slotId:id.optional(),itemIndex:z.number().int().min(0).optional(),value:z.unknown().optional(),historyId:id.optional(),confirm:z.boolean().optional(),
       panelIndex:z.number().int().min(0).max(7).optional(),region:z.object({x:z.number().int().min(0),y:z.number().int().min(0),width:z.number().int().positive(),height:z.number().int().positive()}).strict().optional(),
+      inspectMethod:z.enum(['local','manual','vision']).optional(),
+      manual:z.object({panelNumber:z.number().int().min(1).max(8),
+        outline:z.array(z.tuple([z.number().int().nonnegative(),z.number().int().nonnegative()])).min(3).max(96),
+        exclusions:z.array(z.array(z.tuple([z.number().int().nonnegative(),z.number().int().nonnegative()])).min(3).max(96)).max(8).optional()}).strict().optional(),
       mode:z.enum(['style','free']).optional(),style:z.string().max(80).optional(),instruction:text.optional(),candidateId:id.optional(),
     }).strict(),({action,...a})=>jobs.submit({...a,operation:'edit_state',input:{action,...Object.fromEntries(Object.entries(a).filter(([key])=>!['projectId','pageId','expectedRevision','idempotencyKey'].includes(key)))}}),false,{openWorld:true});
     register('manga_create_manga','Start an asynchronous book workflow. New projects require the material choice and explicit totalPages INCLUDING cover. Outline/detail do not render images. render requires exact detailed-plan approval; it resumes by retaining completed pages.',z.object({

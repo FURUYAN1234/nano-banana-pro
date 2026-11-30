@@ -214,6 +214,14 @@ Use the capability contract and current tool schemas; tool registration alone do
 
 Mutations use an expected revision and idempotency key. Refresh on conflicts and inspect the existing job when responses are delayed. / 変更操作では、最新の `revision` と同一要求を識別する `idempotencyKey` を使います。古い版へ上書きせず、競合時は作品を読み直します。処理の応答が遅い場合も、既存のjob IDを調べてから対応します。
 
+## Editing an individual panel / コマごとの修正
+
+On the applied page, call `manga_edit` with `action: panel_inspect` and the default `inspectMethod: local`. Use the returned thumbnails and reading-order status. If the result has `needsOutline`, or a projecting hand is outside its preview, `inspectMethod: manual` accepts `panelNumber`, a native pixel-edge polygon in `outline`, and optional polygons in `exclusions` inside `manual`. Local and manual inspection use no provider API. An explicit `inspectMethod: vision` requests a paid outline proposal. Send the selected index and bounds with `panel_generate`; the application retains the shape and protects excluded pixels. Compare the candidate, then use its ID for `panel_adopt` or use `panel_discard`.
+
+適用中のページでまず無料の端末内解析を使い、画像と読順を照合します。枠越え・斜め枠や差し込みは、原稿左上を原点とする原寸ピクセルの点列で輪郭と除外範囲を指定できます。画像からのAI解析と修正候補の生成は承認済みの計画で実行し、API料金がかかります。比較した候補を採用すると、同じページに続けて別のコマを指定できます。
+
+Adopting a changed image revises the MCP plan. Before the next paid operation, read the current plan and its approval state. Local panel selection remains available. / 画像に変更がある候補を採用するとMCPの計画が更新されます。次の有料操作の前に現在の計画と承認状態を読み戻してください。無料のコマ選択は引き続き使えます。
+
 ## Production skill / 制作スキル
 
 For an imported script, read the target page with `manga_snapshot`, then write the script in `scenario` and its character profiles in `castEditorText` using the returned revision. Reopening the page restores the profiles to STEP1 and the script to STEP2. The native `castList` field and the imported `castEditorText` represent the same text. Editing either field after a read updates the cast. An explicit empty string clears it. / 持ち込み台本は、対象ページを `manga_snapshot` で読み、その版に対して `scenario` に台本、`castEditorText` に人物設定を書き込みます。保存ページを開くとSTEP1に人物設定、STEP2に台本が戻ります。読み取った `castList` と `castEditorText` は同じ人物設定を表し、どちらからでも編集できます。空文字での明示的な削除も反映します。

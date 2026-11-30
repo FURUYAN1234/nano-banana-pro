@@ -12,7 +12,7 @@ function setup(overrides = {}) {
   let logs = [], now = 1000, timerId = 0;
   let displayed = source, history = [{ id: 1, img: source, metadataContext: { settings: { panel_count: 6 } } }], busy = false;
   const context = {
-    isOpenAIEngine: true, generatedImage: source, generationHistory: history, colorMode: 'color',
+    isOpenAIEngine: true, generatedImage: source, generationHistory: history, colorMode: 'color', recordDiagnostic:()=>{},
     isGeneratingImage: false, isSearching: false, isAssembling: false, isEnhancing: false,
     isAnalyzing: false, is360CameraWorking: false, isFixingPolicy: false, isFullAutoMode: false,
     imageEditRunRef: { current: null, displayedImage: source }, scenarioRunEpochRef: { current: 1 },

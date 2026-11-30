@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
+import { gestureDrawingDirection } from '../src/lib/shared-image-quality.js';
 import { prepareGeneratedImageSave } from '../src/lib/generated-image-save.js';
 import { extractGeneratedImageMetadata } from '../src/lib/generated-image-metadata.js';
 import { createServer } from 'vite';
@@ -10,6 +11,11 @@ import Ajv from 'ajv';
 import { restoreHandInkBeforeLocal, restoreWritingPolicyBefore729, restoreActionProjectionBefore737 } from './helpers/prompt-policy-normalization.mjs';
 
 const server = await createServer({ appType: 'custom', logLevel: 'silent', server: { middlewareMode: true } });
+test('drawing guidance follows an open palm or a pointing arm in the same action',()=>{
+  assert.equal(gestureDrawingDirection(['袖口を握る。','モニターの端を指す。']),'');
+  assert.match(gestureDrawingDirection(['片腕を広げ、掌を手前へ差し出す。']),/親指1本/);
+  assert.match(gestureDrawingDirection(['男性の右肩、上腕、前腕が一続きに伸び、白紙を指す。']),/袖口/);
+});
 try {
   const m = await server.ssrLoadModule('/src/lib/experimental-manga.js');
   const openaiReviewTransport = await server.ssrLoadModule('/src/lib/openai-text.js');
@@ -88,6 +94,29 @@ try {
     return { sourcePanel, kind:'anchor', camera:source.panels[i%source.panels.length].camera, action:'元の出来事の反応', dialogueIds:[], breakout:null };
   }) });
   const six = planFor(6);
+  test('visible excess digits and a misplaced sleeve survive an unrelated uncertain check, while a concealed joint and folded digits are valid',()=>{
+    const hand={subject:'男性の片手',location:'手前に開いた大きな掌',ordinary_human_hand:true,palm_visibility:'fully_open',
+      visible_digits:6,digit_evidence:'親指のほかに独立した指先を五つ数えられる。',shoulder_attachment:'plausible',attachment_basis:'compatible_path'};
+    const arm={subject:'男性の指差す腕',location:'右下の吹き出し左端',palm_visibility:'partly_hidden',visible_digits:2,
+      ordinary_human_hand:true,shoulder_attachment:'visibly_displaced',attachment_basis:'visible_mismatch',
+      shoulder_landmark:'右端の肩口から袖が下向きに始まる。',arm_landmark:'吹き出しの左上から別の高さで前腕が現れ、袖口の列がつながらない。'};
+    const evidence=[{panel:4,gesture_observations:[hand]},{panel:5,gesture_observations:[arm]}];
+    for (const validationErrors of [[],['evidence[2].view: incomplete']]) {
+      const issues=m.experimentalRepairIssues({evidence,observedCount:6,validationErrors,corrections:[]},six);
+      assert.deepEqual(issues.map(i=>[i.type,i.panel]),[['anatomy',4],['anatomy',5]]);
+    }
+    assert.deepEqual(m.observedGestureIssues([{panel:4,gesture_observations:[{...hand,visible_digits:5},
+      {...hand,ordinary_human_hand:false},{...arm,attachment_basis:'occlusion_only'},
+      {...arm,shoulder_attachment:'uncertain'},{...arm,shoulder_landmark:null}]}],6),[]);
+    for (const [count,palmPanel,armPanel] of [[4,1,3],[7,6,2],[8,8,1]]) {
+      const alternate=[
+        {panel:palmPanel,gesture_observations:[{...hand,subject:'登山者の開いた掌',location:'岩場の左端'}]},
+        {panel:armPanel,gesture_observations:[{...arm,subject:'車掌の指差す腕',location:'窓枠と重なる左肩',
+          shoulder_landmark:'窓の左下で制服の肩が見える。',arm_landmark:'窓の右上から同じ袖の前腕が離れて現れる。'}]},
+      ];
+      assert.deepEqual(m.observedGestureIssues(alternate,count).map(issue=>[issue.type,issue.panel]),[['anatomy',palmPanel],['anatomy',armPanel]]);
+    }
+  });
   test('native monochrome frames retain character skin bases without changing color output', () => {
     const castList = '## 葵\n肌: 小麦色\n[WEIGHTS]: (tanned skin:1.2)\n## 凛\n肌: 明るい肌色\n[WEIGHTS]: (fair skin:1.2)';
     const scenario = scenarioFor(6).replaceAll(/行動\d+/g, '葵と凛が木箱を運ぶ。');
@@ -939,7 +968,7 @@ try {
       check(format.json_schema.schema);return ajv.compile(format.json_schema.schema);
     });
     const body={id:'p3b1',bounds:[.1,.1,.4,.7],head_bounds:null,features:['黒い長髪','灰色の上着'],gaze:blindGaze()};
-    const panel={panel:3,head_inventory:[],camera:'やや高い位置から台の上面が見える。',style:'淡い水彩の筆触が顔と衣服にも見える。',story:null,anatomy:null,breakout:null,
+    const panel={panel:3,gesture_observations:[],head_inventory:[],camera:'やや高い位置から台の上面が見える。',style:'淡い水彩の筆触が顔と衣服にも見える。',story:null,anatomy:null,breakout:null,
       view:{elevation:'high',gaze:'in_scene',evidence:'人物は台の水平器へ視線を向ける。'},
       style_observation:{medium:'WATERCOLOR',status:'pass',evidence:'顔と衣服に淡彩と紙の白が見える。',actors:[{
         body_id:'p3b1',medium:'WATERCOLOR',status:'pass',face_visibility:'visible',face:'細い目と真っすぐな口の輪郭が見える。',shading:'頬に薄い水彩の重なりが見える。'}]},

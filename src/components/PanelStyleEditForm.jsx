@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import PanelOutlinePicker from './PanelOutlinePicker.jsx';
 
 const STYLES = [
   ['NORMAL', '通常'], ['POP_ART', 'POP'], ['WATERCOLOR', '水彩'],
@@ -19,6 +20,7 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
   const [candidate, setCandidate] = useState(null);
   const [pending, setPending] = useState('');
   const [error, setError] = useState('');
+  const [drawing,setDrawing] = useState(false);
   const sending = useRef(false);
   const active = useRef(true);
   const discardOnUnmount = useRef(onDiscard);
@@ -31,15 +33,16 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
     return () => { active.current = false; discard(); };
   }, []);
 
-  const knownCount = validCount(panelCount) && panelCount <= maxPanelCount;
+  const knownCount = Number.isInteger(panelCount) && panelCount >= (maxPanelCount === 8 ? 1 : 4) && panelCount <= maxPanelCount;
   const count = knownCount ? panelCount : Number(countChoice);
   useEffect(() => {
-    if (!enabled || busy || !validCount(count) || count > maxPanelCount) return;
+    if (!enabled || busy || (!knownCount && !validCount(count)) || count > maxPanelCount) return;
     if (preparedSource.current?.image === image && preparedSource.current.count === count) return;
     let cancelled = false;
     preparedSource.current = null;
     setPrepared(null);
     setSelectedIndex(null);
+    setDrawing(false);
     setCandidate(null);
     setError('');
     setPending('prepare');
@@ -47,7 +50,7 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
       try {
         const result = await prepareLatest.current({ sourceImage: image, panelCount: count });
         if (cancelled || !active.current) return;
-        if (result?.sourceImage !== image || !result.frames?.length) throw new Error('コマを読み込めませんでした。元画像はそのままです。');
+        if (result?.sourceImage !== image || (!result.frames?.length && !result.needsOutline)) throw new Error('コマを読み込めませんでした。元画像はそのままです。');
         preparedSource.current = { image, count };
         setPrepared(result);
       } catch (failure) {
@@ -57,7 +60,7 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
       }
     })();
     return () => { cancelled = true; };
-  }, [count, maxPanelCount, enabled, image, busy]);
+  }, [count, knownCount, maxPanelCount, enabled, image, busy]);
   const frame = prepared?.frames.find(item => item.index === selectedIndex);
   const frameLabel = (item, position) => prepared?.readingOrderConfirmed && Number.isInteger(item.panelNumber)
     ? `${item.panelNumber}コマ目` : `範囲${position + 1}（順番未確認）`;
@@ -82,6 +85,14 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
       if (active.current) setPending('');
     }
   };
+  const chooseOutline = (method, manual) => run(method,async()=>{
+    const result=await onPrepare({sourceImage:image,panelCount:count,method,manual});
+    if (!active.current) return;
+    if (result?.sourceImage!==image || !result.frames?.length) throw new Error('コマの輪郭を確認できません。画像上で修正範囲を指定できます。');
+    setPrepared(result);
+    setSelectedIndex(method==='manual'?result.frames[0].index:null);
+    setDrawing(false);
+  });
 
   return (
     <div className="w-full text-left" style={{ width: '100%', fontSize: '13px', lineHeight: 1.5 }}>
@@ -98,12 +109,22 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
           )}
         </>}
 
-        {prepared && !candidate && <>
+        {prepared && !candidate && !drawing && <div style={{margin:'6px 0'}}>
+          {prepared.needsOutline && <p style={copyStyle}>枠の途切れや重なりがあり、自動でコマを切り出せませんでした。画像から輪郭を解析するか、修正範囲を囲んでください。</p>}
+          {(prepared.needsOutline || ['rules','manual','vision'].includes(prepared.selectionMethod)) &&
+            <button type="button" style={actionStyle} disabled={locked} onClick={()=>chooseOutline('vision')}>画像からコマをAI解析（追加課金あり）</button>}
+          <button type="button" style={actionStyle} disabled={locked} onClick={()=>{setError('');setDrawing(true);}}>画像上で修正範囲を囲む</button>
+        </div>}
+        {prepared && !candidate && drawing && <PanelOutlinePicker image={image} page={prepared} count={count}
+          disabled={locked} initialNumber={frame?.panelNumber} onConfirm={manual=>chooseOutline('manual',manual)}
+          onCancel={()=>{setDrawing(false);setError('');}} />}
+        {prepared?.frames.length>0 && !candidate && !drawing && <>
           <p style={copyStyle} className="text-xs text-slate-300">選んだコマだけを修正します。元画像は採用まで保持します。</p>
+          {['rules','vision'].includes(prepared.selectionMethod) && <p style={copyStyle}>輪郭の候補です。枠越えした人物と差し込みコマの範囲をプレビューで確認してください。</p>}
           {!prepared.readingOrderConfirmed && <p style={{ ...copyStyle, color: '#fde68a' }} className="text-xs text-amber-200">{prepared.readingOrderNote || 'コマの順番を確認できませんでした。画像で修正する範囲を選んでください。'}</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: '8px' }}>
             {prepared.frames.map((item, position) => (
-              <button key={item.index} type="button" disabled={locked} aria-pressed={selectedIndex === item.index}
+              <button key={item.index} type="button" disabled={locked} aria-label={frameLabel(item, position)} aria-pressed={selectedIndex === item.index}
                 onClick={() => setSelectedIndex(item.index)}
                 style={{ margin: 0, padding: '6px', fontSize: '12px', lineHeight: 1.4, color: '#e2e8f0', borderRadius: '8px', border: selectedIndex === item.index ? '2px solid #60a5fa' : '1px solid #475569', background: selectedIndex === item.index ? 'rgba(59,130,246,0.2)' : 'transparent' }}
                 className={`rounded-lg border p-2 text-xs disabled:opacity-40 ${selectedIndex === item.index ? 'border-blue-400 bg-blue-500/20' : 'border-white/20'}`}>
@@ -116,6 +137,7 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
           <figure style={{ margin: '8px 0 6px', padding: '6px', border: '1px solid #475569', borderRadius: '8px' }} className="rounded-lg border border-white/15 p-3">
             <img src={frame.thumbnail} alt="修正対象のプレビュー" style={{ width: '100%', maxHeight: '200px', objectFit: 'contain' }} />
             <figcaption style={{ margin: '4px 0 0', fontSize: '12px', lineHeight: 1.5, textAlign: 'center' }} className="mt-2 text-center text-sm">修正対象：{selectedLabel}</figcaption>
+            {frame.ambiguousOverlap && <p style={copyStyle}>隣のコマと重なって判別できない部分は保護されています。指先などがプレビューから欠けていたら「修正範囲を囲む」で指定してください。</p>}
           </figure>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 12px', alignItems: 'center', margin: '6px 0' }}>
           <label style={labelStyle} className="block text-sm">修正方法
@@ -148,7 +170,8 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
               if (!active.current) return;
               if (!result) throw new Error('修正候補を作成できませんでした。処理状況を確認してください。元画像はそのままです。');
               const matchesEdit = result.mode === mode && (mode === 'style' ? result.style === style : result.instruction === trimmedInstruction);
-              const matchesRegion = ['x', 'y', 'width', 'height'].every(key => result.region?.[key] === frame.region[key]);
+              const matchesRegion = ['x', 'y', 'width', 'height'].every(key => result.region?.[key] === frame.region[key])
+                && ['outline','exclusions'].every(key=>JSON.stringify(result.region?.[key])===JSON.stringify(frame.region[key]));
               if (result.sourceImage !== image || result.panelIndex !== frame.index || !matchesEdit || !matchesRegion || !result.before || !result.after || !result.image) {
                 await onDiscard();
                 throw new Error('現在の選択と修正候補が一致しません。元画像はそのままです。');
@@ -186,7 +209,7 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
             })}>候補を破棄して元画像を保つ</button>
           </div>
         </>}
-        {pending && <p style={copyStyle} className="text-xs text-blue-200" aria-live="polite">{pending === 'prepare' ? 'コマを読み込み中…' : pending === 'generate' ? '修正候補を生成中…' : '処理中…'}</p>}
+        {pending && <p style={copyStyle} className="text-xs text-blue-200" aria-live="polite">{pending === 'prepare' ? 'コマを読み込み中…' : pending === 'vision' ? 'コマの輪郭を解析中…' : pending === 'generate' ? '修正候補を生成中…' : '処理中…'}</p>}
         {error && <p role="alert" style={{ ...copyStyle, color: '#fca5a5' }} className="text-xs text-red-300">{error}</p>}
       </div>
     </div>

@@ -5,6 +5,9 @@ import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { buildEmotionBlock } from '../src/lib/panel-utils.js';
 import { OPENAI_IMAGE_PROMPT_MAX_CHARS } from '../src/lib/image-prompt-budget.js';
 import { normalizeOpenAIImageDataUrl, OPENAI_IMAGE_DATA_URL_MAX_CHARS } from '../src/lib/openai-image-references.js';
+import { outsidePanelMatches, panelRowSpans, regionsFromVisualContours } from '../src/lib/panel-outline.js';
+import { findRuledEditFrames } from '../src/lib/panel-ruled-frames.js';
+import { detectVariablePanelFrames } from '../src/lib/manga-page-layout.js';
 
 let server, panelEditor, createPanelStyleEditPlan, buildPanelStyleEditRequest, composePanelPixels,
   readPanelStyleEditFrames, preparePanelStyleEdit, composePanelStyleEdit, experimentalLayout, experimentalLayoutOptions;
@@ -23,7 +26,63 @@ const image = (width, height, paint = (x, y) => [x % 256, y % 256, (x + y) % 256
   return { width, height, data };
 };
 const sourceUrl = 'data:image/png;base64,c291cmNl';
+test('an interrupted hero border and a hand across the gutter leave all six individual edit proposals available', async () => withCanvas(async env => {
+  const boxes=[[156,8,141,48],[8,8,138,48],[8,63,289,53],[8,123,289,106],[156,236,141,73],[8,236,138,73]];
+  const page=image(305,317,(x,y)=>{
+    if (x>=75 && x<=90 && y>=213 && y<=247) return [140,91,72,255];
+    for (const [left,top,w,h] of boxes) if (x>=left && x<left+w && y>=top && y<top+h) {
+      return x===left || x===left+w-1 || y===top || y===top+h-1 ? [24,24,24,255] : [198,180,172,255];
+    }
+    return [255,255,255,255];
+  });
+  assert.equal(detectVariablePanelFrames(page,6).length,0);
+  const prepared=await readPanelStyleEditFrames(env.add(page),6,{interactive:true});
+  assert.equal(prepared.selectionMethod,'rules');
+  assert.deepEqual(prepared.frames.map(f=>f.panelNumber),[1,2,3,4,5,6]);
+  prepared.frames.forEach(({region:r},i)=>[r.x,r.y,r.width,r.height].forEach((v,j)=>assert.ok(Math.abs(v-boxes[i][j])<=2)));
+  assert.deepEqual(findRuledEditFrames(image(120,160,()=>[255,255,255,255]),6),[]);
+}));
+
+test('editable outlines preserve slant corners, balloon exclusions and independent insets after actual composition',async()=>withCanvas(async env=>{
+  const page=image(160,160), source=env.add(page), full=[[0,0],[1,.15],[1,1],[0,1]], inset=[[.5,.5],[.8,.5],[.8,.75],[.5,.75]];
+  const speech=[[.1,.3],[.3,.3],[.3,.45],[.1,.45]];
+  const observation={complete:true,frames:[{panel:1,insetOf:null,outline:full,exclusions:[speech]},{panel:2,insetOf:1,outline:inset,exclusions:[]}]};
+  const prepared=await readPanelStyleEditFrames(source,2,{observation});
+  assert.equal(prepared.frames.length,2);
+  const r=prepared.frames[0].region, plan=createPanelStyleEditPlan(page,r);
+  const returned=env.add(image(r.width,r.height,()=>[91,52,137,255]));
+  const result=await composePanelStyleEdit(source,returned,plan);
+  const actual=env.registry.get(result.dataUrl);
+  const at=(pixels,x,y)=>[...pixels.data.slice(4*(y*160+x),4*(y*160+x)+4)];
+  for (const [x,y] of [[145,3],[100,95],[32,58]]) assert.deepEqual(at(actual,x,y),at(page,x,y));
+  assert.deepEqual(at(actual,38,120),[91,52,137,255]);
+  assert.ok(result.outsidePixelsUnchanged && outsidePanelMatches(page,actual,r));
+  const child=prepared.frames[1].region;
+  assert.deepEqual(child.exclusions,[]);
+  const reopened=await readPanelStyleEditFrames(result.dataUrl,2,{editLineage:[{sourceImage:source,region:r,inspection:prepared.frames}]});
+  assert.deepEqual(reopened.frames.map(f=>f.region),prepared.frames.map(f=>f.region));
+  const bad={...actual,data:actual.data.slice()};bad.data[(95*160+100)*4]^=1;
+  await assert.rejects(readPanelStyleEditFrames(env.add(bad),2,{editLineage:[{sourceImage:source,region:r,inspection:prepared.frames}]}),/対象外/);
+  assert.throws(()=>regionsFromVisualContours(page,2,{...observation,complete:false}),/輪郭/);
+  const invalid={...observation.frames[0],outline:[[0,0],[1,1],[0,1],[1,0]]};
+  assert.throws(()=>regionsFromVisualContours(page,2,{complete:true,frames:[invalid,observation.frames[1]]}),/交差/);
+}));
 const region = { x: 20, y: 25, width: 80, height: 60 };
+test('a projecting finger remains editable in its owning panel when the receiving panel excludes it',()=>{
+  const rect=(left,top,right,bottom)=>[[left,top],[right,top],[right,bottom],[left,bottom]];
+  const top={panel:1,insetOf:null,outline:[[0,0],[1,0],[1,.5],[.65,.5],[.65,.68],[.35,.68],[.35,.5],[0,.5]],exclusions:[]};
+  const lower={panel:2,insetOf:null,outline:rect(0,.55,1,1),exclusions:[rect(.35,.55,.58,.68)]};
+  const frames=regionsFromVisualContours({width:100,height:100},2,{complete:true,frames:[top,lower]});
+  const owns=(frame,x,y)=>panelRowSpans(frame.region)[y-frame.region.y].some(([a,b])=>a<=x&&x<b);
+  assert.ok(owns(frames[0],48,65));
+  assert.ok(!owns(frames[1],48,65));
+  assert.ok(!owns(frames[0],62,65) && !owns(frames[1],62,65));
+  assert.equal(frames[0].ambiguousOverlap,true);
+  assert.ok(owns(frames[1],70,65));
+  const resolved=regionsFromVisualContours({width:100,height:100},2,{complete:true,frames:[top,{...lower,exclusions:[rect(.35,.55,.65,.68)]}]});
+  assert.ok(owns(resolved[0],62,65));
+  assert.equal(resolved[0].ambiguousOverlap,undefined);
+});
 test('both panel edit methods carry the source monochrome medium without changing color requests', () => {
   for (const provider of ['openai','gemini']) for (const mode of ['style','free']) {
     const plan=createPanelStyleEditPlan({width:200,height:240},region,undefined,provider);

@@ -52,7 +52,10 @@ function mount(props = {}, componentName = 'default') {
   };
   const code = transformSync(readFileSync(new URL('../src/components/PanelStyleEditForm.jsx', import.meta.url), 'utf8'),
     { loader: 'jsx', format: 'cjs', jsx: 'transform' }).code;
-  const context = { module: { exports: {} }, require: name => { assert.equal(name, 'react'); return react; } };
+  const context = { module: { exports: {} }, require: name => {
+    if (name === './PanelOutlinePicker.jsx') return {default:() => null, __esModule:true};
+    assert.equal(name, 'react'); return react;
+  } };
   vm.runInNewContext(code, context);
   let currentProps = { image: sourceImage, panelCount: 6, ...callbacks, ...props }, tree;
   function render(nextProps = {}) {
@@ -111,6 +114,23 @@ async function select(harness) {
   harness.button('2コマ目').props.onClick(); harness.render();
   harness.change('変更後の絵柄', 'POP_ART');
 }
+
+test('uncertain geometry offers manual and paid vision paths; opening the editor performs only local inspection',async()=>{
+  const calls=[];
+  const h=mount({onPrepare:async args=>{
+    calls.push(args.method || 'local');
+    return args.method==='vision'?{...prepared,selectionMethod:'vision'}:{...prepared,needsOutline:true,frames:[]};
+  }});
+  await h.settle();
+  assert.deepEqual(calls,['local']);
+  h.button('画像上で修正範囲を囲む').props.onClick();h.render();
+  const picker=h.nodes().find(n=>typeof n.props?.onConfirm==='function');
+  assert.ok(picker);picker.props.onCancel();h.render();
+  await h.button('画像からコマをAI解析').props.onClick();await h.settle();
+  assert.deepEqual(calls,['local','vision']);
+  h.button('5コマ目').props.onClick();h.render();
+  assert.match(h.text(),/修正対象：5コマ目/);
+});
 
 test('preparation is automatic and local after a valid count; paid controls require a visual selection', async () => {
   const calls = [];

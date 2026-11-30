@@ -1,55 +1,43 @@
 {
   "format": 1,
-  "version": "8.3.1",
-  "skillSha256": "d181a3814b1bf6f45508a1ce0b61c7a1a258a79d4838c4bc363376d8a9515ce5",
-  "reviewedAt": "2026-11-30T08:48:37.062Z",
-  "reviewedSince": "v8.3.0 production review",
+  "version": "8.3.2",
+  "skillSha256": "eba13fdabce0dbff795f9e63d1b2c1c0cb688622e482fd0a4091550add50b743",
+  "reviewedAt": "2026-11-30T22:49:09.018Z",
+  "reviewedSince": "2026-11-30T08:48:37.062Z",
   "sources": [
-    "The supplied five-panel page, its shared Web drawing instructions and the author’s correction about the visible grip.",
-    "The previous public production skill, current compiler and the four-direction transfer and local-cast regression tests.",
-    "The recovered original and edited API images, all 65 app diagnostic events, and the current production skill distribution files."
+    "Recent six-panel selected-edit report, page variants, original diagnostic export and corrected-image comparison. The manuscript and service receipts remain private.",
+    "Panel editing UI, bundled MCP contract and manga-book-production instructions."
   ],
   "findings": [
     {
       "disposition": "updated",
-      "observation": "A named recipient in the adjoining scene was counted locally. A name on a held item also produced an extra local cast instruction.",
-      "rule": "Count independent local appearances and speakers. Match a crossing body to its source, and distinguish simultaneous contact from later possession.",
-      "reason": "A person can be mentioned or own an item without having a second independent body in the scene."
+      "observation": "Visible fingertips can extend beyond an interrupted frame border onto a receiving panel.",
+      "rule": "Check the actual selection thumbnail. Include the projecting subject with its owner and protect independent insets or another scene’s lettering.",
+      "reason": "The same selection rule applies to any panel, foreground subject and gutter."
     },
     {
       "disposition": "updated",
-      "observation": "An arm crossed the gutter with implausible reach and the visible hand did not read as supporting the held object.",
-      "rule": "Trace a limb from its source body in the scripted view. Establish support and visible contact on the actual object, preserving occlusion and authored perspective.",
-      "reason": "The same geometry applies to either axis, to hands and feet, and to different props."
+      "observation": "A sleeve can be visible beyond a speech balloon in a position inconsistent with its owner.",
+      "rule": "Count clearly visible ordinary human digits and trace visible shoulder, sleeve and forearm positions across occlusion.",
+      "reason": "Permits natural folds, foreshortening and occluded joints while retaining concrete defects."
     },
     {
       "disposition": "not_generalized",
-      "observation": "The example has a particular device, wardrobe, dialogue and direction of travel.",
-      "rule": "Choose cast, object, camera, direction and visible fingers from each story. Give intentional exaggeration and natural occlusion their place.",
-      "reason": "The example cannot set a fixed pose, length ratio or nail count for other works."
-    },
-    {
-      "disposition": "already_covered",
-      "observation": "The edited page kept the connected arm and readable grip, while one phrase was repeated and automatic post-edit review was not performed.",
-      "rule": "Read back the saved final page and distinguish visible findings from automatic status before adoption.",
-      "reason": "The production skill already requires direct full-page review and a concrete issue before further generation. Browser-specific download recovery is a local operation."
+      "observation": "The reported panels occupied specific rows in one manuscript.",
+      "rule": "Keep coordinates, named actors and gestures specific to each manuscript.",
+      "reason": "Reading order and visible geometry determine the selection."
     }
   ],
   "checks": [
     {
-      "name": "Four edge directions and different props",
+      "name": "Multiple panel layouts and owners",
       "result": "passed",
-      "evidence": "The candidate prompts preserve the donor and receiver for left, right, above and below using a pass, wristwatch, tape measure and envelope."
+      "evidence": "Geometry and gesture tests covered interruptions, slants, insets, masked overlap and multiple actor/position combinations in 4-, 6-, 7- and 8-panel pages."
     },
     {
-      "name": "Web and API directives and local QA",
+      "name": "API and image readback",
       "result": "passed",
-      "evidence": "Both color and monochrome preserve the same grip instructions in joined Web chunks and the API prompt. A reported material defect is actionable while passing and uncertain observations are excluded."
-    },
-    {
-      "name": "Five-panel image and grip readback",
-      "result": "passed",
-      "evidence": "Both original and edited 2240 by 3168 PNGs decoded and matched their saved hashes. Visual comparison identified the connected shoulder, sleeve, wrist and contacting fingertips. Remaining lettering and post-edit review limitations were recorded separately."
+      "evidence": "GPT-6 Luna returned six contours. GPT Image 2.6 Sunburst / max returned two panels. Visual checks and decoded RGBA comparison confirmed the corrections and unchanged pixels outside the selected regions."
     }
   ]
 }

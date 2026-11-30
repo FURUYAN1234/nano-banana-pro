@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.3.1** / 現在のソース版: **v8.3.1**
+> Current source version: **v8.3.2** / 現在のソース版: **v8.3.2**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -245,7 +245,9 @@ Normal OpenAI page creation uses free composition with four to eight panels. Gem
 
 In OpenAI free layout, ask for diagonal borders or a distinct inset panel in STEP2. For direct control, edit the `PageComposition` line before the first panel. Use `layout:"free"` and give each frame its page position and size (`x,y,w,h`). Add `corners` as four local 0–1 points clockwise from top left for a slanted frame. Add `insetOf` with the enclosing panel number for a fully contained inset, then place it immediately after its parent in the reading order. A character can cross a shared diagonal border. Rebuild STEP3 before generating in STEP4. / OpenAIの自由配置では、STEP2で斜め枠や独立した差し込み小コマを希望できます。直接指定する場合は、最初のコマの前にある `PageComposition` を編集します。`layout:"free"` とし、各コマの位置と大きさを `x,y,w,h` で指定します。斜め枠は `corners` にコマ内の0〜1座標を左上から時計回りに4点指定します。差し込みは枠全体を親コマの内側に置き、`insetOf` に親番号を入れて読順で親の直後に並べます。斜めの共有辺にも人物の枠越えを指定できます。編集後はSTEP3を作り直してからSTEP4で生成します。
 
-For MCP production, use the same line in the page script and read back the saved script and drawing prompt before generation. For a local change on a page with diagonal borders or insets, use the free-text editor and identify the panel and change. / MCP制作でもページ台本に同じ行を記し、作画前に保存済み台本と描画指示を読み戻します。斜め枠や差し込みのある完成ページを部分修正するときは「自由入力」で対象コマと変更内容を指定します。
+For MCP production, use the same line in the page script and read back the saved script and drawing prompt before generation. For a local change, open the editor under the finished page and select a panel. / MCP制作でもページ台本に同じ行を記し、作画前に保存済み台本と描画指示を読み戻します。部分修正は完成原稿の「ページ全体／コマを選んで修正」を開き、「コマごと」を選びます。
+
+The app first looks for visible panel borders locally. Check the preview. If a hand crosses the border, or the page uses a slanted frame or an inset, choose “画像上で修正範囲を囲む”. Trace around the projecting fingers as well. Add an exclusion to protect an inset or a neighbouring balloon. You can also ask for an AI outline proposal for an additional charge. Choose “自由入力”, describe the change, then compare the original and the candidate before adopting it. The app checks the saved PNG pixel by pixel outside the selected outline, including excluded areas. / 最初は端末内で原稿の枠線を読み取ります。プレビューで枠をまたぐ指先が切れている場合や、斜め枠・差し込みがある場合は「画像上で修正範囲を囲む」で指先まで囲みます。「除外する範囲を追加」で差し込みコマや隣の吹き出しを保護できます。「画像からコマをAI解析」は追加料金のある輪郭提案です。「自由入力」に、たとえば「指差す男性の肩から袖と前腕が自然につながるように直す」と記し、候補を元のコマと比較して採用します。アプリは保存するPNGで輪郭の外と除外範囲の画素が元原稿に一致することを確かめます。
 
 For a curved or open edge, add `borders` to the frame, for example `"borders":{"left":"curved","bottom":"open"}`. An open edge separates scenes through blank space, values or silhouettes. Use `bleed` for artwork that reaches the page edge and choose one treatment per edge. For multiple foreground figures, use a distinct source panel for each entry in `foregrounds`, include those panels in `heroPanels`, and list the figures nearest first. This works with both color and monochrome. / 枠の辺を曲線にしたり枠線を開いたりするには、対象コマに `"borders":{"left":"curved","bottom":"open"}` のように指定します。開いた辺では余白・明暗・輪郭で場面を分けます。絵を用紙の端まで伸ばす断ち切りには `bleed` を使い、同じ辺に両方は指定しません。前景を複数出すときは、異なる元コマを `heroPanels` に入れ、`foregrounds` を手前の人物から順に並べます。カラーと白黒の両方で使えます。
 
@@ -899,7 +901,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.1/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.1/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.2/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.2/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -963,7 +965,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.1 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.1 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.2 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.2 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 
@@ -1035,6 +1037,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.3.2 (2026-12-01)
+- **[Fix & UX]** Recover interrupted panel borders and edit inside selected outlines. Check visible finger counts and shoulder alignment across speech balloons. / 途切れたコマ枠の検出と輪郭を選ぶ部分修正を追加。手指の本数と吹き出しに隠れた腕の付け根の検査を改善。
 
 ### v8.3.1 (2026-11-30)
 - **[Fix & UX]** Correct cross-panel cast counts and staging for natural limb reach and visible grip contact across horizontal and vertical gutters. / 上下左右の枠越えで手足が引き伸ばされる要因を修正。隣のコマの人物と受け取った物の持ち主を正しく数え、握る指の接触を作画指示と画像検査で扱う。

@@ -98,7 +98,8 @@ export class JobQueue {
       if (project.revision !== job.expectedRevision) {
         job.state = 'failed'; job.error = { code: 'REVISION_CONFLICT', message: 'Project changed before dispatch; no API was called.' }; await this.save(job); return { job: null };
       }
-      if (['image', 'image_edit', 'generate_assets', 'render_book'].includes(job.operation)||job.operation==='edit_state'&&['panel_generate','panel_adopt'].includes(job.input.action)) {
+      const paidPanelInspection=job.operation==='edit_state' && job.input.action==='panel_inspect' && job.input.inspectMethod==='vision';
+      if (paidPanelInspection || ['image', 'image_edit', 'generate_assets', 'render_book'].includes(job.operation)||job.operation==='edit_state'&&['panel_generate','panel_adopt'].includes(job.input.action)) {
         try { await this.store.assertApproved(job.projectId); }
         catch (error) { job.state = 'failed'; job.error = { code: error.code, message: error.message }; await this.save(job); return { job: null }; }
       }

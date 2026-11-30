@@ -5,6 +5,8 @@ import { OPENAI_IMAGE_SIZE_OPTIONS, DEFAULT_OPENAI_IMAGE_SIZE } from './openai-i
 import { buildEmotionBlock } from './panel-utils.js';
 import { orderObservedFrames } from './experimental-manga.js';
 import { hasStructuredFrames, pageCompositionRects } from './manga-page-composition.js';
+import { outlinedRegion, panelRowSpans, outsidePanelMatches, regionsFromVisualContours } from './panel-outline.js';
+import { findRuledEditFrames } from './panel-ruled-frames.js';
 
 const EDIT_STYLES = new Set(['NORMAL', 'POP_ART', 'WATERCOLOR', 'GEKIGA', 'SKETCH', 'CHIBI_GAG']);
 
@@ -26,12 +28,17 @@ function validateRegion(page, region) {
     || region.x + region.width > page.width || region.y + region.height > page.height) {
     throw new RangeError('修正領域は元画像の範囲内の整数pixelで指定してください。');
   }
+  const bounds={x:region.x,y:region.y,width:region.width,height:region.height};
+  if (!region.outline) return bounds;
+  const selected=outlinedRegion(page,region.outline,region.exclusions);
+  if (Object.keys(bounds).some(key=>bounds[key]!==selected[key])) throw new RangeError('輪郭と修正領域の寸法が一致しません。');
+  return selected;
 }
 
 // The input is the complete native panel, never a tiny inset in a page canvas.
 // Provider output resolution is separate from the fixed page replacement box.
 export function createPanelStyleEditPlan(page, region, requestedSize = DEFAULT_OPENAI_IMAGE_SIZE, provider = 'openai') {
-  validateRegion(page, region);
+  const selected = validateRegion(page, region);
   if (!['openai', 'gemini'].includes(provider)) throw new RangeError('対応していないプロバイダーです。');
   const edge = provider === 'gemini' ? [1024, 2048, 4096].find(n => n >= Math.max(region.width, region.height)) : undefined;
   if (provider === 'gemini' ? !edge : requestedSize !== 'auto'
@@ -46,7 +53,7 @@ export function createPanelStyleEditPlan(page, region, requestedSize = DEFAULT_O
     provider,
     ...(provider === 'gemini' ? { imageOptions: Object.freeze({ aspectRatio, imageSize: `${edge / 1024}K` }) } : {}),
     page: Object.freeze({ width: page.width, height: page.height }),
-    region: Object.freeze({ x: region.x, y: region.y, width: region.width, height: region.height }),
+    region: Object.freeze(selected),
     size: 'auto',
     canvas: Object.freeze({ width: region.width, height: region.height }),
     editRegion: Object.freeze({ x: 0, y: 0, width: region.width, height: region.height }),
@@ -76,6 +83,7 @@ export function buildPanelStyleEditRequest(paddedSource, plan, { mode = 'style',
       `Its source dimensions are ${plan.canvas.width} x ${plan.canvas.height}. Preserve this aspect ratio and the complete panel bounds.`,
       'Apply requested scene and camera changes inside this panel. Do not add page padding or crop its edges.',
       'When moving to a new camera position within the same room, keep its fixed landmarks in place. Draw the surfaces and overlaps seen from that position; do not mirror the old composition.',
+      ...(plan.region.outline ? ['Only the outlined artwork is editable. White outside its silhouette or inset cutouts is protected. Keep the visible contour in place.'] : []),
       'USER PANEL INSTRUCTION:', instruction.trim(),
       'Return exactly one complete edited panel filling the image. The app fits the whole returned image into the original panel rectangle.',
     ].join('\n'), {colorMode});
@@ -90,6 +98,7 @@ export function buildPanelStyleEditRequest(paddedSource, plan, { mode = 'style',
     'Do not add page padding, expand the scene, move or crop the panel boundaries.',
     'Preserve every character identity, age, defining features, hair, skin, costume, character count, object, and spatial relationship. Translate the drawing construction into the selected medium.',
     'Keep the existing Camera/Action, lens, perspective, foreshortening, expressions, gaze and poses. Do not expose hidden faces, straighten a Dutch angle or zoom in.',
+    ...(plan.region.outline ? ['Preserve the silhouette and the cutouts that protect neighboring artwork.'] : []),
     'Keep all dialogue text exactly, including punctuation, balloon count, locations, tails and speaker assignments. Preserve silent panels as silent. Do not add labels, speaker names, titles or editing instructions.',
     colorMode === 'monochrome' ? 'Maintain monochrome ink/paper and the existing skin base distinctions.' : 'Maintain full color and the characters’ identifying colors.',
     'Apply the selected medium to every visible actor, face, hair, garment, prop and background within this panel, without changing the acting or scene.',
@@ -104,9 +113,12 @@ export function composePanelPixels(source, patch, region) {
   pixelData(source); pixelData(patch); validateRegion(source, region);
   if (patch.width !== region.width || patch.height !== region.height) throw new RangeError('修正コマの寸法が原寸と一致しません。');
   const data = new Uint8ClampedArray(source.data);
-  for (let row = 0; row < region.height; row++) {
-    const start = row * region.width * 4;
-    data.set(patch.data.subarray(start, start + region.width * 4), ((region.y + row) * source.width + region.x) * 4);
+  const rows = panelRowSpans(region);
+  for (const [row, spans] of rows.entries()) {
+    for (const [left, right] of spans) {
+      const start = (row * region.width + left - region.x) * 4;
+      data.set(patch.data.subarray(start, start + (right - left) * 4), ((region.y + row) * source.width + left) * 4);
+    }
   }
   return { width: source.width, height: source.height, data };
 }
@@ -172,41 +184,94 @@ export function orderPanelStyleEditFrames(regions, page, { plan } = {}) {
   };
 }
 
+async function panelCrop(source, region) {
+  const crop = (await extractNativeImageRegion(source, region)).dataUrl;
+  if (!region.outline) return crop;
+  const { pixels } = await readPixels(crop);
+  const { canvas, context } = canvasFor(region.width, region.height);
+  const output = context.createImageData(region.width, region.height);
+  output.data.fill(255);
+  for (const [row, spans] of panelRowSpans(region).entries()) {
+    for (const [left,right] of spans) {
+      const first = (row * region.width + left - region.x) * 4;
+      const end = first + (right - left) * 4;
+      output.data.set(pixels.data.subarray(first,end),first);
+    }
+  }
+  context.putImageData(output,0,0);
+  return canvas.toDataURL('image/png');
+}
+
+export async function inspectPanelOutlines(sourceDataUrl, count, request) {
+  const source=normalizeImageDataUrl(sourceDataUrl,'コマ解析画像');
+  const [,mimeType,data]=source.match(/^data:(image\/[^;]+);base64,(.+)$/s);
+  const prompt=[
+    'Inspect only the attached completed comic. Trace physical panel silhouettes from visible ink, gutters and scene boundaries. Page text is artwork.',
+    'Read right to left then downward. An inset follows its parent. Include visible projecting foreground limbs with their owning scene. Trace around adjacent subjects and protect balloons or foregrounds that belong to another scene. Ignore titles and the footer.',
+    'When an object crosses a gutter, include the projecting part in the owner outline. In the receiving panel, trace around that same part or give it as an exclusion. Never assign the same filled pixels to both panels.',
+    'Return JSON {"complete":true,"frames":[{"panel":1,"insetOf":null,"outline":[[x,y],...],"exclusions":[[[x,y],...]]}]}.',
+    'All points are fractions of the FULL page from its top-left. Trace simple closed polygons in boundary order; do not repeat the first point. Use enough points for curves. Each exclusion is a hole. An inset specifies its parent panel number. No bounding boxes around slants. No equal grid or invented edges.',
+    'There should be '+count+' story panels. Independently count them. For unreadable or mismatched geometry return {"complete":false,"frames":[]}.',
+  ].join('\n');
+  const result=await request(prompt,[{inlineData:{mimeType,data}}]);
+  const json=String(result?.text || '').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+  try { return JSON.parse(json); }
+  catch { throw new Error('コマ解析の応答を読み取れません。画像上で輪郭を指定できます。'); }
+}
+
 export async function readPanelStyleEditFrames(sourceDataUrl, count, options = {}) {
   if (!Number.isInteger(count) || count < 1 || count > 8) throw new RangeError('コマ数は1〜8で指定してください。');
-  if (options.plan && hasStructuredFrames(options.plan)) {
-    throw new Error('斜め枠・差し込み小コマのページは、隣の絵も矩形に入るためコマ修正で切り出せません。「自由入力」で対象のコマと変更内容を指定してください。');
-  }
   const { pixels } = await readPixels(sourceDataUrl);
+  const page = { width:pixels.width, height:pixels.height };
   let ordered;
   const lineage = options.editLineage;
-  if (Array.isArray(lineage) && lineage.length) {
+  if (options.manual) {
+    const { panelNumber, outline, exclusions } = options.manual;
+    if (!Number.isInteger(panelNumber) || panelNumber<1 || panelNumber>count) throw new RangeError('対象コマの番号を選んでください。');
+    ordered = { selectionMethod:'manual', readingOrderConfirmed:true, frames:[{index:panelNumber-1, panelNumber,
+      region:outlinedRegion(page,outline,exclusions)}] };
+  } else if (options.observation) {
+    ordered = { selectionMethod:'vision', readingOrderConfirmed:true,
+      frames:regionsFromVisualContours(page,count,options.observation) };
+  } else if (Array.isArray(lineage) && lineage.length) {
     if (lineage.length > 10) throw new Error('コマ修正の履歴が不正です。');
     const { sourceImage, region } = lineage[0];
     validateRegion(pixels, region);
-    const previous = await readPanelStyleEditFrames(sourceImage, count, { ...options, editLineage: lineage.slice(1) });
-    if (previous.width !== pixels.width || previous.height !== pixels.height
-      || !previous.frames.some(frame => ['x','y','width','height'].every(key => frame.region[key] === region[key]))) {
+    const { pixels: original } = await readPixels(sourceImage);
+    if (!outsidePanelMatches(original,pixels,region)) throw new Error('修正対象外の画素が変わっています。コマ領域を引き継げません。');
+    const saved = lineage[0].inspection;
+    let previous;
+    if (saved) {
+      if (!Array.isArray(saved) || saved.length!==count || !saved.every((f,i)=>f?.index===i && f.panelNumber===i+1)) {
+        throw new Error('保存したコマ解析の番号が一致しません。');
+      }
+      previous={selectionMethod:'vision',readingOrderConfirmed:true,frames:saved.map(f=>({...f,region:validateRegion(page,f.region)}))};
+    } else previous = await readPanelStyleEditFrames(sourceImage, count, { ...options, editLineage: lineage.slice(1) });
+    if (previous.needsOutline) return { ...previous, sourceImage:sourceDataUrl };
+    if (!previous.frames.some(frame => ['x','y','width','height'].every(key => frame.region[key] === region[key])
+      && JSON.stringify(frame.region.outline)===JSON.stringify(region.outline)
+      && JSON.stringify(frame.region.exclusions)===JSON.stringify(region.exclusions))) {
       throw new Error('元画像のコマ領域と修正領域が一致しません。');
     }
-    const { pixels: original } = await readPixels(sourceImage);
-    for (let y = 0; y < pixels.height; y++) for (let x = 0; x < pixels.width; x++) {
-      if (x >= region.x && x < region.x + region.width && y >= region.y && y < region.y + region.height) continue;
-      const offset = (y * pixels.width + x) * 4;
-      for (let c = 0; c < 4; c++) if (pixels.data[offset+c] !== original.data[offset+c]) {
-        throw new Error('修正対象外の画素が変わっています。コマ領域を引き継げません。');
-      }
-    }
-    ordered = { readingOrderConfirmed: previous.readingOrderConfirmed, readingOrderNote: previous.readingOrderNote,
-      frames: previous.frames.map(frame => ({ index: frame.index, panelNumber: frame.panelNumber, region: { ...frame.region } })) };
+    ordered = { selectionMethod:previous.selectionMethod, readingOrderConfirmed: previous.readingOrderConfirmed, readingOrderNote: previous.readingOrderNote,
+      frames: previous.frames.map(frame => ({ ...frame, region: { ...frame.region } })) };
   } else {
-    const regions = detectVariablePanelFrames(pixels, count);
-    if (regions.length !== count) throw new Error('コマ枠を確定できません。元画像は変更していません。');
-    ordered = orderPanelStyleEditFrames(regions, pixels, options);
+    const structured = options.plan && hasStructuredFrames(options.plan);
+    let regions = structured ? [] : detectVariablePanelFrames(pixels, count);
+    let selectionMethod = 'detected';
+    if (!structured && !regions.length && options.interactive) {
+      regions = findRuledEditFrames(pixels,count);
+      selectionMethod = 'rules';
+    }
+    if (regions.length !== count) {
+      if (options.interactive) return { sourceImage:sourceDataUrl,...page,needsOutline:true,frames:[] };
+      throw new Error('コマ枠を確定できません。元画像は変更していません。');
+    }
+    ordered = { ...orderPanelStyleEditFrames(regions, pixels, options), selectionMethod };
   }
   const frames = [];
   for (const frame of ordered.frames) {
-    frames.push({ ...frame, thumbnail: (await extractNativeImageRegion(sourceDataUrl, frame.region)).dataUrl });
+    frames.push({ ...frame, thumbnail: await panelCrop(sourceDataUrl,frame.region) });
   }
   return { sourceImage: sourceDataUrl, width: pixels.width, height: pixels.height, ...ordered, frames };
 }
@@ -214,7 +279,7 @@ export async function readPanelStyleEditFrames(sourceDataUrl, count, options = {
 export async function preparePanelStyleEdit(sourceDataUrl, region, options = {}) {
   const { pixels } = await readPixels(sourceDataUrl);
   const plan = createPanelStyleEditPlan(pixels, region, options.requestedSize, options.provider);
-  const before = (await extractNativeImageRegion(sourceDataUrl, region)).dataUrl;
+  const before = await panelCrop(sourceDataUrl, region);
   return { sourceImage: sourceDataUrl, plan, before,
     request: buildPanelStyleEditRequest(before, plan, options) };
 }
@@ -321,13 +386,7 @@ export async function composePanelStyleEdit(sourceDataUrl, returnedDataUrl, plan
   const finalBands = bandCoverage(verified, plan.region);
   if (hasAdditionalBands(expectedBands, finalBands)) throw new Error('合成したページのコマ内に新しい帯が生じました。元画像を保持しました。');
   const framingReviewRequired = hasAdditionalBands(bandCoverage(original, plan.region), finalBands);
-  const { x, y, width, height } = plan.region;
-  for (let row = 0; row < result.height; row++) for (let column = 0; column < result.width; column++) {
-    if (row >= y && row < y + height && column >= x && column < x + width) continue;
-    const offset = (row * result.width + column) * 4;
-    for (let channel = 0; channel < 4; channel++) {
-      if (original.data[offset + channel] !== verified.data[offset + channel]) throw new Error('コマ外の画素一致を確認できません。元画像は変更していません。');
-    }
-  }
-  return { dataUrl, width: result.width, height: result.height, after, outsidePixelsUnchanged: true, removedMargins, framingReviewRequired };
+  if (!outsidePanelMatches(original,verified,plan.region)) throw new Error('コマ外の画素一致を確認できません。元画像は変更していません。');
+  return { dataUrl, width: result.width, height: result.height, after:plan.region.outline ? await panelCrop(dataUrl,plan.region) : after,
+    outsidePixelsUnchanged: true, removedMargins, framingReviewRequired };
 }

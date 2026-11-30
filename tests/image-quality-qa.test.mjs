@@ -1728,6 +1728,11 @@ test('QA requires grounded digit evidence and rejects a four-digit foreground ha
   assert.equal(rejected.pass, false);
   assert.ok(rejected.issues.some(issue => issue.type === 'anatomy' && issue.panel === 4 && /four|4/i.test(issue.reason)));
 
+  const palm = checks[3].hand_geometry.hands[0];
+  Object.assign(palm,{visible_digits:6,occluded_digits:null,evidence:'One thumb and five separate visible fingers extend from the same palm.'});
+  const six=parseImageQualityQaResponse(JSON.stringify({pass:true,issues:[],observations,spatial_checks:checks}));
+  assert.ok(six.issues.some(issue=>issue.type==='anatomy' && issue.panel===4 && /6 visible/.test(issue.reason)));
+
   delete checks[3].hand_geometry;
   const missing = parseImageQualityQaResponse(JSON.stringify({ pass: true, issues: [], observations, spatial_checks: checks }));
   assert.ok(missing.issues.some(issue => issue.type === 'unverified' && issue.panel === 4 && issue.subject === 'hand_geometry'));
