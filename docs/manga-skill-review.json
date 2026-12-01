@@ -1,37 +1,49 @@
 {
   "format": 1,
-  "version": "8.3.3",
-  "skillSha256": "eba13fdabce0dbff795f9e63d1b2c1c0cb688622e482fd0a4091550add50b743",
-  "reviewedAt": "2026-12-01T01:31:34.755Z",
-  "reviewedSince": "2026-11-30T22:49:09.018Z",
+  "version": "8.3.4",
+  "skillSha256": "7904a7d818d74bb8796760830f95bdbdf22a1e60aaef55064a6224535a07d3d4",
+  "reviewedAt": "2026-12-01T10:18:40.159Z",
+  "reviewedSince": "2026-12-01T01:31:34.755Z",
   "sources": [
-    "Browser full-auto and loop bug report and diagnostic export, the recorded browser reproduction, and the corresponding workflow changes.",
-    "The bundled manga-book-production instructions and their MCP resource served by the local application."
+    "Approved rendered pages, original script, visual observations and subsequent author corrections.",
+    "Review of one-page and book instructions, source selection, exported artwork, and published reader previews."
   ],
   "findings": [
     {
-      "disposition": "not_generalized",
-      "observation": "The browser controls manage continuous generation of new independent works. The defects affected when those controls persist after input and when a new work starts.",
-      "rule": "Keep guidance for these controls in the application manual and regression tests.",
-      "reason": "The production skill manages an explicitly planned book and its ordered page jobs. It has no dependency on the browser continuous-loop settings."
+      "disposition": "updated",
+      "observation": "A mirrored reaching hand, an ambiguous exchange, and small ending lettering escaped the first visual pass.",
+      "rule": "Trace the pose from the shoulder, read each balloon tail to its visible source, and check the literal ending at final reading width against the current export. Choose its position from composition and reading order.",
+      "reason": "A valid page count, literal text and five fingers can coexist with a visually misleading result."
     },
     {
-      "disposition": "already_covered",
-      "observation": "The five-page production plan retained its project and revision while browser verification was paused.",
-      "rule": "Read the current project, approval revision and job before resuming an existing work.",
-      "reason": "The bundled MCP handoff guidance already covers this workflow and prevents duplicate renders."
+      "disposition": "updated",
+      "observation": "Action staging and speech punctuation had pending production feedback.",
+      "rule": "Apply the approved action-shot, bleed and panel-shape guidance and verify dialogue punctuation in the supplied script and visible lettering.",
+      "reason": "Both apply to future work and remain compatible with book-specific staging."
+    },
+    {
+      "disposition": "updated",
+      "observation": "Action, timing and publication checks need guidance at the sequence and destination level.",
+      "rule": "Plan action across shots, use sound and silence for the beat, and compare accepted pages and any requested supplementary material with the published reader.",
+      "reason": "A valid individual panel or upload count does not establish the complete sequence."
+    },
+    {
+      "disposition": "not_generalized",
+      "observation": "A recurring author preference and a particular finished layout were useful in the original work.",
+      "rule": "Keep account-specific publishing settings, browser and OS choices, individual layouts, promotional copy and deployment maintenance out of the public production skill.",
+      "reason": "Installation, artwork and publishing permissions differ per reader and project."
     }
   ],
   "checks": [
     {
-      "name": "Application regression tests",
+      "name": "Artwork receipt and ending layout",
       "result": "passed",
-      "evidence": "The Node suite passed 2,839 tests, including changes to the full-auto transition, stopping the loop, and retaining the existing MCP production paths."
+      "evidence": "The current five native PNGs, all 18 frames including the cover, 11 speech lines and the original panel edits were read back. Reversing the thumb, changing the last speaker or using the old ending location each failed. Layout instructions were exercised through both outline and rendering entry points."
     },
     {
-      "name": "Served production skill",
+      "name": "Normal entry points and negative examples",
       "result": "passed",
-      "evidence": "The local MCP returned manga://skills/book-production with the outline, approval, generation, and output checks present."
+      "evidence": "Node tests exercised the outline and image prompt with explicit and layout-dependent closing placement. Four Python artwork tests exercised the receipt checks. Public reader previews contained the approved cover and final page."
     }
   ]
 }

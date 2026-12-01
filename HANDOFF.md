@@ -1,3 +1,7 @@
+# v8.3.4 release candidate
+
+The production skill now checks the rendered wrist, balloon speaker and closing lettering against the approved script and PNG. The outline and drawing prompts share placement by reading order. The skill also documents action across panels and publication checks at reading size. See the [v8.3.4 release notes](docs/releases/v8.3.4.md).
+
 # v8.3.3 release candidate
 
 Full-auto now carries the initial character input through to STEP2 and can be enabled during recognition. Continuous loop checks the current switch before starting the next story. Reaching the inspection deadline clears both internal mode flags as well as the visible switches. See the [v8.3.3 release notes](docs/releases/v8.3.3.md).

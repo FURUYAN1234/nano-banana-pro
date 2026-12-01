@@ -1,26 +1,26 @@
 {
-  "pricingSourceSha256": "e8e7f4aba6a2e59ac38db5aabac9e8ccac40ff18ffe780ead81f5493c5a72584",
-  "manualVersion": "8.3.3",
-  "manualSourceSha256": "e3332b0eaab596cf3910893823a5c86d06396d15c6bf48dc360aee81c702b8e1",
+  "pricingSourceSha256": "3f5fe60c70c56f69d326d531c861ab3d1aaf78af1caf66fbb21bc5ff23b9bd8d",
+  "manualVersion": "8.3.4",
+  "manualSourceSha256": "1438aadfb2216241060504a1b450ed443ad2f73d639d8a5d2b6f67660653635b",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "17408044d2b2537d935f1d9f9bed81ff8d160ceafa0e145298422e52630e80e6"
+      "sha256": "4442eea59c5f02f4401bbb7a23977b933b13fed8d575e86802d0a3f0b5bb2e76"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "58559c31fbd5d843f5b04e7175c742b271b3dd6500d578a7d5f8dd18f69077df"
+      "sha256": "f6b59007e34594367077857fad80acccc74058ef32d83908e11d550e461a2ace"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "17349c25c80b0007de103bd268796513691982b1a01503daabfb46011b85197b"
+      "sha256": "b2aa5ef641c05c60cc14a06fe886dcbdfe20872728297a847397696e4bb8607c"
     }
   ],
-  "readmeSha256": "63fe2999b7c6f954cdccf0d7c7c3e66d853b220e2c63b43bd3161a709b3c2e70",
+  "readmeSha256": "e4f6eb702e587de16010300c11ab7e0d609ee43ce1744ec00c2b2251ec8f09d7",
   "readmeLanguageGaps": [],
-  "sourceTree": "d8750bb534e071bee1ec42e656366d04f8849d7a",
-  "publicTree": "c2152d4ae7b6d8efb12824e4ac432d82064d1d64",
-  "packageSha256": "176a4e6b8806780aeb362d37edc020179d9ec2e53376462123fba30c81a21faa",
+  "sourceTree": "13d95c400f3c53c33e473c1a368193fb19fa9e6a",
+  "publicTree": "2278fafdae82c83b113a2b5d1ef73aa93737f6bb",
+  "packageSha256": "7510e328c9a32c70e0ee242f776d6b9d632daab91573adb6e4424ff5fd7795c0",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,16 +44,16 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Rendered all 80 pages in the three v8.3.3 PDFs. Compared every page to v8.3.2 after normalizing the version, and confirmed all 85 URL annotations and all 9 embedded image occurrences were preserved. Checked page 29 visually and aligned its full-auto start, continuous loop stop and one-file download test with the app controls. The distributed copies have the same hashes as the reviewed files.",
-  "findings": "Compared the complete v8.3.2 and v8.3.3 README. All 20 sections retain their order and previous content. The full-auto and continuous loop instructions add two bilingual paragraphs, and the changelog records the fix. Two of the 103 links advance to the new version of the same FourPanel asset. Checked input confirmation, STEP2 category selection and continuous loop stop against ControlBar, the workflow hook and the regression tests.",
+  "manualFindings": "Compared every page in all three exported PDFs against the prior edition. Preserved 85 previous link annotations and nine embedded image instances. The updated guides contain 81 pages and 86 links. Viewed the changed-page renders for the cover, settings example, closing placement and the new prepublication review. The distribution files match the reviewed exports.",
+  "findings": "Compared all README paragraphs, links, images and ordered sections. The body adds three bilingual paragraphs on hand and dialogue review, action and publication. The ending paragraph now matches both book outline and render prompts. The release links, changelog and pricing check date match this build. Prior explanations, media and destinations remain in the document.",
   "pricingReview": {
-    "version": "8.3.3",
-    "sourceSha256": "e8e7f4aba6a2e59ac38db5aabac9e8ccac40ff18ffe780ead81f5493c5a72584",
-    "checkedAt": "2026-12-01T01:31:34.755Z",
+    "version": "8.3.4",
+    "sourceSha256": "3f5fe60c70c56f69d326d531c861ab3d1aaf78af1caf66fbb21bc5ff23b9bd8d",
+    "checkedAt": "2026-12-01T10:18:40.159Z",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Compared Standard provider prices separately from Batch. GPT Image 2.6 Sunburst per million tokens: $8 image input, $2 cached image input, $30 image output, $5 text input, $1.25 cached text. Gemini Nano Banana 2.1 lists $1.50 input, $7.50 text and thinking output, and $0.0336 per 1K image. Gemini 3.8 Flash lists $0.75 input and $3.75 output through December 31."
+    "findings": "Read Standard pricing separately from Batch. Image 2.6 Sunburst lists $8/$2/$30 for image input/cache/output and $5/$1.25 for text input/cache per million tokens. Nano Banana 2.1 lists $1.50 input, $7.50 text/thinking output, $0.0336 per 1K image. Gemini 3.8 Flash promotion runs through December 31. The settings, dated README and published guide figures agree."
   }
 }

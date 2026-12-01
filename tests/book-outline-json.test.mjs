@@ -37,10 +37,22 @@ test('outline strict JSON schema reaches fixed Luna transport without model fall
  bodies.length=0;globalThis.fetch=async(_url,init)=>{bodies.push(JSON.parse(init.body));return Response.json({choices:[{finish_reason:'length',message:{content:text.slice(0,-2)}}]});};
  await assert.rejects(client.callOpenAIText('JSON only',null,null,null,options),error=>error.code==='OUTPUT_TOKEN_LIMIT');assert.equal(bodies.length,1);
 });
-test('future ending keeps approved text literal, bottom priority and title typography, independent switches',()=>{
+test('outline and rendering place the literal ending for the layout and reading order at a readable size',()=>{
  for(const endingText of ['END','おしまい','おわり'])for(const endingOverlap of [true,false]){
  const prompt=buildBookPresentation({presentation:{endingText,endingOverlap},kind:'comic',pageIndex:4,showTitle:false,pageNumber:true});
- assert.ok(prompt.includes(JSON.stringify(endingText)));assert.match(prompt,/lower-right first.*lower-center, then lower-left/);assert.match(prompt,/inside the final panel/);assert.match(prompt,/Do not move it above/);assert.match(prompt,/typographic mood/);assert.match(prompt,/faces, hands.*page numbers and footer/);assert.match(prompt,/never substitute/);assert.match(prompt,/independent page number/);
+ assert.ok(prompt.includes(JSON.stringify(endingText)));
+ for(const stage of [buildBookOutlineRequest(project),prompt]){
+   assert.match(stage,/inside the final panel/);
+   assert.match(stage,/explicitly requested position/);
+   assert.match(stage,/open space on the left, center and right/);
+   assert.match(stage,/last speaker/);
+   assert.match(stage,/read at phone page width/);
+   assert.match(stage,/contrasting outline when needed/);
+   assert.doesNotMatch(stage,/lower-right first|at lower-right, then/);
+   assert.match(stage,/typographic mood/);
+   assert.match(stage,/faces, hands.*page numbers and footer/);
+ }
+ assert.match(prompt,/never substitute/);
  }
  assert.doesNotMatch(buildBookPresentation({presentation:{},pageIndex:2}),/Final story lettering/);
 });
