@@ -28,9 +28,23 @@ test('owned full-auto gaps, retry waits and loop reservations remain stoppable, 
 test('existing full-auto trigger consumes the UI observation without changing resume or execution routing',()=>{
  const hook=readFileSync(new URL('../src/hooks/useMangaWorkflow.js',import.meta.url),'utf8').replace(/\r\n/g,'\n');
  const match=hook.match(/フルオート生成トリガー監視\n  useEffect\(\(\) => \{([\s\S]*?)\n    \/\/ eslint-disable/);assert.ok(match);
- const calls=[],context=vm.createContext({triggerFullAuto:3,consumedFullAutoTriggerRef:{current:2},fullAutoAbortRef:{current:false},scenarioRunEpochRef:{nextFullAutoRound:true},runFullAuto:options=>calls.push(options)});
+ const calls=[],context=vm.createContext({triggerFullAuto:3,consumedFullAutoTriggerRef:{current:2},fullAutoAbortRef:{current:false},isEndlessModeRef:{current:true},scenarioRunEpochRef:{nextFullAutoRound:true},runFullAuto:options=>calls.push(options)});
  vm.runInContext(`(()=>{${match[1]}\n})()`,context);assert.equal(context.consumedFullAutoTriggerRef.current,3);assert.equal(calls.length,1);assert.equal(calls[0].resume,false);
  context.triggerFullAuto=4;context.fullAutoAbortRef.current=true;vm.runInContext(`(()=>{${match[1]}\n})()`,context);assert.equal(context.consumedFullAutoTriggerRef.current,4);assert.equal(calls.length,1);
+ // The timer fired with repeat ON. The user can still switch it OFF before React consumes the trigger.
+ context.triggerFullAuto = 5;
+ context.fullAutoAbortRef.current = false;
+ context.isFullAutoModeRef = {current:true};
+ context.isEndlessModeRef.current = false;
+ context.scenarioRunEpochRef.nextFullAutoRound = true;
+ context.setIsFullAutoMode = value => { context.fullAuto = value; };
+ context.setFullAutoStep = value => { context.step = value; };
+ vm.runInContext(`(()=>{${match[1]}\n})()`,context);
+ assert.equal(calls.length,1);
+ assert.equal(context.fullAuto,false);
+ assert.equal(context.step,0);
+ assert.equal(context.isFullAutoModeRef.current,false);
+ assert.equal(context.scenarioRunEpochRef.nextFullAutoRound,false);
 });
 test('actual stop markup and styles distinguish grey idle/stopped from red active, with compact nonoverlapping geometry',async()=>{
  const server=await createServer({appType:'custom',logLevel:'silent',server:{middlewareMode:true}});

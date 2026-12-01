@@ -393,7 +393,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     analysisModel: isOpenAIEngine ? analysisModelId : undefined,
     scenarioModel: isOpenAIEngine ? scenarioModelId : undefined,
     promptModel: isOpenAIEngine ? promptModelId : undefined,
-    inputMode, colorMode, fullAuto: isFullAutoMode, experimental: isExperimentalPage(),
+    inputMode, colorMode, fullAuto: isFullAutoMode, endless: isEndlessMode, experimental: isExperimentalPage(),
     imageCount: images.length, scenarioLength: scenario.length, promptLength: finalPrompt.length,
   });
 
@@ -511,17 +511,20 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   // Material identity is the boundary for every dependent run, including Web
   // attachment instructions. History remains intact; old active output cannot
   // silently become a result for a different set of references.
-  const invalidateReferenceOutputs = (previousImages, nextImages) => {
+  const invalidateReferenceOutputs = (previousImages, nextImages, keepModeSettings = false) => {
     setRecognitionDraft(null);
     setCastDraft(null);
     cancelApiWork();
     invalidateScenarioRun('素材変更');
-    fullAutoAbortRef.current = true;
-    isFullAutoModeRef.current = false;
-    isEndlessModeRef.current = false;
     scenarioRunEpochRef.fullAutoRun = (scenarioRunEpochRef.fullAutoRun || 0) + 1;
-    setIsFullAutoMode(false);
-    setIsEndlessMode(false);
+    if (!keepModeSettings) {
+      scenarioRunEpochRef.awaitingCast = false;
+      fullAutoAbortRef.current = true;
+      isFullAutoModeRef.current = false;
+      isEndlessModeRef.current = false;
+      setIsFullAutoMode(false);
+      setIsEndlessMode(false);
+    }
     setFullAutoStep(0);
     setIsAborting(false);
     if (previousImages && nextImages) setManualTopic(text => remapReferenceNumbers(text, previousImages, nextImages), {reason:'reference-remap',source:'reference-remap'});
@@ -551,8 +554,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setReferenceEditorError(result.error);
   };
   const editCastList = (text, options = {}) => {
-    if (options.commit && text === castListRef.current && text === castNameBaselineRef.current) return;
-    invalidateReferenceOutputs();
+    const waitingForCast = isFullAutoModeRef.current && scenarioRunEpochRef.awaitingCast;
+    if (!waitingForCast && options.commit && text === castListRef.current && text === castNameBaselineRef.current) return;
+    const keepLoopPreference = !isFullAutoModeRef.current && isEndlessModeRef.current;
+    invalidateReferenceOutputs(undefined, undefined, waitingForCast || keepLoopPreference);
     setCastDraft(text);
     try {
       const baseline = castNameBaselineRef.current;
@@ -561,6 +566,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       if (result.deferBaseline) castNameBaselineRef.current = baseline;
       setReferenceAssets(result.assets);
       setReferenceEditorError(result.error);
+      if (waitingForCast && options.commit && !result.error && result.castList.length >= 20) {
+        scenarioRunEpochRef.awaitingCast = false;
+        setTriggerFullAuto(prev => prev + 1);
+      }
     } catch (error) {
       setReferenceEditorError(error.message);
     }
@@ -727,8 +736,6 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
     // 非同期処理に入る前に、現在のキャストリストの値を保持しておく（累積・マージ用）
     let currentCastList = castListRef.current;
-    const armedFullAuto = isFullAutoModeRef.current && (continueFullAuto || (!scenario && !finalPrompt && !isSearching && !isGeneratingImage));
-    const armedEndless = armedFullAuto && isEndlessModeRef.current;
 
     setIsAnalyzing(true);
     setAnalyzeThought('制作素材の認識を開始しました。人物・表情集・三面図・背景・小物をまとめて確認します。');
@@ -755,7 +762,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       });
     }, 800);
 
-    let imageArray = [];
+    const imageArray = [];
     let detected360File = null; // [v3.48] 360度画像自動検出用
     let detectedStyleJson = null; // [v3.90] 作風JSON
 
@@ -794,65 +801,62 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       }
     }
 
+    if (inputEpoch !== scenarioRunEpochRef.current) return;
+    if (!imageArray.length && !detectedStyleJson && !detected360File) {
+      scenarioRunEpochRef.analysisFiles = null;
+      scenarioRunEpochRef.resume = null;
+      return false;
+    }
     // Check the complete addition before changing images, style or background, or calling an API.
     const addition = planImageAddition({
       existingImages: imagesRef.current,
       incomingImages: imageArray,
       backgroundEnabled: bg360EnabledRef.current || Boolean(detected360File),
     });
-    imageArray = addition.addedImages;
     const analysisImages = getReferenceImagesToAnalyze(addition.images, referenceAssetsRef.current);
     const deferAcceptance = collectCastNameEntries(currentCastList).length === 0 && Boolean(analysisImages.length || detected360File);
     let pendingPanorama = null, pendingPanoramaPart = null;
     if (deferAcceptance && detected360File && !analysisImages.length) {
       assertReferenceCharacterRequirement(currentCastList, referenceAssetsRef.current, addition.images, true);
     }
-    const acceptDeferredInputs = () => {
-      if (!deferAcceptance) return;
+    const acceptInputs = () => {
+      // Read the toggles at acceptance: either can change while STEP1 awaits vision.
+      const keepAuto = isFullAutoModeRef.current && (scenarioRunEpochRef.awaitingCast || continueFullAuto || (!scenario && !finalPrompt && !isSearching && !isGeneratingImage));
+      const keepLoop = isEndlessModeRef.current && (keepAuto || !isFullAutoModeRef.current);
       setImages(addition.images);
-      if (detectedStyleJson) setStyleJson(detectedStyleJson);
-      if (pendingPanorama) {
+      if (detectedStyleJson) {
+        setStyleJson(detectedStyleJson);
+        showStatus(`作風を適用: ${detectedStyleJson.style_name}`);
+      }
+      if (detected360File && (!deferAcceptance || pendingPanorama)) {
         setBg360Image(detected360File.base64);
         setBg360Enabled(true);
-        setBg360ImageParts(pendingPanoramaPart);
         setBg360Analysis(pendingPanorama);
-        setCustomLocation(pendingPanorama.location);
+        if (pendingPanorama) {
+          setBg360ImageParts(pendingPanoramaPart);
+          setCustomLocation(pendingPanorama.location);
+        }
       }
-      invalidateReferenceOutputs();
+      if (analysisImages.length || detected360File || detectedStyleJson) invalidateReferenceOutputs();
       inputEpoch = scenarioRunEpochRef.current;
-      if (armedFullAuto) {
+      if (keepAuto) {
+        scenarioRunEpochRef.awaitingCast = true;
         fullAutoAbortRef.current = false;
         isFullAutoModeRef.current = true;
         setIsFullAutoMode(true);
-        isEndlessModeRef.current = armedEndless;
-        setIsEndlessMode(armedEndless);
+      }
+      if (keepLoop) {
+        isEndlessModeRef.current = true;
+        setIsEndlessMode(true);
       }
     };
-    if (!deferAcceptance) setImages(addition.images);
-    if (detectedStyleJson && !deferAcceptance) {
-      setStyleJson(detectedStyleJson);
-      showStatus(`作風を適用: ${detectedStyleJson.style_name}`);
-    }
-
-    if (detected360File && !deferAcceptance) {
-      setBg360Image(detected360File.base64);
-      setBg360Enabled(true);
-      setBg360Analysis(null);
-    }
-    if (!deferAcceptance && (analysisImages.length || detected360File || detectedStyleJson)) invalidateReferenceOutputs();
+    if (!deferAcceptance) acceptInputs();
     scenarioRunEpochRef.resume = { step: 1 };
     inputEpoch = scenarioRunEpochRef.current;
     castRevisionAtStart = castRevisionRef.current;
     currentCastList = castListRef.current;
     isAnalyzingRef.current = true;
     setIsAnalyzing(true);
-    if (armedFullAuto) {
-      fullAutoAbortRef.current = false;
-      isFullAutoModeRef.current = true;
-      setIsFullAutoMode(true);
-      isEndlessModeRef.current = armedEndless;
-      setIsEndlessMode(armedEndless);
-    }
     beginApiWork('step1', {imageCount: analysisImages.length});
 
     // [v3.50] 360度画像が検出された場合、バックグラウンドで空間解析を実行
@@ -892,25 +896,28 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         beginApiWork('step1');
         if (!deferAcceptance) setCustomLocation('');
         showStatus('360°背景の空間解析に失敗しました。画像を確認して再試行してください。');
+        if (!analysisImages.length) throw err;
       } finally {
         if (inputEpoch === scenarioRunEpochRef.current) setIs360Analyzing(false);
       }
     }
 
-    if (analysisImages.length === 0 && detected360File) {
-      // 360度画像のみドロップされた場合はキャラシート解析をスキップ
-      clearInterval(thinkTimer);
-      setIsAnalyzing(false);
-      setAnalyzeThought(prev => prev + `\n> 🌐 360°背景の取り込み処理が終了しました。通常素材は保持され、後から追加もできます。`);
-      showStatus('360°背景の取り込み処理が終了しました。通常素材は後から追加できます。');
-      return;
-    }
+    const finishIntake = () => {
+      scenarioRunEpochRef.resume = null;
+      scenarioRunEpochRef.analysisFiles = null;
+      if (isFullAutoModeRef.current && !fullAutoAbortRef.current && scenarioRunEpochRef.awaitingCast && castListRef.current.length >= 20) {
+        scenarioRunEpochRef.awaitingCast = false;
+        setTriggerFullAuto(prev => prev + 1);
+      }
+    };
     if (analysisImages.length === 0) {
-      clearInterval(thinkTimer);
-      setIsAnalyzing(false);
-      if (detectedStyleJson) {
+      if (detected360File) {
+        setAnalyzeThought(prev => prev + `\n> 🌐 360°背景の取り込み処理が終了しました。通常素材は保持され、後から追加もできます。`);
+        showStatus('360°背景の取り込み処理が終了しました。通常素材は後から追加できます。');
+      } else if (detectedStyleJson) {
         setAnalyzeThought(prev => prev + `\n> ✅ 作風JSONを読み込みました。`);
       }
+      finishIntake();
       return;
     }
 
@@ -945,7 +952,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       const mergedAssets = mergeReferenceAnalysis(previousAssets, analysis, addition.images);
       const mergedCast = reconcileReferenceCast(castListRef.current, previousAssets, mergedAssets);
       assertReferenceCharacterRequirement(mergedCast, mergedAssets, addition.images, Boolean(pendingPanorama || (bg360EnabledRef.current && bg360ImageRef.current)));
-      acceptDeferredInputs();
+      if (deferAcceptance) acceptInputs();
       setCastList(mergedCast);
       setReferenceAssets(mergedAssets);
       setReferenceEditorError('');
@@ -959,20 +966,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         return prev + separator + thoughtTrace;
       });
       showStatus('素材の認識が完了しました。認識結果をシナリオ・描画指示・Web貼付文へ引き継ぎます。');
-      scenarioRunEpochRef.resume = null;
-      scenarioRunEpochRef.analysisFiles = null;
-
-      // [v2.78] フルオート武装中なら自動的にSTEP2→3→4を開始
-      if (isFullAutoModeRef.current) {
-        if (!fullAutoAbortRef.current) {
-          setTriggerFullAuto(prev => prev + 1);
-        } else {
-          setIsFullAutoMode(false);
-          setFullAutoStep(0);
-          setIsAborting(false);
-          showStatus("⏹ フルオートを中断しました。");
-        }
-      }
+      finishIntake();
       return true;
     } catch (error) {
       if (inputEpoch !== scenarioRunEpochRef.current) return;
@@ -2945,6 +2939,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       setIsGenerationError(false);
       if(qualityBudget.exhausted) {
         fullAutoAbortRef.current = true;
+        isFullAutoModeRef.current = false;
+        isEndlessModeRef.current = false;
         setIsFullAutoMode(false);
         setIsEndlessMode(false);
         setGenLog(prev=>[...prev,'[QUALITY QA] 検査未完了：合計600秒の上限に達したため終了しました。生成済み画像と検査結果を保持し、自動処理を停止しました。',
@@ -3326,6 +3322,12 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     if (triggerFullAuto > 0 && !fullAutoAbortRef.current) {
       const resume = !scenarioRunEpochRef.nextFullAutoRound;
       scenarioRunEpochRef.nextFullAutoRound = false;
+      if (!resume && !isEndlessModeRef.current) {
+        isFullAutoModeRef.current = false;
+        setIsFullAutoMode(false);
+        setFullAutoStep(0);
+        return;
+      }
       runFullAuto({ resume });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3498,13 +3500,15 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
             ? "🔄 ポリシーエラーのため次の作品に進みます..."
             : "🔄 生成エラーのため次の作品に進みます...");
         setTimeout(() => {
-          if (isCurrent()) {
+          if (isCurrent() && isEndlessModeRef.current) {
             scenarioRunEpochRef.nextFullAutoRound = true;
             setTriggerFullAuto(prev => prev + 1);
           } else if (ownsRun()) {
+            isFullAutoModeRef.current = false;
             setIsFullAutoMode(false);
             setFullAutoStep(0);
             setIsAborting(false);
+            if (step4ok && !fullAutoAbortRef.current) showStatus('作品を保存しました。連続ループを終了しました。');
           }
         }, 2000); // 少し待ってから次へ
         nextRoundQueued = true;
@@ -3546,7 +3550,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       stopApiProcessing();
       return;
     }
-    if (isAnalyzing || is360Analyzing || isSearching || isEnhancing || isAssembling
+    if (isSearching || isEnhancing || isAssembling
       || isGeneratingImage || isFixingPolicy || is360CameraWorking || policyAutoRetrying) {
       showStatus('処理が終わるか「緊急停止」で停止してから、フルオートを開始してください。');
       return;
@@ -3558,14 +3562,18 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     isFullAutoModeRef.current = true;
     setIsAborting(false);
     setIsFullAutoMode(true);
-    if (scenarioRunEpochRef.resume?.step === 1 && scenarioRunEpochRef.analysisFiles?.length) {
+    if (isAnalyzing || is360Analyzing || isAnalyzingRef.current) {
+      scenarioRunEpochRef.awaitingCast = true;
+      showStatus('素材の認識が完了すると、自動でSTEP2に進みます。');
+    } else if (scenarioRunEpochRef.resume?.step === 1 && scenarioRunEpochRef.analysisFiles?.length) {
       await processFiles(scenarioRunEpochRef.analysisFiles, { continueFullAuto: true });
     } else if (castList && castList.length >= 20) {
       // STEP1完了済み → 状態更新後に即実行させる
       setTriggerFullAuto(prev => prev + 1);
     } else {
       // STEP1未完了 → 武装待機
-      showStatus("🚀 フルオート待機中: キャラクターシートをドロップしてください");
+      scenarioRunEpochRef.awaitingCast = true;
+      showStatus("🚀 フルオート待機中: キャラクターシートを追加するか、人物設定を貼り付けて欄の外をクリックしてください。");
     }
   };
 
@@ -3582,6 +3590,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     scenarioRunEpochRef.fullAutoRun = (scenarioRunEpochRef.fullAutoRun || 0) + 1;
     invalidateScenarioRun('強制停止');
     scenarioRunEpochRef.resume = pending;
+    scenarioRunEpochRef.awaitingCast = false;
     scenarioRunEpochRef.nextFullAutoRound = false;
     if (isAnalyzing || is360Analyzing) setAnalyzeThought(prev => `${prev}\n> ⏹ 強制停止しました。取得済みデータを保持します。`);
     if (isAssembling) setAssembleThought(prev => `${prev}\n> ⏹ 強制停止しました。`);

@@ -25,7 +25,7 @@ function setup(existing = [], background = false) {
     isFullAutoModeRef: { current: false }, fullAutoAbortRef: { current: false },
     isEndlessModeRef: {current:false}, setIsEndlessMode:value=>{state.endless=value;}, setIsFullAutoMode:value=>{state.fullAuto=value;},
     setTriggerFullAuto:value=>{state.trigger=typeof value==='function'?value(state.trigger||0):value;},
-    setFullAutoStep:value=>{state.fullAutoStep=value;},
+    setFullAutoStep:value=>{state.fullAutoStep=value;}, setIsAborting:value=>{state.aborting=value;},
     invalidateReferenceOutputs:()=>{ctx.scenarioRunEpochRef.current++;},
     getReferenceImagesToAnalyze, mergeReferenceAnalysis, reconcileReferenceCast, assertReferenceCharacterRequirement, collectCastNameEntries,
     planImageAddition, assertImageInputBudget,
@@ -163,6 +163,85 @@ test('initial full-auto and endless arming survive its own material intake',asyn
   await processFiles([file(sheets(1)[0])]);
   assert.equal(state.fullAuto,true); assert.equal(state.endless,true);
   assert.ok(state.trigger); assert.equal(state.error,'');
+});
+
+test('a pending first recognition uses the current full-auto and repeat choices',async()=>{
+  for (const previouslyArmed of [false,true]) {
+    const {state,ctx,bindProcess}=setup();
+    ctx.setCastList('');
+    ctx.isFullAutoModeRef.current=previouslyArmed;
+    ctx.isEndlessModeRef.current=previouslyArmed;
+    const vision=ctx.callAI;
+    let resume;
+    const waiting=new Promise(resolve=>{resume=resolve;});
+    let called;
+    const inFlight=new Promise(resolve=>{called=resolve;});
+    ctx.callAI=async(...args)=>{called();await waiting;return vision(...args);};
+    ctx.invalidateReferenceOutputs=()=>{
+      ctx.scenarioRunEpochRef.current++;
+      ctx.isFullAutoModeRef.current=false;
+      ctx.isEndlessModeRef.current=false;
+    };
+    const work=bindProcess()([file(sheets(1)[0])]);
+    await inFlight;
+    ctx.isFullAutoModeRef.current=true;
+    ctx.scenarioRunEpochRef.awaitingCast=true;
+    ctx.isEndlessModeRef.current=!previouslyArmed;
+    resume();await work;
+    assert.equal(state.apiCalls,1);
+    assert.equal(state.trigger,1);
+    assert.equal(ctx.isEndlessModeRef.current,!previouslyArmed);
+  }
+});
+
+test('a recognized sheet advances an armed workflow once without another recognition call', async () => {
+  const { state, ctx, processFiles } = setup(sheets(1));
+  ctx.isFullAutoModeRef.current = true;
+  ctx.isEndlessModeRef.current = true;
+  ctx.scenarioRunEpochRef.awaitingCast = true;
+  await processFiles([file(state.images[0])]);
+  assert.equal(state.apiCalls, 0);
+  assert.equal(state.trigger, 1);
+  assert.equal(ctx.scenarioRunEpochRef.awaitingCast, false);
+  assert.equal(ctx.scenarioRunEpochRef.resume, null);
+  assert.equal(ctx.isEndlessModeRef.current, true);
+});
+
+test('a style with no cast leaves full-auto waiting without starting STEP2', async () => {
+  const { state, ctx, processFiles } = setup();
+  ctx.setCastList('');
+  ctx.isFullAutoModeRef.current = true;
+  ctx.scenarioRunEpochRef.awaitingCast = true;
+  await processFiles([jsonFile]);
+  assert.equal(state.style.style_name, 'new style');
+  assert.equal(ctx.scenarioRunEpochRef.awaitingCast, true);
+  assert.equal(state.apiCalls, 0);
+  assert.equal(state.trigger ?? 0, 0);
+});
+
+test('an invalid style file never starts a paid scenario for an armed cast', async () => {
+  const { state, ctx, processFiles } = setup();
+  ctx.isFullAutoModeRef.current = true;
+  ctx.scenarioRunEpochRef.awaitingCast = true;
+  await processFiles([{ ...jsonFile, text: async () => '{}' }]);
+  assert.equal(state.trigger ?? 0, 0);
+  assert.equal(state.apiCalls, 0);
+  assert.equal(ctx.scenarioRunEpochRef.awaitingCast, true);
+  assert.equal(state.style, 'old style');
+});
+
+test('failed panorama analysis keeps STEP1 available for retry and starts no scenario', async () => {
+  const { state, ctx, bindProcess } = setup(sheets(1));
+  ctx.isFullAutoModeRef.current = true;
+  ctx.scenarioRunEpochRef.awaitingCast = true;
+  ctx.callAI = async () => { throw new Error('panorama analysis failed'); };
+  const result = await bindProcess()([file('data:image/png;base64,cGFubw==', true)]);
+  assert.equal(result, false);
+  assert.equal(state.enabled, false);
+  assert.equal(state.fullAuto, false);
+  assert.equal(state.analyzing, false);
+  assert.deepEqual(ctx.scenarioRunEpochRef.resume, { step: 1 });
+  assert.equal(state.trigger ?? 0, 0);
 });
 
 for (const replacementName of ['New Person', 'Old Person']) test('delete then analyze replacement: '+replacementName, async () => {

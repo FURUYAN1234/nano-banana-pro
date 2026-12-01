@@ -227,6 +227,28 @@ test('full-auto cannot start another generation while a manual API request is st
   assert.equal(state.isSearching, true);
 });
 
+test('arming during STEP1 waits for the in-flight recognition without starting a second request', async () => {
+  const {state, bind} = harness({isAnalyzing:true, castList:'', processFiles:assert.fail});
+  await bind('handleFullAutoToggle')();
+  assert.equal(state.isFullAutoModeRef.current,true);
+  assert.equal(state.triggerFullAuto,undefined);
+  assert.equal(state.isAnalyzing,true);
+});
+
+test('turning off repeat between completed works cancels the next STEP2', async () => {
+  let next;
+  const {state, bind} = harness({isEndlessModeRef:{current:true},
+    generateScenarioFromNews:async()=> 'first script', assemblePrompt:async()=> 'first prompt',
+    regenerateImage:async()=>true, setTimeout:(fn,ms)=>{if(ms===2000)next=fn;else fn();return 1;},
+  });
+  await bind('runFullAuto')();
+  assert.equal(typeof next,'function');
+  state.isEndlessModeRef.current=false;
+  next();
+  assert.equal(state.triggerFullAuto,undefined);
+  assert.equal(state.isFullAutoMode,false);
+});
+
 test('full-auto resumes interrupted STEP1 with the retained files before any downstream work', async () => {
   const files = [{name:'retained-reference.png'}], calls = [];
   const {state, bind} = harness({castList:'',isAnalyzing:true,
@@ -322,8 +344,8 @@ test('the full-auto trigger resumes once, then the endless-loop trigger explicit
   });
   const run=bind('runFullAuto');
   const triggerBody=source.match(/if \(triggerFullAuto > 0 && !fullAutoAbortRef.current\) \{[\s\S]*?\n    \}/)[0];
-  const trigger=()=>new Function('triggerFullAuto','fullAutoAbortRef','scenarioRunEpochRef','runFullAuto',triggerBody)(
-    1,state.fullAutoAbortRef,state.scenarioRunEpochRef,options=>{nextRun=run(options);});
+  const trigger=()=>new Function('triggerFullAuto','fullAutoAbortRef','scenarioRunEpochRef','isEndlessModeRef','runFullAuto',triggerBody)(
+    1,state.fullAutoAbortRef,state.scenarioRunEpochRef,state.isEndlessModeRef,options=>{nextRun=run(options);});
   trigger(); await nextRun;
   assert.deepEqual(calls,[4]); assert.equal(typeof queued,'function');
   queued(); trigger(); await nextRun;

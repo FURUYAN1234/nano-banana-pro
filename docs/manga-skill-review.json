@@ -1,43 +1,37 @@
 {
   "format": 1,
-  "version": "8.3.2",
+  "version": "8.3.3",
   "skillSha256": "eba13fdabce0dbff795f9e63d1b2c1c0cb688622e482fd0a4091550add50b743",
-  "reviewedAt": "2026-11-30T22:49:09.018Z",
-  "reviewedSince": "2026-11-30T08:48:37.062Z",
+  "reviewedAt": "2026-12-01T01:31:34.755Z",
+  "reviewedSince": "2026-11-30T22:49:09.018Z",
   "sources": [
-    "Recent six-panel selected-edit report, page variants, original diagnostic export and corrected-image comparison. The manuscript and service receipts remain private.",
-    "Panel editing UI, bundled MCP contract and manga-book-production instructions."
+    "Browser full-auto and loop bug report and diagnostic export, the recorded browser reproduction, and the corresponding workflow changes.",
+    "The bundled manga-book-production instructions and their MCP resource served by the local application."
   ],
   "findings": [
     {
-      "disposition": "updated",
-      "observation": "Visible fingertips can extend beyond an interrupted frame border onto a receiving panel.",
-      "rule": "Check the actual selection thumbnail. Include the projecting subject with its owner and protect independent insets or another scene’s lettering.",
-      "reason": "The same selection rule applies to any panel, foreground subject and gutter."
-    },
-    {
-      "disposition": "updated",
-      "observation": "A sleeve can be visible beyond a speech balloon in a position inconsistent with its owner.",
-      "rule": "Count clearly visible ordinary human digits and trace visible shoulder, sleeve and forearm positions across occlusion.",
-      "reason": "Permits natural folds, foreshortening and occluded joints while retaining concrete defects."
-    },
-    {
       "disposition": "not_generalized",
-      "observation": "The reported panels occupied specific rows in one manuscript.",
-      "rule": "Keep coordinates, named actors and gestures specific to each manuscript.",
-      "reason": "Reading order and visible geometry determine the selection."
+      "observation": "The browser controls manage continuous generation of new independent works. The defects affected when those controls persist after input and when a new work starts.",
+      "rule": "Keep guidance for these controls in the application manual and regression tests.",
+      "reason": "The production skill manages an explicitly planned book and its ordered page jobs. It has no dependency on the browser continuous-loop settings."
+    },
+    {
+      "disposition": "already_covered",
+      "observation": "The five-page production plan retained its project and revision while browser verification was paused.",
+      "rule": "Read the current project, approval revision and job before resuming an existing work.",
+      "reason": "The bundled MCP handoff guidance already covers this workflow and prevents duplicate renders."
     }
   ],
   "checks": [
     {
-      "name": "Multiple panel layouts and owners",
+      "name": "Application regression tests",
       "result": "passed",
-      "evidence": "Geometry and gesture tests covered interruptions, slants, insets, masked overlap and multiple actor/position combinations in 4-, 6-, 7- and 8-panel pages."
+      "evidence": "The Node suite passed 2,839 tests, including changes to the full-auto transition, stopping the loop, and retaining the existing MCP production paths."
     },
     {
-      "name": "API and image readback",
+      "name": "Served production skill",
       "result": "passed",
-      "evidence": "GPT-6 Luna returned six contours. GPT Image 2.6 Sunburst / max returned two panels. Visual checks and decoded RGBA comparison confirmed the corrections and unchanged pixels outside the selected regions."
+      "evidence": "The local MCP returned manga://skills/book-production with the outline, approval, generation, and output checks present."
     }
   ]
 }

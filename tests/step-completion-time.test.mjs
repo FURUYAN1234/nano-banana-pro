@@ -103,6 +103,7 @@ test('inspection deadline returns control, stops full-auto and retains concrete 
   const block = source.slice(start,source.indexOf('\n      if(qualityResult.skipped)',start));
   let fullAuto = true, endless = true, logs = [], status;
   const scope = {qualityBudget:{exhausted:true}, fullAutoAbortRef:{current:false},
+    isFullAutoModeRef:{current:true}, isEndlessModeRef:{current:true},
     setIsFullAutoMode:value=>{fullAuto=value;}, setIsEndlessMode:value=>{endless=value;},
     setGenLog:update=>{logs=update(logs);}, showStatus:value=>{status=value;},
     qualityResult:{issues:[{reason:'Three attached arms'}]}, formatImageQualityIssue:issue=>issue.reason};
@@ -110,6 +111,8 @@ test('inspection deadline returns control, stops full-auto and retains concrete 
   assert.equal(result,false);
   assert.equal(fullAuto,false); assert.equal(endless,false);
   assert.equal(scope.fullAutoAbortRef.current,true);
+  assert.equal(scope.isEndlessModeRef.current,false,'the next manual restart must see the displayed loop setting');
+  assert.equal(scope.isFullAutoModeRef.current,false);
   assert.match(status,/検査未完了/);
   assert.ok(logs.some(line=>line.includes('Three attached arms')));
   assert.ok(logs.every(line=>!line.includes('PASS')));

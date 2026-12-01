@@ -58,3 +58,14 @@ test('disabled button and a failed asset load never submit files to STEP1', asyn
   assert.equal(calls, 0);
   assert.ok(errors.some(message => message.includes('読み込めませんでした')));
 });
+
+test('sample intake stays available while full-auto is waiting for its first cast',()=>{
+  const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');
+  const expression=app.match(/<SampleCharacterSheetsButton[^>]*disabled=\{([^}]+)\}/)[1];
+  const disabled=new Function('state',`with(state){return ${expression}}`);
+  const waiting={isFullAutoMode:true,isApiProcessing:true,isAnalyzing:false,
+    workflowScrollBusy:false,policyAutoRetrying:false,pendingAutomaticWork:false};
+  assert.equal(disabled(waiting),false);
+  for(const flag of ['workflowScrollBusy','policyAutoRetrying','pendingAutomaticWork'])
+    assert.equal(disabled({...waiting,[flag]:true}),true);
+});

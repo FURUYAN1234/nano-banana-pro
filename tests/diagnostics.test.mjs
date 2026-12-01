@@ -55,6 +55,15 @@ test('diagnostics discard unapproved fields and credentials rather than persisti
   assert.throws(() => makeDiagnosticEvent('private story', {}));
 });
 
+test('loop diagnostics distinguish ON, OFF and a missing setting in older records', () => {
+  for (const endless of [true, false]) {
+    const event = makeDiagnosticEvent('workflow.settings', {fullAuto:true, endless});
+    assert.equal(event.fullAuto, true);
+    assert.equal(event.endless, endless);
+  }
+  assert.equal(Object.hasOwn(makeDiagnosticEvent('workflow.settings', {}), 'endless'), false);
+});
+
 test('retention removes expired, oldest and duplicate rows, with UTF-8 byte and count limits', () => {
   const make = (id, time, extra = {}) => ({id, time, event: 'session.start', ...extra});
   const now = 10 * 86400000;

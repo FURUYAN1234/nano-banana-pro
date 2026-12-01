@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.3.2** / 現在のソース版: **v8.3.2**
+> Current source version: **v8.3.3** / 現在のソース版: **v8.3.3**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -30,6 +30,10 @@ Demo URL / デモサイト: [https://furuyan1234.github.io/nano-banana-pro/](htt
 [![Read the note article: features, examples and getting started / note記事で特徴・作例・始め方を読む](docs/assets/note-article-button.png)](https://note.com/happy_duck780/n/ndf063558c1f5)
 
 ### Character text without reference images / 人物参照画像なしの人物設定
+
+With **Full-auto** ON, paste a character profile in STEP1 and click outside the field, drop reference sheets, or load the samples. You can also turn Full-auto on during recognition. Once the profile is ready, STEP2 selects news categories and starts the scenario. / **全自動モード**を先にONにした場合は、STEP1に人物設定を貼り付けて欄の外をクリックするか、設定画をドロップするか、サンプル設定画を読み込みます。認識中にも全自動をONにできます。人物情報が確定すると、STEP2がニュースのカテゴリを選び、台本の生成を始めます。
+
+**Continuous loop** starts another story after the current one finishes. If you want to finish with the current story, turn the loop off before the next story begins. / **連続ループ生成**をONにすると、作品が完成するたびに次の作品へ進みます。現在の作品までで終える場合は、次の作品が始まる前にループをOFFにしてください。
 
 For a color manga page made from Story Maker text alone, paste the character profiles into STEP1 and the approved script into STEP2. STEP3 puts the story and written cast first, then supplies the original action, camera, speaker and dialogue for each panel. Standard color panels use pressure-varied G-pen strokes, with thick foreground contours and fine tapered details. Panels assigned a specific medium keep that medium. / Story Makerの文字素材だけでカラー漫画を作るときは、人物設定をSTEP1、台本をSTEP2に貼ります。STEP3はあらすじと人物設定を先に置き、各コマに元の動作・画角・話者・台詞を渡します。通常画風のカラーコマには強いGペンタッチを使い、手前の輪郭を太く、細部を鋭く抜きます。水彩などを指定したコマには、その描法を使います。
 
@@ -901,7 +905,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.2/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.2/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.3/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.3/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -965,7 +969,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.2 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.2 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.3 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.3 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 
@@ -1037,6 +1041,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.3.3 (2026-12-01)
+- **[Fix & UX]** Full-auto now starts STEP2 and selects its news categories when you enter a character profile after enabling it or enable it during sheet recognition. Turning continuous loop off cancels the pending next story, and an image review timeout clears the loop state used on restart. / 全自動を先にONにして人物設定を貼り付けたときと、設定画の認識中にONにしたときに、STEP2が題材を自動選択して始まるよう修正しました。連続ループをOFFにした直後の次作予約と、画像検査が時間切れになった後のループ状態も修正しました。
 
 ### v8.3.2 (2026-12-01)
 - **[Fix & UX]** Recover interrupted panel borders and edit inside selected outlines. Check visible finger counts and shoulder alignment across speech balloons. / 途切れたコマ枠の検出と輪郭を選ぶ部分修正を追加。手指の本数と吹き出しに隠れた腕の付け根の検査を改善。

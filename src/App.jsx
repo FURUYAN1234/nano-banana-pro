@@ -533,7 +533,7 @@ function App() {
           {!mcpControlState?.claimed&&<aside className="workflow-edit-notice"><strong>✎ 白い入力欄は、生成後も編集できます</strong><p>人物情報・台本・描画指示に手を入れてから次のSTEPへ進めます。自動処理を使う場合は「緊急停止」で止めてから編集してください。</p></aside>}
           <div  className="grid grid-cols-1 md:grid-cols-2 gap-8">
 
-            <SampleCharacterSheetsButton processFiles={processFiles} disabled={isAnalyzing || isApiProcessing} />
+            <SampleCharacterSheetsButton processFiles={processFiles} disabled={workflowScrollBusy || policyAutoRetrying || pendingAutomaticWork} />
 
             {/* 01: キャラクター入力 (Dynamic Style) */}
             <Step1Panel

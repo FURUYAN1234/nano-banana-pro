@@ -112,6 +112,7 @@ test('production final-selection block saves accepted snapshot before continuing
       setGeneratedImage() {}, setIsGenerationError() {}, setIsFallbackUsed() {}, setGenLog() {}, showStatus() {}, statCallback() {},
       scenarioRunEpochRef: { current: 1 }, qualityRunEpoch: 1, qualityRetryAbortRef: { current: false },
       fullAutoAbortRef: { current: false }, isFullAutoMode: ['full-auto', 'endless'].includes(mode),
+      isFullAutoModeRef: { current: autoMode }, isEndlessModeRef: { current: endlessMode },
       autoSaveFinalImage: async (snapshot, isCurrent) => {
         if (mode === 'save-failed') return false;
         const result = await save(snapshot, 'test', () => current.value && isCurrent());
@@ -143,6 +144,8 @@ test('production final-selection block saves accepted snapshot before continuing
     if(mode === 'review-timeout') {
       assert.equal(ctx.fullAutoAbortRef.current,true);
       assert.equal(autoMode,false); assert.equal(endlessMode,false);
+      assert.equal(ctx.isFullAutoModeRef.current,false);
+      assert.equal(ctx.isEndlessModeRef.current,false);
     }
   }
 });

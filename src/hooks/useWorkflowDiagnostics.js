@@ -4,19 +4,19 @@ import { configureDiagnosticSettings, observeDiagnosticRun, endDiagnosticRun, re
 // Observe existing state; diagnostic recording never drives the workflow itself.
 export function useWorkflowDiagnostics({isAnalyzing, isSearching, isAssembling, isGeneratingImage, isEnhancing, isFixingPolicy,
   provider, analysisModel, scenarioModel, promptModel, inputMode, colorMode,
-  fullAuto, experimental, imageCount, scenarioLength, promptLength}) {
+  fullAuto, endless, experimental, imageCount, scenarioLength, promptLength}) {
   const active = useRef({});
   useEffect(() => {
     const settings = {provider, analysisModel, scenarioModel, promptModel, inputMode, colorMode,
-      fullAuto, experimental, imageCount, scenarioLength, promptLength};
+      fullAuto, endless, experimental, imageCount, scenarioLength, promptLength};
     configureDiagnosticSettings(settings);
   }, [provider, analysisModel, scenarioModel, promptModel, inputMode, colorMode,
-    fullAuto, experimental, imageCount, scenarioLength, promptLength]);
+    fullAuto, endless, experimental, imageCount, scenarioLength, promptLength]);
 
   useEffect(() => {
     void recordDiagnostic('workflow.settings', {provider, analysisModel, scenarioModel, promptModel,
-      inputMode, colorMode, fullAuto, experimental});
-  }, [provider, analysisModel, scenarioModel, promptModel, inputMode, colorMode, fullAuto, experimental]);
+      inputMode, colorMode, fullAuto, endless, experimental});
+  }, [provider, analysisModel, scenarioModel, promptModel, inputMode, colorMode, fullAuto, endless, experimental]);
 
   useEffect(() => {
     for (const [operation, busy] of Object.entries({step1:isAnalyzing, step2:isSearching, step3:isAssembling, step4:isGeneratingImage, enhance:isEnhancing, safe_prompt:isFixingPolicy})) {

@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "e8e7f4aba6a2e59ac38db5aabac9e8ccac40ff18ffe780ead81f5493c5a72584",
-  "manualVersion": "8.3.2",
-  "manualSourceSha256": "4598fe5e2fb5c8ea14085788b81ad83663f31e6f432b0d5ca400c0b0a08ee459",
+  "manualVersion": "8.3.3",
+  "manualSourceSha256": "e3332b0eaab596cf3910893823a5c86d06396d15c6bf48dc360aee81c702b8e1",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "4269e89a9c4773b5ea620bf849c58d045f120608a882f0877e967818c2ebe703"
+      "sha256": "17408044d2b2537d935f1d9f9bed81ff8d160ceafa0e145298422e52630e80e6"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "c31e065aab4fb521a61d57ca60462f71f686207d3101646dcf30380377a3777c"
+      "sha256": "58559c31fbd5d843f5b04e7175c742b271b3dd6500d578a7d5f8dd18f69077df"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "aa27b0da6169bb40d1d05566f7fe8c6cec49481bbd833bc1648eb13b933bbae2"
+      "sha256": "17349c25c80b0007de103bd268796513691982b1a01503daabfb46011b85197b"
     }
   ],
-  "readmeSha256": "b54fb839a3686aff8dd8a35e0e6f44b54ef13a0a70779f1ab9575d7952836539",
+  "readmeSha256": "63fe2999b7c6f954cdccf0d7c7c3e66d853b220e2c63b43bd3161a709b3c2e70",
   "readmeLanguageGaps": [],
-  "sourceTree": "19dbbcf348b7995084d4873dddeb8858e0f890a6",
-  "publicTree": "ae90d4e0e4c38df7d1cadcd57f5d91fee159e027",
-  "packageSha256": "3560247f71490b4189df3883e0782d79a842e1592b0eb8f9b83f15228f652a73",
+  "sourceTree": "d8750bb534e071bee1ec42e656366d04f8849d7a",
+  "publicTree": "c2152d4ae7b6d8efb12824e4ac432d82064d1d64",
+  "packageSha256": "176a4e6b8806780aeb362d37edc020179d9ec2e53376462123fba30c81a21faa",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,16 +44,16 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Compared the 49-page full manual, 19-page OpenAI guide, and 12-page Gemini guide to the prior PDFs. All 85 URI annotations retain their page and target. Rendered all 80 pages, inspected the new full-manual outline and local-edit instructions, checked page bounds, and verified the distributed copies against the new PDFs.",
-  "findings": "Compared all 20 README sections with the pre-edit body and checked the changed instructions against the component and MCP schema. Of 103 absolute links parsed in each copy, only the two links to the versioned workflow ZIP change. The layout and editing sections now explain local selection, paid vision, outline exclusions, the preview and the mask limits.",
+  "manualFindings": "Rendered all 80 pages in the three v8.3.3 PDFs. Compared every page to v8.3.2 after normalizing the version, and confirmed all 85 URL annotations and all 9 embedded image occurrences were preserved. Checked page 29 visually and aligned its full-auto start, continuous loop stop and one-file download test with the app controls. The distributed copies have the same hashes as the reviewed files.",
+  "findings": "Compared the complete v8.3.2 and v8.3.3 README. All 20 sections retain their order and previous content. The full-auto and continuous loop instructions add two bilingual paragraphs, and the changelog records the fix. Two of the 103 links advance to the new version of the same FourPanel asset. Checked input confirmation, STEP2 category selection and continuous loop stop against ControlBar, the workflow hook and the regression tests.",
   "pricingReview": {
-    "version": "8.3.2",
+    "version": "8.3.3",
     "sourceSha256": "e8e7f4aba6a2e59ac38db5aabac9e8ccac40ff18ffe780ead81f5493c5a72584",
-    "checkedAt": "2026-11-30T22:49:09.018Z",
+    "checkedAt": "2026-12-01T01:31:34.755Z",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Standard provider prices checked in the official tables, separately from Batch. GPT Image 2.6 Sunburst per million tokens: $8 image input, $2 cached, $30 output, $5 text input, $1.25 cached text. Gemini Nano Banana 2.1 lists $1.50 input, $7.50 text/thinking output, $0.0336 per 1K image. Gemini 3.8 Flash lists $0.75 input and $3.75 output through December 31."
+    "findings": "Compared Standard provider prices separately from Batch. GPT Image 2.6 Sunburst per million tokens: $8 image input, $2 cached image input, $30 image output, $5 text input, $1.25 cached text. Gemini Nano Banana 2.1 lists $1.50 input, $7.50 text and thinking output, and $0.0336 per 1K image. Gemini 3.8 Flash lists $0.75 input and $3.75 output through December 31."
   }
 }

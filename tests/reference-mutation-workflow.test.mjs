@@ -34,6 +34,26 @@ function workflow() {
   return {state,ctx,a,b};
 }
 
+test('an armed initial cast paste waits through invalid drafts and starts STEP2 exactly once on commit',()=>{
+  const {state,ctx}=workflow();
+  ctx.imagesRef.current=[];ctx.setReferenceAssets([]);ctx.setCastList('');
+  ctx.scenarioRunEpochRef.awaitingCast=true;
+  const profile='## 1. 栞\n外見: 黒い短髪、丸い眼鏡。\n服装: 青緑のつなぎと黄色のスカーフ。';
+  ctx.editCastList('Topic: これは台本',{commit:false});
+  ctx.editCastList('Topic: これは台本',{commit:true});
+  assert.equal(ctx.isFullAutoModeRef.current,true);
+  assert.equal(ctx.isEndlessModeRef.current,true);
+  assert.equal(state.triggerFullAuto,undefined);
+  ctx.editCastList(profile,{commit:false});
+  assert.equal(state.triggerFullAuto,undefined);
+  state.triggerFullAuto=0;
+  ctx.editCastList(profile,{commit:true});
+  ctx.editCastList(profile,{commit:true});
+  assert.equal(state.triggerFullAuto,1);
+  assert.equal(ctx.isEndlessModeRef.current,true);
+  assert.equal(ctx.castListRef.current,profile);
+});
+
 test('the actual STEP1 textarea callback retains an invalid paste, blocks generation/copy, then accepts Story format',()=>{
   const step1=readFileSync(new URL('../src/components/Step1Panel.jsx',import.meta.url),'utf8');
   const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');

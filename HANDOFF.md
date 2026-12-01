@@ -1,3 +1,7 @@
+# v8.3.3 release candidate
+
+Full-auto now carries the initial character input through to STEP2 and can be enabled during recognition. Continuous loop checks the current switch before starting the next story. Reaching the inspection deadline clears both internal mode flags as well as the visible switches. See the [v8.3.3 release notes](docs/releases/v8.3.3.md).
+
 # v8.3.2 release candidate
 
 The editor recovers interrupted straight borders, accepts native outlines and protected cutouts, and checks the decoded PNG beyond the selected area. On a six-panel page, GPT-6 Luna returned all six outlines. Two approved GPT Image 2.6 Sunburst / max edits corrected an open palm and an arm hidden by a speech balloon. Both edits were compared with the original page. The areas outside both selections matched in all RGBA channels. Review the [v8.3.2 notes](docs/releases/v8.3.2.md) for the geometry and inspection limits.
