@@ -11,7 +11,7 @@ import {beginApiWork,cancelApiWork,getApiWorkSignal} from '../src/lib/api-work-c
 test('stop activation tracks actual manual work and terminal cancellation, not the auto toggle alone',()=>{
  beginApiWork('ui-state-fixture');
  assert.equal(isEmergencyStopWorkActive({isFullAutoMode:true},getApiWorkSignal()),false);
- for(const flag of ['isAnalyzing','is360Analyzing','isSearching','isEnhancing','isAssembling','isGeneratingImage','isFixingPolicy','is360CameraWorking','policyAutoRetrying'])assert.equal(isEmergencyStopWorkActive({[flag]:true},getApiWorkSignal()),true);
+ for(const flag of ['isAnalyzing','isInspectingPanels','is360Analyzing','isSearching','isEnhancing','isAssembling','isGeneratingImage','isFixingPolicy','is360CameraWorking','policyAutoRetrying'])assert.equal(isEmergencyStopWorkActive({[flag]:true},getApiWorkSignal()),true);
  assert.equal(isEmergencyStopWorkActive({},getApiWorkSignal()),false,'normal/error completion has no active work');
  cancelApiWork();assert.equal(isEmergencyStopWorkActive({isEnhancing:true,policyAutoRetrying:true},getApiWorkSignal()),false,'late busy flags cannot reactivate a stopped request');
  beginApiWork('fresh-ui-fixture');assert.equal(isEmergencyStopWorkActive({isSearching:true},getApiWorkSignal()),true);cancelApiWork();

@@ -61,7 +61,7 @@ function harness(overrides = {}) {
     originalScenario: '', scenarioThought: '', enhanceLog: '', genLog: [], finalPrompt: 'Original prompt',
     isSearching: false, isEnhancing: false, isGeneratingImage: false, isFixingPolicy: false,
     policyAutoRetrying: false, allowImageQualityRepair: true, is360CameraWorking: false, isFullAutoMode: false, isAborting: false,
-    isAssembling: false, isAnalyzing: false, experimentalEnabled: false,
+    isAssembling: false, isAnalyzing: false, isInspectingPanels: false, experimentalEnabled: false,
     get scenarioMode() { return this.experimentalEnabled ? 'experimental-manga' : 'four-panel'; },
     scenarioRunEpochRef: { current: 0 }, promptAssemblyRunRef: { current: 0 }, getWorkflowStep,
     promptAssemblyAbortRef: { current: null }, fullAutoAbortRef: { current: false },
@@ -220,11 +220,13 @@ test('full-auto retries a stopped manual STEP2 with its selected input mode and 
 });
 
 test('full-auto cannot start another generation while a manual API request is still active', async () => {
-  const {state, bind} = harness({isSearching: true});
-  await bind('handleFullAutoToggle')();
-  assert.notEqual(state.isFullAutoMode, true);
-  assert.equal(state.triggerFullAuto, undefined);
-  assert.equal(state.isSearching, true);
+  for (const operation of ['isSearching', 'isInspectingPanels']) {
+    const {state, bind} = harness({[operation]: true});
+    await bind('handleFullAutoToggle')();
+    assert.notEqual(state.isFullAutoMode, true);
+    assert.equal(state.triggerFullAuto, undefined);
+    assert.equal(state[operation], true);
+  }
 });
 
 test('arming during STEP1 waits for the in-flight recognition without starting a second request', async () => {
@@ -391,7 +393,7 @@ for (const outcome of ['success', 'failure']) {
 }
 
 test('force stop releases every STEP and full-auto/loop mode without clearing saved inputs or image', () => {
-  for (const mode of ['isAnalyzing', 'isSearching', 'isAssembling', 'isGeneratingImage', 'isFixingPolicy', 'isFullAutoMode']) {
+  for (const mode of ['isAnalyzing', 'isInspectingPanels', 'isSearching', 'isAssembling', 'isGeneratingImage', 'isFixingPolicy', 'isFullAutoMode']) {
     const { state, bind } = harness({ [mode]: true, generatedImage: 'best image', isEndlessMode: true });
     state.isFullAutoModeRef.current = true;
     state.isEndlessModeRef.current = true;
@@ -402,7 +404,7 @@ test('force stop releases every STEP and full-auto/loop mode without clearing sa
     assert.equal(state.fullAutoAbortRef.current, true);
     assert.equal(state.isFullAutoModeRef.current, false);
     assert.equal(state.isEndlessModeRef.current, false);
-    for (const flag of ['isAnalyzing', 'is360Analyzing', 'isSearching', 'isAssembling', 'isGeneratingImage', 'isFixingPolicy', 'isFullAutoMode', 'isEndlessMode']) {
+    for (const flag of ['isAnalyzing', 'isInspectingPanels', 'is360Analyzing', 'isSearching', 'isAssembling', 'isGeneratingImage', 'isFixingPolicy', 'isFullAutoMode', 'isEndlessMode']) {
       assert.equal(state[flag], false, `${mode}: ${flag}`);
     }
     beginApiWork();

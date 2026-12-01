@@ -50,6 +50,38 @@ async function start(h) {
 }
 const response = { base64Img: 'Y2FuZGlkYXRl', mimeType: 'image/png', usedModel: 'test-image-model' };
 
+test('paid panel inspection keeps STEP1 idle and owns the request until all thumbnails are ready', async () => {
+  const activity = [], operations = [];
+  const vision = Promise.withResolvers(), thumbnails = Promise.withResolvers(), cropping = Promise.withResolvers();
+  const h = setup({
+    setIsAnalyzing: value => activity.push(['step1', value]),
+    setIsInspectingPanels: value => activity.push(['panels', value]),
+    beginApiWork: operation => operations.push(operation),
+    getApiWorkSignal: () => new AbortController().signal,
+    createImageReviewBudget: () => ({ run: request => request() }),
+    inspectPanelOutlines: () => vision.promise,
+    readPanelStyleEditFrames: async (image, count, options) => {
+      assert.equal(options.observation.complete, true);
+      cropping.resolve();
+      await thumbnails.promise;
+      return { sourceImage: image, selectionMethod: 'vision', frames: Array.from({ length: count }, (_, index) => ({ index, region })) };
+    },
+  });
+  const input = { sourceImage: source, panelCount: 6, method: 'vision' };
+  const pending = h.context.preparePanelStyleEditor(input);
+  assert.deepEqual(activity, [['panels', true]]);
+  assert.deepEqual(operations, ['panel_inspect']);
+  vision.resolve({ complete: true });
+  await cropping.promise;
+  await assert.rejects(h.context.preparePanelStyleEditor(input), /処理の完了後/);
+  assert.deepEqual(activity, [['panels', true]]);
+  thumbnails.resolve();
+  assert.equal((await pending).frames.length, 6);
+  assert.deepEqual(activity, [['panels', true], ['panels', false]]);
+  assert.equal(h.state().displayed, source);
+  assert.equal(h.state().history.length, 1);
+});
+
 test('panel editing reports elapsed time for both providers and cleans up success, failure and stale runs', async () => {
   for (const isOpenAIEngine of [true, false]) for (const outcome of ['success', 'failure', 'stale']) {
     const h = setup({ isOpenAIEngine });

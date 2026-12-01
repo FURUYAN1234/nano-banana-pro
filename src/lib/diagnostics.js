@@ -18,7 +18,7 @@ const eventLabels = Object.freeze({'session.start':'画面の起動', 'workflow.
   'runtime.error':'画面の実行時エラー', 'react.error':'画面描画のエラー', 'workflow.cancel':'利用者による中断',
   'workflow.warning':'処理を継続する検査指摘', 'workflow.review':'台本の品質検査結果', 'image.review':'画像の品質検査と修正結果'});
 const applicationSpec = Object.freeze({
-  panelEditSelection:'表示画像の画素からコマ枠を検出し、途切れた枠は周囲の紙と残った四辺から候補を提示する。複雑な枠は手動輪郭または利用者が選ぶ有料AI解析を使う。合成後に輪郭の外と差し込みなどの除外範囲のRGBA一致を確認する。',
+  panelEditSelection:'表示画像の画素からコマ枠を検出し、途切れた枠は周囲の紙と残った四辺から候補を提示する。複雑な枠は手動輪郭または利用者が選ぶ有料AI解析を使う。有料コマ解析の実行名はpanel_inspectで、STEP4の修正欄を開いたまま処理する。合成後に輪郭の外と差し込みなどの除外範囲のRGBA一致を確認する。',
   gestureInspection:'大きく開いた人の手の指先を数え、指差す腕は本人の肩・袖と遮蔽物の先の前腕を照合する。見えている形に根拠のある破綻を修正対象にする。',
   diagnosticPanel:'調査ログのボタンを利用者やAIが押して開いた場合は確認用の表示。アプリが新たなエラーを検出して自動で開いた場合はエラー検出を表示する。確認中に新たなエラーを検出した場合もエラー検出の表示に切り替わる。',
   balloonCoordinates:'台本生成・構成監査・配置修復・描画指示は同じBalloonLayout契約を使用。speaker/x/anchor/routeが必須、yのみ任意。x/yは各コマ内の0〜1の座標で、PageCompositionのページ全体座標へ直接比較しない。途中ページに独立した結末は要求せず、人物・動作・話者・読順の実害は引き続き検査する。',

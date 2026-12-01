@@ -252,6 +252,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
   // States for Steps
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isInspectingPanels, setIsInspectingPanels] = useState(false);
   const isAnalyzingRef = useRef(false);
   const [isSearching, setIsSearching] = useState(false);
   const [isAssembling, setIsAssembling] = useState(false);
@@ -388,7 +389,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const genLogRef = useRef(null); // [v2.88] Auto-scroll for Image Gen Log
 
   useWorkflowDiagnostics({
-    isAnalyzing, isSearching, isAssembling, isGeneratingImage, isEnhancing, isFixingPolicy,
+    isAnalyzing, isInspectingPanels, isSearching, isAssembling, isGeneratingImage, isEnhancing, isFixingPolicy,
     provider: isOpenAIEngine ? 'openai' : 'gemini',
     analysisModel: isOpenAIEngine ? analysisModelId : undefined,
     scenarioModel: isOpenAIEngine ? scenarioModelId : undefined,
@@ -498,6 +499,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     // clear a successor's busy state when their requests eventually settle.
     setIsSearching(false);
     setIsAnalyzing(false);
+    setIsInspectingPanels(false);
     isAnalyzingRef.current = false;
     setIs360Analyzing(false);
     setIsEnhancing(false);
@@ -2090,32 +2092,32 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }
     const ticket = {};
     imageEditRunRef.preparing = ticket;
-    let observation;
-    if (method === 'vision') {
-      const run = { epoch, phase:'panel-inspection' };
-      imageEditRunRef.current = run;
-      setIsAnalyzing(true);
-      try {
+    const run = method === 'vision' ? { epoch, phase: 'panel-inspection' } : null;
+    try {
+      let observation;
+      if (run) {
+        imageEditRunRef.current = run;
+        setIsInspectingPanels(true);
         beginApiWork('panel_inspect');
         observation = await createImageReviewBudget().run(signal => inspectPanelOutlines(sourceImage, panelCount,
           (prompt, parts) => callAI(prompt, parts, null, () => {}, { visionModelId:analysisModelId,
             responseFormat:'json_object', outputProfile:'image-quality-review', signal })), getApiWorkSignal());
-      } finally {
-        if (imageEditRunRef.current === run) {
-          imageEditRunRef.current = null;
-          if (scenarioRunEpochRef.current===epoch) setIsAnalyzing(false);
-        }
+      }
+      const prepared = await readPanelStyleEditFrames(sourceImage, panelCount, { plan: sourceHistory?.experimentalPlan, editLineage,
+        interactive:true, observation, manual: method === 'manual' ? manual : undefined });
+      if (imageEditRunRef.displayedImage !== sourceImage || scenarioRunEpochRef.current !== epoch || imageEditRunRef.preparing !== ticket) {
+        throw new Error('修正元が変わりました。対象コマを確認し直してください。');
+      }
+      imageEditRunRef.prepared = { ...prepared, panelCount };
+      recordDiagnostic('panel.frames',{operation:'panel_inspect',outcome:prepared.selectionMethod || 'needs_outline',
+        panelCount,frameCount:prepared.frames.length,width:prepared.width,height:prepared.height});
+      return prepared;
+    } finally {
+      if (run && imageEditRunRef.current === run) {
+        imageEditRunRef.current = null;
+        if (scenarioRunEpochRef.current === epoch) setIsInspectingPanels(false);
       }
     }
-    const prepared = await readPanelStyleEditFrames(sourceImage, panelCount, { plan: sourceHistory?.experimentalPlan, editLineage,
-      interactive:true, observation, manual: method === 'manual' ? manual : undefined });
-    if (imageEditRunRef.displayedImage !== sourceImage || scenarioRunEpochRef.current !== epoch || imageEditRunRef.preparing !== ticket) {
-      throw new Error('修正元が変わりました。対象コマを確認し直してください。');
-    }
-    imageEditRunRef.prepared = { ...prepared, panelCount };
-    recordDiagnostic('panel.frames',{operation:'panel_inspect',outcome:prepared.selectionMethod || 'needs_outline',
-      panelCount,frameCount:prepared.frames.length,width:prepared.width,height:prepared.height});
-    return prepared;
   };
   const discardPanelStyleEdit = () => {
     imageEditRunRef.candidate = null;
@@ -3550,7 +3552,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       stopApiProcessing();
       return;
     }
-    if (isSearching || isEnhancing || isAssembling
+    if (isInspectingPanels || isSearching || isEnhancing || isAssembling
       || isGeneratingImage || isFixingPolicy || is360CameraWorking || policyAutoRetrying) {
       showStatus('処理が終わるか「緊急停止」で停止してから、フルオートを開始してください。');
       return;
@@ -3919,7 +3921,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const currentStep = referenceEditorError ? 1 : getWorkflowStep({ castList, scenario, finalPrompt, generatedImage,
     promptAssemblyRun: promptAssemblyRunRef.completedRun,
     imageSource: generationHistory.find(item => item.img === generatedImage)?.workflowSource });
-  const isApiProcessing = isAnalyzing || is360Analyzing || isSearching || isEnhancing || isAssembling
+  const isApiProcessing = isAnalyzing || isInspectingPanels || is360Analyzing || isSearching || isEnhancing || isAssembling
     || isGeneratingImage || isFixingPolicy || is360CameraWorking || policyAutoRetrying || isFullAutoMode;
   const pendingAutomaticWork = hasPendingAutomaticWork({ isFullAutoMode, fullAutoStep, triggerFullAuto,
     consumedFullAutoTrigger: consumedFullAutoTriggerRef.current, automaticAborted: fullAutoAbortRef.current });
@@ -4018,6 +4020,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     pendingAutomaticWork,
     stopApiProcessing,
     isAnalyzing,
+    isInspectingPanels,
     isAssembling,
     isCastListCopied,
     isCopied,

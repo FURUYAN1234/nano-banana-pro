@@ -10,7 +10,7 @@ export function isEmergencyStopWorkActive(state = {}, signal) {
   // An owned new queue can precede the next transport controller after an earlier stop.
   if (state.pendingAutomaticWork) return true;
   if (signal?.aborted) return false;
-  return ['isAnalyzing', 'is360Analyzing', 'isSearching', 'isEnhancing', 'isAssembling',
+  return ['isAnalyzing', 'isInspectingPanels', 'is360Analyzing', 'isSearching', 'isEnhancing', 'isAssembling',
     'isGeneratingImage', 'isFixingPolicy', 'is360CameraWorking', 'policyAutoRetrying']
     .some(flag => Boolean(state[flag]));
 }

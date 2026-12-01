@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.3.4** / 現在のソース版: **v8.3.4**
+> Current source version: **v8.3.5** / 現在のソース版: **v8.3.5**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -258,6 +258,8 @@ In OpenAI free layout, ask for diagonal borders or a distinct inset panel in STE
 For MCP production, use the same line in the page script and read back the saved script and drawing prompt before generation. For a local change, open the editor under the finished page and select a panel. / MCP制作でもページ台本に同じ行を記し、作画前に保存済み台本と描画指示を読み戻します。部分修正は完成原稿の「ページ全体／コマを選んで修正」を開き、「コマごと」を選びます。
 
 The app first looks for visible panel borders locally. Check the preview. If a hand crosses the border, or the page uses a slanted frame or an inset, choose “画像上で修正範囲を囲む”. Trace around the projecting fingers as well. Add an exclusion to protect an inset or a neighbouring balloon. You can also ask for an AI outline proposal for an additional charge. Choose “自由入力”, describe the change, then compare the original and the candidate before adopting it. The app checks the saved PNG pixel by pixel outside the selected outline, including excluded areas. / 最初は端末内で原稿の枠線を読み取ります。プレビューで枠をまたぐ指先が切れている場合や、斜め枠・差し込みがある場合は「画像上で修正範囲を囲む」で指先まで囲みます。「除外する範囲を追加」で差し込みコマや隣の吹き出しを保護できます。「画像からコマをAI解析」は追加料金のある輪郭提案です。「自由入力」に、たとえば「指差す男性の肩から袖と前腕が自然につながるように直す」と記し、候補を元のコマと比較して採用します。アプリは保存するPNGで輪郭の外と除外範囲の画素が元原稿に一致することを確かめます。
+
+During AI outline inspection, STEP4 keeps the current page and editor on screen. Choose a thumbnail when the outlines appear. If inspection fails, you can trace the outline on the same page. Manual tracing runs locally. / AI解析中もSTEP4の原稿と修正欄を表示し続けます。輪郭が表示されたらサムネイルを選んでください。解析に失敗したときも、その原稿で「画像上で修正範囲を囲む」を使えます。手動の範囲指定にはAPI料金がかかりません。
 
 For a curved or open edge, add `borders` to the frame, for example `"borders":{"left":"curved","bottom":"open"}`. An open edge separates scenes through blank space, values or silhouettes. Use `bleed` for artwork that reaches the page edge and choose one treatment per edge. For multiple foreground figures, use a distinct source panel for each entry in `foregrounds`, include those panels in `heroPanels`, and list the figures nearest first. This works with both color and monochrome. / 枠の辺を曲線にしたり枠線を開いたりするには、対象コマに `"borders":{"left":"curved","bottom":"open"}` のように指定します。開いた辺では余白・明暗・輪郭で場面を分けます。絵を用紙の端まで伸ばす断ち切りには `bleed` を使い、同じ辺に両方は指定しません。前景を複数出すときは、異なる元コマを `heroPanels` に入れ、`foregrounds` を手前の人物から順に並べます。カラーと白黒の両方で使えます。
 
@@ -911,7 +913,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.4/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.4/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.5/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.5/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -975,7 +977,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.4 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.4 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.5 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.5 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 
@@ -1047,6 +1049,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.3.5 (2026-12-01)
+- **[Fix & UX]** Keep the STEP4 panel editor and original page on screen throughout AI outline inspection. / STEP4で画像からコマをAI解析したときに編集欄が閉じる不具合を修正。処理中も元の原稿と選択欄を表示します。
 
 ### v8.3.4 (2026-12-01)
 - **[Fix & UX]** The manga skill now checks wrist orientation, balloon speakers and closing lettering. It also covers action framing and how to verify the complete published work. / 制作スキルに手首・話者・終幕文字の照合を追加。アクションの画角と、公開前後の全ページ確認を改訂。

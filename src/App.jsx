@@ -126,6 +126,7 @@ function App() {
     pendingAutomaticWork,
     stopApiProcessing,
     isAnalyzing,
+    isInspectingPanels,
     isAssembling,
     isCastListCopied,
     isCopied,
@@ -300,7 +301,7 @@ function App() {
   const workflowScrollBusy = isAnalyzing || is360Analyzing || isSearching || isAssembling || isEnhancing
     || is360CameraWorking || isGeneratingImage || isFixingPolicy || isAborting;
   const emptyStep1ScrollBusy = workflowScrollBusy || isFullAutoMode || isEndlessMode;
-  const emergencyStopActive = isEmergencyStopWorkActive({ isAnalyzing, is360Analyzing, isSearching, isEnhancing,
+  const emergencyStopActive = isEmergencyStopWorkActive({ isAnalyzing, isInspectingPanels, is360Analyzing, isSearching, isEnhancing,
     isAssembling, isGeneratingImage, isFixingPolicy, is360CameraWorking, policyAutoRetrying, isAborting,
     pendingAutomaticWork }, getApiWorkSignal());
   const nextActionReady = currentStep === 2 || (currentStep === 3 && scenarioModeValid && !isColorModeLocked)
@@ -465,7 +466,8 @@ function App() {
         }} 
         provider="openai" 
       />
-      <div ref={captureFixedHeader} className="app-fixed-header">
+      <div ref={captureFixedHeader} className="app-fixed-header" data-page-ready={Boolean(generatedImage) || undefined}>
+        <div className="app-header-content">
       <ControlBar
         embedded
         diagnosticHost={diagnosticHost}
@@ -476,8 +478,8 @@ function App() {
         onNavigateToStep={handleNavigateToStep}
         currentStep={currentStep}
         activeStep={isAnalyzing || is360Analyzing ? 1 : isSearching || isEnhancing ? 2
-          : isAssembling || is360CameraWorking || isFixingPolicy ? 3 : isGeneratingImage ? 4 : 0}
-        imagePhase={genLog.some(log => /\[QUALITY QA\]|\[候補比較\]/.test(String(log))) ? '検査中' : '生成中'}
+          : isAssembling || is360CameraWorking || isFixingPolicy ? 3 : isGeneratingImage || isInspectingPanels ? 4 : 0}
+        imagePhase={isInspectingPanels ? 'コマ解析中' : genLog.some(log => /\[QUALITY QA\]|\[候補比較\]/.test(String(log))) ? '検査中' : '生成中'}
         apiKey={apiKeyForUnlockedUi}
         isEndlessMode={isEndlessMode}
         setIsEndlessMode={setIsEndlessMode}
@@ -504,6 +506,7 @@ function App() {
         />
         <div ref={setDiagnosticHost} className="diagnostic-slot" />
         </div>
+        </div>
       </div>
       
         
@@ -521,7 +524,8 @@ function App() {
         <McpControlPanel execute={executeMcpOperation} cancel={stopApiProcessing} capture={workflow.captureMcpUiBackup} restore={workflow.restoreMcpState} onConnectionChange={setMcpControlState} operations={['read_state', 'apply_page', 'plan_story','generate_assets','recognition','scenario','enhance','prompt','image','image_edit','render_book','edit_state']} />
         {mcpControlState?.claimed&&<p className="mcp-manual-lock-notice" role="status">AI操作中・手動操作は停止中（スクロールと結果の確認はできます）</p>}
         {mcpControlState?.claimed&&<McpAssetGallery assets={workflow.mcpGeneratedAssets} />}
-        <main inert={mcpControlState?.claimed||undefined} className={`space-y-8 ${mcpControlState?.claimed?'mcp-manual-locked':''}`} style={{ filter: isMainLocked ? 'blur(10px)' : 'none', pointerEvents: isMainLocked ? 'none' : 'auto', transition: 'filter 0.5s ease' }}>
+        <main inert={mcpControlState?.claimed||undefined} className={mcpControlState?.claimed?'mcp-manual-locked':''} style={{ filter: isMainLocked ? 'blur(10px)' : 'none', pointerEvents: isMainLocked ? 'none' : 'auto', transition: 'filter 0.5s ease' }}>
+          <fieldset disabled={isInspectingPanels} className="space-y-8" style={{ minWidth: 0, margin: 0, padding: 0, border: 0 }}>
           {getEffectiveEngine(selectedEngine, enableOpenAIApi) === 'openai' && (
             <ModelSelectionPanel
               analysisModelId={analysisModelId} setAnalysisModelId={setAnalysisModelId}
@@ -541,7 +545,7 @@ function App() {
               isDragging={isDragging}
               setIsDragging={setIsDragging}
               apiKey={apiKeyForUnlockedUi}
-              processFiles={processFiles}
+              processFiles={isInspectingPanels ? () => showStatus('コマ解析が終わってから素材を追加してください。') : processFiles}
               imageInputBudget={imageInputBudget}
               imageInputError={imageInputError}
               currentStep={currentStep}
@@ -799,7 +803,8 @@ function App() {
 
           
           </div>)}
-          </main >
+          </fieldset>
+        </main>
 
         {!isAnalyzing && !isSearching && !isAssembling && <footer className="text-center text-slate-500 text-[9px] font-bold tracking-[0.3em] uppercase py-10 px-4">
           &copy; 2026 FURU <span className="mx-2 sm:mx-4">|</span> SUPER FURU AI 4-KOMA SYSTEM

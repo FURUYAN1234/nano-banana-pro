@@ -795,6 +795,14 @@ body {
 @media(min-width:721px) { .workflow-document-tools { top:20px; justify-content:flex-start; } }
 @media(max-width:720px) { .workflow-document-tools { top:68px; right:12px; justify-content:center; } .workflow-header-row { padding-top:172px; } }
 @media(max-width:480px) { .workflow-document-links { justify-content:center; gap:8px; } .workflow-document-tools { column-gap:20px; } .workflow-header-row { padding-top:204px; } }
+@media (max-width:720px) {
+  .app-fixed-header[data-page-ready] { --page-tools-space:172px; padding-top:var(--page-tools-space); }
+  .app-fixed-header[data-page-ready] .workflow-header-row { padding-top:0; }
+  .app-fixed-header[data-page-ready] .app-header-content { max-height:max(72px, calc(45dvh - var(--page-tools-space))); overflow-y:auto; overscroll-behavior:contain; }
+}
+@media (max-width:480px) {
+  .app-fixed-header[data-page-ready] { --page-tools-space:204px; }
+}
 @media(max-width:900px) {
   body:has(.api-key-overlay) .workflow-document-tools { top:12px; }
   .api-key-overlay { --connection-tools-space:136px; padding-top:var(--connection-tools-space); }

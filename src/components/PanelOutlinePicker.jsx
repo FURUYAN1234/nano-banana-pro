@@ -17,7 +17,7 @@ export default function PanelOutlinePicker({image, page, count, initialNumber, d
   const button={width:'auto',margin:0,padding:'6px 10px'};
   return <div style={{display:'grid',gap:6}}>
     <label>修正するコマ
-      <select value={panelNumber} disabled={disabled} onChange={e=>setPanelNumber(Number(e.target.value))}>
+      <select aria-label="修正するコマ" value={panelNumber} disabled={disabled} onChange={e=>setPanelNumber(Number(e.target.value))}>
         {Array.from({length:count},(_,i)=><option key={i} value={i+1}>{i+1}コマ目</option>)}
       </select>
     </label>

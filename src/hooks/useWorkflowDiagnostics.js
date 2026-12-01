@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { configureDiagnosticSettings, observeDiagnosticRun, endDiagnosticRun, recordDiagnostic } from '../lib/diagnostics.js';
 
 // Observe existing state; diagnostic recording never drives the workflow itself.
-export function useWorkflowDiagnostics({isAnalyzing, isSearching, isAssembling, isGeneratingImage, isEnhancing, isFixingPolicy,
+export function useWorkflowDiagnostics({isAnalyzing, isInspectingPanels, isSearching, isAssembling, isGeneratingImage, isEnhancing, isFixingPolicy,
   provider, analysisModel, scenarioModel, promptModel, inputMode, colorMode,
   fullAuto, endless, experimental, imageCount, scenarioLength, promptLength}) {
   const active = useRef({});
@@ -19,7 +19,7 @@ export function useWorkflowDiagnostics({isAnalyzing, isSearching, isAssembling, 
   }, [provider, analysisModel, scenarioModel, promptModel, inputMode, colorMode, fullAuto, endless, experimental]);
 
   useEffect(() => {
-    for (const [operation, busy] of Object.entries({step1:isAnalyzing, step2:isSearching, step3:isAssembling, step4:isGeneratingImage, enhance:isEnhancing, safe_prompt:isFixingPolicy})) {
+    for (const [operation, busy] of Object.entries({step1:isAnalyzing, step2:isSearching, step3:isAssembling, step4:isGeneratingImage, panel_inspect:isInspectingPanels, enhance:isEnhancing, safe_prompt:isFixingPolicy})) {
       if (busy && !active.current[operation]) {
         const run = observeDiagnosticRun(operation);
         active.current[operation] = {...run, startedAt: Date.now()};
@@ -30,5 +30,5 @@ export function useWorkflowDiagnostics({isAnalyzing, isSearching, isAssembling, 
         delete active.current[operation];
       }
     }
-  }, [isAnalyzing, isSearching, isAssembling, isGeneratingImage, isEnhancing, isFixingPolicy]);
+  }, [isAnalyzing, isInspectingPanels, isSearching, isAssembling, isGeneratingImage, isEnhancing, isFixingPolicy]);
 }
