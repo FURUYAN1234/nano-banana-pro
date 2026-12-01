@@ -1,49 +1,25 @@
 {
   "format": 1,
-  "version": "8.3.4",
+  "version": "8.3.5",
   "skillSha256": "7904a7d818d74bb8796760830f95bdbdf22a1e60aaef55064a6224535a07d3d4",
-  "reviewedAt": "2026-12-01T10:18:40.159Z",
-  "reviewedSince": "2026-12-01T01:31:34.755Z",
+  "reviewedAt": "2026-12-01T13:39:31.179Z",
+  "reviewedSince": "2026-12-01T10:18:40.159Z",
   "sources": [
-    "Approved rendered pages, original script, visual observations and subsequent author corrections.",
-    "Review of one-page and book instructions, source selection, exported artwork, and published reader previews."
+    "Original report about STEP4 after API image generation, the prior v8.3.2 release notes and the current application, manual and production skill at the candidate commit."
   ],
   "findings": [
     {
-      "disposition": "updated",
-      "observation": "A mirrored reaching hand, an ambiguous exchange, and small ending lettering escaped the first visual pass.",
-      "rule": "Trace the pose from the shoulder, read each balloon tail to its visible source, and check the literal ending at final reading width against the current export. Choose its position from composition and reading order.",
-      "reason": "A valid page count, literal text and five fingers can coexist with a visually misleading result."
-    },
-    {
-      "disposition": "updated",
-      "observation": "Action staging and speech punctuation had pending production feedback.",
-      "rule": "Apply the approved action-shot, bleed and panel-shape guidance and verify dialogue punctuation in the supplied script and visible lettering.",
-      "reason": "Both apply to future work and remain compatible with book-specific staging."
-    },
-    {
-      "disposition": "updated",
-      "observation": "Action, timing and publication checks need guidance at the sequence and destination level.",
-      "rule": "Plan action across shots, use sound and silence for the beat, and compare accepted pages and any requested supplementary material with the published reader.",
-      "reason": "A valid individual panel or upload count does not establish the complete sequence."
-    },
-    {
-      "disposition": "not_generalized",
-      "observation": "A recurring author preference and a particular finished layout were useful in the original work.",
-      "rule": "Keep account-specific publishing settings, browser and OS choices, individual layouts, promotional copy and deployment maintenance out of the public production skill.",
-      "reason": "Installation, artwork and publishing permissions differ per reader and project."
+      "disposition": "already_covered",
+      "observation": "The provider could return six outlines while the editor disappeared before the user could select any of them.",
+      "rule": "Keep the existing preview and outline guidance. Exercise UI lifecycle in the application regression tests.",
+      "reason": "The source image and panel geometry were valid. A production instruction for the artist would not prevent this React state regression."
     }
   ],
   "checks": [
     {
-      "name": "Artwork receipt and ending layout",
+      "name": "Previous and candidate apps, traced region and exclusions",
       "result": "passed",
-      "evidence": "The current five native PNGs, all 18 frames including the cover, 11 speech lines and the original panel edits were read back. Reversing the thumb, changing the last speaker or using the old ending location each failed. Layout instructions were exercised through both outline and rendering entry points."
-    },
-    {
-      "name": "Normal entry points and negative examples",
-      "result": "passed",
-      "evidence": "Node tests exercised the outline and image prompt with explicit and layout-dependent closing placement. Four Python artwork tests exercised the receipt checks. Public reader previews contained the approved cover and final page."
+      "evidence": "Under deterministic API responses the prior UI lost the open editor. In the candidate each of six thumbnails remained selectable at 1366px and 390px. Incomplete analysis and emergency stop preserved the existing selections. Each width also passed a pixel comparison on the manual crop and protected interior."
     }
   ]
 }

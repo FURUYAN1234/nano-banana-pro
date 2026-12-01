@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "3f5fe60c70c56f69d326d531c861ab3d1aaf78af1caf66fbb21bc5ff23b9bd8d",
-  "manualVersion": "8.3.4",
-  "manualSourceSha256": "1438aadfb2216241060504a1b450ed443ad2f73d639d8a5d2b6f67660653635b",
+  "manualVersion": "8.3.5",
+  "manualSourceSha256": "1316ab82e346c6bf635e7c5d83229458b6f105a8932490b60ab1573fb1652773",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "4442eea59c5f02f4401bbb7a23977b933b13fed8d575e86802d0a3f0b5bb2e76"
+      "sha256": "689ab8bf226336469840ebbff44f0a82058431cb166ae5385c52cba19d28e338"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "f6b59007e34594367077857fad80acccc74058ef32d83908e11d550e461a2ace"
+      "sha256": "8202363ca3aa312ccf2321d385b70a58bb06b45f4a09616bfd606dd2cc0b97ae"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "b2aa5ef641c05c60cc14a06fe886dcbdfe20872728297a847397696e4bb8607c"
+      "sha256": "e7a7ef353cdd862be645a0889efc0e39c09f47c126e747d6ee4ee8ba1508469a"
     }
   ],
-  "readmeSha256": "e4f6eb702e587de16010300c11ab7e0d609ee43ce1744ec00c2b2251ec8f09d7",
+  "readmeSha256": "f8d03d165c5b33f2ddfa028aa2e0f260a0520cc8df94e25795f2ca63f4b2cbc7",
   "readmeLanguageGaps": [],
-  "sourceTree": "13d95c400f3c53c33e473c1a368193fb19fa9e6a",
-  "publicTree": "2278fafdae82c83b113a2b5d1ef73aa93737f6bb",
-  "packageSha256": "7510e328c9a32c70e0ee242f776d6b9d632daab91573adb6e4424ff5fd7795c0",
+  "sourceTree": "0f7714614ef42bfd8494320a13db742945fdbb40",
+  "publicTree": "fd6859a62ccb6a1c7681a8e8edbb3674648bc3bd",
+  "packageSha256": "37a317102ecde20f63310a23cf95406c250d04f5c4e1b5203bfd42a44d829330",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,16 +44,16 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Compared every page in all three exported PDFs against the prior edition. Preserved 85 previous link annotations and nine embedded image instances. The updated guides contain 81 pages and 86 links. Viewed the changed-page renders for the cover, settings example, closing placement and the new prepublication review. The distribution files match the reviewed exports.",
-  "findings": "Compared all README paragraphs, links, images and ordered sections. The body adds three bilingual paragraphs on hand and dialogue review, action and publication. The ending paragraph now matches both book outline and render prompts. The release links, changelog and pricing check date match this build. Prior explanations, media and destinations remain in the document.",
+  "manualFindings": "Compared all 81 candidate PDF pages with v8.3.4. Text changed beyond the version only on page 26 of the system guide. All 86 link destinations and nine embedded images match. Compared all pages as rasters, reviewed the three pages with content-area differences, and verified the displayed crop instructions and page layout on page 26.",
+  "findings": "Compared every previous README line and section in order. Retained the previous procedures, illustrations and links with the current release versions. The added bilingual paragraph covers pending, successful and failed inspection, and distinguishes paid analysis from manual tracing. Compared the current controls and previews with both language descriptions.",
   "pricingReview": {
-    "version": "8.3.4",
+    "version": "8.3.5",
     "sourceSha256": "3f5fe60c70c56f69d326d531c861ab3d1aaf78af1caf66fbb21bc5ff23b9bd8d",
-    "checkedAt": "2026-12-01T10:18:40.159Z",
+    "checkedAt": "2026-12-01T13:39:30.823Z",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Read Standard pricing separately from Batch. Image 2.6 Sunburst lists $8/$2/$30 for image input/cache/output and $5/$1.25 for text input/cache per million tokens. Nano Banana 2.1 lists $1.50 input, $7.50 text/thinking output, $0.0336 per 1K image. Gemini 3.8 Flash promotion runs through December 31. The settings, dated README and published guide figures agree."
+    "findings": "Checked the official Standard tables on December 1. Sunburst image input/cached input/output are $8/$2/$30 and text input/cached input $5/$1.25 per million tokens. Gemini Nano Banana 2.1 input and text output and 1K image pricing agree with the current settings and manuals. No pricing changes for this patch."
   }
 }
