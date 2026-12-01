@@ -5,7 +5,7 @@ import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { buildEmotionBlock } from '../src/lib/panel-utils.js';
 import { OPENAI_IMAGE_PROMPT_MAX_CHARS } from '../src/lib/image-prompt-budget.js';
 import { normalizeOpenAIImageDataUrl, OPENAI_IMAGE_DATA_URL_MAX_CHARS } from '../src/lib/openai-image-references.js';
-import { outsidePanelMatches, panelRowSpans, regionsFromVisualContours } from '../src/lib/panel-outline.js';
+import { frameAtPagePoint, outsidePanelMatches, panelRowSpans, regionsFromVisualContours } from '../src/lib/panel-outline.js';
 import { findRuledEditFrames } from '../src/lib/panel-ruled-frames.js';
 import { detectVariablePanelFrames } from '../src/lib/manga-page-layout.js';
 
@@ -19,6 +19,18 @@ before(async () => {
   ({ experimentalLayout, experimentalLayoutOptions } = await server.ssrLoadModule('/src/lib/experimental-manga.js'));
 });
 after(async () => { await server?.close(); });
+
+test('pressing the page resolves the drawn silhouette, inset and protected gaps in page pixels', () => {
+  const frames = regionsFromVisualContours({width:100,height:100}, 2, {complete:true, frames:[
+    {panel:1,insetOf:null,outline:[[.1,.1],[.9,.1],[.9,.9],[.1,.9]],exclusions:[[[.15,.2],[.25,.2],[.25,.3],[.15,.3]]]},
+    {panel:2,insetOf:1,outline:[[.5,.5],[.8,.5],[.8,.8]],exclusions:[]},
+  ]});
+  assert.equal(frameAtPagePoint(frames, 35, 40).panelNumber, 1);
+  assert.equal(frameAtPagePoint(frames, 71, 60).panelNumber, 2);
+  assert.equal(frameAtPagePoint(frames, 52, 74).panelNumber, 1);
+  assert.equal(frameAtPagePoint(frames, 20, 25), null);
+  assert.equal(frameAtPagePoint(frames, 90, 40), null);
+});
 
 const image = (width, height, paint = (x, y) => [x % 256, y % 256, (x + y) % 256, 255]) => {
   const data = new Uint8ClampedArray(width * height * 4);

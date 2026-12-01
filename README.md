@@ -261,6 +261,8 @@ The app first looks for visible panel borders locally. Check the preview. If a h
 
 During AI outline inspection, STEP4 keeps the current page and editor on screen. Choose a thumbnail when the outlines appear. If inspection fails, you can trace the outline on the same page. Manual tracing runs locally. / AI解析中もSTEP4の原稿と修正欄を表示し続けます。輪郭が表示されたらサムネイルを選んでください。解析に失敗したときも、その原稿で「画像上で修正範囲を囲む」を使えます。手動の範囲指定にはAPI料金がかかりません。
 
+Click a panel on the displayed manuscript, use the panel-number menu, or select a thumbnail. The outline, number and preview follow the same selection. In manual tracing, each panel keeps its own unfinished outline while you switch numbers. Use “四角で囲む” to choose opposite corners or drag a rectangle. Confirming a traced panel keeps the other numbered panels available. / 原稿のコマを直接押すか、「修正するコマ」の番号またはサムネイルを選ぶと、輪郭とプレビューが切り替わります。手動指定中の点はコマごとに保持します。「四角で囲む」は対角の2点を押すかドラッグで指定できます。1コマの範囲を確定した後も、他の取得済みのコマを選べます。
+
 For a curved or open edge, add `borders` to the frame, for example `"borders":{"left":"curved","bottom":"open"}`. An open edge separates scenes through blank space, values or silhouettes. Use `bleed` for artwork that reaches the page edge and choose one treatment per edge. For multiple foreground figures, use a distinct source panel for each entry in `foregrounds`, include those panels in `heroPanels`, and list the figures nearest first. This works with both color and monochrome. / 枠の辺を曲線にしたり枠線を開いたりするには、対象コマに `"borders":{"left":"curved","bottom":"open"}` のように指定します。開いた辺では余白・明暗・輪郭で場面を分けます。絵を用紙の端まで伸ばす断ち切りには `bleed` を使い、同じ辺に両方は指定しません。前景を複数出すときは、異なる元コマを `heroPanels` に入れ、`foregrounds` を手前の人物から順に並べます。カラーと白黒の両方で使えます。
 
 ### An action beat in color and ink / カラーと白黒で描く動きの見せ場

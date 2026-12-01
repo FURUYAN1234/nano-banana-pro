@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import PanelOutlinePicker from './PanelOutlinePicker.jsx';
+import PanelPageOverlay from './PanelPageOverlay.jsx';
 
 const STYLES = [
   ['NORMAL', '通常'], ['POP_ART', 'POP'], ['WATERCOLOR', '水彩'],
@@ -12,7 +13,7 @@ const selectStyle = { width: 'auto', maxWidth: '100%', margin: 0, padding: '5px 
 const actionStyle = { margin: 0, padding: '7px 12px', fontSize: '13px', lineHeight: 1.5 };
 const validCount = value => Number.isInteger(value) && value >= 4 && value <= 8;
 
-function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled = true, busy = false, onPrepare, onGenerate, onAdopt, onDiscard }) {
+function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled = true, visible = true, overlayHost, busy = false, onPrepare, onGenerate, onAdopt, onDiscard }) {
   const [countChoice, setCountChoice] = useState('');
   const [prepared, setPrepared] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(null);
@@ -20,7 +21,8 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
   const [candidate, setCandidate] = useState(null);
   const [pending, setPending] = useState('');
   const [error, setError] = useState('');
-  const [drawing,setDrawing] = useState(false);
+  const [drawing,setDrawing] = useState(null);
+  const unnumberedSource = useRef(null);
   const sending = useRef(false);
   const active = useRef(true);
   const discardOnUnmount = useRef(onDiscard);
@@ -42,7 +44,7 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
     preparedSource.current = null;
     setPrepared(null);
     setSelectedIndex(null);
-    setDrawing(false);
+    setDrawing(null);
     setCandidate(null);
     setError('');
     setPending('prepare');
@@ -62,10 +64,10 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
     return () => { cancelled = true; };
   }, [count, knownCount, maxPanelCount, enabled, image, busy]);
   const frame = prepared?.frames.find(item => item.index === selectedIndex);
-  const frameLabel = (item, position) => prepared?.readingOrderConfirmed && Number.isInteger(item.panelNumber)
-    ? `${item.panelNumber}コマ目` : `範囲${position + 1}（順番未確認）`;
+  const frameLabel = item => (prepared?.readingOrderConfirmed || item.selectionMethod === 'manual') && Number.isInteger(item.panelNumber)
+    ? `${item.panelNumber}コマ目` : `範囲${item.rangeNumber ?? item.index + 1}（順番未確認）`;
   const selectedLabel = frame && frameLabel(frame, prepared.frames.indexOf(frame));
-  const targetLabel = prepared?.readingOrderConfirmed && frame && Number.isInteger(frame.panelNumber)
+  const targetLabel = (prepared?.readingOrderConfirmed || frame?.selectionMethod === 'manual') && frame && Number.isInteger(frame.panelNumber)
     ? `${frame.panelNumber}コマ目` : '選んだ範囲';
   const { mode, style, instruction } = edit;
   const trimmedInstruction = instruction.trim();
@@ -90,9 +92,16 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
     if (!active.current) return;
     if (result?.sourceImage!==image || !result.frames?.length) throw new Error('コマの輪郭を確認できません。画像上で修正範囲を指定できます。');
     setPrepared(result);
-    setSelectedIndex(method==='manual'?result.frames[0].index:null);
-    setDrawing(false);
+    setSelectedIndex(method === 'manual' ? result.frames.find(item => item.panelNumber === manual.panelNumber)?.index ?? null : null);
+    setDrawing(null);
   });
+  const startDrawing = number => {
+    if (!drawing) unnumberedSource.current = frame?.panelNumber == null ? frame?.index : undefined;
+    const known = prepared.frames.find(item => item.panelNumber === number && (prepared.readingOrderConfirmed || item.selectionMethod === 'manual'));
+    setSelectedIndex(known?.index ?? null);
+    setDrawing(number);
+    setError('');
+  };
 
   return (
     <div className="w-full text-left" style={{ width: '100%', fontSize: '13px', lineHeight: 1.5 }}>
@@ -110,15 +119,31 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
         </>}
 
         {prepared && !candidate && !drawing && <div style={{margin:'6px 0'}}>
+          <label style={labelStyle}>修正するコマ
+            <select aria-label="修正するコマ" style={selectStyle} value={frame ? `frame-${frame.index}` : ''} disabled={locked}
+              onChange={event => {
+                const [action, value] = event.target.value.split('-');
+                if (action === 'draw') startDrawing(Number(value));
+                else setSelectedIndex(action === 'frame' ? Number(value) : null);
+              }}>
+              <option value="">コマを選択</option>
+              {prepared.frames.map((item, position) => <option key={item.index} value={`frame-${item.index}`}>{frameLabel(item, position)}</option>)}
+              {Array.from({length: count}, (_, i) => i + 1).filter(number => !prepared.frames.some(item => item.panelNumber === number && (prepared.readingOrderConfirmed || item.selectionMethod === 'manual')))
+                .map(number => <option key={`draw-${number}`} value={`draw-${number}`}>{number}コマ目を囲む</option>)}
+            </select>
+          </label>
+          {prepared.frames.length > 0 && <p style={copyStyle}>原稿の上を押してもコマを選べます。</p>}
           {prepared.needsOutline && <p style={copyStyle}>枠の途切れや重なりがあり、自動でコマを切り出せませんでした。画像から輪郭を解析するか、修正範囲を囲んでください。</p>}
           {(prepared.needsOutline || ['rules','manual','vision'].includes(prepared.selectionMethod)) &&
             <button type="button" style={actionStyle} disabled={locked} onClick={()=>chooseOutline('vision')}>画像からコマをAI解析（追加課金あり）</button>}
-          <button type="button" style={actionStyle} disabled={locked} onClick={()=>{setError('');setDrawing(true);}}>画像上で修正範囲を囲む</button>
+          <button type="button" style={actionStyle} disabled={locked} onClick={()=>startDrawing(frame?.panelNumber || 1)}>画像上で修正範囲を囲む</button>
         </div>}
         {prepared && !candidate && drawing && <PanelOutlinePicker image={image} page={prepared} count={count}
-          disabled={locked} initialNumber={frame?.panelNumber} onConfirm={manual=>chooseOutline('manual',manual)}
-          onCancel={()=>{setDrawing(false);setError('');}} />}
+          overlayHost={visible ? overlayHost : null} disabled={locked} panelNumber={drawing} onNumberChange={startDrawing}
+          onConfirm={manual=>chooseOutline('manual',{...manual, sourceIndex:unnumberedSource.current})} onCancel={()=>{setDrawing(null);setError('');}} />}
         {prepared?.frames.length>0 && !candidate && !drawing && <>
+          {visible && overlayHost && <PanelPageOverlay host={overlayHost} page={prepared} frames={prepared.frames}
+            selectedIndex={selectedIndex} onSelect={setSelectedIndex} disabled={locked} label={frameLabel} />}
           <p style={copyStyle} className="text-xs text-slate-300">選んだコマだけを修正します。元画像は採用まで保持します。</p>
           {['rules','vision'].includes(prepared.selectionMethod) && <p style={copyStyle}>輪郭の候補です。枠越えした人物と差し込みコマの範囲をプレビューで確認してください。</p>}
           {!prepared.readingOrderConfirmed && <p style={{ ...copyStyle, color: '#fde68a' }} className="text-xs text-amber-200">{prepared.readingOrderNote || 'コマの順番を確認できませんでした。画像で修正する範囲を選んでください。'}</p>}

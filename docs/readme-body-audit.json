@@ -1,7 +1,7 @@
 {
   "pricingSourceSha256": "3f5fe60c70c56f69d326d531c861ab3d1aaf78af1caf66fbb21bc5ff23b9bd8d",
   "manualVersion": "8.3.5",
-  "manualSourceSha256": "1316ab82e346c6bf635e7c5d83229458b6f105a8932490b60ab1573fb1652773",
+  "manualSourceSha256": "d32e31de847550b3922310d2389719b7c169284454fa12ebe39644eebaa1bf9f",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -13,10 +13,10 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "e7a7ef353cdd862be645a0889efc0e39c09f47c126e747d6ee4ee8ba1508469a"
+      "sha256": "8a6f0c1cc0df0e408cb79cf054dc3a2bb9fa4e0316e4e0c9c69f29c1a52058b2"
     }
   ],
-  "readmeSha256": "f8d03d165c5b33f2ddfa028aa2e0f260a0520cc8df94e25795f2ca63f4b2cbc7",
+  "readmeSha256": "0447bfb045a6a16cde7ee083439f3d874b29e305c36bde6e69788c63a1f12710",
   "readmeLanguageGaps": [],
   "sourceTree": "0f7714614ef42bfd8494320a13db742945fdbb40",
   "publicTree": "fd6859a62ccb6a1c7681a8e8edbb3674648bc3bd",
@@ -45,7 +45,7 @@
     "CLIP Drop / 習作・ベータ版"
   ],
   "manualFindings": "Compared all 81 candidate PDF pages with v8.3.4. Text changed beyond the version only on page 26 of the system guide. All 86 link destinations and nine embedded images match. Compared all pages as rasters, reviewed the three pages with content-area differences, and verified the displayed crop instructions and page layout on page 26.",
-  "findings": "Compared every previous README line and section in order. Retained the previous procedures, illustrations and links with the current release versions. The added bilingual paragraph covers pending, successful and failed inspection, and distinguishes paid analysis from manual tracing. Compared the current controls and previews with both language descriptions.",
+  "findings": "Compared every previous README line and section in order. Retained the previous procedures, illustrations and links with the current release versions. The bilingual instructions cover direct page clicks, the numbered selector, thumbnail previews, manual rectangle input and retaining confirmed crops. Compared the current controls and previews with both language descriptions.",
   "pricingReview": {
     "version": "8.3.5",
     "sourceSha256": "3f5fe60c70c56f69d326d531c861ab3d1aaf78af1caf66fbb21bc5ff23b9bd8d",

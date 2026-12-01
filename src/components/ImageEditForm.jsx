@@ -31,7 +31,7 @@ export function ImageEditSection({ image, busy = false, panelEditor, children })
             <option value="whole">絵全体</option>
           </select>
         </label>
-        {selectedTarget === 'panel' && React.cloneElement(panelEditor, { enabled: hasOpened })}
+        {selectedTarget === 'panel' && React.cloneElement(panelEditor, { enabled: hasOpened, visible: expanded })}
         <div data-edit-target="whole" hidden={selectedTarget !== 'whole'}>{children}</div>
       </div>
     </div>

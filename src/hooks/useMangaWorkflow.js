@@ -25,6 +25,7 @@ import { assertRenderOptions, DEFAULT_SHOW_WATERMARKS, isValidWatermarkText, rea
 import { collectCastNameEntries } from '../lib/panel-utils.js';
 import { buildImageEditRequest } from '../lib/image-edit.js';
 import { readPanelStyleEditFrames, preparePanelStyleEdit, composePanelStyleEdit, inspectPanelOutlines } from '../lib/panel-style-edit.js';
+import { applyManualPanel } from '../lib/panel-outline.js';
 import { formatApiErrorGuide } from '../lib/api-errors.js';
 import { generateImageWithOpenAI, setOpenAIApiKey } from '../lib/openai';
 import {buildOpenAIReferencePlan, appendOpenAIReferencePrompt, appendOpenAIWebReferencePrompt, getOpenAIPromptBodyBudget, measureOpenAIImagePrompt, stripImageReferenceManifest} from '../lib/openai-image-references.js';
@@ -2073,6 +2074,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       throw new Error('表示中の画像を選び、処理の完了後にコマを確認してください。');
     }
     const epoch = scenarioRunEpochRef.current;
+    const cached = imageEditRunRef.prepared;
+    const previous = cached?.sourceImage === sourceImage && cached.panelCount === panelCount ? cached : null;
+    if (method === 'local' && previous && (['manual','vision'].includes(previous.selectionMethod) ||
+        previous.frames.some(item => item.selectionMethod === 'manual'))) return previous;
     const sourceHistory = generationHistory.find(item => item.img === sourceImage);
     const editLineage = [];
     const visited = new Set();
@@ -2103,13 +2108,14 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           (prompt, parts) => callAI(prompt, parts, null, () => {}, { visionModelId:analysisModelId,
             responseFormat:'json_object', outputProfile:'image-quality-review', signal })), getApiWorkSignal());
       }
-      const prepared = await readPanelStyleEditFrames(sourceImage, panelCount, { plan: sourceHistory?.experimentalPlan, editLineage,
+      let prepared = await readPanelStyleEditFrames(sourceImage, panelCount, { plan: sourceHistory?.experimentalPlan, editLineage,
         interactive:true, observation, manual: method === 'manual' ? manual : undefined });
       if (imageEditRunRef.displayedImage !== sourceImage || scenarioRunEpochRef.current !== epoch || imageEditRunRef.preparing !== ticket) {
         throw new Error('修正元が変わりました。対象コマを確認し直してください。');
       }
+      if (method === 'manual') prepared = applyManualPanel(previous, prepared, manual.sourceIndex);
       imageEditRunRef.prepared = { ...prepared, panelCount };
-      recordDiagnostic('panel.frames',{operation:'panel_inspect',outcome:prepared.selectionMethod || 'needs_outline',
+      recordDiagnostic('panel.frames',{operation:'panel_inspect',outcome:method === 'manual' ? 'manual' : prepared.selectionMethod || 'needs_outline',
         panelCount,frameCount:prepared.frames.length,width:prepared.width,height:prepared.height});
       return prepared;
     } finally {
@@ -2178,8 +2184,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       if (result.removedMargins) log('[コマ修正] 生成画像で追加された帯と余白を除き、元の枠に収まることを確認しました。');
       const candidate = {
         sourceImage, sourceHistory, panelIndex, panelNumber: frame.panelNumber, panelCount: prepared.panelCount,
-        ...(prepared.selectionMethod==='vision' ? {panelInspection:prepared.frames.map(({index,panelNumber,region,ambiguousOverlap})=>({index,panelNumber,region,...(ambiguousOverlap?{ambiguousOverlap:true}:{})}))} : {}),
-        region: { ...frame.region }, selectionMethod: prepared.selectionMethod, mode, style, instruction: editInstruction,
+        ...(prepared.selectionMethod==='vision' && !prepared.frames.some(item => item.selectionMethod === 'manual') ? {panelInspection:prepared.frames.map(({index,panelNumber,region,ambiguousOverlap})=>({index,panelNumber,region,...(ambiguousOverlap?{ambiguousOverlap:true}:{})}))} : {}),
+        region: { ...frame.region }, selectionMethod: frame.selectionMethod || prepared.selectionMethod, mode, style, instruction: editInstruction,
         before: edit.before, after: result.after, image: result.dataUrl,
         modelId: response.usedModel, provider: isOpenAIEngine ? 'openai' : 'gemini', prompt: edit.request.prompt,
         inputImages: edit.request.imageInputs.map(item => ({ role: 'edit_source', dataUrl: item.image_url })),

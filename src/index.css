@@ -383,6 +383,37 @@ body {
   min-height: min(60vh, 480px);
 }
 
+.step4-image-frame {
+  display: inline-grid;
+  position: relative;
+  max-width: 100%;
+}
+.step4-image-frame > img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 70vh;
+}
+.panel-page-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.panel-page-region {
+  fill: #38bdf8;
+  fill-opacity: .035;
+  stroke: #0284c7;
+  stroke-width: 2px;
+}
+.panel-page-region[aria-pressed="true"], .panel-page-region:focus-visible {
+  fill-opacity: .27;
+  stroke: #075985;
+  stroke-width: 5px;
+}
+
 .step4-processing-status {
   position: absolute;
   top: 50%;

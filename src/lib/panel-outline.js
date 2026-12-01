@@ -77,6 +77,46 @@ export function panelRowSpans(region) {
   return Array.from({length:region.height}, (_,row)=>visibleIntervals(region,region.y+row+.5));
 }
 
+export function frameAtPagePoint(frames, x, y) {
+  const pixelX = Math.floor(x), pixelY = Math.floor(y);
+  let hit = null;
+  for (const frame of frames) {
+    const region = frame.region;
+    if (pixelX < region.x || pixelX >= region.x + region.width ||
+        pixelY < region.y || pixelY >= region.y + region.height) continue;
+    if (!visibleIntervals(region, pixelY + .5).some(([left, right]) => pixelX >= left && pixelX < right)) continue;
+    if (!hit || region.width * region.height < hit.region.width * hit.region.height) hit = frame;
+  }
+  return hit;
+}
+
+// An unnumbered crop and an explicitly traced story panel can coexist. Give the
+// old visual candidate a separate selection index instead of inventing its number.
+export function applyManualPanel(previous, result, sourceIndex) {
+  if (!previous?.frames.length) return result;
+  const edited = { ...result.frames[0], selectionMethod: 'manual' };
+  const replaced = previous.frames.find(item => item.panelNumber === edited.panelNumber)
+    ?? previous.frames.find(item => item.index === sourceIndex && item.panelNumber == null);
+  const alternate = Math.max(edited.index, ...previous.frames.map(item => item.index)) + 1;
+  const frames = previous.frames.filter(item => item !== replaced).map(item => {
+    if (item.index !== edited.index) return item;
+    return { ...item, index: alternate, rangeNumber: item.rangeNumber ?? item.index + 1 };
+  });
+  frames.push(edited);
+  if (previous.readingOrderConfirmed) frames.sort((a,b) => a.panelNumber - b.panelNumber);
+  return { ...previous, needsOutline: false, frames };
+}
+
+export function regionOutline(region) {
+  if (region.outline) return region.outline;
+  const {x, y, width, height} = region;
+  return [[x,y],[x+width,y],[x+width,y+height],[x,y+height]];
+}
+
+export const ringPath = points => points.length ? 'M' + points.map(p => p.join(',')).join('L') + 'Z' : '';
+export const shapePath = shape => Array.isArray(shape) ? ringPath(shape)
+  : [ringPath(regionOutline(shape)), ...(shape.exclusions || []).map(shapePath)].join(' ');
+
 function shareVisiblePixels(a,b) {
   if (a.x>=b.x+b.width || b.x>=a.x+a.width) return false;
   const end=Math.min(a.y+a.height,b.y+b.height);

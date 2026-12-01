@@ -415,6 +415,7 @@ export default function Step4Panel({
   const [webMetadataError, setWebMetadataError] = React.useState('');
   const [imageMetadataError, setImageMetadataError] = React.useState('');
   const [displayedImageSize, setDisplayedImageSize] = React.useState(null);
+  const [panelOverlayHost, setPanelOverlayHost] = React.useState(null);
 
   const getCurrentMetadataInputImages = () => {
     const inputImages = images.map(dataUrl => ({ role: getReferenceMetadataRole(getReferenceAsset(referenceAssets, dataUrl)), dataUrl }));
@@ -1470,8 +1471,10 @@ No explanations. No partial results.`;
           {generatedImage ? (
             <div className="w-full h-full flex flex-col items-center justify-center gap-4">
               <div ref={imageResultRef} className="step4-image-display">
-                <img src={generatedImage} className={`max-w-full max-h-[70vh] object-contain shadow-2xl${isGeneratingImage ? '' : ' generated-image-reveal'}`} alt="Generated Result"
-                  onLoad={event => setDisplayedImageSize({ image: generatedImage, width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} />
+                <span className="step4-image-frame" ref={setPanelOverlayHost}>
+                  <img src={generatedImage} className={`max-w-full max-h-[70vh] object-contain shadow-2xl${isGeneratingImage ? '' : ' generated-image-reveal'}`} alt="Generated Result"
+                    onLoad={event => setDisplayedImageSize({ image: generatedImage, width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} />
+                </span>
                 {isGeneratingImage && processingStatus}
               </div>
               <p style={{ fontSize: '11px', lineHeight: 1.6 }} className="text-slate-400">{getDisplayedImageInfo(displayedImageSize?.image === generatedImage ? displayedImageSize : null, displayedHistory?.pageLayout)}</p>
@@ -1479,6 +1482,7 @@ No explanations. No partial results.`;
                 busy={imageEditorBusy}
                 panelEditor={preparePanelStyleEditor && generatePanelStyleEdit && adoptPanelStyleEdit && discardPanelStyleEdit && (
                   <PanelStyleEditForm image={generatedImage}
+                    overlayHost={panelOverlayHost}
                     panelCount={displayedHistory?.metadataContext?.settings?.panel_count}
                     maxPanelCount={isOpenAIImageMode ? 8 : 4}
                     busy={imageEditorBusy}

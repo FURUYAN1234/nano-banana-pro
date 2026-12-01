@@ -2,7 +2,7 @@
   "format": 1,
   "version": "8.3.5",
   "skillSha256": "7904a7d818d74bb8796760830f95bdbdf22a1e60aaef55064a6224535a07d3d4",
-  "reviewedAt": "2026-12-01T13:39:31.179Z",
+  "reviewedAt": "2026-12-01T14:21:55.662Z",
   "reviewedSince": "2026-12-01T10:18:40.159Z",
   "sources": [
     "Original report about STEP4 after API image generation, the prior v8.3.2 release notes and the current application, manual and production skill at the candidate commit."
@@ -19,7 +19,7 @@
     {
       "name": "Previous and candidate apps, traced region and exclusions",
       "result": "passed",
-      "evidence": "Under deterministic API responses the prior UI lost the open editor. In the candidate each of six thumbnails remained selectable at 1366px and 390px. Incomplete analysis and emergency stop preserved the existing selections. Each width also passed a pixel comparison on the manual crop and protected interior."
+      "evidence": "Under deterministic API responses the prior UI lost the open editor. In the candidate each of six thumbnails remained selectable at 1366px and 390px. Incomplete analysis and emergency stop preserved the existing selections. At both widths all six page hits and numbered selections opened their own crops. The second and fifth outlines changed independently. Confirming the fifth kept all six choices and excluded the sixth inset in the native preview. A live API generation and inspection had returned six selectable thumbnails without resetting STEP4."
     }
   ]
 }

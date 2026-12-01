@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { addGenerationHistoryItem } from '../src/lib/generation-history.js';
+import { applyManualPanel } from '../src/lib/panel-outline.js';
 
 const workflow = readFileSync(new URL('../src/hooks/useMangaWorkflow.js', import.meta.url), 'utf8');
 const region = { x: 5, y: 8, width: 20, height: 10 };
@@ -12,6 +13,7 @@ function setup(overrides = {}) {
   let logs = [], now = 1000, timerId = 0;
   let displayed = source, history = [{ id: 1, img: source, metadataContext: { settings: { panel_count: 6 } } }], busy = false;
   const context = {
+    applyManualPanel,
     isOpenAIEngine: true, generatedImage: source, generationHistory: history, colorMode: 'color', recordDiagnostic:()=>{},
     isGeneratingImage: false, isSearching: false, isAssembling: false, isEnhancing: false,
     isAnalyzing: false, is360CameraWorking: false, isFixingPolicy: false, isFullAutoMode: false,
@@ -49,6 +51,44 @@ async function start(h) {
   return { pending };
 }
 const response = { base64Img: 'Y2FuZGlkYXRl', mimeType: 'image/png', usedModel: 'test-image-model' };
+
+test('drawing a panel on a page with unknown reading order keeps the other visual alternatives unnumbered', () => {
+  const frames = Array.from({length:4}, (_,index) => ({index,panelNumber:null,thumbnail:'original-'+index,region}));
+  const previous = {readingOrderConfirmed:false, frames};
+  const edited = {index:1,panelNumber:2,thumbnail:'traced',region};
+  for (const sourceIndex of [undefined, 3]) {
+    const result = applyManualPanel(previous, {frames:[edited]}, sourceIndex);
+    assert.equal(result.frames.length, sourceIndex === undefined ? 5 : 4);
+    assert.equal(new Set(result.frames.map(f => f.index)).size, result.frames.length);
+    assert.equal(result.frames.find(f => f.index === 1).panelNumber, 2);
+    assert.equal(result.frames.find(f => f.thumbnail === 'original-1').rangeNumber, 2);
+    assert.ok(result.frames.filter(f => f.thumbnail !== 'traced').every(f => f.panelNumber === null));
+  }
+});
+
+test('tracing one numbered frame after a stop keeps the other prepared crops usable for edits', async () => {
+  const frames = Array.from({length:6}, (_, index) => ({index, panelNumber:index+1,
+    region:{...region,y:index*12}, thumbnail:'crop-'+index}));
+  const newRegion = { ...region, x:9 };
+  const h = setup({readPanelStyleEditFrames: async (image, _count, options) => ({
+    sourceImage:image, readingOrderConfirmed:true, selectionMethod:options.manual ? 'manual' : 'rules',
+    frames:options.manual ? [{...frames[4], region:newRegion, thumbnail:'new-crop'}] : frames,
+  })});
+  const input = {sourceImage:source, panelCount:6};
+  await h.context.preparePanelStyleEditor(input);
+  h.context.scenarioRunEpochRef.current++;
+  const updated = await h.context.preparePanelStyleEditor({...input, method:'manual', manual:{panelNumber:5, outline:[[9,8],[29,8],[9,18]]}});
+  assert.equal(updated.frames.length, 6);
+  assert.equal(updated.frames[4].region, newRegion);
+  assert.equal(updated.frames[5], frames[5]);
+  const restored = await h.context.preparePanelStyleEditor(input);
+  assert.equal(restored.frames[4].thumbnail, 'new-crop');
+  const pending = h.context.generatePanelStyleEdit({...args, panelIndex:5, region:frames[5].region});
+  await new Promise(setImmediate);
+  assert.equal(h.calls.length, 1);
+  h.calls[0].resolve(response);
+  assert.equal((await pending).panelNumber, 6);
+});
 
 test('paid panel inspection keeps STEP1 idle and owns the request until all thumbnails are ready', async () => {
   const activity = [], operations = [];

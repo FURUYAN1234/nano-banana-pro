@@ -53,7 +53,7 @@ function mount(props = {}, componentName = 'default') {
   const code = transformSync(readFileSync(new URL('../src/components/PanelStyleEditForm.jsx', import.meta.url), 'utf8'),
     { loader: 'jsx', format: 'cjs', jsx: 'transform' }).code;
   const context = { module: { exports: {} }, require: name => {
-    if (name === './PanelOutlinePicker.jsx') return {default:() => null, __esModule:true};
+    if (name === './PanelOutlinePicker.jsx' || name === './PanelPageOverlay.jsx') return {default:() => null, __esModule:true};
     assert.equal(name, 'react'); return react;
   } };
   vm.runInNewContext(code, context);
@@ -149,7 +149,7 @@ test('preparation is automatic and local after a valid count; paid controls requ
   assert.equal(h.find('button', '修正（追加課金あり）'), undefined);
   assert.equal(h.nodes().some(node => node.props?.['aria-label'] === '修正方法'), false);
   h.button('2コマ目').props.onClick(); h.render();
-  assert.deepEqual(h.nodes().filter(node => node.type === 'option' && node.props.value && !['style', 'free'].includes(node.props.value)).map(node => node.props.value),
+  assert.deepEqual(h.nodes().find(node => node.props?.['aria-label'] === '変更後の絵柄').props.children.flat().filter(node => node.props.value).map(node => node.props.value),
     ['NORMAL', 'POP_ART', 'WATERCOLOR', 'GEKIGA', 'SKETCH', 'CHIBI_GAG']);
   assert.equal(h.button('2コマ目を修正（追加課金あり）').props.disabled, true);
   for (const node of h.nodes().filter(node => node.type === 'select')) {
@@ -162,6 +162,22 @@ test('preparation is automatic and local after a valid count; paid controls requ
   assert.equal(h.button('2コマ目を修正（追加課金あり）').props.disabled, false);
   assert.match(h.text(), /追加課金あり/);
   assert.doesNotMatch(h.text(), /OpenAI画像APIを1回/);
+});
+
+test('selecting a frame number changes the actual crop and selects the matching manual result among all frames', async () => {
+  const h = mount();
+  await h.settle();
+  h.change('修正するコマ', 'frame-4');
+  assert.equal(h.nodes().find(n => n.props?.alt === '修正対象のプレビュー').props.src, frames[4].thumbnail);
+  h.button('画像上で修正範囲を囲む').props.onClick(); h.render();
+  const picker = () => h.nodes().find(n => typeof n.props?.onConfirm === 'function').props;
+  assert.equal(picker().panelNumber, 5);
+  picker().onNumberChange(2); h.render();
+  assert.equal(picker().panelNumber, 2);
+  await picker().onConfirm({ panelNumber: 2, outline: [[1,1],[9,1],[9,9]] }); h.render();
+  assert.equal(h.nodes().find(n => n.props?.alt === '修正対象のプレビュー').props.src, frames[1].thumbnail);
+  h.change('修正するコマ', 'frame-5');
+  assert.equal(h.nodes().find(n => n.props?.alt === '修正対象のプレビュー').props.src, frames[5].thumbnail);
 });
 
 test('candidate generation is single-flight and adopt/discard need no confirmation checkbox', async () => {

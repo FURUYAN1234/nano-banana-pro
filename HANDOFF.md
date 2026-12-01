@@ -2,6 +2,8 @@
 
 STEP4 now keeps its panel editor mounted through paid outline inspection. The request, local crops and diagnostics belong to `panel_inspect`. The previous screen lost its selection even when the provider returned six outlines. Browser regression checks on the same saved page cover success, an incomplete response, emergency stop and manual exclusions at desktop and phone widths. See the [v8.3.5 release notes](docs/releases/v8.3.5.md).
 
+The numbered menu and the clickable manuscript share the thumbnail selection, including inset regions. Manual drafts belong to the chosen panel. A confirmed manual region replaces only that numbered crop. A local verification with the connected provider generated a page and received six outlines from GPT-6 Luna. The script, image, prompt and two history entries remained visible while switching through all six previews.
+
 # v8.3.4 release candidate
 
 The production skill now checks the rendered wrist, balloon speaker and closing lettering against the approved script and PNG. The outline and drawing prompts share placement by reading order. The skill also documents action across panels and publication checks at reading size. See the [v8.3.4 release notes](docs/releases/v8.3.4.md).
