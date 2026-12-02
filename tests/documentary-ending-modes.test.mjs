@@ -311,7 +311,7 @@ test('documentary generation retries when source factual anchors are missing', a
   assert.match(providerSource, /isDocumentaryEnding\(punchlineType\)/);
   assert.match(providerSource, /DOCUMENTARY_SOURCE_FIDELITY:/);
   assert.match(providerSource, /fatalValidationCodes:[\s\S]*DOCUMENTARY_SOURCE_FIDELITY/);
-  assert.match(providerSource, /retryInstruction: \(\{ code, message \}\)[\s\S]*FAILED CHECK/);
+  assert.match(providerSource, /retryInstruction: \(\{ code, message \}, previous\)[\s\S]*FAILED CHECK/);
   assert.match(providerSource, /ORIGINAL SOURCE TO PRESERVE/);
   assert.match(providerSource, /attachDocumentarySourceFacts/);
   assert.match(providerSource, /normalizeDocumentaryScenarioTimeline/);

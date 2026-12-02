@@ -164,6 +164,13 @@ export function normalizeGeneratedPageComposition(scenario) {
       changed=true;
     }
   }
+  if (Array.isArray(composition.foregrounds)) {
+    for (const foreground of composition.foregrounds) {
+      if (!Number.isInteger(foreground?.over)) continue;
+      foreground.over = [foreground.over];
+      changed = true;
+    }
+  }
   if(!changed)return scenario;
   const start=lines[0].index;
   return scenario.slice(0,start)+prefix+JSON.stringify(composition)+scenario.slice(start+line.length);
@@ -203,10 +210,20 @@ export function readPageComposition(scenario, count) {
   if(c.foregrounds!==undefined) {
     if(!Array.isArray(c.foregrounds))compositionError('foregroundsには前景人物を手前から順に配列で指定してください。');
     if(new Set(c.foregrounds.map(f=>f?.panel)).size!==c.foregrounds.length)compositionError('前景人物の元コマが重複しています。');
-    for(const f of c.foregrounds) {
-      if(!validPanel(f?.panel)||!c.heroPanels.includes(f.panel)||typeof f.character!=='string'||!f.character.trim()
-        ||typeof f.placement!=='string'||f.placement.trim().length<12||!Array.isArray(f.over)||!f.over.length
-        ||new Set(f.over).size!==f.over.length||f.over.some(n=>!validPanel(n)||n===f.panel))compositionError('前景の人物・所属する大コマ・重なる小コマ・全体配置を指定してください。');
+    for (const [index, f] of c.foregrounds.entries()) {
+      const field = `foregrounds[${index}]`;
+      if (!validPanel(f?.panel) || !c.heroPanels.includes(f.panel)) {
+        compositionError(`${field}.panelには前景人物が所属する大コマの番号をheroPanelsから指定してください。`);
+      }
+      if (typeof f.character !== 'string' || !f.character.trim()) {
+        compositionError(`${field}.characterには前景を描く人物の名前を指定してください。`);
+      }
+      if (typeof f.placement !== 'string' || f.placement.trim().length < 12) {
+        compositionError(`${field}.placementには前景人物と受け側の余白の配置を12文字以上で具体的に指定してください。`);
+      }
+      if (!Array.isArray(f.over) || !f.over.length || new Set(f.over).size !== f.over.length || f.over.some(n => !validPanel(n) || n === f.panel)) {
+        compositionError(`${field}.overには前景を重ねる先のコマ番号を配列で指定してください。1〜${count}の整数を1つ以上入れ、元の${f.panel}コマ目と重複を除いてください。`);
+      }
       if(c.breakouts.some(b=>b.panel===f.panel))compositionError('同じコマからの前景と小さな枠越えを二重に指定しないでください。');
     }
   }

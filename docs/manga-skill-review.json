@@ -1,43 +1,37 @@
 {
   "format": 1,
-  "version": "8.3.8",
+  "version": "8.3.9",
   "skillSha256": "36e93fd4a471ada161d3d11d8b18b4d1b021ad5d2a277e66904be3ee2be4245c",
-  "reviewedAt": "2026-12-02T06:22:45.924Z",
-  "reviewedSince": "2026-12-02T04:17:35.766Z",
+  "reviewedAt": "2026-12-02T11:04:59.234Z",
+  "reviewedSince": "2026-12-02T06:22:45.924Z",
   "sources": [
-    "Approved user instructions on preserving the default raster for balloon edits, embedding artwork vectors, and grouping colors by edit role.",
-    "The saved lighthouse PSD, binary layer readback, current app manual, and the bundled production guide."
+    "The complete diagnostic export supplied for a v8.3.8 full-auto STEP2 stop after the first text response.",
+    "The current production guide, its diagnostic reference, the STEP2 layout contract, and automated regressions exercising the ordinary scenario entry point."
   ],
   "findings": [
     {
       "disposition": "already_covered",
-      "observation": "A valid default composite can hide what became visible under a moved balloon.",
-      "rule": "Compare the saved art with the approved page and inspect individual balloon and artwork layers before handing off an editable file.",
-      "reason": "The current production guidance checks the exposed area and tests the text against the approved script."
+      "observation": "The earlier app received a script but lost the failed layout details needed to investigate the stop.",
+      "rule": "Trace a generation failure with the diagnostic export for the same job and inspect the received content and structural check.",
+      "reason": "The existing guide already instructs the operator to collect the full diagnostic JSON and check the structured response before starting a new request."
     },
     {
       "disposition": "not_generalized",
-      "observation": "The PSD also requires checking embedded art paths and that verified dialogue is recoverable as native text.",
-      "rule": "Offer a format-neutral layered-file check that opens the required editor and tests independent visibility, motion, and editable text.",
-      "reason": "The manual describes the current operation. The candidate production skill change is submitted for approval separately."
-    },
-    {
-      "disposition": "not_generalized",
-      "observation": "The lighthouse supplied a simple outline and one vertical balloon for this release.",
-      "rule": "Use representative editable outlines and all balloon groups from the current work.",
-      "reason": "The text, subject and exact path counts are specific to this saved example."
+      "observation": "One receiving panel can be written as a scalar, while invalid or missing panel ownership needs a new script.",
+      "rule": "The app normalizes an unambiguous generated representation and keeps its bounds and panel membership checks.",
+      "reason": "This is a parser and retry responsibility. A new drawing instruction or a ban on overlapping figures would restrict otherwise valid manga layouts."
     }
   ],
   "checks": [
     {
-      "name": "Actual PSD layer and font records",
+      "name": "Bundled guide and diagnostic instructions",
       "result": "passed",
-      "evidence": "Reopened the saved 1120 × 780 PSD and read three named groups, two embedded SVG smart objects, 14 native vector shape layers, and 1 editable Type layer. SHA-256 ab91b4d165db6d5128e2d30c36a441cd423f1faf4f5c706f78aeb34911721cf0."
+      "evidence": "Reviewed the same-job, full-diagnostic-export and structural-validation guidance. The installed-distribution source digest matches the v8.3.8 reviewed bundle."
     },
     {
-      "name": "Production instructions",
+      "name": "Automated foreground regression examples",
       "result": "passed",
-      "evidence": "Read the current bundled guide for reopening layered outputs, inspecting the artwork beneath the balloon and matching a dialogue edit to the approved script. No example-specific names or coordinates were added to the published skill."
+      "evidence": "The scenario-entry tests pass for a scalar recipient, recovery after an invalid candidate for two panel counts, and three invalid candidates retaining the rejected script and precise reason."
     }
   ]
 }

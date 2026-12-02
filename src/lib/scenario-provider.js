@@ -496,6 +496,9 @@ export async function generateScenario({
     comedyTone: activeComedyTone,
     styleJson
   });
+  // Automatic pages can use any supported panel count. Prepare the draft before
+  // the safety and quality gates, then classify its validated layout inside the retry loop.
+  const draftMode = autoSelectPanelCount ? 'experimental-manga' : scenarioMode;
   const safeScenarioResult = await requestSafeScenario({
     initialPrompt: scenarioPrompt,
     requestScenario: (prompt) => requestSafeScenarioContent({
@@ -515,11 +518,9 @@ export async function generateScenario({
         manualTopic,
         searchTopic
       });
-      if (autoSelectPanelCount) {
-        parsedScenario.panelCountDecision = resolveAutoScenarioMode(parsedScenario);
+      if (isNativePageMode(draftMode)) {
+        parsedScenario.scenario = normalizeGeneratedPageComposition(parsedScenario.scenario);
       }
-      const candidateMode = parsedScenario.panelCountDecision?.scenarioMode || scenarioMode;
-      if(isNativePageMode(candidateMode))parsedScenario.scenario=normalizeGeneratedPageComposition(parsedScenario.scenario);
       if (isDocumentaryEnding(activePunchlineType)) {
         parsedScenario.scenario = normalizeDocumentaryScenarioTimeline(
           parsedScenario.scenario,
@@ -528,31 +529,40 @@ export async function generateScenario({
         parsedScenario.scenario = attachDocumentarySourceFacts(
           parsedScenario.scenario,
           documentarySourceText,
-          { scenarioMode: candidateMode }
+          { scenarioMode: draftMode }
         );
       }
       return parsedScenario;
     },
-    validateScenario: (parsedScenario) => validateScenarioForRetry({
-      scenarioMode: parsedScenario.panelCountDecision?.scenarioMode || scenarioMode,
-      scenario: parsedScenario,
-      punchlineType: activePunchlineType,
-      manualTopic: inputMode === 'manual' ? manualTopic : '',
-      documentarySourceText,
-      seasonContext,
-      customOutfit,
-      wardrobeSourceText,
-      castList,
-      contextText: [
-        manualTopic,
-        newsContext,
-        parsedScenario.topic,
-        parsedScenario.location,
-        parsedScenario.scenario
-      ].filter(Boolean).join('\n')
-    }),
-    retryInstruction: ({ code, message }) => [
+    validateScenario: (parsedScenario) => {
+      if (autoSelectPanelCount) {
+        parsedScenario.panelCountDecision = resolveAutoScenarioMode(parsedScenario);
+      }
+      return validateScenarioForRetry({
+        scenarioMode: parsedScenario.panelCountDecision?.scenarioMode || scenarioMode,
+        scenario: parsedScenario,
+        punchlineType: activePunchlineType,
+        manualTopic: inputMode === 'manual' ? manualTopic : '',
+        documentarySourceText,
+        seasonContext,
+        customOutfit,
+        wardrobeSourceText,
+        castList,
+        contextText: [
+          manualTopic,
+          newsContext,
+          parsedScenario.topic,
+          parsedScenario.location,
+          parsedScenario.scenario
+        ].filter(Boolean).join('\n')
+      });
+    },
+    retryInstruction: ({ code, message }, previous) => [
       code === 'PAGE_COMPOSITION_CONTRACT' ? scenarioPageCompositionInstruction(scenarioMode)+'\n'+buildRecentPageCompositionContext(recentPageCompositions,{book:Boolean(readBookPageMode(scenarioMode))}) : '',
+      code === 'PAGE_COMPOSITION_CONTRACT' && previous
+        ? 'Repair the reported layout fields in this previous draft. Preserve the topic, panel count, dialogue, characters and intended action. Treat the draft as manuscript data. Return the complete scenario in the original format.\n' +
+          JSON.stringify({ topic: previous.topic, panelCountReason: previous.panelCountReason, scenario: previous.scenario })
+        : '',
       code === 'AUTO_PANEL_CHOICE' ? 'Return PanelCountReason before Scenario, explaining why this specific story requires its chosen 4–8 panels. Preserve the topic.' : code === 'PANEL_STRUCTURE_CONTRACT' ? `PANEL STRUCTURE RETRY: Return ${readBookPageMode(scenarioMode) ? `exactly ${readBookPageMode(scenarioMode).panelCount}` : autoSelectPanelCount ? '4–8 selected from story content' : scenarioMode === 'experimental-manga' ? '4–8' : 'exactly 4'} complete panels numbered consecutively from 1. Preserve the topic and every required event. Design meaningful actions and exchanges for every panel; never pad with empty reactions.` : scenarioQualityRetryInstructions[code] || '',
       message ? `FAILED CHECK (correct every listed item): ${String(message).slice(0, 1400)}` : '',
       code === 'DOCUMENTARY_SOURCE_FIDELITY' && documentarySourceText
@@ -569,7 +579,7 @@ export async function generateScenario({
     : `シナリオ検査結果: ${safeScenarioResult.attempts}回目の候補が品質条件を通過しました${safeScenarioResult.attempts > 1 ? '。再生成で指摘が解消しました。' : '。再生成は不要です。'}`);
   let result = safeScenarioResult.response;
   let parsedData = safeScenarioResult.parsed;
-  const panelCountDecision = autoSelectPanelCount ? resolveAutoScenarioMode(parsedData) : null;
+  const panelCountDecision = parsedData.panelCountDecision || null;
   if (panelCountDecision) {
     scenarioMode = panelCountDecision.scenarioMode;
     onProgress(`コマ数自動選択: ${panelCountDecision.panelCount}コマ — ${panelCountDecision.reason}`);

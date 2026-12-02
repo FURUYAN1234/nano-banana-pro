@@ -69,10 +69,10 @@
       "label": "GPT-5.6 Sol",
       "group": "GPT-5.6",
       "description": "高い構成力を保ちつつAstraより節約",
-      "inputPriceUsdPerM": 4,
-      "outputPriceUsdPerM": 20,
+      "inputPriceUsdPerM": 5,
+      "outputPriceUsdPerM": 30,
       "comparisonNote": "Astraより抑えつつ、複雑な構成や推論を重視したい場合に向きます。",
-      "cachedInputPriceUsdPerM": 0.4
+      "cachedInputPriceUsdPerM": 0.5
     },
     {
       "id": "gpt-5.6-terra",

@@ -394,6 +394,90 @@ test('auto response without a content reason is rejected before downstream revie
  assert.ok(calls<=3);
 });
 
+const autoForegroundDraft = (count, over) => {
+ const composition = {
+  layout: 'free', reason: '札を掲げる人物とそれを見上げる人を順に見せる',
+  frames: Array.from({ length: count }, (_, i) => ({ x: 0, y: i / count, w: 1, h: 1 / count })),
+  heroPanels: [2], breakouts: [], bleed: [],
+  foregrounds: [{ panel: 2, character: 'A', placement: '札を持つ人物を大きく置き、上段の余白に腕を重ねる。', over }]
+ };
+ return 'PageComposition: ' + JSON.stringify(composition) + '\n' + panels(count).replace(/^PageComposition:.*\n/, '');
+};
+const autoResponse = draft => ({ text: 'Topic: 札\nLocation: 会館\nOutfit: 私服\nPanelCountReason: 札を掲げた後の反応を順に読むため。\nScenario:\n' + draft, model: 'fixture' });
+
+test('auto selection repairs an invalid foreground in both four-panel and longer authored layouts', async () => {
+ for (const count of [4, 6]) {
+  let generations = 0, reviews = 0;
+  setFixtureResponse(async prompt => {
+   if (prompt.includes('構成監査')) { reviews++; return { text: JSON.stringify(reviewFor(count)), model: 'fixture' }; }
+   generations++;
+   if (generations === 2) {
+    assert.match(prompt, /foregrounds\[0\]\.over/);
+    assert.ok(prompt.includes(`A「${count}枚目です。」`), 'repair receives the rejected story along with the failed field');
+   }
+   return autoResponse(autoForegroundDraft(count, generations === 1 ? [2] : [1]));
+  });
+  const result = await provider.generateScenario({ ...args, ...mode, autoSelectPanelCount: true });
+  assert.equal(generations, 2);
+  assert.equal(reviews, 1);
+  assert.equal(result.panelCountDecision.scenarioMode, 'experimental-manga');
+  assert.equal(result.scenario, autoForegroundDraft(count, [1]));
+ }
+});
+
+test('auto selection retains the rejected foreground and exact reason when all three candidates fail', async () => {
+ let generations = 0, reviews = 0;
+ const draft = autoForegroundDraft(6, [2]);
+ setFixtureResponse(async prompt => {
+  if (prompt.includes('構成監査')) reviews++;
+  generations++;
+  return autoResponse(draft);
+ });
+ await assert.rejects(provider.generateScenario({ ...args, ...mode, autoSelectPanelCount: true }), error => {
+  assert.equal(error.code, 'PAGE_COMPOSITION_CONTRACT');
+  assert.equal(error.diagnosticContext?.scenario, draft);
+  assert.match(error.diagnosticContext.validationError, /foregrounds\[0\]\.over/);
+  return true;
+ });
+ assert.equal(generations, 3);
+ assert.equal(reviews, 0);
+});
+
+test('auto selection normalizes a single numeric foreground recipient before validating the layout', async () => {
+ let generations = 0;
+ setFixtureResponse(async prompt => {
+  if (prompt.includes('構成監査')) return { text: JSON.stringify(reviewFor(4)), model: 'fixture' };
+  generations++;
+  return autoResponse(autoForegroundDraft(4, 1));
+ });
+ const result = await provider.generateScenario({ ...args, ...mode, autoSelectPanelCount: true });
+ assert.equal(generations, 1);
+ assert.equal(result.scenario, autoForegroundDraft(4, [1]));
+});
+
+test('documentary retry still carries the original facts and validates the replacement script', async () => {
+ const source = '市の施設は10月から閉館時刻を午後8時から午後6時へ変更した。';
+ const original = panels(4);
+ const corrected = original.replace('状況: Aが札を動かす。', '状況: ' + source);
+ let generations = 0;
+ setFixtureResponse(async prompt => {
+  if (prompt.includes('構成監査')) return { text: JSON.stringify(reviewFor(4)), model: 'fixture' };
+  generations++;
+  if (generations === 2) {
+   assert.ok(prompt.includes('ORIGINAL SOURCE TO PRESERVE:\n' + source));
+   assert.match(prompt, /FAILED CHECK[^\n]*10月/);
+  }
+  return autoResponse(generations === 1 ? original : corrected);
+ });
+ const result = await provider.generateScenario({
+  ...args, autoSelectPanelCount: true, manualTopic: source, punchlineType: 'Documentary'
+ });
+ assert.equal(generations, 2);
+ assert.equal(result.validationWarning, null);
+ assert.ok(result.scenario.includes('状況: ' + source));
+ assert.equal(result.panelCountDecision.panelCount, 4);
+});
+
 test('blank selection reason cannot consume the following Scenario field',()=>{
  for(const blank of ['', '   ', '\t']) {
   const parsed=provider.parseScenarioResponse({text:'Topic: 札\nPanelCountReason:'+blank+'\nScenario:\n'+panels(4)},args);

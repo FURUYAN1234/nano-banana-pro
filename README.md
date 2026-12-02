@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.3.8** / 現在のソース版: **v8.3.8**
+> Current source version: **v8.3.9** / 現在のソース版: **v8.3.9**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -250,6 +250,8 @@ A background reference can establish where the door, cabinet or window belongs. 
 If the script reveals a mapped landmark, the saved-page review records how the object can be recognized. After the other checks pass, a positive identification uses one additional text-model comparison for the page. / 物語で見せる目印の遮蔽が解けたページでは、全巻査読に物の特徴を記録します。ほかの査読項目を通過し、目印を確認できたとしたページだけ、テキストAPIでその記述と台本の物の種類を1回照合します。
 
 ## Panel layout / コマ数とページ構成
+
+When full-auto selects the panel count in STEP2, it checks the layout of each script before drawing. For example, a foreground character must belong to a featured panel and overlap a different panel. If that check fails, the progress log shows the reason and STEP2 requests a revised script. It can generate up to three candidates in total. If a candidate passes, full-auto continues. If every candidate has an invalid layout, open the diagnostic log to see the rejected script and the failed check. Each new script request uses the text API. / 全自動でコマ数を選ぶとき、STEP2は作画前に台本ごとの配置を検査します。たとえば、手前に大きく描く人物には、その人物がいる大ゴマと、人物が重なる別のコマを指定します。配置に誤りがあれば進捗欄に理由を出し、台本を再生成します。候補は初回を含めて最大3回です。検査を通ると全自動で先へ進みます。全候補の配置に誤りが残る場合は、「不具合調査ログ」で不採用の台本と判定理由を確認できます。再生成ごとに文章APIを使用します。
 
 Normal OpenAI page creation uses free composition with four to eight panels. Gemini's ordinary workflow uses four panels in color or monochrome. The legacy four-strip selector and slide switch are no longer shown. The legacy implementation remains internally for existing data and possible future use. / 通常のOpenAI制作は自由配置の4～8コマです。Geminiの通常制作はカラー・白黒とも4コマです。レガシー横長4段の選択肢とスライドスイッチは画面から外し、既存データと将来の利用に備えて内部処理を残しています。
 
@@ -567,6 +569,8 @@ OpenAI reasoning models reserve up to 32,768 tokens for reasoning plus text; leg
 | OpenAI route / OpenAI経路 | `gpt-6-astra` → `gpt-6.2-astra` → `gpt-6.2-sol` → `gpt-6.1-sol` → `gpt-6.1-terra` → `gpt-6-sol` → `gpt-5.6-sol` → `gpt-5.6-terra` → `gpt-6-luna` → `gpt-5.6-luna` |
 | OpenAI automatic scenario route / OpenAI台本の従来の自動経路 | `gpt-6-astra` → `gpt-6.1-sol` → `gpt-6.1-terra` → `gpt-6-sol` → `gpt-5.6-sol` → `gpt-5.6-terra` → `gpt-6-luna` → `gpt-5.6-luna` |
 | Google Gemini route / Google Gemini経路 | `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` |
+
+For GPT-5.6 Sol, the model selector shows Standard short-context rates of US$5 for input, US$0.50 for cached input and US$30 for output per million tokens. / GPT-5.6 Solの選択欄には、Standardの短文時の単価として、100万トークン当たり入力5米ドル、キャッシュ読取0.50米ドル、出力30米ドルを表示します。 [OpenAI pricing / OpenAI公式料金表](https://developers.openai.com/api/docs/pricing)
 
 OpenAI STEP1, STEP2 and STEP3 each start at `gpt-6-luna` and can be selected independently before STEP1. Image quality review also uses the STEP1 selection, including the local Luna no-fallback route. STEP1 lists image-capable text models; STEP2 and STEP3 list the scenario and prompt models. The chosen model starts the corresponding route, and Model Chain shows each active route. Local Luna validation stops on failure without substituting another model for STEP1, STEP2 and STEP3; other choices follow their configured fallback routes. `gpt-6-astra` is unrelated to Google's Project Astra product name. The app does not inherit the Codex desktop task's High or Extra High reasoning setting. Model presence in a list is not proof of image quality; the rendered manga still requires visual review. / OpenAIのSTEP1・STEP2・STEP3はそれぞれ`gpt-6-luna`が初期値で、STEP1の前に個別に選択できます。画像生成後の品質検査にもSTEP1の選択とローカルLunaのフォールバック無効を適用します。STEP1には画像入力対応の文章モデル、STEP2・STEP3にはシナリオ・描画指示用モデルを表示します。選択モデルから各工程の経路を開始し、Model Chainにも各経路を表示します。ローカルのSTEP1・STEP2・STEP3でLunaを選んだ場合は失敗時も別モデルへ切り替えず、その他の選択には各モデルに設定されたフォールバック経路を使います。`gpt-6-astra`はGoogleのProject Astraという製品名とは別物です。アプリはCodexデスクトップ作業の「高い」「極高」推論設定を引き継ぎません。モデル一覧への表示は画像品質の証明ではなく、生成画像の目視確認が必要です。
 
@@ -960,7 +964,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.8/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.8/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.9/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.9/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -1026,7 +1030,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.8 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.8 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.9 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.9 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 
@@ -1098,6 +1102,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.3.9 (2026-12-02)
+- **[Fix & UX]** When an automatically composed page fails validation in STEP2, the app identifies the failed layout check and requests a corrected script. / 全自動のSTEP2でページ構成に誤りがあるとき、該当箇所を示して台本を再生成します。
 
 ### v8.3.8 (2026-12-02)
 

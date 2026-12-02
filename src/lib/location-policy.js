@@ -112,9 +112,10 @@ export const requestSafeScenario = async ({
   };
 
 
+  let parsed;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const retryText = typeof retryInstruction === 'function'
-      ? retryInstruction(retryContext || {})
+      ? retryInstruction(retryContext || {}, retryContext?.kind === 'quality' ? parsed : undefined)
       : retryInstruction;
     const prompt = attempt === 0
       ? initialPrompt
@@ -122,7 +123,6 @@ export const requestSafeScenario = async ({
         ? `${initialPrompt}\n\n${SAFE_LOCATION_RETRY_INSTRUCTION}${retryText ? `\n\n${retryText}` : ''}`
         : `${initialPrompt}\n\n${retryText || 'QUALITY RETRY: Rewrite the complete scenario and correct the failed quality requirement while preserving the topic, cast, dialogue intent, and four-panel structure.'}`;
     let response;
-    let parsed;
     try {
       response = await requestScenario(prompt);
       parsed = parseScenario(response);
