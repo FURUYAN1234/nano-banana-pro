@@ -1,26 +1,26 @@
 {
-  "pricingSourceSha256": "0b58e0809d6ca86e940004f28fbf3ed3864ab5bb3ff9ffbf042c6bcb277053f2",
-  "manualVersion": "8.3.8",
-  "manualSourceSha256": "4ead92b3a73cb2c94c3e11d5de8224242c9c5ef1d4c02e32f396db42d94635ec",
+  "pricingSourceSha256": "97ccf63916a0b5455f230a26df3267cc90f416ad7fe87568611eab488f19550c",
+  "manualVersion": "8.3.9",
+  "manualSourceSha256": "e7cab2a5b7314a9f822b47e0428f797a21062abf096b1898d80f02a80b63ef94",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "e3ae4c6a9094b98ac56ed3a909733158b92593eb28b48982a3e1fc955ca84630"
+      "sha256": "d573ea28d067fbe3fd4fa23db372b41f02ec156cadf606ab1bfbf13c0bed8972"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "539f9a6c75213f84df1483e0f197f88c3088568c4294aeab77be9fb406eddcbf"
+      "sha256": "953a990fe4e7f3d678af1e9e123e400fa27e96ad2536341b6ede264722f3cf4a"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "a737d6db9efffee8abe53c61aa23584ccc95ab010c47cd98d0196f7a01762a53"
+      "sha256": "148c3904efed98f922d7607da0be074400b1e59bd1261c2d85152fae0767cf31"
     }
   ],
-  "readmeSha256": "68dd79c8968957a5cf207eb128ac7bb133140ac6c7552c83a3eef6569c92f0c7",
+  "readmeSha256": "2401417f0f1f3be0621f033fa65b5a4779582ac1e9c7370dced2958ef3403bbe",
   "readmeLanguageGaps": [],
-  "sourceTree": "71f33beb9d15ca153e928a1203ebe6ae9430f264",
-  "publicTree": "2eb2ae6126aa73016ca479194f99d6b9664a4384",
-  "packageSha256": "5e3312f10224b29863a5c47dd53bb57f2feaa7f3db394911ab13f5f849a3ff27",
+  "sourceTree": "1b66a7d8b374ddf0349b17c03fa474312378fb6e",
+  "publicTree": "0eb6f58ed54d23fbae93ff5e507f5cddbd8c434c",
+  "packageSha256": "217d153b026e212a45db5f62d23be5d484b48dd3ef4597eccd5db9105c2a6e20",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,16 +44,17 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Read the revised PSD operation page at normal size and compared all previous page bodies, links, and images for the two API setup PDFs and the operation manual. The current three PDFs share the v8.3.8 footer and contain 84 pages. The new page explains the default raster, how to edit the artwork and balloon groups, and reuse of the reconstruction.",
-  "findings": "Compared the earlier README and all current sections, retaining its prior guidance and media. The added PSD table follows the saved layer names and explains how to choose PNG, SVG or PSD. Checked the new public illustrations and retained the verified SVG 800% comparison.",
+  "manualFindings": "Read and rendered all 84 pages across the three v8.3.9 manuals. The prior text, 86 links and 11 figure placements are intact. Visually checked the revised STEP2 explanation on operation manual page 15 and the two body pages with changed version digits. The operation manual explains how to read the progress and diagnostic logs and when additional text requests occur.",
+  "findings": "Compared all 20 README sections and the full text to v8.3.8. Removing the new changelog entry, two added bilingual passages and normalizing the release version reproduced the original byte-for-byte with LF line endings. Existing media and links are in their original order. The additions cover automatic STEP2 layout repair and the corrected GPT-5.6 Sol price.",
   "pricingReview": {
-    "sourceSha256": "0b58e0809d6ca86e940004f28fbf3ed3864ab5bb3ff9ffbf042c6bcb277053f2",
-    "checkedAt": "2026-12-02T05:54:45.961147+00:00",
+    "version": "8.3.9",
+    "checkedAt": "2026-12-02T11:03:24.118887+00:00",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
+      "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "The displayed Standard rates match on December 2 JST. GPT Image 2.6 Sunburst per million tokens is $8 image input, $30 image output and $2 cached image input, with $5 text input and $1.25 cached text. Nano Banana 2.1 is $1.50 input, $7.50 text output per million tokens and $0.0336 for a 1K image. The standard short-context rates for GPT-6.2 Sol and Astra and the current Gemini 3.8 Flash promotional rates match the app. The Batch tables list separate lower rates and do not apply to this workflow.",
-    "version": "8.3.8"
+    "findings": "Compared all ten selectable text models to the OpenAI Standard short-context table, separate from Batch. Confirmed GPT-5.6 Sol independently in the model-specific Standard table. The selector now shows $5 input, $0.50 cache read and $30 output per million tokens. Other text rates match. GPT Image 2.6 Sunburst remains $8/$2 image input/cache and $30 image output; text input/cache $5/$1.25 per million. Google lists Gemini 3.8 Flash at the promotional $0.75 input and $3.75 output, and Nano Banana 2.1 at $1.50 input, $7.50 text/thinking output per million and $0.0336 per 1K image.",
+    "sourceSha256": "97ccf63916a0b5455f230a26df3267cc90f416ad7fe87568611eab488f19550c"
   }
 }
