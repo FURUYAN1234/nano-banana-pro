@@ -1,0 +1,192 @@
+import {DOMParser, XMLSerializer} from '@xmldom/xmldom';
+import {decode as decodePng} from 'fast-png';
+import {readPsd, writePsdUint8Array} from 'ag-psd';
+import {photoshopShape} from './manga-psd-path.js';
+
+const inkscape = 'http://www.inkscape.org/namespaces/inkscape';
+const ns = 'http://www.w3.org/2000/svg';
+const serializer = new XMLSerializer();
+const xml = node => serializer.serializeToString(node);
+const elements = node => Array.from(node.childNodes).filter(child => child.nodeType === 1);
+const nameOf = node => node.getAttributeNS(inkscape, 'label') || node.getAttribute('id');
+
+function svg(width, height, contents, bounds = [0, 0, width, height]) {
+  return '<svg xmlns="' + ns + '" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="' + inkscape +
+    '" width="' + width + '" height="' + height + '" viewBox="' + bounds.join(' ') + '">' + contents + '</svg>';
+}
+
+function rasterImage(image, width, height) {
+  const href = image?.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || image?.getAttribute('href') || '';
+  const prefix = 'data:image/png;base64,';
+  if (!href.startsWith(prefix)) throw Error('フキダシのない原寸PNGを読み込めませんでした。');
+  const encoded = atob(href.slice(prefix.length));
+  const bytes = Uint8Array.from(encoded, character => character.charCodeAt(0));
+  const png = decodePng(bytes);
+  if (png.width !== width || png.height !== height || png.depth !== 8 || ![3, 4].includes(png.channels))
+    throw Error('原寸PNGのチャンネルまたは寸法が一致しません。');
+  if (png.channels === 4) return {width, height, data: new Uint8ClampedArray(png.data.buffer, png.data.byteOffset, png.data.byteLength)};
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0, j = 0; i < png.data.length; i += 3, j += 4) {
+    data[j] = png.data[i]; data[j+1] = png.data[i+1]; data[j+2] = png.data[i+2]; data[j+3] = 255;
+  }
+  return {width, height, data};
+}
+
+function fillColor(value) {
+  if (value === 'white') return {r: 255, g: 255, b: 255};
+  if (!value || value === 'black') return {r: 0, g: 0, b: 0};
+  if (!/^#[a-f\d]{6}$/i.test(value)) throw Error('フキダシの色を変換できませんでした。');
+  const rgb = Number.parseInt(value.slice(1), 16);
+  return {r: rgb >> 16, g: rgb >> 8 & 255, b: rgb & 255};
+}
+
+function position(node) {
+  const transforms = [];
+  let current = node;
+  while (current?.nodeType === 1) {
+    if (current.hasAttribute('transform')) transforms.unshift(current.getAttribute('transform'));
+    current = current.parentNode;
+  }
+  return transforms.join(' ');
+}
+
+function nativeShape(node, name, render, width, height) {
+  const {paths, bounds, data} = photoshopShape(node.getAttribute('d'), position(node));
+  if (!paths.length) return null;
+  const left = Math.max(0, Math.floor(bounds[0]) - 1), top = Math.max(0, Math.floor(bounds[1]) - 1);
+  const right = Math.min(width, Math.ceil(bounds[2]) + 1), bottom = Math.min(height, Math.ceil(bounds[3]) + 1);
+  if (right <= left || bottom <= top) return null;
+  const fill = node.getAttribute('fill') || 'black';
+  const color = fillColor(fill);
+  const rule = node.getAttribute('fill-rule') === 'evenodd' ? 'evenodd' : 'nonzero';
+  if (rule === 'evenodd') for (const path of paths) path.fillRule = 'even-odd';
+  const content = '<path fill="' + fill + '" fill-rule="' + rule + '" d="' + data + '"/>';
+  const imageData = render(svg(right - left, bottom - top, content, [left, top, right - left, bottom - top]));
+  return {name, left, top, imageData, vectorFill: {type: 'color', color}, vectorMask: {paths}};
+}
+
+function nativeText(textNode, glyphs) {
+  const spans = Array.from(textNode.getElementsByTagName('tspan'));
+  if (!spans.length || !glyphs.length) return null;
+  const fontSize = Number(textNode.getAttribute('font-size'));
+  const vertical = textNode.getAttribute('writing-mode') === 'tb';
+  const firstX = Number(spans[0].getAttribute('x')), firstY = Number(spans[0].getAttribute('y'));
+  // The lettering worker emits page-local translations for every balloon.
+  const offsets = [...position(textNode).matchAll(/translate\(\s*([-\d.]+)(?:[ ,]+([-\d.]+))?\s*\)/g)];
+  const x = offsets.reduce((v, match) => v + Number(match[1]), firstX);
+  const y = offsets.reduce((v, match) => v + Number(match[2] || 0), firstY);
+  const gapAttr = vertical ? 'x' : 'y';
+  const gaps = spans.slice(1).map((span, i) => Math.abs(Number(span.getAttribute(gapAttr)) - Number(spans[i].getAttribute(gapAttr))));
+  gaps.sort((a, b) => a-b);
+  const leading = gaps.length ? gaps[Math.floor(gaps.length/2)] : fontSize * 1.2;
+  // Save a preview for editors which display TySh before recomputing installed-font metrics.
+  const preview = compositeShapes(glyphs);
+  return {name: '編集用台詞（文字）', hidden: true, ...preview,
+    text: {text: spans.map(span => span.textContent).join('\r'), orientation: vertical ? 'vertical' : 'horizontal',
+      transform: [1, 0, 0, 1, x, y], style: {font: {name: 'YuMincho-Demibold'}, fontSize,
+        autoLeading: false, leading, fillColor: {r: 0, g: 0, b: 0}}, antiAlias: 'smooth'}};
+}
+
+function compositeShapes(layers) {
+  const left = Math.min(...layers.map(layer => layer.left)), top = Math.min(...layers.map(layer => layer.top));
+  const width = Math.max(...layers.map(layer => layer.left + layer.imageData.width)) - left;
+  const height = Math.max(...layers.map(layer => layer.top + layer.imageData.height)) - top;
+  const dest = {width, height, data: new Uint8ClampedArray(width * height * 4)};
+  for (const layer of layers) over(dest, layer.imageData, layer.left - left, layer.top - top);
+  return {left, top, imageData: dest};
+}
+
+function over(dest, source, dx, dy) {
+  for (let y = 0; y < source.height; y++) {
+    let i = y * source.width * 4, j = ((dy + y) * dest.width + dx) * 4;
+    for (let x = 0; x < source.width; x++, i += 4, j += 4) {
+      const a = source.data[i+3] / 255;
+      if (!a) continue;
+      const behind = dest.data[j+3] / 255 * (1 - a), alpha = a + behind;
+      for (let c = 0; c < 3; c++) dest.data[j+c] = (source.data[i+c] * a + dest.data[j+c] * behind) / alpha;
+      dest.data[j+3] = alpha * 255;
+    }
+  }
+}
+
+function artOpacity(group, raster) {
+  if (group.hasAttribute('opacity')) return {opacity: Number(group.getAttribute('opacity'))};
+  if (!group.hasAttribute('mask')) return {};
+  const data = new Uint8ClampedArray(raster.data.length);
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = data[i+1] = data[i+2] = raster.data[i+3];
+    data[i+3] = 255;
+  }
+  return {mask: {defaultColor: 0, imageData: {...raster, data}}};
+}
+
+// This consumes the already verified, internally generated SVG from the same save session.
+// Each vector source is embedded in the PSD, preserving the original stacking of tens of
+// thousands of paths, including tile clips, tapered line outlines and width-editing data.
+export function buildMangaPsd(source, render, onProgress = () => {}) {
+  const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
+  const root = doc.documentElement;
+  const width = Number(root.getAttribute('width')), height = Number(root.getAttribute('height'));
+  if (!Number.isInteger(width) || !Number.isInteger(height) || Math.min(width,height) <= 0 ||
+    Math.max(width,height) > 30000 || width * height > 32000000) throw Error('この原稿の寸法はPSDの保存範囲外です。');
+  const groups = elements(root);
+  const byId = (nodes, id) => {
+    const node = nodes.find(child => child.getAttribute('id') === id);
+    if (!node) throw Error('変換元のレイヤー「' + id + '」を確認できませんでした。');
+    return node;
+  };
+  const base = rasterImage(elements(byId(groups, 'art-raster'))[0], width, height);
+  const paper = {name: '絵（原寸ラスター・フキダシなし）', imageData: base};
+  const composite = {...base, data: base.data.slice()};
+  const art = byId(groups, 'art-vector');
+  const defs = elements(groups.find(child => child.localName === 'defs'));
+  const linkedFiles = [];
+  const objects = [];
+  for (const [id, name, filename] of [['art-colors', '塗り', 'art-colors.svg'], ['art-ink', '線', 'art-lines.svg']]) {
+    onProgress('絵の' + name + 'をベクターとして格納中');
+    const group = byId(elements(art), id);
+    if (!group.getElementsByTagName('path').length) continue;
+    const resources = defs.filter(node => id === 'art-colors' ? node.localName === 'clipPath' : node.localName === 'path-effect');
+    const vector = svg(width, height, '<defs>' + resources.map(xml).join('') + '</defs>' + xml(group));
+    const objectId = crypto.randomUUID();
+    linkedFiles.push({id: objectId, name: filename, type: 'svg ', data: new TextEncoder().encode(vector)});
+    objects.push({name, imageData: render(vector), placedLayer: {id: objectId, type: 'vector',
+      width, height, transform: [0, 0, width, 0, width, height, 0, height],
+      resolution: {units: 'Density', value: 72}}});
+  }
+  const vectors = {name: '絵（ベクター・フキダシなし）', children: objects, hidden: true, opened: false,
+    blendMode: 'normal', ...artOpacity(art, base)};
+  const bubbles = [];
+  let matches = 0;
+  for (const bubble of elements(byId(groups, 'balloons'))) {
+    const number = bubbles.length + 1;
+    onProgress('フキダシ ' + number + ' の形と台詞を格納中');
+    const groups = elements(elements(bubble)[0]);
+    const body = byId(groups, bubble.getAttribute('id') + '-body');
+    const lettering = byId(groups, bubble.getAttribute('id') + '-lettering');
+    const bodyLayers = Array.from(body.getElementsByTagName('path')).map((node, i) =>
+      nativeShape(node, i ? '内側' : '輪郭としっぽ', render, width, height)).filter(Boolean);
+    const glyphs = Array.from(lettering.getElementsByTagName('path')).map((node, i) =>
+      nativeShape(node, '字形 ' + (i+1), render, width, height)).filter(Boolean);
+    for (const shape of [...bodyLayers, ...glyphs]) over(composite, shape.imageData, shape.left, shape.top);
+    const children = [{name: '形としっぽ', children: bodyLayers, opened: false}, {name: '印刷字形', children: glyphs, opened: false}];
+    const live = lettering.getElementsByTagName('text')[0];
+    const textLayer = live && nativeText(live, glyphs);
+    if (textLayer) { children.push(textLayer); matches++; }
+    bubbles.push({name: nameOf(bubble), children, opened: false});
+  }
+  onProgress('PSDを書き出し中');
+  const balloons = {name: 'フキダシ（ベクター）', children: bubbles, opened: false};
+  const bytes = writePsdUint8Array({width, height, imageData: composite, children: [paper, vectors, balloons], linkedFiles},
+    {noBackground: true, invalidateTextLayers: true});
+  onProgress('PSDのレイヤーと原寸を検査中');
+  const check = readPsd(bytes, {skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true, skipLinkedFilesData: true});
+  const [baseCheck, vectorCheck, balloonCheck] = check.children || [];
+  if (check.width !== width || check.height !== height || check.children?.length !== 3 || !baseCheck || baseCheck.hidden ||
+    !vectorCheck?.hidden || balloonCheck?.hidden || balloonCheck?.children?.length !== bubbles.length ||
+    vectorCheck.children?.length !== objects.length || (check.linkedFiles || []).length !== linkedFiles.length ||
+    (vectorCheck.children || []).some((layer, index) => layer.placedLayer?.type !== 'vector' ||
+      !check.linkedFiles.some(file => file.id === layer.placedLayer.id && file.name === linkedFiles[index].name)))
+    throw Error('PSDの原寸、レイヤーまたは埋め込みベクターを確認できませんでした。');
+  return {file: new Blob([bytes], {type: 'image/vnd.adobe.photoshop'}), balloonCount: bubbles.length, editableTextCount: matches};
+}

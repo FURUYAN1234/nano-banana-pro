@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.3.7** / 現在のソース版: **v8.3.7**
+> Current source version: **v8.3.8** / 現在のソース版: **v8.3.8**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -638,6 +638,24 @@ Each edit submission incurs API usage, as indicated on its button. There is no a
 If a rear-view repair still distorts the head, explicitly request natural occlusion for that panel, with hidden facial features left unseen and the reaction conveyed by head and shoulder posture. This is an optional local direction change, not a ban on profiles or expressive turns. / 後ろ姿の頭部が修正後も崩れる場合は、そのコマだけ「頬や目を無理に見せず、自然な後頭部と耳の裏側を描く」と追加指定できます。反応は頭の傾きや肩の姿勢で残します。これは任意の局所演出変更で、横顔や振り向きを一律に禁止するものではありません。
 
 
+### Save an editable PSD from STEP4 / STEP4で編集用PSDを保存する
+
+With the finished page selected, use the PSD button below the layered SVG button. The exact Japanese label is **PSDを保存（絵のラスター＋絵のベクター＋フキダシのベクター）**. Open the download in Photoshop and inspect the three groups from bottom to top. / STEP4で完成原稿を選び、SVG保存のすぐ下にある **PSDを保存（絵のラスター＋絵のベクター＋フキダシのベクター）** を押します。ダウンロードしたPSDをPhotoshopで開くと、下から次の順にレイヤーが並びます。
+
+| Layer / レイヤー | What it holds / 収録する内容 |
+| --- | --- |
+| Raster artwork (visible) / 絵（原寸ラスター・フキダシなし）（表示） | Full-resolution illustration with the balloons removed and their covered artwork reconstructed. Move a balloon while retaining the original texture around it. / フキダシを外し、隠れていた部分を補完した原寸の絵です。フキダシを動かしても、周囲の元の質感を保てます。 |
+| Artwork vectors (hidden) / 絵（ベクター・フキダシなし）（非表示） | Hide the raster and show this group to edit the named Fill or Ink sections. The vector smart objects embed their sources, and the SVG paths can be edited without an external linked file. / ラスターを隠して表示し、「塗り」または「線」を開いて編集します。ベクタースマートオブジェクト内にSVGの元データがあり、外部のリンクファイルなしでパスを編集できます。 |
+| Balloon vectors (visible) / フキダシ（ベクター）（表示） | Move each balloon group with its shape, tail and visible letter outlines. For a verified script match, the hidden Photoshop Type layer contains the editable text. Export reports the editable count out of all balloon groups and gives the unmatched count. Unmatched lettering keeps its printed appearance. / フキダシごとのグループを選び、輪郭、しっぽ、表示中の文字のパスを一緒に動かせます。承認済み台本と対応が確認できた文字は、非表示のPhotoshopテキストレイヤーにも入ります。保存完了時に、フキダシの総数、編集できる台詞の件数、照合できなかった件数を表示します。照合できなかった文字は印刷された字形を残します。 |
+
+The SVG and PSD share the same reconstruction for the same page, provider and export settings. Only reconstruction of concealed artwork uses the image API when needed. Use the standalone variable-width SVG and Inkscape for width handles on recovered strokes. / 同じページ・プロバイダー・保存設定なら、SVGとPSDは一度補完した背景を共用します。必要になったとき、フキダシの裏の補完にだけ画像APIを使います。復元した線の太さを部分ごとに調整するときは、単体の可変幅SVGをInkscapeで開きます。
+
+The lighthouse example was opened in Photoshop. The illustration below uses the actual exported artwork and shows the initial visibility of the three groups. / 灯台の作例をPhotoshopで開いた状態です。実際に書き出した絵と、3グループの初期表示を示します。
+
+[![Lighthouse PSD with its three groups / 灯台のPSDと3つのレイヤーグループ](docs/manuals/assets/layered-psd-lighthouse.png)](docs/manuals/assets/layered-psd-lighthouse.png)
+
+[Move one balloon / フキダシを一つ動かす](docs/manuals/assets/layered-psd-balloon-moved.png) · [Show the artwork vectors / 絵のベクターを表示する](docs/manuals/assets/layered-psd-art-vectors.png)
+
 ### SVGの800％比較 / Layered SVG at 800%
 
 STEP4で保存したSVGを開き、フキダシの縁、文字の払い、灯台の線を同じ座標で拡大しました。フキダシを動かして原画の質感を残すときは、初期表示の「絵のラスター」と「フキダシのベクター」を使います。絵にも手を入れるときは、絵をベクター表示に切り替えます。細い桟の交点など、元画像から推定した角には丸みが残ることがあります。 / The saved file contains raster artwork without balloons, editable artwork vectors and separate balloon vectors. Ink, letter counters and balloon rims are fitted at the original image size. Inkscape exposes width handles for isolated pen strokes. The comparison below shows a direct rendering of the SVG at each zoom level.
@@ -942,7 +960,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.7/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.7/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.8/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.8/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -1008,7 +1026,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.7 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.7 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.8 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.8 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 
@@ -1080,6 +1098,10 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.3.8 (2026-12-02)
+
+- **[STEP4 export]** Save a PSD with full-resolution raster art, embedded artwork vectors and editable balloon groups. Reuse the reconstructed artwork from a matching SVG export. / 原寸のラスター、埋め込みの絵のベクター、フキダシごとの編集用グループをSTEP4からPSDへ保存します。同一条件ではSVGと補完済みの絵を共用します。
 
 ### v8.3.7 (2026-12-02)
 - **[Fix & UX]** Fitted curves preserve ink junctions, balloon rims and letter counters in enlarged layered SVG exports. / SVG保存時に絵の線、フキダシの縁、印刷字形を曲線で復元。線の交点と台詞の穴を保持し、拡大時の階段状の縁を低減。

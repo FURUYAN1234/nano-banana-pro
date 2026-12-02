@@ -53,15 +53,15 @@ SOURCES={
  'node':('Node.js公式：Windows向けLTSを取得する','https://nodejs.org/en/download'),
 }
 
-def page(title,*blocks,shot=None,caption='',refs=()):
- return dict(title=title,blocks=list(blocks),shot=shot,caption=caption,refs=list(refs))
+def page(title,*blocks,shot=None,caption='',refs=(),shot_max_height=420):
+ return dict(title=title,blocks=list(blocks),shot=shot,caption=caption,shot_max_height=shot_max_height,refs=list(refs))
 
 GEMINI=[
 page('Gemini API 取得マニュアル',
  ('h2','はじめての取得・接続・費用確認'),
  ('body','Super FURU AI 4-koma Systemで使うGemini APIキーを取得するための、日本語操作ガイドです。Googleアカウントでのログインから、プロジェクト選択、キー発行、アプリへの接続まで順番に説明します。'),
  ('box','この冊子の対象','パソコンのブラウザで作業する初心者向けです。APIとは、アプリからAIへ処理を依頼する仕組みです。プログラムを書く必要はありません。'),
- ('body','v8.3.7対応。Google AI StudioでAPIキーを用意し、本アプリへ接続する手順を説明します。画面写真は操作に必要な部分のみを掲載しています。画面の表記や利用条件はアカウントによって異なる場合があります。'),
+ ('body','v8.3.8対応。Google AI StudioでAPIキーを用意し、本アプリへ接続する手順を説明します。画面写真は操作に必要な部分のみを掲載しています。画面の表記や利用条件はアカウントによって異なる場合があります。'),
  ('body','キーを取得するだけで、すべてのモデルを無料で利用できるわけではありません。画像生成や検索、解析、修正にも費用が発生する場合があります。'),refs=('studio','app')),
 page('目次と最短の作業順',
  ('rows',[['ページ','内容'],['3','GoogleアカウントとAI Studio'],['4','APIキー画面を開く'],['5','プロジェクトを選ぶ'],['6','キーを作成・コピーする'],['7','アプリへ接続する'],['8','無料枠と有料枠の違い'],['9','有料枠の設定と費用確認'],['10','キーの安全な管理'],['11','接続できないとき'],['12','公式リンクと完了チェック']]),
@@ -231,7 +231,7 @@ page('STEP3  カラー／白黒の選択',
  ('body','人物の特徴、演技、カメラ、背景の遠近感、台詞は白黒でも維持する方針ですが、画像AIがすべて正確に描けるとは限りません。')),
 page('タイトル・モザイク・ウオーターマーク',
  ('body','STEP3の出力モード直下に「タイトルを表示」があります。初期状態と全設定クリア後はONです。OFFでは題字と専用の帯を描かず、その領域をコマに配分します。指定タチキリの辺を除き、A4縦の外枠と余白、コマ間隔を保ちます。台本のタイトルは制作情報とファイル名に保持し、台詞や看板などの場面内文字は削除しません。選択は工程移動でも保持し、再読み込み・全設定クリアではONへ戻ります。切替後はSTEP3を作り直します。切替だけではAPIを呼びません。'),
- ('body','ウォーターマークを有効にすると、既定の右下表示に画像生成エンジン名と、判明している台本のモデル名が入ります。例：ChatGPT Images 2.6 / GPT-6 Luna / FURU AI 4-koma v8.3.7。MCP作品で最終ページだけに表示する設定なら、1ページ作品はその1枚が対象です。作者名は指定の位置に添えます。位置指定を省いた本文1ページ目では、第1コマより上の題字右下を使います。'),
+ ('body','ウォーターマークを有効にすると、既定の右下表示に画像生成エンジン名と、判明している台本のモデル名が入ります。例：ChatGPT Images 2.6 / GPT-6 Luna / FURU AI 4-koma v8.3.8。MCP作品で最終ページだけに表示する設定なら、1ページ作品はその1枚が対象です。作者名は指定の位置に添えます。位置指定を省いた本文1ページ目では、第1コマより上の題字右下を使います。'),
  ('rows',[['設定','反映する工程'],['タイトルを表示','STEP3から作り直して反映。初期状態ON'],['版権キャラクターにモザイクをかける','STEP2から作り直して反映。初期状態ON'],['ウオーターマークを表記する','STEP3から作り直して反映。初回はOFF']]),
  ('body','モザイクは台本の動作で描く既存作品の人物への描画指示です。登録したシート人物は自動モザイクから除外し、生成・品質検査へ同じ除外リストを渡します。原文で本人への遮蔽を明示した場合は、その対象・領域だけ例外です。除外リストが現在のキャストと合わない場合は、STEP3から再構築してください。'),
  ('body','ONにすると左下・右下の入力欄が出ます。初期文言はFURUのクレジットと生成情報です。各1行・最大80文字で変更でき、空欄の側は省きます。両側とも空欄なら左右とも表示しません。手動作画の設定はブラウザーに保存します。OFFで左右の描画指示を外します。絵への重なり・全隠れ・見切れは許容します。人物・台詞・題字・タチキリを優先し、注記を見せるための白帯や絵の縮小を求めません。この許容状態だけでは自動修正しません。'),
@@ -395,6 +395,14 @@ SYSTEM.append(page('SVGを拡大して輪郭を確認する',
  ('body','下図は同じ原稿座標を拡大したものです。左が従来版、右が修正版です。フキダシの縁と文字の穴、細い桟のつながりを見比べてください。原画の網点や色の粒を残したいときは、絵をラスター表示に戻します。'),
  shot='svg-contours-800.png', caption='原寸の保存SVGから描画した800％の比較。上からフキダシ、台詞、絵のベクター。'))
 
+SYSTEM.append(page('絵とフキダシを分けてPSDを保存する',
+ ('body','STEP4の完成原稿で「PSDを保存（絵のラスター＋絵のベクター＋フキダシのベクター）」を押します。SVG保存のすぐ下にあります。ダウンロードしたPSDはPhotoshopで開きます。'),
+ ('rows',[['下から順に','レイヤーでできること'],['絵（原寸ラスター・フキダシなし）','フキダシを外し、裏を補完した原寸の絵。網点や描き込みを保ったままフキダシを動かせます。'],['絵（ベクター・フキダシなし）','初期状態は非表示です。絵のラスターを隠して表示し、「塗り」または「線」を開きます。スマートオブジェクトにSVGの元データが入っています。'],['フキダシ（ベクター）','フキダシ単位で輪郭・しっぽ・印刷字形を動かせます。承認済み台本と対応が確認できた台詞は、非表示のテキストレイヤーとしても収録します。']]),
+ ('body','文を打ち替えるにはグループを開き、印刷字形を隠して対応するテキストレイヤーを表示します。対応が確認できなかった文字は印刷字形を使います。保存完了時の表示で件数を確認できます。'),
+ ('body','線や塗りの形を直すときはスマートオブジェクトの内容を開き、SVGを扱えるベクターエディターで編集します。線の途中の太さをハンドルで変えるときは、単体の可変幅SVGをInkscapeで開きます。'),
+ ('body','同じページ・プロバイダー・設定なら、SVG保存とPSD保存は補完済みの絵を共用します。画像APIが必要なのは、隠れていた絵の補完です。フキダシを動かしたら、元は隠れていた絵も確認してください。'),
+ shot='layered-psd-lighthouse.png', caption='Photoshopで開いた灯台PSD。原寸の絵とフキダシを表示し、絵のベクターを隠しています。', shot_max_height=216))
+
 SYSTEM.append(page('自動保存の初回動作確認',
  ('body','画面上部の「自動保存の設定・動作確認（初回確認必須）」を開き、「PNGの自動保存をテスト（無料・API不使用）」を押します。'),
  ('body','画面に表示されたファイル名で、ブラウザーのダウンロード一覧か保存先を探します。ファイルを開くと「PNG 保存テスト」と書かれた画像が表示されます。'),
@@ -475,7 +483,7 @@ SYSTEM.append(page('入稿前に絵と文字を照合する',
 class Book:
  def __init__(self,path,title,pages):
   self.path=path; self.pages=pages; self.c=canvas.Canvas(str(path),pagesize=A4,pageCompression=1)
-  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject('日本語操作マニュアル / v8.3.7 / 2026-12-02')
+  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject('日本語操作マニュアル / v8.3.8 / 2026-12-02')
   self.y=0;self.number=0;self.layout=[]
  def para(self,text,style='body',gap=10):
   p=Paragraph(text,STYLES[style]);_,h=p.wrap(CW,1000)
@@ -492,10 +500,10 @@ class Book:
   _,h=t.wrap(CW,1000)
   if self.y-h<64:raise ValueError('table overflow')
   t.drawOn(self.c,M,self.y-h);self.y-=h+14
- def shot(self,name,caption):
+ def shot(self,name,caption,max_height):
   p=ASSETS/name
   if not p.exists():raise FileNotFoundError(p)
-  im=Image.open(p);iw,ih=im.size;w=min(CW,420*iw/ih);h=w*ih/iw
+  im=Image.open(p);iw,ih=im.size;w=min(CW,max_height*iw/ih);h=w*ih/iw
   if self.y-h-32<64:raise ValueError('shot overflow')
   x=M+(CW-w)/2;self.c.drawImage(ImageReader(str(p)),x,self.y-h,width=w,height=h)
   self.y-=h+9;self.para(escape(caption),'small',12)
@@ -524,10 +532,10 @@ class Book:
     elif b[0]=='links':
      for k in b[1]:
       label,url=SOURCES[k];self.para(f'<link href="{escape(url)}" color="#087c86">{escape(label)} →</link>','small',7)
-   if page['shot']:self.shot(page['shot'],page['caption'])
+   if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,'v8.3.7対応 | 2026年12月2日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,'v8.3.8対応 | 2026年12月2日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -570,7 +578,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all('v8.3.7対応' in p.extract_text() and '2026年12月2日更新' in p.extract_text() for p in r.pages)
+ assert all('v8.3.8対応' in p.extract_text() and '2026年12月2日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:
@@ -581,7 +589,7 @@ def verify_and_render(path,layout,pages):
    assert obsolete not in text,obsolete
   for required in ['シリアス：9種類','ギャグ：13種類','怒り・抗議','逆転・反撃','激怒・逆ギレ','自業自得・ブーメラン','立場逆転']:
    assert re.sub(r'\s+','',required) in re.sub(r'\s+','',text),required
- assert set(re.findall(r'v[0-9]+\.[0-9]+\.[0-9]+',text)) <= {'v8.3.7'}, 'Historical version in current manual'
+ assert set(re.findall(r'v[0-9]+\.[0-9]+\.[0-9]+',text)) <= {'v8.3.8'}, 'Historical version in current manual'
  assert not re.search(r'nano\s*banana|ナノ[・\s]*バナナ',text,re.I)
  assert not re.search(r'AIza[A-Za-z0-9_-]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{20,}|gen-lang-client-\d+|sx717|@[A-Za-z0-9.-]+\.[A-Za-z]{2,}',text)
  assert all(p['bottom_y']>=64 for p in layout)

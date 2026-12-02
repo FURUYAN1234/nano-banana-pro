@@ -16,6 +16,19 @@ recorded from [package-lock.json](package-lock.json), checked on 2026-11-16:
 | tailwind-merge | 3.4.0 | MIT |
 | three | 0.184.0 | MIT |
 
+The layered PSD exporter uses these packages from the same lockfile. Their bundled license texts are in [public/licenses/psd](public/licenses/psd) and published with the browser distribution. / PSD書き出しは同じロックファイルの以下のパッケージを使います。ライセンス本文は左記のフォルダーとブラウザー配布物に同梱しています。
+
+| PSD component / PSD書き出しの依存関係 | Version / 版 | License / ライセンス |
+| --- | ---: | --- |
+| @xmldom/xmldom | 0.9.12 | MIT |
+| ag-psd | 34.2.3 | MIT |
+| base64-js | 1.5.1 | MIT |
+| fast-png | 6.4.0 | MIT |
+| iobuffer | 5.4.0 | MIT |
+| @types/pako (type declarations) | 2.0.4 | MIT |
+| pako | 2.1.0 | MIT and zlib |
+| svgpath | 2.6.0 | MIT |
+
 The local MCP package has a separate [dependency lock](mcp/package-lock.json).
 Its production dependencies include the MCP server, core, Node HTTP adapter,
 client and `zod`. The client package connects the included stdio adapter to the

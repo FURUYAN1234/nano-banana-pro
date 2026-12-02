@@ -1,3 +1,7 @@
+# v8.3.8 release candidate
+
+STEP4 adds a layered PSD beneath the SVG button. The original-size balloon-free raster is visible, artwork vectors are embedded and hidden, and each balloon has its own editable group. Matching SVG and PSD exports reuse the reconstructed image. See the [v8.3.8 release notes](docs/releases/v8.3.8.md).
+
 # v8.3.7 release candidate
 
 STEP4 exports fitted curves for colour boundaries, lettering and balloon contours. The release comparison shows the saved SVG at 800% in three regions. On the lighthouse sample, adjusting one Inkscape width handle changed the measured local width from 3.2 to 6.0 source pixels. The measurements on either side stayed at 2.0 and 3.2 pixels. The full-page save was also exercised with the existing image-edit response at 2240 × 3168. It retained ten balloons. [Release notes and comparison image](docs/releases/v8.3.7.md)

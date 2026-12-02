@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {encode} from 'fast-png';
+import {readPsd, initializeCanvas} from 'ag-psd';
+import {photoshopShape} from '../src/lib/manga-psd-path.js';
+import {buildMangaPsd} from '../src/lib/manga-psd.js';
+
+initializeCanvas(() => { throw Error('Unexpected canvas'); },
+  (width, height) => ({width, height, data: new Uint8ClampedArray(width * height * 4)}));
+
+const width = 24, height = 20;
+const raster = new Uint8Array(width * height * 4).fill(254);
+raster.set([164, 81, 22, 17], 0);
+const png = Buffer.from(encode({width, height, channels: 4, data: raster})).toString('base64');
+const letter = '<path d="M2 1h2v5H2z" fill="#101010"/>';
+const body = '<path d="M1 1h14v12H1z M5 4v3h3V4z" fill="white"/>';
+const live = '<text font-size="6" writing-mode="tb"><tspan x="4" y="1">甲</tspan><tspan x="1" y="1">乙</tspan></text>';
+function input(withBubble, withLive, mask = false) {
+  const b = '<g id="balloon-1"><g transform="translate(2 3)"><g id="balloon-1-body">' + body + '</g>' +
+    '<g id="balloon-1-lettering">' + letter + (withLive ? live : '') + '</g></g></g>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="20">' +
+    '<defs/><g id="art-raster"><image xlink:href="data:image/png;base64,' + png + '"/></g>' +
+    '<g id="art-vector" style="display:none"' + (mask ? ' mask="url(#art-opacity)"' : '') + '><g id="art-colors">' + body + '</g><g id="art-ink">' + letter + '</g></g>' +
+    '<g id="balloons">' + (withBubble ? b : '') + '</g></svg>';
+}
+function transparentPreview(svg) {
+  const [, width, height] = svg.match(/width="(\d+)" height="(\d+)"/).map(Number);
+  return {width, height, data: new Uint8ClampedArray(width * height * 4)};
+}
+async function reopen(withBubble, withLive, mask = false) {
+  const result = buildMangaPsd(input(withBubble, withLive, mask), transparentPreview);
+  return {result, document: readPsd(await result.file.arrayBuffer(), {useImageData: true})};
+}
+
+test('PSD knots preserve translated quadratic tangents, closing controls and counters', () => {
+  const {paths} = photoshopShape('M0 0Q6 0 6 6Q6 9 0 0ZM1 1h2v2h-2z', 'translate(2 3)');
+  assert.equal(paths.length, 2);
+  assert.deepEqual(paths[0].knots.map(k => k.points), [[6,9,2,3,6,3],[8,5,8,9,8,11]]);
+  assert.equal(paths[0].operation, 'combine');
+  assert.equal(paths[1].operation, undefined);
+});
+
+test('PSD stores straight-alpha art, two embedded vector sources and correctly oriented native dialogue', async () => {
+  const {document, result} = await reopen(true, true, true);
+  const [image, vector, bubbles] = document.children;
+  assert.deepEqual(image.imageData.data.slice(0, 4), new Uint8ClampedArray([164, 81, 22, 17]));
+  assert.deepEqual(document.children.map(layer => !!layer.hidden), [false, true, false]);
+  assert.equal(vector.mask.imageData.data[0], 17);
+  assert.deepEqual(vector.children.map(layer => [layer.name, layer.placedLayer.type]), [['塗り','vector'], ['線','vector']]);
+  for (const [i, embedded] of document.linkedFiles.entries()) {
+    assert.equal(embedded.id, vector.children[i].placedLayer.id);
+    const source = new TextDecoder().decode(embedded.data);
+    assert.match(source, /<path /); assert.doesNotMatch(source, /<image|base64,|id="balloons"/);
+  }
+  const [shape, glyphs, text] = bubbles.children[0].children;
+  assert.equal(shape.children[0].vectorMask.paths.length, 2);
+  assert.equal(glyphs.children[0].vectorFill.type, 'color');
+  assert.ok(text.hidden);
+  assert.equal(text.text.orientation, 'vertical');
+  assert.equal(text.text.text.replace(/\r/g, '\n'), '甲\n乙');
+  assert.equal(result.editableTextCount, 1);
+});
+
+test('unmatched lettering stays editable as printed shapes; pages without balloons keep a togglable empty group', async () => {
+  const unmatched = await reopen(true, false);
+  assert.equal(unmatched.result.balloonCount, 1);
+  assert.equal(unmatched.result.editableTextCount, 0);
+  const children = unmatched.document.children[2].children[0].children;
+  assert.equal(children.length, 2);
+  assert.ok(children[1].children[0].vectorMask);
+  const noDialogue = await reopen(false, false);
+  assert.deepEqual(noDialogue.document.children[2].children, []);
+  assert.equal(noDialogue.result.balloonCount, 0);
+});

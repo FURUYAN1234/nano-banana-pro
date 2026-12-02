@@ -2,7 +2,7 @@
   "license": "MIT",
   "name": "nano-banana-pro",
   "private": true,
-  "version": "8.3.7",
+  "version": "8.3.8",
   "homepage": "https://FURUYAN1234.github.io/nano-banana-pro",
   "type": "module",
   "scripts": {
@@ -26,12 +26,16 @@
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.1.18",
+    "@xmldom/xmldom": "0.9.12",
+    "ag-psd": "34.2.3",
     "budoux": "0.10.3",
     "clsx": "^2.1.1",
+    "fast-png": "6.4.0",
     "framer-motion": "^12.27.5",
     "lucide-react": "^0.562.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "svgpath": "2.6.0",
     "tailwind-merge": "^3.4.0",
     "three": "^0.184.0"
   },

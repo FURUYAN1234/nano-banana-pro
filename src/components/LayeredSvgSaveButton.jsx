@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download } from 'lucide-react';
 import { prepareLayeredSvg, downloadLayeredSvg } from '../lib/layered-svg-save.js';
+import { prepareLayeredPsd } from '../lib/layered-psd-save.js';
 import { createGeneratedImageNames } from '../lib/generated-image-save.js';
 import { getScenarioPanelBlocks } from '../lib/scenario-validation.js';
 import { extractDialogueOnly } from '../lib/panel-utils.js';
@@ -28,6 +29,7 @@ export default function LayeredSvgSaveButton({source,historyItem,castList,provid
   const identity=React.useMemo(()=>({source,provider,quality}),[source,provider,quality]);
   const helpId=React.useId();
   const [report,setReport]=React.useState(null);
+  const [psdSummary,setPsdSummary]=React.useState(null);
   const status=report?.identity===identity?report:idle;
   const running=status.kind==='working';
   React.useEffect(()=>()=>{
@@ -36,7 +38,8 @@ export default function LayeredSvgSaveButton({source,historyItem,castList,provid
     cache.current=null;
     clearTimeout(resetTimer.current);
   },[identity]);
-  const save=async()=>{
+  const save=async(event)=>{
+    const format=event.currentTarget.dataset.format;
     if(!source || active.current || busy)return;
     clearTimeout(resetTimer.current);
     const session=new AbortController();
@@ -45,7 +48,7 @@ export default function LayeredSvgSaveButton({source,historyItem,castList,provid
     const page=cache.current;
     let regenerate=status.kind==='error' && status.retry==='regenerate';
     const start=performance.now(),elapsed=()=>Math.floor((performance.now()-start)/1000);
-    const setStatus=value=>{if(!session.signal.aborted)setReport({identity,...value});};
+    const setStatus=value=>{if(!session.signal.aborted)setReport({identity,format,...value});};
     setStatus({kind:'working',phase:'画像変換中',elapsed:0});
     const timer=setInterval(()=>setReport(previous=>
       previous?.identity===identity && previous.kind==='working' && previous.elapsed!==elapsed()
@@ -53,10 +56,11 @@ export default function LayeredSvgSaveButton({source,historyItem,castList,provid
     try{
       const expected=savedDialogue(historyItem,castList);
       const signature=JSON.stringify(expected);
-      const filename=createGeneratedImageNames({...historyItem,img:source}).filename.replace(/\.png$/i,'.svg');
+      const filename=createGeneratedImageNames({...historyItem,img:source}).filename.replace(/\.png$/i,'.'+format);
+      const onProgress=phase=>setStatus({kind:'working',phase,elapsed:elapsed()});
+      beginApiWork(format==='psd'?'layered_psd_export':'layered_svg_export');
+      const signal=getApiWorkSignal(session.signal);
       if(!page.file || page.signature!==signature){
-        beginApiWork('layered_svg_export');
-        const signal=getApiWorkSignal(session.signal);
         const workerUrl=new URL(import.meta.env.BASE_URL+'svg-export/manga-svg-worker.mjs',document.baseURI);
         const {file}=await prepareLayeredSvg({source,expected,workerUrl,signal,
           editBackground:async input=>{
@@ -66,18 +70,24 @@ export default function LayeredSvgSaveButton({source,historyItem,castList,provid
             }
             return page.edit;
           },
-          onProgress:phase=>setStatus({kind:'working',phase,elapsed:elapsed()})
+          onProgress
         });
         signal.throwIfAborted();
         page.file=file;page.signature=signature;
+        page.psd=null;
       }
-      session.signal.throwIfAborted();
-      downloadLayeredSvg(page.file,filename);
+      if(format==='psd' && !page.psd){
+        onProgress('PSD変換中');
+        page.psd=await prepareLayeredPsd(page.file,{signal,onProgress});
+      }
+      signal.throwIfAborted();
+      if(format==='psd')setPsdSummary({identity,balloonCount:page.psd.balloonCount,editableTextCount:page.psd.editableTextCount});
+      downloadLayeredSvg(format==='psd'?page.psd.file:page.file,filename);
       setStatus({kind:'complete',elapsed:elapsed()});
-      resetTimer.current=setTimeout(()=>setReport(null),3000);
+      resetTimer.current=setTimeout(()=>setReport({identity,kind:'idle'}),3000);
     }catch(e){
       if(!session.signal.aborted){
-        const retry=e.code==='SVG_EDIT_REJECTED'||regenerate?'regenerate':page.edit?'local':'initial';
+        const retry=e.code==='SVG_EDIT_REJECTED'||regenerate?'regenerate':(page.file||page.edit)?'local':'initial';
         setStatus({kind:'error',retry,message:e.message||'変換に失敗しました。',elapsed:elapsed()});
       }
     }finally{
@@ -85,18 +95,25 @@ export default function LayeredSvgSaveButton({source,historyItem,castList,provid
       if(active.current===session)active.current=null;
     }
   };
-  const label=running?status.phase:status.kind==='complete'?'変換完了・ダウンロード開始':
-    status.kind==='error'?(status.retry==='regenerate'?'背景を再生成して保存（API料金あり）':
-      status.retry==='local'?'受信済み画像で再試行（追加料金なし）':'SVG保存を再試行'):'SVGを保存';
-  return <><button type="button" onClick={save} disabled={!source||running||busy}
-    aria-busy={running} aria-describedby={helpId} className="manga-layered-svg-save" data-state={status.kind}>
-    <Download size={15} aria-hidden="true" />
-    <span>{label}</span>
-    {running||status.kind==='complete'
-      ? <strong className="manga-svg-elapsed">合計{status.elapsed}秒{running?'経過':''}</strong>
-      : status.kind==='error' && status.retry!=='initial'?null:<span className="manga-svg-layers">（{layers}）</span>}
-  </button><p id={helpId} className="mt-1 text-xs text-slate-300">{status.kind==='error'&&<span role="alert">{status.message} </span>}
-    線の太さの推定とSVGへの変換は端末内で行います（API不要）。
+  const psd=psdSummary?.identity===identity?psdSummary:null;
+  return <>{['svg','psd'].map(format=>{
+    const current=status.format===format?status:idle;
+    const type=format.toUpperCase(), working=current.kind==='working', complete=current.kind==='complete';
+    const label=working?current.phase:complete?type+'変換完了・ダウンロード開始':
+      current.kind==='error'?(current.retry==='regenerate'?'背景を再生成して保存（API料金あり）':
+        current.retry==='local'?type+'変換を再試行（追加料金なし）':type+'保存を再試行'):type+'を保存';
+    return <button type="button" key={format} onClick={save} disabled={!source||running||busy}
+      aria-busy={working} aria-describedby={helpId} className="manga-layered-svg-save" data-format={format} data-state={current.kind}>
+      <Download size={15} aria-hidden="true" />
+      <span>{label}</span>
+      {working||complete
+        ? <strong className="manga-svg-elapsed">合計{current.elapsed}秒{working?'経過':''}</strong>
+        : current.kind==='error' && current.retry!=='initial'?null:<span className="manga-svg-layers">（{layers}）</span>}
+    </button>;
+  })}<p id={helpId} className="mt-1 text-xs text-slate-300">{status.kind==='error'&&<span role="alert">{status.message} </span>}
+    線の太さの推定とSVG・PSDへの変換は端末内で行います（API不要）。
     フキダシの裏を新しく描き足すときだけ、{provider==='openai'?resolveOpenAIImageOption(quality).label:'Gemini'}の画像編集APIを使います（有料）。
-    新しい顔を検出した部分は端末内で補完・再検査します。この画面で同じSVGを再保存する際の追加料金はありません。</p></>;
+    新しい顔を検出した部分は端末内で補完・再検査します。同じ原稿・設定では、SVGとPSDが復元画像を共用します。
+    {psd && <span> PSDの編集用台詞は{psd.balloonCount}個中{psd.editableTextCount}個です。
+      {psd.balloonCount>psd.editableTextCount && '未照合の'+(psd.balloonCount-psd.editableTextCount)+'個は印刷字形で保存しました。'}</span>}</p></>;
 }
