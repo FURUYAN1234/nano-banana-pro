@@ -1,11 +1,11 @@
 {
   "pricingSourceSha256": "3f5fe60c70c56f69d326d531c861ab3d1aaf78af1caf66fbb21bc5ff23b9bd8d",
   "manualVersion": "8.3.6",
-  "manualSourceSha256": "3753cb0d38907ea40bb6b998ce01384645b76e5328bec40bd8d213b6ab68f54b",
+  "manualSourceSha256": "b1999ca0b56d5b33e9c539d73f25a125a0bcf616fa1124ebe2fb15270376d084",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "ad0f11463db5f2c18522aa864d1838b42ee27b70bdaaa034f5a51cc12ba95059"
+      "sha256": "373449119ba2f26a4a3c4bdef6c39304208d545ab73c5939252c8104b8bc4647"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
@@ -13,14 +13,14 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "49291370c8013b77d159c240eba228473471426d9240f42d9fb8dbb087c5acc8"
+      "sha256": "c6de60336c5870abad92b3beadbe19adda014da8723937156be8a6f7e9f3a2eb"
     }
   ],
-  "readmeSha256": "4b30c788dc625d7ec5b81d0c75b83424317aa3faf36b2f40b9f086996d4edb0e",
+  "readmeSha256": "99ab6375cce23f4d17f9a5b5d1f38f801479ccf69c8767555df67a8dc7c058dd",
   "readmeLanguageGaps": [],
   "sourceTree": "9da47c553c1f416b9eb0f44567404eaff6f959fc",
-  "publicTree": "1c7bf5d1906c9d730e27ec152112381c013fb4f3",
-  "packageSha256": "d133439412cad2523916e7e7acf271a8e87b56f32c1acc18c409fe6c27d9f7a5",
+  "publicTree": "a23aeb06c443d448b589bde38cb93a653bc0f252",
+  "packageSha256": "621bbd3fe9a566697701f8ff6876b96d2769c87b08a04ca2635d5c969526d24f",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -49,7 +49,7 @@
   "pricingReview": {
     "version": "8.3.6",
     "sourceSha256": "3f5fe60c70c56f69d326d531c861ab3d1aaf78af1caf66fbb21bc5ff23b9bd8d",
-    "checkedAt": "2026-12-02T01:22:26.277Z",
+    "checkedAt": "2026-12-02T01:43:46.724Z",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
