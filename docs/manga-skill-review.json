@@ -1,36 +1,43 @@
 {
   "format": 1,
-  "version": "8.3.7",
+  "version": "8.3.8",
   "skillSha256": "36e93fd4a471ada161d3d11d8b18b4d1b021ad5d2a277e66904be3ee2be4245c",
-  "reviewedAt": "2026-12-02T04:17:35.766Z",
-  "reviewedSince": "2026-12-02T00:57:00.730Z",
+  "reviewedAt": "2026-12-02T06:22:45.924Z",
+  "reviewedSince": "2026-12-02T04:17:35.766Z",
   "sources": [
-    "Review of the user-supplied jagged trace, two saved SVGs rendered at matched coordinates in Chromium and Inkscape, native width readback, and the current layered-output production instructions."
+    "Approved user instructions on preserving the default raster for balloon edits, embedding artwork vectors, and grouping colors by edit role.",
+    "The saved lighthouse PSD, binary layer readback, current app manual, and the bundled production guide."
   ],
   "findings": [
     {
       "disposition": "already_covered",
-      "observation": "The default raster can hide problems in the art vectors underneath.",
-      "rule": "Open the saved SVG in an editor. Inspect each relevant layer and compare it with the approved drawing.",
-      "reason": "The production guide already calls for reopening the saved file and checking what becomes visible. The manual now illustrates how to inspect the traced geometry."
+      "observation": "A valid default composite can hide what became visible under a moved balloon.",
+      "rule": "Compare the saved art with the approved page and inspect individual balloon and artwork layers before handing off an editable file.",
+      "reason": "The current production guidance checks the exposed area and tests the text against the approved script."
     },
     {
       "disposition": "not_generalized",
-      "observation": "The railing junctions and certain letter curves made effective zoom checks for this release.",
-      "rule": "Select representative lines, lettering and structural corners from the work being exported.",
-      "reason": "The subject, view coordinates and sample-specific width measurements belong to release verification."
+      "observation": "The PSD also requires checking embedded art paths and that verified dialogue is recoverable as native text.",
+      "rule": "Offer a format-neutral layered-file check that opens the required editor and tests independent visibility, motion, and editable text.",
+      "reason": "The manual describes the current operation. The candidate production skill change is submitted for approval separately."
+    },
+    {
+      "disposition": "not_generalized",
+      "observation": "The lighthouse supplied a simple outline and one vertical balloon for this release.",
+      "rule": "Use representative editable outlines and all balloon groups from the current work.",
+      "reason": "The text, subject and exact path counts are specific to this saved example."
     }
   ],
   "checks": [
     {
-      "name": "Saved art, lettering and balloons",
+      "name": "Actual PSD layer and font records",
       "result": "passed",
-      "evidence": "Compared matched native SVG renderings at 800 percent on the lighthouse page. With balloons hidden the retained full-size raster matches the supplied illustration across all 873600 pixels."
+      "evidence": "Reopened the saved 1120 × 780 PSD and read three named groups, two embedded SVG smart objects, 14 native vector shape layers, and 1 editable Type layer. SHA-256 ab91b4d165db6d5128e2d30c36a441cd423f1faf4f5c706f78aeb34911721cf0."
     },
     {
-      "name": "Editable widths in a vector editor",
+      "name": "Production instructions",
       "result": "passed",
-      "evidence": "Inkscape reopened the saved art stroke. After changing one width, the middle measured section increased from 3.2 to 6.0 source pixels; the neighboring measured sections remained 2.0 and 3.2."
+      "evidence": "Read the current bundled guide for reopening layered outputs, inspecting the artwork beneath the balloon and matching a dialogue edit to the approved script. No example-specific names or coordinates were added to the published skill."
     }
   ]
 }

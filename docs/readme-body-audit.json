@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "0b58e0809d6ca86e940004f28fbf3ed3864ab5bb3ff9ffbf042c6bcb277053f2",
-  "manualVersion": "8.3.7",
-  "manualSourceSha256": "3a02dd09aad6449b1de0d3f39256e7106a5e407e43b7bcd2107aa59519747df9",
+  "manualVersion": "8.3.8",
+  "manualSourceSha256": "4ead92b3a73cb2c94c3e11d5de8224242c9c5ef1d4c02e32f396db42d94635ec",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "6b504bc22174878720aa77cc68ee37be8ccb89d9f26737300f93de62686e0dc7"
+      "sha256": "e3ae4c6a9094b98ac56ed3a909733158b92593eb28b48982a3e1fc955ca84630"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "713380f10f0a45a9bf6ea449c380203c6611f144b5c8576031b9e6504154e8db"
+      "sha256": "539f9a6c75213f84df1483e0f197f88c3088568c4294aeab77be9fb406eddcbf"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "59ed3d29edd5f0068caa96f3b74236b890b913c5f7f357cc05a48ecd19d85b5e"
+      "sha256": "a737d6db9efffee8abe53c61aa23584ccc95ab010c47cd98d0196f7a01762a53"
     }
   ],
-  "readmeSha256": "a415f845afc9c60911dfb1584218d82e42f45e8ec0d357c7561ae60340af11ed",
+  "readmeSha256": "68dd79c8968957a5cf207eb128ac7bb133140ac6c7552c83a3eef6569c92f0c7",
   "readmeLanguageGaps": [],
-  "sourceTree": "52105ad8e0e1acd502646288807b950ae9565c16",
-  "publicTree": "12ccdc615f782ea78adabc516b4d056496b0af73",
-  "packageSha256": "f52de5040dd50e07a51e1870e37471fd6e1f7ba7a69e3cd17c302a5dd32e31b8",
+  "sourceTree": "71f33beb9d15ca153e928a1203ebe6ae9430f264",
+  "publicTree": "2eb2ae6126aa73016ca479194f99d6b9664a4384",
+  "packageSha256": "5e3312f10224b29863a5c47dd53bb57f2feaa7f3db394911ab13f5f849a3ff27",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,16 +44,16 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Compared all 82 earlier manual pages in order and preserved body copy, images and link targets. Read the new full-manual page 43 at page size: actual SVG renderings compare the balloon rim, lettering and lighthouse railing at 800%. The three manuals contain 83 pages in total.",
-  "findings": "Compared earlier README lines and link targets in order, allowing for the release number and current price date. The added bilingual section links to the actual SVG comparison in matching source coordinates, explains raster versus vector artwork and notes rounded rail intersections.",
+  "manualFindings": "Read the revised PSD operation page at normal size and compared all previous page bodies, links, and images for the two API setup PDFs and the operation manual. The current three PDFs share the v8.3.8 footer and contain 84 pages. The new page explains the default raster, how to edit the artwork and balloon groups, and reuse of the reconstruction.",
+  "findings": "Compared the earlier README and all current sections, retaining its prior guidance and media. The added PSD table follows the saved layer names and explains how to choose PNG, SVG or PSD. Checked the new public illustrations and retained the verified SVG 800% comparison.",
   "pricingReview": {
-    "version": "8.3.7",
     "sourceSha256": "0b58e0809d6ca86e940004f28fbf3ed3864ab5bb3ff9ffbf042c6bcb277053f2",
-    "checkedAt": "2026-12-02T04:23:26.044Z",
+    "checkedAt": "2026-12-02T05:54:45.961147+00:00",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "On December 2 JST the official Standard image-edit rates matched the application. Per million tokens Sunburst uses $8 image input, $2 cached, $30 output, $5 text input and $1.25 cached text. Nano Banana 2.1 uses $1.50 input, $7.50 text output and $0.0336 for a 1K image. These amounts are for ordinary API requests; the separate Batch tables have lower rates."
+    "findings": "The displayed Standard rates match on December 2 JST. GPT Image 2.6 Sunburst per million tokens is $8 image input, $30 image output and $2 cached image input, with $5 text input and $1.25 cached text. Nano Banana 2.1 is $1.50 input, $7.50 text output per million tokens and $0.0336 for a 1K image. The standard short-context rates for GPT-6.2 Sol and Astra and the current Gemini 3.8 Flash promotional rates match the app. The Batch tables list separate lower rates and do not apply to this workflow.",
+    "version": "8.3.8"
   }
 }
