@@ -96,5 +96,7 @@ export default function LayeredSvgSaveButton({source,historyItem,castList,provid
       ? <strong className="manga-svg-elapsed">合計{status.elapsed}秒{running?'経過':''}</strong>
       : status.kind==='error' && status.retry!=='initial'?null:<span className="manga-svg-layers">（{layers}）</span>}
   </button><p id={helpId} className="mt-1 text-xs text-slate-300">{status.kind==='error'&&<span role="alert">{status.message} </span>}
-    フキダシの裏は{provider==='openai'?resolveOpenAIImageOption(quality).label:'Gemini'}で描き足します。画像編集のAPI料金がかかります。新しい顔を検出した部分は端末内で補完・再検査します。同じSVGの再保存はこの画面で無料です。</p></>;
+    線の太さの推定とSVGへの変換は端末内で行います（API不要）。
+    フキダシの裏を新しく描き足すときだけ、{provider==='openai'?resolveOpenAIImageOption(quality).label:'Gemini'}の画像編集APIを使います（有料）。
+    新しい顔を検出した部分は端末内で補完・再検査します。この画面で同じSVGを再保存する際の追加料金はありません。</p></>;
 }
