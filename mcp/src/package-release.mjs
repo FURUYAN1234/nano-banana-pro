@@ -54,7 +54,7 @@ export async function collectReleaseFiles(root){
  if((await fs.readFile(path.join(root,'.npmrc'),'utf8')).trim()!=='install-links=true')throw new Error('Unexpected release npm configuration.');
  for(const name of toolGlobBuildFiles)await walk(name);
  for(const name of ['src','public','dist','docs/assets','docs/licenses','mcp/src','mcp/test','mcp/skills','mcp/package.json','mcp/package-lock.json','mcp/README.md','mcp/ARCHITECTURE.md','package.json','package-lock.json','index.html','vite.config.js','postcss.config.js','tailwind.config.js','eslint.config.js','start_app.bat','README.md','LICENSE','LICENSE-CONTENT.md','THIRD_PARTY_NOTICES.md','.gitattributes'])await walk(name);
- for(const name of ['install_mcp_dependencies.mjs','web-security.mjs','generate_workflow_diagram.mjs','verify_package.py'])await walk('scripts/'+name);
+ for(const name of ['install_mcp_dependencies.mjs','web-security.mjs','generate_workflow_diagram.mjs','prepare-svg-export-assets.mjs','verify_package.py'])await walk('scripts/'+name);
  return files;
 }
 export async function packageRelease({appRoot=fileURLToPath(new URL('../../',import.meta.url)),outputDirectory}){
