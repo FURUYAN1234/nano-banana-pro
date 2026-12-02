@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "3f5fe60c70c56f69d326d531c861ab3d1aaf78af1caf66fbb21bc5ff23b9bd8d",
-  "manualVersion": "8.3.5",
-  "manualSourceSha256": "d32e31de847550b3922310d2389719b7c169284454fa12ebe39644eebaa1bf9f",
+  "manualVersion": "8.3.6",
+  "manualSourceSha256": "3753cb0d38907ea40bb6b998ce01384645b76e5328bec40bd8d213b6ab68f54b",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "689ab8bf226336469840ebbff44f0a82058431cb166ae5385c52cba19d28e338"
+      "sha256": "ad0f11463db5f2c18522aa864d1838b42ee27b70bdaaa034f5a51cc12ba95059"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "8202363ca3aa312ccf2321d385b70a58bb06b45f4a09616bfd606dd2cc0b97ae"
+      "sha256": "1e764758a655c13e85578bdf400917c8e84ff3a64f33c6132be619328b760042"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "8a6f0c1cc0df0e408cb79cf054dc3a2bb9fa4e0316e4e0c9c69f29c1a52058b2"
+      "sha256": "49291370c8013b77d159c240eba228473471426d9240f42d9fb8dbb087c5acc8"
     }
   ],
-  "readmeSha256": "0447bfb045a6a16cde7ee083439f3d874b29e305c36bde6e69788c63a1f12710",
+  "readmeSha256": "4b30c788dc625d7ec5b81d0c75b83424317aa3faf36b2f40b9f086996d4edb0e",
   "readmeLanguageGaps": [],
-  "sourceTree": "5bc027de56435008677ebf21c001022dee731fa1",
-  "publicTree": "0ca0630bf1c8613bd5b9c2c0f44f37bc359e626b",
-  "packageSha256": "37a317102ecde20f63310a23cf95406c250d04f5c4e1b5203bfd42a44d829330",
+  "sourceTree": "bb17e28b4a65c328f48422431a411803c937fe2c",
+  "publicTree": "1c7bf5d1906c9d730e27ec152112381c013fb4f3",
+  "packageSha256": "d133439412cad2523916e7e7acf271a8e87b56f32c1acc18c409fe6c27d9f7a5",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,16 +44,16 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Compared all 81 candidate PDF pages with v8.3.4. Text changed beyond the version only on page 26 of the system guide. All 86 link destinations and nine embedded images match. Compared all pages as rasters, reviewed the three pages with content-area differences, and verified the displayed crop instructions and page layout on page 26.",
-  "findings": "Compared every previous README line and section in order. Retained the previous procedures, illustrations and links with the current release versions. The bilingual instructions cover direct page clicks, the numbered selector, thumbnail previews, manual rectangle input and retaining confirmed crops. Compared the current controls and previews with both language descriptions.",
+  "manualFindings": "Compared every previous page of the three manuals with the 82 candidate pages. The full manual adds page 42 on saving the SVG, layer visibility, retyping dialogue, charges and editing widths in Inkscape and CLIP STUDIO PAINT. Rendered that page and read it at page size. All 81 previous pages retain their normalized body text, all 86 link destinations and nine embedded illustrations. The only changed body pixels on those pages are the version digit on two pages.",
+  "findings": "Compared the prior README in order with the candidate text and checked the three layer labels against the downloaded file and the controls. Every earlier body line, image and link destination is retained, allowing for the new release number. The added bilingual instructions describe elapsed time, which artwork is shown, changing a width or text in Inkscape, AI edit costs and the CLIP STUDIO conversion route. The component notice links to the licenses shipped with the exporter.",
   "pricingReview": {
-    "version": "8.3.5",
+    "version": "8.3.6",
     "sourceSha256": "3f5fe60c70c56f69d326d531c861ab3d1aaf78af1caf66fbb21bc5ff23b9bd8d",
-    "checkedAt": "2026-12-01T13:39:30.823Z",
+    "checkedAt": "2026-12-02T01:13:33.260Z",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Checked the official Standard tables on December 1. Sunburst image input/cached input/output are $8/$2/$30 and text input/cached input $5/$1.25 per million tokens. Gemini Nano Banana 2.1 input and text output and 1K image pricing agree with the current settings and manuals. No pricing changes for this patch."
+    "findings": "On December 2 JST the official Standard image-edit rates matched the application. Per million tokens Sunburst uses $8 image input, $2 cached, $30 output, $5 text input and $1.25 cached text. Nano Banana 2.1 uses $1.50 input, $7.50 text output and $0.0336 for a 1K image. These amounts are for ordinary API requests; the separate Batch tables have lower rates."
   }
 }
