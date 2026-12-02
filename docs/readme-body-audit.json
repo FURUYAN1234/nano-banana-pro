@@ -1,7 +1,7 @@
 {
   "pricingSourceSha256": "97ccf63916a0b5455f230a26df3267cc90f416ad7fe87568611eab488f19550c",
   "manualVersion": "8.3.9",
-  "manualSourceSha256": "60a41101fb3f0b3ca0e9a706e872057c503d1bf7149804b247d09c87f34cf64b",
+  "manualSourceSha256": "24d966b3c21be81cf1ca3c403d0b183db45785175101141a2423f88b5ff9702c",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -13,13 +13,13 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "38032d9358b7b418939cc03847f33e383308cdb4a1338f7a20826fc8a59d351b"
+      "sha256": "9bcf5f3492b4e5fa63ff217bcabd7665ab5634aa174a8b36ccebc9a4ee55337c"
     }
   ],
-  "readmeSha256": "83d82b9115934db3589a18566b652aa3fda5359db754145a604f03775f305ce9",
+  "readmeSha256": "e27a6d4b35a41d5863634696e92119b9d524218c4e6cb1ee828de86bdce4cbfd",
   "readmeLanguageGaps": [],
-  "sourceTree": "1aba7a4489d996e22084fe57662f8f354baa990b",
-  "publicTree": "dd756fe58f985fe7bf00192e81ccff19571b2873",
+  "sourceTree": "5e8f6c1f737c3f9f75b73d5fd4196aa5bddca038",
+  "publicTree": "47c53fe48939c5fb9c79713b54a8d3d0a60d0286",
   "packageSha256": "217d153b026e212a45db5f62d23be5d484b48dd3ef4597eccd5db9105c2a6e20",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
@@ -44,8 +44,8 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Compared all 53 operation manual pages to the checked STEP2 candidate. The emergency-stop, image history, production metadata, PNG, SVG and PSD instructions changed on pages 3, 27, 28, 41, 42 and 44. Visually inspected the six revised renders. All earlier text outside twelve revised paragraphs, all 24 previous links and all three figures are retained. Page 44 adds an Adobe reference and explains where to read the guidance before saving, how to choose No or Update in Photoshop, how to switch from printed glyphs to editable dialogue, and how to check vertical line breaks and punctuation. A4 layout and text bounds passed on every page. The two separately checked API setup PDFs are byte-identical to the previous candidate, for 84 pages across the three public files.",
-  "findings": "Compared the whole README against the earlier v8.3.9 candidate. All 20 section headings, all 24 images, all earlier external URLs and the earlier STEP2 and provider-price updates remain in place. The revised bilingual paragraphs document the two complete save-button labels, provider billing versus cached conversion, the prepared download links, the three-second request confirmation, the browser download list and cancellation limits. The three save labels identify embedded production metadata. The guide names the PNG iTXt, SVG metadata and PSD XMP containers, explains the source PNG hash, and identifies the script and sent prompt that recipients can read. The PSD section identifies the help that is visible under the PSD button before saving, explains the Photoshop text-layer prompt in both languages and links to the English and Japanese Adobe guides.",
+  "manualFindings": "Compared all 53 operation manual pages to the checked STEP2 candidate. The emergency-stop, image history, production metadata, PNG, SVG and PSD instructions changed on pages 3, 27, 28, 41, 42 and 44. Visually inspected the six revised renders. All earlier text outside twelve revised paragraphs, all 24 previous links and all three figures are retained. Page 42 explains the Windows Downloads confirmation and where to find a transfer on the public web app. Page 44 adds an Adobe reference and explains where to read the guidance before saving, how to choose No or Update in Photoshop, how to switch from printed glyphs to editable dialogue, and how to check vertical line breaks and punctuation. A4 layout and text bounds passed on every page. The two separately checked API setup PDFs are byte-identical to the previous candidate, for 84 pages across the three public files.",
+  "findings": "Compared the whole README against the earlier v8.3.9 candidate. All 20 section headings, all 24 images, all earlier external URLs and the earlier STEP2 and provider-price updates remain in place. The revised bilingual paragraphs document the two complete save-button labels, provider billing versus cached conversion, the prepared download links, the three-second result, verified delivery by the Windows launcher, where to find a browser-managed web download and cancellation limits. The three save labels identify embedded production metadata. The guide names the PNG iTXt, SVG metadata and PSD XMP containers, explains the source PNG hash, and identifies the script and sent prompt that recipients can read. The PSD section identifies the help that is visible under the PSD button before saving, explains the Photoshop text-layer prompt in both languages and links to the English and Japanese Adobe guides.",
   "pricingReview": {
     "version": "8.3.9",
     "checkedAt": "2026-12-02T11:03:24.118887+00:00",
