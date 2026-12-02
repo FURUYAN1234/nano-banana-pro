@@ -1,5 +1,7 @@
+import {fitContour,fitStroke} from './contour-fit.mjs';
+
 // Walk the boundary between marked and unmarked pixels. Opposite windings preserve holes.
-export function maskOutline(mask, width, height) {
+export function maskOutline(mask, width, height, fillInteriorHoles = false, coverage) {
   const stride = width + 1;
   const edges = new Uint8Array(stride * (height + 1));
   for (let i = 0; i < mask.length; i++) {
@@ -10,26 +12,46 @@ export function maskOutline(mask, width, height) {
     if (y + 1 === height || !mask[i + width]) edges[v + stride + 1] |= 4;
     if (!x || !mask[i - 1]) edges[v + stride] |= 8;
   }
+  // A pixel edge is halfway between two sample centres. Subpixel coverage can
+  // put the half-ink point anywhere along that interval, especially on thin rules.
+  const sample = (x,y) => x<0 || x>=width || y<0 || y>=height ? 0 : coverage[y*width+x];
+  function offset(a,b) {
+    if (a===b || (a<127.5)===(b<127.5)) return 0;
+    return (127.5-a)/(b-a)-.5;
+  }
+  function edgeCrossing(x,y,nextX,nextY) {
+    if (x===nextX) {
+      const row=Math.min(y,nextY);
+      return [x+offset(sample(x-1,row),sample(x,row)),row+.5];
+    }
+    const col=Math.min(x,nextX);
+    return [col+.5,y+offset(sample(col,y-1),sample(col,y))];
+  }
   const delta = [1, stride, -1, -stride];
   const pieces = [];
   for (let origin = 0; origin < edges.length; origin++) {
     while (edges[origin]) {
-      let v = origin, direction = 31 - Math.clz32(edges[v] & -edges[v]), distance = 0;
-      pieces.push('M', v % stride, ' ', Math.floor(v / stride));
+      let v = origin, direction = 31 - Math.clz32(edges[v] & -edges[v]);
+      const points = [[v % stride, Math.floor(v / stride)]];
       do {
         edges[v] &= ~(1 << direction);
         v += delta[direction];
-        distance++;
         let next = (direction + 1) % 4;
         if (!(edges[v] & (1 << next))) next = direction;
         if (!(edges[v] & (1 << next))) next = (direction + 3) % 4;
-        if (v === origin || next !== direction) {
-          pieces.push(direction % 2 ? 'v' : 'h', direction < 2 ? distance : -distance);
-          distance = 0;
-        }
+        if (v !== origin && next !== direction) points.push([v % stride, Math.floor(v / stride)]);
         direction = next;
       } while (v !== origin);
-      pieces.push('Z');
+      if (fillInteriorHoles) {
+        // The balloon outer shell contains its paper and ink. Internal coverage gaps
+        // would expose the drawing below the separately fitted white inner shape.
+        const twiceArea = points.reduce((area, p, i) => {
+          const next = points[(i+1)%points.length];
+          return area + p[0]*next[1] - p[1]*next[0];
+        }, 0);
+        if (twiceArea <= 0) continue;
+      }
+      pieces.push(fitContour(points, coverage ? edgeCrossing : undefined));
     }
   }
   return pieces.join('');
@@ -97,7 +119,6 @@ function thin(mask, w, h) {
   return {skeleton, stride, dirs};
 }
 
-const decimal = (n) => String(Math.round(n * 100) / 100);
 
 export function pressureStroke(mask, width, height) {
   const area = mask.reduce((n,v)=>n+Number(!!v),0);
@@ -159,11 +180,5 @@ export function pressureStroke(mask, width, height) {
     samples.push(sample);
   }
   if (samples.length<3 || impliedArea/area<.72 || impliedArea/area>1.24) return null;
-  let center='M'+decimal(samples[0].x)+' '+decimal(samples[0].y);
-  for (let i=1;i<samples.length;i++) {
-    const a=samples[i-1],b=samples[i],p=samples[Math.max(0,i-2)],n=samples[Math.min(samples.length-1,i+1)];
-    const controls=[a.x+(b.x-p.x)/6,a.y+(b.y-p.y)/6,b.x-(n.x-a.x)/6,b.y-(n.y-a.y)/6,b.x,b.y];
-    center+='C'+controls.map(decimal).join(' ');
-  }
-  return {samples,center,outline:maskOutline(mask,width,height)};
+  return {...fitStroke(samples),outline:maskOutline(mask,width,height)};
 }

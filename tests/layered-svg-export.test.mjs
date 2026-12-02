@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { fitStroke } from '../public/svg-export/contour-fit.mjs';
 import test from 'node:test';
 import { registerBackground } from '../public/svg-export/background-registration.mjs';
 import { artworkOpacity } from '../public/svg-export/artwork-opacity.mjs';
@@ -6,6 +7,7 @@ import { editableInk } from '../public/svg-export/artwork-vectors.mjs';
 import { hasEnclosedFace } from '../public/svg-export/background-faces.mjs';
 import { correctionArea } from '../public/svg-export/local-background-repair.mjs';
 import { maskOutline, pressureStroke, splitInk } from '../public/svg-export/vector-geometry.mjs';
+import { bubbleMasks, balloonShape, printedPaths } from '../public/svg-export/manga-regions.mjs';
 import { matchWords } from '../public/svg-export/svg-dialogue.mjs';
 import { balloonRemovalInstruction } from '../src/lib/svg-background-edit.js';
 
@@ -125,4 +127,58 @@ test('a solid shadow remains paint and an unrelated script cannot replace printe
   assert.equal(ink.mask[19*w+61],1);
   assert.equal(matchWords([['すみません。']],[{text:'大きな時計です。'}]).size,0);
   assert.equal(matchWords([['すみません。']],[{text:'すみません。'}]).get(0).text,'すみません。');
+});
+
+test('a smooth ring retains its counter, while the outer balloon silhouette covers its interior', () => {
+  const width=51, height=51, ring=new Uint8Array(width*height);
+  for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
+    const radius=Math.hypot(x-25,y-25);
+    if (radius>=10 && radius<=19) ring[y*width+x]=1;
+  }
+  const outline=maskOutline(ring,width,height);
+  assert.equal((outline.match(/M/g)||[]).length,2);
+  assert.match(outline,/Q/);
+  assert.equal((maskOutline(ring,width,height,true).match(/M/g)||[]).length,1);
+  const pixels=new Uint8ClampedArray(width*height*4).fill(255);
+  for (let i=0; i<ring.length; i++) if (ring[i]) pixels.fill(22,4*i,4*i+3);
+  const letters=printedPaths(ring,{x:0,y:0,w:width,h:height},pixels,width);
+  assert.equal((letters.match(/M/g)||[]).length,2);
+  assert.equal((letters.match(/<path /g)||[]).length,1);
+});
+
+test('the repaint mask follows measured balloon rims and does not reach distant artwork', () => {
+  const width=180, height=140, r=34, cx=92, cy=67;
+  const rect={x:cx-r,y:cy-r,w:2*r+1,h:2*r+1};
+  for (const rimWidth of [0,2,5,8]) {
+    const ink=[28,34,48],background=[194,111,71];
+    const rgb=new Uint8ClampedArray(width*height*4), inside=new Uint8Array(rect.w*rect.h);
+    for (let y=0;y<height;y++) for (let x=0;x<width;x++) {
+      const dist=Math.hypot(x-cx,y-cy);
+      const paper=dist<=r;
+      if(paper) inside[(y-rect.y)*rect.w+x-rect.x]=1;
+      const pixel=paper ? [255,255,255] : dist<=r+rimWidth ? ink : background;
+      rgb.set([...pixel,255],4*(y*width+x));
+    }
+    const mask=bubbleMasks({rect,inside},rgb,width,height);
+    assert.equal(mask.hasRim,rimWidth>0);
+    const at=x=>mask.covered[(cy-mask.y)*mask.w+x-mask.x]||0;
+    assert.equal(at(cx+r+rimWidth),1);
+    assert.equal(at(cx+r+rimWidth+5),0);
+    const shape=balloonShape(mask,rgb,rgb,width);
+    assert.equal((shape.match(/<path /g)||[]).length,rimWidth?2:1);
+  }
+});
+
+test('a long taper keeps its endpoints and peak with a small set of width handles', () => {
+  const samples = Array.from({ length: 121 }, (_, i) => ({
+    x: i * 5,
+    y: i * 2 + (i % 2) * 0.12,
+    r: 1 + 6 * (1 - Math.abs(i - 60) / 60)
+  }));
+  const result = fitStroke(samples);
+  assert.deepEqual(result.samples[0], samples[0]);
+  assert.deepEqual(result.samples.at(-1), samples.at(-1));
+  assert.ok(result.samples.length > 3 && result.samples.length < 25);
+  assert.ok(Math.max(...result.samples.map(p => p.r)) > 6.7);
+  assert.equal((result.center.match(/C/g) || []).length, result.samples.length - 1);
 });
