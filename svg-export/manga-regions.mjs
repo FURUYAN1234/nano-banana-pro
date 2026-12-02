@@ -84,6 +84,21 @@ function solidity(inside, width, height, area) {
   return 2*area/Math.max(1,Math.abs(twiceArea));
 }
 
+function hasLooseColorTexture(details, ink, width, radius, area) {
+  let isolated = 0;
+  for (const pixel of details) {
+    let nearInk = false;
+    for (let dy = -radius; dy <= radius && !nearInk; dy++) {
+      const reach = radius - Math.abs(dy);
+      for (let dx = -reach; dx <= reach && !nearInk; dx++) {
+        nearInk = Boolean(ink[pixel + dy * width + dx]);
+      }
+    }
+    if (!nearInk && ++isolated > area * .03) return true;
+  }
+  return false;
+}
+
 function detectAtSize(rgb,width,height) {
   const white=new Uint8Array(width*height);
   for(let i=0;i<white.length;i++) white[i]=Number(rgb[i*4+3]>=245&&bright(rgb,i)>=237);
@@ -95,16 +110,28 @@ function detectAtSize(rgb,width,height) {
     const inside=filledInterior(pixels,width,rect), count=inside.reduce((n,b)=>n+b,0);
     if (solidity(inside,w,h,count)<.74) return;
     const ink=new Uint8Array(w*h);
-    let darkCount=0;
+    let darkCount=0, neutralInk=0;
+    const colorDetails=[];
     const margin=Math.max(2,Math.round(Math.min(width,height)/400));
     const columns=new Int32Array(w), rows=new Int32Array(h);
     for(let yy=margin; yy<h-margin; yy++)for(let xx=margin; xx<w-margin; xx++) {
       const at=yy*w+xx, src=(yy+y)*width+x+xx;
       if (!inside[at] || !inside[at-margin] || !inside[at+margin] || !inside[at-margin*w] || !inside[at+margin*w]) continue;
-      if (luma(rgb,src)>=145) continue;
+      const shade=luma(rgb,src);
+      const chroma=Math.max(rgb[src*4],rgb[src*4+1],rgb[src*4+2])-bright(rgb,src);
+      if (shade>=145) {
+        if(shade<=232 && chroma>=50) colorDetails.push(at);
+        continue;
+      }
+      if(chroma<=32) neutralInk++;
       ink[at]=1;darkCount++;columns[xx]++;rows[yy]++;
     }
     if (darkCount/count<.012 || darkCount/count>.35) return;
+    // Food, decorations and other white objects can contain dark marks. When
+    // most marks are colored, distinguish loose color detail from the fringe
+    // surrounding the strokes of colored lettering.
+    if(colorDetails.length>darkCount && neutralInk<darkCount*.25 &&
+        hasLooseColorTexture(colorDetails,ink,w,Math.max(1,Math.floor(margin/3)),count)) return;
     // Lettering produces repeated enclosed marks. This rejects a white shirt or eye with only a broad shadow.
     let plausible=0, largest=0;
     components(ink,w,h,true,(box,points)=>{
