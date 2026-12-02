@@ -38,7 +38,7 @@ export function createGeneratedImageNames(item) {
   return { title, folderName: `${title}_${suffix}`, filename: `${title}_001ページ_${suffix}.png` };
 }
 
-export const prepareGeneratedImageSave = async (item, appVersion, names = createGeneratedImageNames(item), signal) => {
+async function prepareImageAndProductionRecord(item, appVersion, signal) {
   signal?.throwIfAborted();
   if (!item?.img) throw new Error('保存する生成画像がありません。');
   const original=selectGenerationMetadataContext(item);
@@ -46,17 +46,28 @@ export const prepareGeneratedImageSave = async (item, appVersion, names = create
   // image strings can be shared without cloning their large encoded bytes.
   const context={...original,settings:structuredClone(original.settings??{}),referenceContext:structuredClone(original.referenceContext??null),
     inputImages:(original.inputImages??[]).map(({role,dataUrl,sourcePageId,assetId})=>({role,dataUrl,sourcePageId,assetId}))};
-  const generation={img:item.img,id:item.id,generatedAt:item.generatedAt,modelId:item.modelId,fallbackOccurred:item.fallbackOccurred===true,saveWorkTitle:item.saveWorkTitle};
+  const generation={img:item.img,id:item.id,generatedAt:item.generatedAt,modelId:item.modelId,fallbackOccurred:item.fallbackOccurred===true};
   const png = await convertImageDataUrlToPng(generation.img);
   signal?.throwIfAborted();
+  const historyDate = new Date(generation.id ?? NaN);
   const metadata = await buildGeneratedImageMetadata({
-    appVersion, generatedAt: generation.generatedAt || new Date(generation.id || Date.now()).toISOString(),
+    appVersion, generatedAt: generation.generatedAt || (Number.isFinite(historyDate.getTime()) ? historyDate.toISOString() : null),
     provider: context.provider, modelId: generation.modelId || 'unknown',
     workflowMode: 'api_image_generation', humanOversightLevel: 'prompt_guided',
     scenario: context.scenario, finalPrompt: context.finalPrompt,
     fallbackOccurred: generation.fallbackOccurred, inputImages: context.inputImages,
-    outputImage: png, settings: context.settings, referenceContext: context.referenceContext,
+    outputImage: png, settings: context.settings, referenceContext: context.referenceContext, reuseEmbeddedPng: true,
   });
+  signal?.throwIfAborted();
+  return {png, metadata};
+}
+
+export async function prepareGeneratedImageProductionMetadata(item, appVersion, signal) {
+  return (await prepareImageAndProductionRecord(item, appVersion, signal)).metadata;
+}
+
+export const prepareGeneratedImageSave = async (item, appVersion, names = createGeneratedImageNames(item), signal) => {
+  const {png, metadata} = await prepareImageAndProductionRecord(item, appVersion, signal);
   const { title, folderName, filename } = names;
   signal?.throwIfAborted();
   const dataUrl=embedGeneratedImageMetadata(png,metadata);

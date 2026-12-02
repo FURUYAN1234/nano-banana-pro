@@ -292,6 +292,7 @@ const getDisplayedImageInfo = (size, pageLayout) => {
 };
 
 export default function Step4Panel({
+  savingFormat = null,
   beginImageSave = () => new AbortController(),
   finishImageSave = () => {},
   experimentalEnabled = false,
@@ -1529,21 +1530,19 @@ No explanations. No partial results.`;
 
               <div className="w-full px-8" style={{ marginTop: '24px' }}>
                 <button
-                  aria-describedby="png-save-description"
+                  type="button" aria-busy={savingFormat === 'png'}
                   onClick={async () => {
                     const session = beginImageSave('png');
                     if (!session) return;
                     try {
                       const item = { ...displayedHistory, img: generatedImage };
                       const names = createGeneratedImageNames(item);
-                      setImageMetadataError('PNGを準備しています…');
+                      setImageMetadataError('');
                       const result = await saveImageToChosenLocation({
                         filename: names.filename, source: displayedHistory || generatedImage, signal: session.signal,
                         prepare: () => prepareGeneratedImageSave(item, SYSTEM_VERSION, names, session.signal),
                       });
-                      setImageMetadataError(result === 'saved' ? '選択したファイルにPNGを保存し、内容を確認しました。'
-                        : result === 'requested' ? 'PNGのダウンロードを要求しました。ブラウザーのダウンロード一覧で確認できます。'
-                        : '保存をキャンセルしました。');
+                      if (result === 'cancelled') setImageMetadataError('PNGの保存をキャンセルしました。');
                     } catch (error) {
                       setImageMetadataError(session.signal.aborted ? 'PNGの保存を中止しました。'
                         : error instanceof Error ? error.message : '制作情報を画像へ保存できませんでした。');
@@ -1553,13 +1552,13 @@ No explanations. No partial results.`;
                   }}
                   className="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg border border-white/20 active:scale-95"
                 >
-                  <Download size={20} /> PNGを保存
+                  <Download size={20} /> PNGを保存（制作情報埋込済）{savingFormat === 'png' && '・準備中'}
                 </button>
+                {imageMetadataError && <p role="status" className="mt-2 text-sm text-white">{imageMetadataError}</p>}
                 <LayeredSvgSaveButton key={displayedHistory?.id || generatedImage} source={generatedImage} historyItem={displayedHistory}
+                  appVersion={SYSTEM_VERSION}
                   castList={castList} provider={isOpenAIImageMode ? 'openai' : 'gemini'} quality={openAIImageQuality} busy={imageEditorBusy}
                   beginImageSave={beginImageSave} finishImageSave={finishImageSave} />
-                <p id="png-save-description" className="mt-1 text-xs text-slate-300">制作情報を埋め込んだPNGを1枚保存します。ダウンロードフォルダー直下にも保存できます。</p>
-                {imageMetadataError && <p role="status" className="mt-2 text-sm text-white">{imageMetadataError}</p>}
 
                 {isFourPanelPage && !hasFixedPageLayout && normalizeDisplayedPage && <button type="button" disabled={isGeneratingImage} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedPage}>ページ比率を揃える（追加課金なし）</button>}
 

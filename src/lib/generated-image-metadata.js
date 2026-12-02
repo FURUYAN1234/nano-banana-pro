@@ -17,6 +17,7 @@ const JPEG_MAX_PAYLOAD = 65533;
 let crcTable = null;
 
 const sanitizeText = (value) => String(value ?? '')
+  .replace(/data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=\r\n]+/gi, '[REDACTED_IMAGE_DATA]')
   .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{12,}/gi, '[REDACTED_API_KEY]')
   .replace(/\bsk-(?:proj-)?[A-Za-z0-9_-]{12,}\b/g, '[REDACTED_API_KEY]')
   .replace(/\bAIza[A-Za-z0-9_-]{20,}\b/g, '[REDACTED_API_KEY]')
@@ -26,7 +27,7 @@ const sanitizeValue = (value) => {
   if (typeof value === 'string') return sanitizeText(value);
   if (Array.isArray(value)) return value.map(sanitizeValue);
   if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).filter(([key])=>!/(?:api[_-]?key|credential|authorization|(?:access|refresh|private)[_-]?token|secret|apiSession)/i.test(key)).map(([key, entry]) => [key, sanitizeValue(entry)]));
+    return Object.fromEntries(Object.entries(value).filter(([key])=>!/(?:api[_-]?key|credential|authorization|(?:access|refresh|private)[_-]?token|secret|apiSession|password|cookie|raw[_-]?reference[_-]?images|analysis[_-]?logs|^base64(?:Img)?$|^data[_-]?url$)/i.test(key)).map(([key, entry]) => [key, sanitizeValue(entry)]));
   }
   return value;
 };
@@ -239,23 +240,34 @@ export const buildGeneratedImageMetadata = async ({
   outputImage,
   settings = {},
   referenceContext = null,
+  reuseEmbeddedPng = false,
 }) => {
   const safeReferenceContext = sanitizeReferenceContext(referenceContext);
   const parsedOutput = parseImageDataUrl(outputImage);
+  if (reuseEmbeddedPng && parsedOutput.mimeType === 'image/png') {
+    const existing = await restoreGeneratedPngRecord(parsedOutput.bytes);
+    if (existing) return existing;
+  }
   const outputHash = await sha256Hex(parsedOutput.bytes);
+  const inputs = await buildInputImageRecords(inputImages);
+  return formatApiImageRecord({ appVersion, generatedAt, provider, modelId, workflowMode, humanOversightLevel,
+    scenario, finalPrompt, fallbackOccurred, inputs, settings, referenceContext: safeReferenceContext,
+    output: {mime_type: parsedOutput.mimeType, byte_length: parsedOutput.bytes.byteLength, content_sha256: outputHash} });
+};
+
+function formatApiImageRecord({appVersion, generatedAt, provider, modelId, workflowMode, humanOversightLevel,
+  scenario, finalPrompt, fallbackOccurred, inputs, settings, referenceContext, output}) {
   const safeModelId = sanitizeText(modelId || 'unknown');
   const safePrompt = sanitizeText(finalPrompt);
-  const inputs = await buildInputImageRecords(inputImages);
-
   return {
     schema: GENERATED_IMAGE_METADATA_KEYWORD,
     schema_version: SCHEMA_VERSION,
     record_type: 'api_image_generation',
-    generation_id: `urn:sha256:${outputHash}`,
-    generated_at: generatedAt,
+    generation_id: `urn:sha256:${output.content_sha256}`,
+    generated_at: generatedAt == null ? null : sanitizeText(generatedAt),
     provenance: {
       digital_source_type: DIGITAL_SOURCE_TYPE,
-      human_oversight_level: humanOversightLevel,
+      human_oversight_level: sanitizeText(humanOversightLevel),
     },
     software: {
       name: 'Nano Banana Pro',
@@ -275,12 +287,8 @@ export const buildGeneratedImageMetadata = async ({
     },
     settings: sanitizeValue(settings),
     inputs,
-    reference_context: safeReferenceContext,
-    output: {
-      mime_type: parsedOutput.mimeType,
-      byte_length: parsedOutput.bytes.byteLength,
-      content_sha256: outputHash,
-    },
+    reference_context: referenceContext,
+    output,
     standards: {
       iptc: {
         digital_source_type: DIGITAL_SOURCE_TYPE,
@@ -294,7 +302,7 @@ export const buildGeneratedImageMetadata = async ({
           model_type: 'c2pa.types.model',
           model_name: safeModelId,
           model_identifier: safeModelId,
-          human_oversight_level: humanOversightLevel,
+          human_oversight_level: sanitizeText(humanOversightLevel),
         },
         cryptographically_signed: false,
       },
@@ -306,7 +314,42 @@ export const buildGeneratedImageMetadata = async ({
       raw_reference_images_included: false,
     },
   };
-};
+}
+
+// Only the fields the app actually produces can cross an import/export boundary.
+// Source images and credentials do not become portable just because a chunk has our name.
+export function sanitizeGeneratedImageRecord(record) {
+  const output = record?.output;
+  const legacy = record?.schema_version === 3;
+  if (record?.schema !== GENERATED_IMAGE_METADATA_KEYWORD || (!legacy && record.schema_version !== SCHEMA_VERSION) ||
+    !(record.record_type === 'api_image_generation' || (legacy && !Object.hasOwn(record, 'record_type'))) ||
+    record.software?.repository !== REPOSITORY_URL || record.software.name !== 'Nano Banana Pro' ||
+    record.privacy?.api_key_included !== false || record.privacy?.raw_reference_images_included !== false ||
+    !/^(?:image\/png|image\/jpeg)$/.test(output?.mime_type) || !Number.isSafeInteger(output.byte_length) || output.byte_length < 1 ||
+    !/^[a-f0-9]{64}$/.test(output.content_sha256) || record.generation_id !== 'urn:sha256:' + output.content_sha256 ||
+    !record.prompt || !record.ai || !Array.isArray(record.inputs)) throw Error('生成時の公式制作情報を確認できませんでした。');
+  const inputs = record.inputs.map((input, index) => {
+    if (input?.index !== index || !/^[a-f0-9]{64}$/.test(input.sha256) || !Number.isSafeInteger(input.byte_length) ||
+      input.byte_length < 1 || !/^image\/[a-z0-9.+-]+$/i.test(input.mime_type)) throw Error('制作情報の参照画像を確認できませんでした。');
+    return {role: sanitizeText(input.role), index, mime_type: input.mime_type, byte_length: input.byte_length, sha256: input.sha256,
+      ...(input.source_page_id && {source_page_id: sanitizeText(input.source_page_id)}),
+      ...(input.asset_id && {asset_id: sanitizeText(input.asset_id)})};
+  });
+  const clean = formatApiImageRecord({appVersion: record.software.version, generatedAt: record.generated_at,
+    provider: record.ai.provider, modelId: record.ai.model_id, fallbackOccurred: record.ai.fallback_occurred,
+    workflowMode: record.prompt.workflow_mode, humanOversightLevel: record.provenance?.human_oversight_level,
+    scenario: record.prompt.scenario, finalPrompt: record.prompt.final_sent_prompt,
+    inputs, settings: record.settings, referenceContext: sanitizeReferenceContext(record.reference_context),
+    output: {mime_type: output.mime_type, byte_length: output.byte_length, content_sha256: output.content_sha256}});
+  if (legacy) {
+    clean.schema_version = 3;
+    if (!Object.hasOwn(record, 'record_type')) delete clean.record_type;
+    delete clean.reference_context;
+    clean.privacy.omitted_fields = ['character_analysis', 'background_analysis.location', 'background_analysis.spatial_type',
+      'background_analysis.lighting', 'background_analysis.objects', 'background_analysis.mood'];
+  }
+  return clean;
+}
 
 export const serializeGeneratedImageMetadata = (metadata) => JSON.stringify(metadata, null, 2);
 
@@ -365,7 +408,7 @@ const parsePngChunks = (bytes) => {
     const end = offset + 12 + length;
     if (end > bytes.length) throw new Error('PNGチャンクが破損しています。');
     const type = new TextDecoder().decode(bytes.subarray(offset + 4, offset + 8));
-    chunks.push({ type, bytes: bytes.slice(offset, end), data: bytes.slice(offset + 8, offset + 8 + length) });
+    chunks.push({ type, bytes: bytes.subarray(offset, end), data: bytes.subarray(offset + 8, offset + 8 + length) });
     offset = end;
     if (type === 'IEND') break;
   }
@@ -394,6 +437,10 @@ const embedPngMetadata = (bytes, json) => {
 const extractPngMetadata = (bytes) => {
   const chunk = parsePngChunks(bytes).find(entry => entry.type === 'iTXt' && pngTextKeyword(entry.data) === GENERATED_IMAGE_METADATA_KEYWORD);
   if (!chunk) return null;
+  return readPngRecordText(chunk);
+};
+
+const readPngRecordText = (chunk) => {
   let offset = GENERATED_IMAGE_METADATA_KEYWORD.length + 1;
   const compressionFlag = chunk.data[offset];
   offset += 2;
@@ -404,6 +451,20 @@ const extractPngMetadata = (bytes) => {
   if (compressionFlag !== 0) throw new Error('圧縮されたPNG制作情報には対応していません。');
   return new TextDecoder().decode(chunk.data.subarray(offset));
 };
+
+async function restoreGeneratedPngRecord(bytes) {
+  const chunks = parsePngChunks(bytes);
+  const records = chunks.filter(chunk => chunk.type === 'iTXt' && pngTextKeyword(chunk.data) === GENERATED_IMAGE_METADATA_KEYWORD);
+  if (!records.length) return null;
+  if (records.length !== 1) throw Error('同じPNGに複数の制作情報が入っています。');
+  const [embedded] = records;
+  const record = sanitizeGeneratedImageRecord(JSON.parse(readPngRecordText(embedded)));
+  const start = embedded.bytes.byteOffset - bytes.byteOffset;
+  const original = concatBytes(bytes.subarray(0, start), bytes.subarray(start + embedded.bytes.length));
+  if (record.output.mime_type !== 'image/png' || record.output.byte_length !== original.length ||
+    record.output.content_sha256 !== await sha256Hex(original)) throw Error('制作情報の原画ハッシュが、このPNGと一致しません。');
+  return record;
+}
 
 const startsWithBytes = (bytes, prefix, offset = 0) => prefix.every((byte, index) => bytes[offset + index] === byte);
 

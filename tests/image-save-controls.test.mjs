@@ -13,7 +13,7 @@ test('both layered save buttons name their format, layers and API cost', async (
     const labels = [...markup.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g)]
       .map(match => match[1].replace(/<[^>]+>/g, ''));
     assert.deepEqual(labels, ['SVG', 'PSD'].map(type =>
-      type + 'を保存（絵のラスター＋絵のベクター＋フキダシのベクター／API料金あり）'));
+      type + 'を保存（絵のラスター＋絵のベクター＋フキダシのベクター／API料金あり）（制作情報埋込済）'));
   } finally {
     await server.close();
   }

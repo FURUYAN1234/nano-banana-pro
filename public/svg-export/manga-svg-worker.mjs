@@ -1,4 +1,5 @@
 import {findBalloons,bubbleMasks,printedPaths,balloonShape} from './manga-regions.mjs';
+import {traceArtworkColors} from './artwork-colors.mjs';
 import {editableInk} from './artwork-vectors.mjs';
 import {artworkOpacity} from './artwork-opacity.mjs';
 import {createMaskCanvases, applyEditedBackground} from './background-registration.mjs';
@@ -11,37 +12,11 @@ const asset=name=>new URL(name,assets).href;
 const ns='http://www.w3.org/2000/svg';
 const inkscape='http://www.inkscape.org/namespaces/inkscape';
 const layer=(id,name,content,visible=true,attribute='')=>'<g id="'+id+'" inkscape:groupmode="layer" inkscape:label="'+xmlEscape(name)+'"'+(visible?'':' style="display:none"')+attribute+'>'+content+'</g>';
-const traceOptions={binary:false,mode:'spline',hierarchical:'stacked',cornerThreshold:Math.PI/3,lengthThreshold:3.5,maxIterations:10,spliceThreshold:Math.PI/4,filterSpeckle:5,colorPrecision:1,layerDifference:11,pathPrecision:1};
 function context(width,height){
   const canvas=new OffscreenCanvas(width,height);
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   if(!ctx)throw Error('画像を読み込むキャンバスを用意できませんでした。');
   return ctx;
-}
-
-function traceColor(paint,width,height,onProgress){
-  const cell=768,pad=10,total=Math.ceil(width/cell)*Math.ceil(height/cell),defs=[],parts=[];
-  let index=0;
-  for(let y=0;y<height;y+=cell)for(let x=0;x<width;x+=cell){
-    onProgress('塗りをパスに変換中 '+(++index)+'/'+total);
-    const w=Math.min(cell,width-x),h=Math.min(cell,height-y);
-    const left=Math.max(0,x-pad),top=Math.max(0,y-pad),tw=Math.min(width,x+w+pad)-left,th=Math.min(height,y+h+pad)-top;
-    const tile=new Uint8Array(tw*th*4);
-    for(let row=0;row<th;row++){
-      const start=((top+row)*width+left)*4;
-      tile.set(paint.subarray(start,start+tw*4),row*tw*4);
-    }
-    const hasColor=tile.some((v,i)=>i%4===3&&v>0);
-    if(!hasColor)continue;
-    const raw=to_svg(tile,tw,th,traceOptions);
-    const open=raw.indexOf('>',raw.indexOf('<svg ')),end=raw.lastIndexOf('</svg>');
-    if(open<0||end<=open)throw Error('塗りのパスを作成できませんでした。');
-    const content=raw.slice(open+1,end);
-    const id='tile-'+index;
-    defs.push('<clipPath id="'+id+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/></clipPath>');
-    parts.push('<g clip-path="url(#'+id+')"><g transform="translate('+left+' '+top+')">'+content+'</g></g>');
-  }
-  return {defs:defs.join(''),paths:parts.join('')};
 }
 
 async function asDataUrl(blob){
@@ -104,15 +79,15 @@ export async function convertMangaImage(blob,expected,onProgress,requestEdit){
     for(let at=3;at<ink.paint.length;at+=4)if(ink.paint[at])ink.paint[at]=255;
   }
   await initTrace({module_or_path:asset('color-trace.wasm')});
-  const colors=traceColor(ink.paint,width,height,onProgress);
+  const colors=traceArtworkColors(ink.paint,width,height,onProgress,to_svg);
   const backdrop=layer('art-raster','絵のラスターレイヤー','<image x="0" y="0" width="'+width+'" height="'+height+'" xlink:href="'+raster+'"/>');
   const strokes=layer('ink-strokes','線幅を編集できる線',ink.strokes)+layer('ink-outlines','輪郭で保持した線',ink.outlines);
-  const vectors=layer('art-vector','絵のベクターレイヤー',layer('art-colors','塗り',colors.paths)+layer('art-ink','線',strokes),false,opacity.attribute);
+  const vectors=layer('art-vector','絵のベクターレイヤー',layer('art-colors','塗り',colors)+layer('art-ink','線',strokes),false,opacity.attribute);
   const header='<svg xmlns="'+ns+'" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="'+inkscape+'" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">';
   onProgress('変換後検査中');
   const metadata = editInfo ? '<metadata>'+xmlEscape(JSON.stringify(editInfo))+'</metadata>' : '';
   const balloons = layer('balloons','フキダシのベクターレイヤー',bubbles.join(''));
-  const file = new Blob([header,metadata,'<defs>',colors.defs,ink.definitions,opacity.defs,'</defs>',backdrop,vectors,balloons,'</svg>'],{type:'image/svg+xml;charset=utf-8'});
+  const file = new Blob([header,metadata,'<defs>',ink.definitions,opacity.defs,'</defs>',backdrop,vectors,balloons,'</svg>'],{type:'image/svg+xml;charset=utf-8'});
   return {file,width,height,samples:backgroundSamples(src,width,height,masks),balloonCount:regions.length,editableTextCount:words.size,strokeCount:ink.strokeCount};
 }
 

@@ -16,7 +16,8 @@ test('generated image actions expose the single PNG download without debug contr
 
   assert.ok(downloadIndex >= 0);
   assert.ok(backIndex > downloadIndex);
-  assert.match(imageArea.slice(downloadIndex,backIndex),/制作情報を埋め込んだPNGを1枚保存/);
+  assert.match(imageArea.slice(downloadIndex,backIndex),/PNGを保存（制作情報埋込済）/);
+  assert.doesNotMatch(imageArea.slice(downloadIndex,backIndex),/制作情報を埋め込んだPNGを1枚保存/);
   assert.doesNotMatch(imageArea.slice(downloadIndex,backIndex),/ZIP|親フォルダー/);
   assert.doesNotMatch(imageArea,/個別の保存先選択はPNGのみ/);
   assert.doesNotMatch(imageArea, /固定比率画像をダウンロード/);

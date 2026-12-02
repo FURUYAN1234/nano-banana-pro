@@ -46,7 +46,7 @@ export default function AutoSaveGuide({ onTestComplete } = {}) {
 
   return <div className="auto-save-guide">
     <p>生成が終わると、制作情報付きのPNGをブラウザーのダウンロード先へ1枚保存します。保存場所はブラウザーのダウンロード設定で変更できます。</p>
-    <p>ダウンロードが見つからないときは、生成画像の下の「PNGを保存」で保存先を選べます。</p>
+    <p>ダウンロードが見つからないときは、生成画像の下の「PNGを保存（制作情報埋込済）」で保存先を選べます。</p>
     <p className="save-setup-reminder">無料テストでPNGの保存先を確認してください。</p>
     <button type="button" className="save-guide-button" disabled={testing} onClick={testSave}>{testing ? '準備中…' : 'PNGの自動保存をテスト（無料・API不使用）'}</button>
     {message && <p className="save-test-result" role="status" aria-live="polite">{message}</p>}

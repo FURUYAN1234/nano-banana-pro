@@ -2,6 +2,8 @@ import {DOMParser, XMLSerializer} from '@xmldom/xmldom';
 import {decode as decodePng} from 'fast-png';
 import {readPsd, writePsdUint8Array} from 'ag-psd';
 import {photoshopShape} from './manga-psd-path.js';
+import {productionMetadataXmp, readProductionMetadataFromSvg, readProductionMetadataFromXmp} from './layered-production-metadata.js';
+import {serializeGeneratedImageMetadata} from './generated-image-metadata.js';
 
 const inkscape = 'http://www.inkscape.org/namespaces/inkscape';
 const ns = 'http://www.w3.org/2000/svg';
@@ -124,8 +126,9 @@ function artOpacity(group, raster) {
 // Each vector source is embedded in the PSD, preserving the original stacking of tens of
 // thousands of paths, including tile clips, tapered line outlines and width-editing data.
 export function buildMangaPsd(source, render, onProgress = () => {}) {
-  const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
+  const doc = new DOMParser().parseFromString(source.replace(/^\uFEFF/, ''), 'image/svg+xml');
   const root = doc.documentElement;
+  const production = readProductionMetadataFromSvg(root);
   const width = Number(root.getAttribute('width')), height = Number(root.getAttribute('height'));
   if (!Number.isInteger(width) || !Number.isInteger(height) || Math.min(width,height) <= 0 ||
     Math.max(width,height) > 30000 || width * height > 32000000) throw Error('この原稿の寸法はPSDの保存範囲外です。');
@@ -177,10 +180,14 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
   }
   onProgress('PSDを書き出し中');
   const balloons = {name: 'フキダシ（ベクター）', children: bubbles, opened: false};
-  const bytes = writePsdUint8Array({width, height, imageData: composite, children: [paper, vectors, balloons], linkedFiles},
+  const imageResources = production ? {xmpMetadata: productionMetadataXmp(production)} : undefined;
+  const bytes = writePsdUint8Array({width, height, imageData: composite, children: [paper, vectors, balloons], linkedFiles, imageResources},
     {noBackground: true, invalidateTextLayers: true});
   onProgress('PSDのレイヤーと原寸を検査中');
   const check = readPsd(bytes, {skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true, skipLinkedFilesData: true});
+  if (production && (!check.imageResources?.xmpMetadata ||
+    serializeGeneratedImageMetadata(readProductionMetadataFromXmp(check.imageResources.xmpMetadata)) !== serializeGeneratedImageMetadata(production)))
+    throw Error('PSDの制作情報を生成時の記録と照合できませんでした。');
   const [baseCheck, vectorCheck, balloonCheck] = check.children || [];
   if (check.width !== width || check.height !== height || check.children?.length !== 3 || !baseCheck || baseCheck.hidden ||
     !vectorCheck?.hidden || balloonCheck?.hidden || balloonCheck?.children?.length !== bubbles.length ||

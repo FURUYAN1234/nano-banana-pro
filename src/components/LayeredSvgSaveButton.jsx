@@ -2,7 +2,8 @@ import React from 'react';
 import { Download } from 'lucide-react';
 import { prepareLayeredSvg, requestLayeredDownload } from '../lib/layered-svg-save.js';
 import { prepareLayeredPsd } from '../lib/layered-psd-save.js';
-import { createGeneratedImageNames } from '../lib/generated-image-save.js';
+import { createGeneratedImageNames, prepareGeneratedImageProductionMetadata } from '../lib/generated-image-save.js';
+import { attachProductionMetadataToSvg } from '../lib/layered-production-metadata.js';
 import { getScenarioPanelBlocks } from '../lib/scenario-validation.js';
 import { extractDialogueOnly } from '../lib/panel-utils.js';
 import { readBubbleTextValues } from '../lib/bubble-text.js';
@@ -29,7 +30,7 @@ function releaseDownloads(downloads) {
 }
 
 export default function LayeredSvgSaveButton({
-  source, historyItem, castList, provider, quality, busy,
+  source, historyItem, castList, provider, quality, busy, appVersion,
   beginImageSave = () => new AbortController(), finishImageSave = () => {},
 }) {
   const active = React.useRef(null);
@@ -38,11 +39,12 @@ export default function LayeredSvgSaveButton({
   const identity = React.useMemo(() => ({source, provider, quality}), [source, provider, quality]);
   const expected = React.useMemo(() => savedDialogue(historyItem, castList), [historyItem, castList]);
   const signature = JSON.stringify(expected);
+  const outputIdentity = React.useMemo(() => ({historyItem, signature, appVersion}), [historyItem, signature, appVersion]);
   const helpId = React.useId();
   const [report, setReport] = React.useState(null);
   const [ready, setReady] = React.useState(null);
   const status = report?.identity === identity ? report : idle;
-  const downloads = ready?.identity === identity && ready.signature === signature ? ready.downloads : {};
+  const downloads = ready?.identity === identity && ready.outputIdentity === outputIdentity ? ready.downloads : {};
   const psd = downloads.psd;
   const running = status.kind === 'working';
 
@@ -81,7 +83,8 @@ export default function LayeredSvgSaveButton({
       beginApiWork(format === 'psd' ? 'layered_psd_export' : 'layered_svg_export');
       run = getDiagnosticContext();
       const signal = getApiWorkSignal(session.signal);
-      if (!page.file || page.signature !== signature) {
+      if (!page.file || page.outputIdentity !== outputIdentity) {
+        const metadata = await prepareGeneratedImageProductionMetadata({...historyItem, img: source}, appVersion, signal);
         const workerUrl = new URL(import.meta.env.BASE_URL + 'svg-export/manga-svg-worker.mjs', document.baseURI);
         const {file} = await prepareLayeredSvg({
           source, expected, workerUrl, signal, onProgress,
@@ -95,10 +98,12 @@ export default function LayeredSvgSaveButton({
           },
         });
         signal.throwIfAborted();
+        const taggedFile = await attachProductionMetadataToSvg(file, metadata);
+        signal.throwIfAborted();
         releaseDownloads(page.downloads);
         page.downloads = {};
-        page.file = file;
-        page.signature = signature;
+        page.file = taggedFile;
+        page.outputIdentity = outputIdentity;
         page.psd = null;
       }
       if (format === 'psd' && !page.psd) {
@@ -114,7 +119,7 @@ export default function LayeredSvgSaveButton({
           ...(format === 'psd' && {balloonCount: page.psd.balloonCount, editableTextCount: page.psd.editableTextCount}),
         };
       }
-      setReady({identity, signature, downloads: {...page.downloads}});
+      setReady({identity, outputIdentity, downloads: {...page.downloads}});
       requestLayeredDownload(page.downloads[format]);
       endDiagnosticRun(run, 'download_requested');
       show({kind: 'complete'});
@@ -144,7 +149,7 @@ export default function LayeredSvgSaveButton({
     return <button type="button" key={format} onClick={save} disabled={!source || running || busy}
       aria-busy={working} aria-describedby={helpId} className="manga-layered-svg-save" data-format={format} data-state={current.kind}>
       <Download size={15} aria-hidden="true" />
-      <span>{type}を保存（{layers}／API料金あり）</span>
+      <span>{type}を保存（{layers}／API料金あり）（制作情報埋込済）</span>
       {working && <strong className="manga-svg-elapsed">{current.phase}・合計{current.elapsed}秒経過</strong>}
       {complete && <strong className="manga-svg-elapsed">変換完了・ダウンロードを要求しました（合計{current.elapsed}秒）</strong>}
     </button>;

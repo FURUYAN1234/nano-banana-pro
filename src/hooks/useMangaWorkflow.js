@@ -469,7 +469,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       if (!isCurrent()) return false;
       fullAutoAbortRef.current = true;
       setIsGenerationError(true);
-      setGenLog(lines => [...lines, `[保存エラー] ${error.message} 生成画像は保持しています。「PNGを保存」からもう一度保存できます。`]);
+      setGenLog(lines => [...lines, `[保存エラー] ${error.message} 生成画像は保持しています。「PNGを保存（制作情報埋込済）」からもう一度保存できます。`]);
       showStatus('自動保存の準備に失敗したため、自動進行を停止しました。生成画像は保持しています。');
       return false;
     }

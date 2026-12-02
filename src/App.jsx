@@ -722,6 +722,7 @@ function App() {
           {/* 出力結果 */}
           {!enhancementFocusActive && Boolean(finalPrompt?.trim() || generatedImage) && (<div>
           {!isAnalyzing && !isSearching && !isAssembling && Boolean(finalPrompt?.trim() || generatedImage) && (<Step4Panel
+              savingFormat={savingFormat}
               beginImageSave={beginImageSave}
               finishImageSave={finishImageSave}
               onNavigateToStep={handleNavigateToStep}

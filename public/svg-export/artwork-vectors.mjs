@@ -3,6 +3,71 @@ import {components} from './manga-regions.mjs';
 
 const precision=n=>String(Math.round(n*100)/100);
 const colorHex=rgb=>'#'+rgb.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+
+function similarInkSample(rgba, a, b) {
+  a *= 4;
+  b *= 4;
+  return Math.abs(rgba[a] - rgba[b]) <= 6 && Math.abs(rgba[a+1] - rgba[b+1]) <= 6 &&
+    Math.abs(rgba[a+2] - rgba[b+2]) <= 6 && Math.abs(rgba[a+3] - rgba[b+3]) <= 6;
+}
+
+// One solid ink mark can cross both light and dark paint. Seed it from the
+// contrast detector, then keep its narrow constant-colour support together
+// before erasing the paint under it. Leave broad flat fills in the paint layer.
+function completeUniformInk(mask, rgba, width) {
+  const pixels = rgba.byteOffset % 4 ? rgba.slice() : rgba;
+  const colors = new Uint32Array(pixels.buffer, pixels.byteOffset, mask.length);
+  const visited = new Uint8Array(mask.length), queue = new Int32Array(mask.length);
+  for (let seed = 0; seed < mask.length; seed++) {
+    if (!mask[seed] || visited[seed]) continue;
+    const color = colors[seed];
+    let first = 0, count = 1, perimeter = 0, marked = 0, continuous = 0;
+    let left = width, right = 0, firstPixel = seed, lastPixel = seed;
+    queue[0] = seed;
+    visited[seed] = 1;
+    while (first < count) {
+      const p = queue[first++], x = p % width;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      firstPixel = Math.min(firstPixel, p);
+      lastPixel = Math.max(lastPixel, p);
+      marked += mask[p];
+      for (const q of [x ? p - 1 : -1, x + 1 < width ? p + 1 : -1, p - width, p + width]) {
+        if (q < 0 || q >= mask.length || colors[q] !== color) {
+          perimeter++;
+          if (q >= 0 && q < mask.length && similarInkSample(rgba, seed, q)) continuous++;
+        } else if (!visited[q]) {
+          visited[q] = 1;
+          queue[count++] = q;
+        }
+      }
+    }
+    // For a long band, twice its area divided by its perimeter estimates
+    // its width. The local contrast detector already searches up to 11 px.
+    const thickness = 2 * count / perimeter;
+    const span = Math.max(right - left + 1, Math.floor(lastPixel / width) - Math.floor(firstPixel / width) + 1);
+    if (count < 24 || marked === count || marked < count * .02 || thickness > 11 ||
+      span < 6 * thickness || continuous > .5 * perimeter) continue;
+    for (let i = 0; i < count; i++) mask[queue[i]] = 1;
+  }
+}
+
+// Two nearby light marks can trigger the contrast detector on the dark paint
+// between them. Ink has a boundary; this kind of background continues through
+// most of the proposed contour with the same colour and alpha.
+function continuesIntoPaint(pixels, mask, rgba, width) {
+  let edges = 0, continuous = 0;
+  for (const p of pixels) {
+    const x = p % width;
+    for (const q of [x ? p - 1 : -1, x + 1 < width ? p + 1 : -1, p - width, p + width]) {
+      if (q < 0 || q >= mask.length || mask[q]) continue;
+      edges++;
+      if (similarInkSample(rgba, p, q)) continuous++;
+    }
+  }
+  return edges > 0 && continuous > .6 * edges;
+}
+
 function paintUnderInk(source,mask,width,height){
   // Include the antialiased fringe. Using mixed edge colours as paint seeds
   // would produce a second, blocky silhouette underneath the editable stroke.
@@ -165,11 +230,13 @@ function outlineComponent(box,pixels,rgba,paint,gray) {
 
 export function editableInk(rgba,width,height){
   const {mask,gray}=splitInk(rgba,width,height), all=new Uint8Array(mask.length), outlines=new Uint8Array(mask.length);
+  completeUniformInk(mask, rgba, width);
   const definitions=[],paths=[];
   let count=0;
   components(mask,width,height,true,({x,y,w,h},pixels)=>{
     // Compact specks and halftone dots belong to the color image.
     if(pixels.length<8 || Math.max(w,h)<7 || (w*h<150&&Math.max(w,h)<1.5*Math.min(w,h)&&pixels.length>w*h*.5))return;
+    if(continuesIntoPaint(pixels, mask, rgba, width))return;
     let stroke=null;
     if(pixels.length<=16000 && w*h<=180000){
       const local=new Uint8Array(w*h);
