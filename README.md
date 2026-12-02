@@ -610,6 +610,8 @@ The app asks you to check again after a reload. Each test creates a fresh filena
 
 #### Save a page as editable SVG / 編集用のレイヤー付きSVGを保存する
 
+**To edit dialogue and keep the original painting, leave raster artwork and vector balloons visible.** This retains the original pixels outside the balloon masks, including fine linework, textures and gradients. The image service reconstructs the artwork that was covered. To reshape a line or recolor part of the drawing, hide raster artwork and show vector artwork together with the balloons. / **絵の質感を保って台詞やフキダシだけを直すときは、初期表示の「絵のラスター＋フキダシのベクター」を使います。** フキダシの外には原画の画素が残り、細線・網点・グラデーションを保てます。隠れていた部分は画像AIによる描き足しです。絵の線を曲げたり色を塗り替えたりするときは、ラスターを隠し、「絵のベクター＋フキダシのベクター」を表示します。
+
 Select a finished page in STEP4. Under the PNG button, press **SVGを保存**. The button shows the current operation and elapsed seconds. After checking the file, the app starts the download, shows the elapsed time for three seconds and restores the button. / STEP4で保存したいページを表示し、PNGボタンの下の「SVGを保存」を押します。ボタン内に工程と経過秒数が表示されます。ファイルの検査が済むとダウンロードが始まり、完了と所要時間を3秒間表示します。
 
 | Layer / レイヤー | Editing in Inkscape / Inkscapeでの操作 |
