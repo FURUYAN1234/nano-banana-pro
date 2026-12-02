@@ -1,3 +1,7 @@
+# v8.3.7 release candidate
+
+STEP4 exports fitted curves for colour boundaries, lettering and balloon contours. The release comparison shows the saved SVG at 800% in three regions. On the lighthouse sample, adjusting one Inkscape width handle changed the measured local width from 3.2 to 6.0 source pixels. The measurements on either side stayed at 2.0 and 3.2 pixels. The full-page save was also exercised with the existing image-edit response at 2240 × 3168. It retained ten balloons. [Release notes and comparison image](docs/releases/v8.3.7.md)
+
 # v8.3.6 release candidate
 
 STEP4 offers a three-layer SVG below the PNG button. A live Sunburst/max edit with the revised instruction still introduced a face behind one balloon. The application detected it. Localized inpainting and a second check now run on the received bytes. Replaying that same provider response through the updated save flow yielded an original-size editable file. All ten balloons were inspected in the raster, and all 5,895,563 pixels outside the masks matched the source in Inkscape. See the [v8.3.6 release notes](docs/releases/v8.3.6.md).
