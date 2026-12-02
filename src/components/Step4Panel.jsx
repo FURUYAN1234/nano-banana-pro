@@ -1437,7 +1437,7 @@ No explanations. No partial results.`;
       </section>
 
       {/* 右: 生成画像エリア */}
-      {hasImageActivity && (<section className="relative group bg-[#0d1117] rounded-xl border border-white/5 min-h-[600px] flex flex-col overflow-hidden">
+      {hasImageActivity && (<section aria-label="生成画像と保存" className="relative group bg-[#0d1117] rounded-xl border border-white/5 min-h-[600px] flex flex-col overflow-hidden">
         {/* 描画エリアロックオーバーレイ */}
         {(((!generatedImage && !isGeneratingImage && !rejectedPage) || isSearching || isAssembling || isEnhancing || (isFullAutoMode && fullAutoStep > 0 && fullAutoStep < 4)) && !isGeneratingImage) && (
           <div style={{ position: 'absolute', inset: 0, zIndex: 200, backgroundColor: 'rgba(10,12,16,0.85)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', pointerEvents: 'auto', borderRadius: '0.75rem' }} className="flex flex-col items-center justify-center">

@@ -253,9 +253,15 @@ test('policy prompt repair exposes the existing stop action before its image req
   assert.doesNotMatch(manual, /自動修正を停止（現在の応答後）/);
 });
 
+function renderImageResult(props) {
+  const markup = renderStep4(props);
+  const start = markup.indexOf('<section aria-label="生成画像と保存"');
+  assert.notEqual(start, -1);
+  return markup.slice(start);
+}
+
 test('an existing image remains visible and downloadable during QA while image edits stay locked', () => {
-  const html = renderStep4({ generatedImage: 'data:image/png;base64,YQ==' });
-  const result = html.slice(html.lastIndexOf('<section'));
+  const result = renderImageResult({ generatedImage: 'data:image/png;base64,YQ==' });
   assert.match(result, /alt="Generated Result"/);
   assert.doesNotMatch(result, /backdrop-filter|z-index:200/);
   assert.match(result, /role="status"[^>]*>[\s\S]*カメラ検査中… 合計441秒経過/);
@@ -267,17 +273,17 @@ test('an existing image remains visible and downloadable during QA while image e
 });
 
 test('initial generation still shows its waiting overlay until an image exists', () => {
-  const result = renderStep4({ generatedImage: '', genLog: [] }).split('<section').at(-1);
+  const result = renderImageResult({ generatedImage: '', genLog: [] });
   assert.match(result, /backdrop-filter:blur\(6px\)/);
   assert.match(result, /画像生成中/);
   assert.doesNotMatch(result, /alt="Generated Result"/);
 });
 
 test('a previous image is preserved under the mask while the next image is still being generated', () => {
-  const result = renderStep4({
+  const result = renderImageResult({
     generatedImage: 'data:image/png;base64,b2xk',
     genLog: ['[1/5] プロンプトパラメータをロック中...', '[WAIT] ⏳ 画像生成中… 合計12秒経過'],
-  }).split('<section').at(-1);
+  });
   assert.match(result, /src="data:image\/png;base64,b2xk"/);
   assert.match(result, /backdrop-filter:blur\(6px\)/);
   assert.match(result, /z-index:200/);
@@ -289,7 +295,7 @@ test('both generation and QA show one compact spinning status with their elapsed
   for (const received of [false, true]) {
     const logs = received ? ['[4/5] データストリーム受信完了 (Model: fixture)'] : [];
     logs.push(`[WAIT] ⏳ ${received ? '品質検査中（文字・人物の観察）… 検査累計4秒／上限600秒・STEP4' : '画像生成中… '}合計14秒経過`);
-    const result = renderStep4({ generatedImage: 'data:image/png;base64,YQ==', genLog: logs }).split('<section').at(-1);
+    const result = renderImageResult({ generatedImage: 'data:image/png;base64,YQ==', genLog: logs });
     const status = result.match(/<p[^>]*role="status"[^>]*>[\s\S]*?<\/p>/)?.[0];
     assert.ok(status);
     assert.match(status, /step4-processing-status/);
@@ -355,7 +361,7 @@ test('idle or empty history has no preparation badge or lock', () => {
 });
 
 test('completed images have no processing mask or status and allow editing again', () => {
-  const result = renderStep4({ generatedImage: 'data:image/png;base64,YQ==', isGeneratingImage: false }).split('<section').at(-1);
+  const result = renderImageResult({ generatedImage: 'data:image/png;base64,YQ==', isGeneratingImage: false });
   assert.doesNotMatch(result, /backdrop-filter|role="status"/);
   assert.doesNotMatch(result.match(/<textarea[^>]*>/)[0], /disabled=""/);
   assert.match(result, /PNGを保存（制作情報埋込済）/);
