@@ -16,6 +16,8 @@ const JPEG_MAX_PAYLOAD = 65533;
 
 let crcTable = null;
 
+const privateSetting = /api[_-]?key|credential|authorization|(?:access|refresh|private)[_-]?token|secret|apiSession|password|cookie|^(?:token|auth|bearer|(?:request)?headers)$/i;
+const rawImageSetting = /^(?:raw[_-]?reference[_-]?images?|base64(?:Img)?|data[_-]?url|analysis[_-]?logs)$/i;
 const sanitizeText = (value) => String(value ?? '')
   .replace(/data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=\r\n]+/gi, '[REDACTED_IMAGE_DATA]')
   .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{12,}/gi, '[REDACTED_API_KEY]')
@@ -27,7 +29,9 @@ const sanitizeValue = (value) => {
   if (typeof value === 'string') return sanitizeText(value);
   if (Array.isArray(value)) return value.map(sanitizeValue);
   if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).filter(([key])=>!/(?:api[_-]?key|credential|authorization|(?:access|refresh|private)[_-]?token|secret|apiSession|password|cookie|raw[_-]?reference[_-]?images|analysis[_-]?logs|^base64(?:Img)?$|^data[_-]?url$)/i.test(key)).map(([key, entry]) => [key, sanitizeValue(entry)]));
+    return Object.fromEntries(Object.entries(value)
+      .filter(([key]) => !privateSetting.test(key) && !rawImageSetting.test(key))
+      .map(([key, entry]) => [key, sanitizeValue(entry)]));
   }
   return value;
 };
@@ -242,12 +246,12 @@ export const buildGeneratedImageMetadata = async ({
   referenceContext = null,
   reuseEmbeddedPng = false,
 }) => {
-  const safeReferenceContext = sanitizeReferenceContext(referenceContext);
   const parsedOutput = parseImageDataUrl(outputImage);
   if (reuseEmbeddedPng && parsedOutput.mimeType === 'image/png') {
     const existing = await restoreGeneratedPngRecord(parsedOutput.bytes);
     if (existing) return existing;
   }
+  const safeReferenceContext = sanitizeReferenceContext(referenceContext);
   const outputHash = await sha256Hex(parsedOutput.bytes);
   const inputs = await buildInputImageRecords(inputImages);
   return formatApiImageRecord({ appVersion, generatedAt, provider, modelId, workflowMode, humanOversightLevel,
@@ -327,7 +331,7 @@ export function sanitizeGeneratedImageRecord(record) {
     record.privacy?.api_key_included !== false || record.privacy?.raw_reference_images_included !== false ||
     !/^(?:image\/png|image\/jpeg)$/.test(output?.mime_type) || !Number.isSafeInteger(output.byte_length) || output.byte_length < 1 ||
     !/^[a-f0-9]{64}$/.test(output.content_sha256) || record.generation_id !== 'urn:sha256:' + output.content_sha256 ||
-    !record.prompt || !record.ai || !Array.isArray(record.inputs)) throw Error('生成時の公式制作情報を確認できませんでした。');
+    !record.prompt || !record.ai || !Array.isArray(record.inputs)) throw Error('このアプリの制作情報形式を確認できませんでした。');
   const inputs = record.inputs.map((input, index) => {
     if (input?.index !== index || !/^[a-f0-9]{64}$/.test(input.sha256) || !Number.isSafeInteger(input.byte_length) ||
       input.byte_length < 1 || !/^image\/[a-z0-9.+-]+$/i.test(input.mime_type)) throw Error('制作情報の参照画像を確認できませんでした。');
@@ -349,6 +353,13 @@ export function sanitizeGeneratedImageRecord(record) {
       'background_analysis.lighting', 'background_analysis.objects', 'background_analysis.mood'];
   }
   return clean;
+}
+
+export function parseGeneratedImageRecord(text) {
+  let record;
+  try { record = JSON.parse(text); }
+  catch { throw Error('制作情報のJSONを読み取れませんでした。'); }
+  return sanitizeGeneratedImageRecord(record);
 }
 
 export const serializeGeneratedImageMetadata = (metadata) => JSON.stringify(metadata, null, 2);
@@ -458,7 +469,9 @@ async function restoreGeneratedPngRecord(bytes) {
   if (!records.length) return null;
   if (records.length !== 1) throw Error('同じPNGに複数の制作情報が入っています。');
   const [embedded] = records;
-  const record = sanitizeGeneratedImageRecord(JSON.parse(readPngRecordText(embedded)));
+  if (crc32(embedded.bytes.subarray(4, -4)) !== readUint32(embedded.bytes, embedded.bytes.length - 4))
+    throw Error('PNGの制作情報のチェックサムが一致しません。');
+  const record = parseGeneratedImageRecord(readPngRecordText(embedded));
   const start = embedded.bytes.byteOffset - bytes.byteOffset;
   const original = concatBytes(bytes.subarray(0, start), bytes.subarray(start + embedded.bytes.length));
   if (record.output.mime_type !== 'image/png' || record.output.byte_length !== original.length ||

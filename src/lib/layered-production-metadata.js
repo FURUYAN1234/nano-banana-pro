@@ -1,5 +1,5 @@
 import {DOMParser} from '@xmldom/xmldom';
-import {sanitizeGeneratedImageRecord, serializeGeneratedImageMetadata} from './generated-image-metadata.js';
+import {parseGeneratedImageRecord, sanitizeGeneratedImageRecord, serializeGeneratedImageMetadata} from './generated-image-metadata.js';
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const recordNamespace = 'https://furuyan1234.github.io/nano-banana-pro/metadata/1.0/';
@@ -14,9 +14,10 @@ function parseXml(text) {
 
 function readRecord(element) {
   const values = element.getElementsByTagNameNS(recordNamespace, 'productionRecord');
-  if (values.length !== 1 || values[0].childNodes.length !== 1 || values[0].firstChild.nodeType !== 3)
+  if (values.length !== 1 || !values[0].childNodes.length ||
+    Array.from(values[0].childNodes).some(node => node.nodeType !== 3 && node.nodeType !== 4))
     throw Error('制作情報のレコードを一意に読み取れませんでした。');
-  return sanitizeGeneratedImageRecord(JSON.parse(values[0].textContent));
+  return parseGeneratedImageRecord(values[0].textContent);
 }
 
 export function productionMetadataXmp(metadata) {

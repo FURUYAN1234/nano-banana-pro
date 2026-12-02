@@ -161,18 +161,18 @@ export default function LayeredSvgSaveButton({
       <a href={item.url} download={item.filename} className="manga-save-download">{format.toUpperCase()}を再ダウンロード（追加料金なし）</a>
       {' '}{item.filename}
     </p>)}
-    {psd?.editableTextCount > 0 && <section className="manga-psd-open-help" aria-label="PhotoshopでPSDを開くとき">
-      <p><strong>Photoshopで「これらのレイヤーを更新しますか？」と聞かれたら</strong></p>
-      <ul>
-        <li><strong>「いいえ」</strong>　完成した漫画を読む・そのまま印刷する場合。</li>
-        <li><strong>「更新」</strong>　台詞を書き替える・文字レイヤーをベクターで出力する場合。更新後に縦書きの改行と句読点の位置を確認してください。</li>
-      </ul>
-    </section>}
     <p>線の太さの推定とSVG・PSDへの変換は端末内で行います（API不要）。
     フキダシの裏を新しく描き足すときだけ、{provider === 'openai' ? resolveOpenAIImageOption(quality).label : 'Gemini'}の画像編集APIを使います（有料）。
     新しい顔を検出した部分は端末内で補完・再検査します。同じ原稿・設定では、SVGとPSDが復元画像を共用します。
     {Object.keys(downloads).length > 0 && ' 保存先はブラウザーのダウンロード設定で確認できます。'}
     {psd && <span> PSDの編集用台詞は{psd.balloonCount}個中{psd.editableTextCount}個です。
       {psd.balloonCount > psd.editableTextCount && '未照合の' + (psd.balloonCount - psd.editableTextCount) + '個は印刷字形で保存しました。'}</span>}</p>
+    <section className="manga-psd-open-help" aria-label="PhotoshopでPSDを開くとき">
+      <p><strong>Photoshopで「これらのレイヤーを更新しますか？」と聞かれたら</strong></p>
+      <ul>
+        <li><strong>「いいえ」</strong>　完成した漫画を読む・そのままの見た目で印刷する場合。</li>
+        <li><strong>「更新」</strong>　台詞を書き替える・文字をベクターで出力する場合。更新後に縦書きの改行と句読点の位置を確認してください。</li>
+      </ul>
+    </section>
   </div></>;
 }

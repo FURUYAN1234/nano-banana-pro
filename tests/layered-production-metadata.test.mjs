@@ -89,6 +89,11 @@ test('an imported official PNG keeps its original generation date, version, scri
   assert.equal(resaved.dataUrl, saved.dataUrl);
   const replaced = embedGeneratedImageMetadata(image(84), original);
   await assert.rejects(prepareGeneratedImageProductionMetadata({img: replaced}, '8.3.9'), /ハッシュ/);
+  const damaged = Buffer.from(saved.dataUrl.split(',')[1], 'base64');
+  const model = damaged.indexOf(Buffer.from('gpt-test'));
+  assert.ok(model > 0);
+  damaged[model] = 'x'.charCodeAt(0);
+  await assert.rejects(prepareGeneratedImageProductionMetadata({img: 'data:image/png;base64,' + damaged.toString('base64')}, '8.3.9'), /チェックサム/);
 });
 
 test('schema-3 official records before the record type field stay schema-3 and private imported fields cannot travel', async () => {
@@ -102,10 +107,12 @@ test('schema-3 official records before the record type field stay schema-3 and p
   imported.inputs[0].raw_image = 'SECRET_RAW';
   imported.untrusted = {credential: 'SECRET_UNKNOWN'};
   imported.settings.nested.authorization = 'SECRET_HEADER';
+  imported.settings.nested.token = 'SECRET_TOKEN';
+  imported.settings.nested.requestHeaders = {'X-Test': 'SECRET_HEADER_VALUE'};
   const saved = await prepareGeneratedImageProductionMetadata({img: embedGeneratedImageMetadata(source, imported)}, 'current');
   assert.deepEqual(saved, legacy);
   const spoof = {...imported, software: {...imported.software, repository: 'https://example.invalid/'}};
-  await assert.rejects(prepareGeneratedImageProductionMetadata({img: embedGeneratedImageMetadata(source, spoof)}, 'current'), /公式制作情報/);
+  await assert.rejects(prepareGeneratedImageProductionMetadata({img: embedGeneratedImageMetadata(source, spoof)}, 'current'), /制作情報形式/);
 });
 
 test('reattaching replaces just the named record, including Unicode XML prologs, and legacy SVG can still make a PSD', async () => {
