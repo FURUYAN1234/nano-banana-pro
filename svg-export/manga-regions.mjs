@@ -133,65 +133,147 @@ function detectAtSize(rgb,width,height) {
   return bubbles;
 }
 
-// Expand only through a narrow border at the outside of the white paper. Glyphs inside stay on the text layer.
-export function bubbleMasks(bubble,rgb,width,height) {
-  const margin=Math.max(2,Math.min(10,Math.round(Math.min(width,height)*.0032)));
-  const {rect,inside}=bubble;
+// Measure the printed rim along outward normals instead of assuming a width from page size.
+function measureRim({rect,inside}, rgba, width, height) {
+  const {x,y,w,h}=rect;
+  const inBody=(cx,cy)=>cx>=0&&cy>=0&&cx<w&&cy<h&&inside[cy*w+cx];
+  const perimeter=[];
+  for(let row=0;row<h;row++)for(let col=0;col<w;col++) {
+    if(inBody(col,row)&&(!inBody(col-1,row)||!inBody(col+1,row)||!inBody(col,row-1)||!inBody(col,row+1)))perimeter.push(row*w+col);
+  }
+  const limit=Math.min(28,Math.max(8,Math.ceil(Math.min(w,h)*.11)));
+  const widths=[],tones=[[],[],[]], stride=Math.max(1,Math.floor(perimeter.length/512));
+  for(let i=0;i<perimeter.length;i+=stride) {
+    const cx=perimeter[i]%w,cy=Math.floor(perimeter[i]/w);
+    let nx=0,ny=0;
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(inBody(cx+dx,cy+dy)){nx-=dx;ny-=dy;}
+    const normal=Math.hypot(nx,ny);if(!normal)continue;
+    const ray=[];
+    for(let step=1;step<=limit;step++) {
+      const px=x+cx+Math.round(nx*step/normal),py=y+cy+Math.round(ny*step/normal);
+      if(px<0||py<0||px>=width||py>=height)break;
+      ray.push(4*(py*width+px));
+    }
+    if(ray.length<4)continue;
+    let sample=0;
+    for(let j=1;j<3;j++)if(luma(rgba,ray[j]/4)<luma(rgba,ray[sample]/4))sample=j;
+    const p=ray[sample];
+    if(luma(rgba,p/4)>189)continue;
+    for(let k=0;k<3;k++)tones[k].push(rgba[p+k]);
+    for(let j=sample+1;j<ray.length;j++) {
+      const q=ray[j];
+      if(Math.max(...[0,1,2].map(k=>Math.abs(rgba[q+k]-rgba[p+k])))>17) {widths.push(j+.5);break;}
+    }
+  }
+  const quantile=(v,t,otherwise)=>v.length?v.sort((a,b)=>a-b)[Math.floor(t*(v.length-1))]:otherwise;
+  return {width:Math.max(1.5,quantile(widths,.58,Math.max(2,Math.min(width,height)*.0032))),tone:tones.map(channel=>quantile(channel,.5,32)),hasRim:widths.length>=Math.max(3,tones[0].length*.12)};
+}
+
+export function bubbleMasks(bubble,rgba,width,height) {
+  const {rect,inside}=bubble,edge=measureRim(bubble,rgba,width,height);
+  // The corner of a speech-balloon tail can extend past the width of its sides.
+  const reach=edge.hasRim ? Math.ceil(edge.width*3)+2 : 1, margin=reach+2;
   const x=Math.max(0,rect.x-margin),y=Math.max(0,rect.y-margin);
   const w=Math.min(width,rect.x+rect.w+margin)-x,h=Math.min(height,rect.y+rect.h+margin)-y;
   const body=new Uint8Array(w*h),rim=new Uint8Array(w*h),covered=new Uint8Array(w*h),text=new Uint8Array(w*h);
-  const depth=new Uint8Array(w*h),queue=new Int32Array(w*h);
-  let read=0,write=0;
-  for(let row=0;row<rect.h;row++)for(let col=0;col<rect.w;col++){
-    const orig=row*rect.w+col;
-    if(!inside[orig])continue;
-    const at=(row+rect.y-y)*w+col+rect.x-x;
-    body[at]=1;covered[at]=1;
-    if(!row || !col || row+1===rect.h || col+1===rect.w || !inside[orig-1] || !inside[orig+1] || !inside[orig-rect.w] || !inside[orig+rect.w]){
-      queue[write++]=at;depth[at]=1;
-    }else if(bright(rgb,(row+rect.y)*width+col+rect.x)<226) text[at]=1;
+  const distance=new Uint16Array(w*h).fill(reach*3+9);
+  for(let row=0;row<rect.h;row++)for(let col=0;col<rect.w;col++) {
+    const i=row*rect.w+col;
+    if(!inside[i])continue;
+    const at=(row+rect.y-y)*w+col+rect.x-x,src=(row+rect.y)*width+col+rect.x;
+    body[at]=covered[at]=1;distance[at]=0;
+    if(row&&col&&row+1<rect.h&&col+1<rect.w&&inside[i-1]&&inside[i+1]&&inside[i-rect.w]&&inside[i+rect.w]&&bright(rgba,src)<226)text[at]=1;
   }
-  while(read<write){
-    const at=queue[read++],d=depth[at],col=at%w,row=Math.floor(at/w);
-    if(d>margin) continue;
-    for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
-      const cx=col+dx,cy=row+dy;
-      if(cx<0 || cx>=w || cy<0 || cy>=h)continue;
-      const q=cy*w+cx;
-      if(covered[q] || depth[q])continue;
-      depth[q]=d+1;
-      const src=(cy+y)*width+cx+x;
-      if(luma(rgb,src)>214)continue;
-      queue[write++]=q;covered[q]=1;rim[q]=1;
+  for(const dir of [1,-1]) {
+    for(let i=dir===1?0:distance.length-1;i>=0&&i<distance.length;i+=dir) {
+      if(!distance[i])continue;
+      const cx=i%w,row=Math.floor(i/w)-dir,side=cx-dir;
+      let d=distance[i];
+      if(side>=0&&side<w)d=Math.min(d,distance[i-dir]+3);
+      if(row>=0&&row<h) {
+        const j=i-w*dir;d=Math.min(d,distance[j]+3);
+        if(cx>0)d=Math.min(d,distance[j-1]+4);if(cx+1<w)d=Math.min(d,distance[j+1]+4);
+      }
+      distance[i]=d;
     }
   }
-  return {x,y,w,h,body,rim,text,covered};
+  if (!edge.hasRim) {
+    for (let i=0;i<distance.length;i++) if (distance[i]<=4) covered[i]=1;
+    return {x,y,w,h,body,rim,text,covered,rimTone:edge.tone,hasRim:false};
+  }
+  const queue=new Int32Array(w*h);
+  let read=0,write=0;
+  for(let i=0;i<body.length;i++)if(!body[i]&&distance[i]<=Math.max(1.5,edge.width-.75)*3){rim[i]=covered[i]=1;queue[write++]=i;}
+  while(read<write) {
+    const p=queue[read++],cx=p%w,cy=Math.floor(p/w);
+    for(let row=Math.max(0,cy-1);row<=Math.min(h-1,cy+1);row++)for(let col=Math.max(0,cx-1);col<=Math.min(w-1,cx+1);col++){
+      const q=row*w+col;if(covered[q]||distance[q]>3*reach)continue;
+      const at=4*((row+y)*width+col+x);
+      if(Math.max(Math.abs(rgba[at]-edge.tone[0]),Math.abs(rgba[at+1]-edge.tone[1]),Math.abs(rgba[at+2]-edge.tone[2]))>15)continue;
+      rim[q]=covered[q]=1;queue[write++]=q;
+    }
+  }
+  // Include edge antialiasing in the repaint request without attaching background pixels to the balloon.
+  for(let i=0;i<rim.length;i++)if(rim[i]){
+    const row=Math.floor(i/w),col=i%w;
+    for(let yy=Math.max(0,row-1);yy<=Math.min(h-1,row+1);yy++)for(let xx=Math.max(0,col-1);xx<=Math.min(w-1,col+1);xx++)covered[yy*w+xx]=1;
+  }
+  return {x,y,w,h,body,rim,text,covered,rimTone:edge.tone,hasRim:edge.hasRim};
 }
 
-function colorOf(rgb,at){return [rgb[at],rgb[at+1],rgb[at+2]];}
 function hex(c){return '#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');}
 
-// Outlines carry the measured edge shades. Text remains removable even when its spelling is unknown.
-export function printedPaths(mask,rect,rgb,pageWidth) {
-  const {x,y,w,h}=rect;
-  const bands=new Map();
-  for(let i=0;i<mask.length;i++){
-    if(!mask[i])continue;
-    const src=(y+Math.floor(i/w))*pageWidth+x+i%w;
-    const key=luma(rgb,src)>>5;
-    if(!bands.has(key))bands.set(key,{mask:new Uint8Array(w*h),color:[0,0,0],n:0});
-    const b=bands.get(key),c=colorOf(rgb,src*4);
-    b.mask[i]=1;b.n++;
-    for(let k=0;k<3;k++)b.color[k]+=c[k];
-  }
-  const result=[];
-  for(const b of bands.values()){
-    const d=maskOutline(b.mask,w,h);
-    if(d)result.push('<path fill="'+hex(b.color.map(n=>n/b.n))+'" d="'+d+'"/>');
-  }
-  return result.join('');
+// Print each connected glyph in its own ink colour. Intermediate shades at its edge
+// encode coverage on white paper, so they do not become separate dots in the SVG.
+export function printedPaths(mask,rect,rgba,pageWidth) {
+  const {x,y,w,h}=rect,paths=[];
+  components(mask,w,h,true,(box,points)=>{
+    const shade=new Uint32Array(256);
+    for(const p of points){const q=(y+Math.floor(p/w))*pageWidth+x+p%w;shade[luma(rgba,q)]++;}
+    let rank=0,cut=0;
+    for(;cut<255;cut++){rank+=shade[cut];if(rank>=points.length*.25)break;}
+    const rgb=[0,0,0];let samples=0;
+    for(const p of points){
+      const q=(y+Math.floor(p/w))*pageWidth+x+p%w;
+      if(luma(rgba,q)>cut)continue;
+      for(let k=0;k<3;k++)rgb[k]+=rgba[4*q+k];samples++;
+    }
+    const tone=rgb.map(value=>Math.round(value/samples)),delta=tone.map(value=>255-value);
+    const norm=delta.reduce((sum,v)=>sum+v*v,0);
+    const shape=new Uint8Array(box.w*box.h);
+    for(const p of points){
+      const row=Math.floor(p/w),col=p%w,q=4*((y+row)*pageWidth+x+col);
+      const amount=delta.reduce((sum,v,k)=>sum+v*(255-rgba[q+k]),0);
+      if(amount>=norm*.49)shape[(row-box.y)*box.w+col-box.x]=1;
+    }
+    const d=maskOutline(shape,box.w,box.h);
+    if(d)paths.push('<path transform="translate('+box.x+' '+box.y+')" fill="'+hex(tone)+'" d="'+d+'"/>');
+  });
+  return paths.join('');
 }
 
+export function balloonShape(m,source,background,pageWidth) {
+  const outer=m.body.slice(),inner=m.body.slice(),tone=m.rimTone;
+  if(!m.hasRim)return '<path fill="white" d="'+maskOutline(inner,m.w,m.h)+'"/>';
+  for(let i=0;i<m.covered.length;i++) {
+    if(!m.covered[i]||m.body[i])continue;
+    const p=4*((m.y+Math.floor(i/m.w))*pageWidth+m.x+i%m.w);
+    // The registered, balloon-free image estimates the background under the outer stroke.
+    // Recover coverage instead of keeping a separate colour for every antialias shade.
+    let norm=0,dot=0,error=0;
+    for(let k=0;k<3;k++){
+      const direction=tone[k]-background[p+k];
+      norm+=direction*direction;dot+=(source[p+k]-background[p+k])*direction;
+    }
+    const fraction=norm?Math.max(0,Math.min(1,dot/norm)):0;
+    for(let k=0;k<3;k++)error=Math.max(error,Math.abs(source[p+k]-(background[p+k]*(1-fraction)+tone[k]*fraction)));
+    if(norm>600 && error<24)outer[i]=Number(fraction>=.48);
+    else outer[i]=m.rim[i];
+    const nearPaper=m.body[i-1]||m.body[i+1]||m.body[i-m.w]||m.body[i+m.w];
+    if(nearPaper && m.rim[i] && bright(source,p/4)>(255+Math.max(...tone))*.5)inner[i]=outer[i]=1;
+  }
+  return '<path fill="'+hex(tone)+'" d="'+maskOutline(outer,m.w,m.h,true)+'"/><path fill="white" d="'+maskOutline(inner,m.w,m.h)+'"/>';
+}
 
 export function findBalloons(rgb,width,height) {
   const native=detectAtSize(rgb,width,height);

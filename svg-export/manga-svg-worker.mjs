@@ -1,5 +1,4 @@
-import {findBalloons,bubbleMasks,printedPaths} from './manga-regions.mjs';
-import {maskOutline} from './vector-geometry.mjs';
+import {findBalloons,bubbleMasks,printedPaths,balloonShape} from './manga-regions.mjs';
 import {editableInk} from './artwork-vectors.mjs';
 import {artworkOpacity} from './artwork-opacity.mjs';
 import {createMaskCanvases, applyEditedBackground} from './background-registration.mjs';
@@ -73,14 +72,6 @@ export async function convertMangaImage(blob,expected,onProgress,requestEdit){
   if (expected.length && !regions.length) throw new Error('台詞がある原稿のフキダシ位置を確認できませんでした。');
   onProgress('台詞を照合中');
   const words=await readPrintedDialogue(regions,src,width,expected,assets,onProgress);
-  const bubbles=masks.map((m,i)=>{
-    const id='balloon-'+(i+1),candidate=words.get(i);
-    const shape=layer(id+'-body','形としっぽ','<path fill="white" d="'+maskOutline(m.body,m.w,m.h)+'"/>'+printedPaths(m.rim,m,src,width));
-    const glyphs=printedPaths(m.text,m,src,width);
-    const live=candidate?textElement(candidate.words,candidate.observations,candidate.lines,candidate.vertical,m.x,m.y):'';
-    const lettering=live?layer(id+'-glyphs','印刷字形',glyphs)+layer(id+'-text','編集用テキスト',live,false):glyphs;
-    return layer(id,'フキダシ '+(i+1),( '<g transform="translate('+m.x+' '+m.y+')">'+shape+layer(id+'-lettering','台詞',lettering)+'</g>'));
-  });
   let restored = src, editInfo;
   if (masks.length) {
     onProgress('画像編集用の原寸マスクを準備中');
@@ -96,6 +87,14 @@ export async function convertMangaImage(blob,expected,onProgress,requestEdit){
     editInfo = {model:edit.model,quality:edit.quality,registration:output.registration.method};
     if (repairs.length) editInfo.localRecovery = {model:'LaMa 512', balloons:repairs};
   }
+  const bubbles=masks.map((m,i)=>{
+    const id='balloon-'+(i+1),candidate=words.get(i);
+    const shape=layer(id+'-body','形としっぽ',balloonShape(m,src,restored,width));
+    const glyphs=printedPaths(m.text,m,src,width);
+    const live=candidate?textElement(candidate.words,candidate.observations,candidate.lines,candidate.vertical,m.x,m.y):'';
+    const lettering=live?layer(id+'-glyphs','印刷字形',glyphs)+layer(id+'-text','編集用テキスト',live,false):glyphs;
+    return layer(id,'フキダシ '+(i+1),( '<g transform="translate('+m.x+' '+m.y+')">'+shape+layer(id+'-lettering','台詞',lettering)+'</g>'));
+  });
   ctx.putImageData(new ImageData(restored,width,height),0,0);
   const raster=await asDataUrl(await ctx.canvas.convertToBlob({type:'image/png'}));
   onProgress('線の中心と太さを推定中');
