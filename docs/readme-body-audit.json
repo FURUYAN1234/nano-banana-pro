@@ -18,7 +18,7 @@
   ],
   "readmeSha256": "4b30c788dc625d7ec5b81d0c75b83424317aa3faf36b2f40b9f086996d4edb0e",
   "readmeLanguageGaps": [],
-  "sourceTree": "bb17e28b4a65c328f48422431a411803c937fe2c",
+  "sourceTree": "9da47c553c1f416b9eb0f44567404eaff6f959fc",
   "publicTree": "1c7bf5d1906c9d730e27ec152112381c013fb4f3",
   "packageSha256": "d133439412cad2523916e7e7acf271a8e87b56f32c1acc18c409fe6c27d9f7a5",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -49,7 +49,7 @@
   "pricingReview": {
     "version": "8.3.6",
     "sourceSha256": "3f5fe60c70c56f69d326d531c861ab3d1aaf78af1caf66fbb21bc5ff23b9bd8d",
-    "checkedAt": "2026-12-02T01:13:33.260Z",
+    "checkedAt": "2026-12-02T01:22:26.277Z",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
