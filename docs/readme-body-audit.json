@@ -1,7 +1,7 @@
 {
   "pricingSourceSha256": "97ccf63916a0b5455f230a26df3267cc90f416ad7fe87568611eab488f19550c",
   "manualVersion": "8.3.9",
-  "manualSourceSha256": "e7cab2a5b7314a9f822b47e0428f797a21062abf096b1898d80f02a80b63ef94",
+  "manualSourceSha256": "60a41101fb3f0b3ca0e9a706e872057c503d1bf7149804b247d09c87f34cf64b",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -13,13 +13,13 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "148c3904efed98f922d7607da0be074400b1e59bd1261c2d85152fae0767cf31"
+      "sha256": "38032d9358b7b418939cc03847f33e383308cdb4a1338f7a20826fc8a59d351b"
     }
   ],
-  "readmeSha256": "2401417f0f1f3be0621f033fa65b5a4779582ac1e9c7370dced2958ef3403bbe",
+  "readmeSha256": "83d82b9115934db3589a18566b652aa3fda5359db754145a604f03775f305ce9",
   "readmeLanguageGaps": [],
-  "sourceTree": "1b66a7d8b374ddf0349b17c03fa474312378fb6e",
-  "publicTree": "0eb6f58ed54d23fbae93ff5e507f5cddbd8c434c",
+  "sourceTree": "f19d78937c1141de87593b04c594200942cfc185",
+  "publicTree": "dd756fe58f985fe7bf00192e81ccff19571b2873",
   "packageSha256": "217d153b026e212a45db5f62d23be5d484b48dd3ef4597eccd5db9105c2a6e20",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
@@ -44,8 +44,8 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Read and rendered all 84 pages across the three v8.3.9 manuals. The prior text, 86 links and 11 figure placements are intact. Visually checked the revised STEP2 explanation on operation manual page 15 and the two body pages with changed version digits. The operation manual explains how to read the progress and diagnostic logs and when additional text requests occur.",
-  "findings": "Compared all 20 README sections and the full text to v8.3.8. Removing the new changelog entry, two added bilingual passages and normalizing the release version reproduced the original byte-for-byte with LF line endings. Existing media and links are in their original order. The additions cover automatic STEP2 layout repair and the corrected GPT-5.6 Sol price.",
+  "manualFindings": "Compared all 53 operation manual pages to the checked STEP2 candidate. The emergency-stop, image history, production metadata, PNG, SVG and PSD instructions changed on pages 3, 27, 28, 41, 42 and 44. Visually inspected the six revised renders. All earlier text outside twelve revised paragraphs, all 24 previous links and all three figures are retained. Page 44 adds an Adobe reference and explains where to read the guidance before saving, how to choose No or Update in Photoshop, how to switch from printed glyphs to editable dialogue, and how to check vertical line breaks and punctuation. A4 layout and text bounds passed on every page. The two separately checked API setup PDFs are byte-identical to the previous candidate, for 84 pages across the three public files.",
+  "findings": "Compared the whole README against the earlier v8.3.9 candidate. All 20 section headings, all 24 images, all earlier external URLs and the earlier STEP2 and provider-price updates remain in place. The revised bilingual paragraphs document the two complete save-button labels, provider billing versus cached conversion, the prepared download links, the three-second request confirmation, the browser download list and cancellation limits. The three save labels identify embedded production metadata. The guide names the PNG iTXt, SVG metadata and PSD XMP containers, explains the source PNG hash, and identifies the script and sent prompt that recipients can read. The PSD section identifies the help that is visible under the PSD button before saving, explains the Photoshop text-layer prompt in both languages and links to the English and Japanese Adobe guides.",
   "pricingReview": {
     "version": "8.3.9",
     "checkedAt": "2026-12-02T11:03:24.118887+00:00",

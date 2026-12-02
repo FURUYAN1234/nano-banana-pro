@@ -2,11 +2,12 @@
   "format": 1,
   "version": "8.3.9",
   "skillSha256": "36e93fd4a471ada161d3d11d8b18b4d1b021ad5d2a277e66904be3ee2be4245c",
-  "reviewedAt": "2026-12-02T11:04:59.234Z",
+  "reviewedAt": "2026-12-02T13:22:13.891Z",
   "reviewedSince": "2026-12-02T06:22:45.924Z",
   "sources": [
     "The complete diagnostic export supplied for a v8.3.8 full-auto STEP2 stop after the first text response.",
-    "The current production guide, its diagnostic reference, the STEP2 layout contract, and automated regressions exercising the ordinary scenario entry point."
+    "The current production guide, its diagnostic reference, the STEP2 layout contract, and automated regressions exercising the ordinary scenario entry point.",
+    "The STEP4 save controls, manual pages for editable exports and the bundled production instructions for checking a saved file."
   ],
   "findings": [
     {
@@ -20,6 +21,12 @@
       "observation": "One receiving panel can be written as a scalar, while invalid or missing panel ownership needs a new script.",
       "rule": "The app normalizes an unambiguous generated representation and keeps its bounds and panel membership checks.",
       "reason": "This is a parser and retry responsibility. A new drawing instruction or a ban on overlapping figures would restrict otherwise valid manga layouts."
+    },
+    {
+      "disposition": "already_covered",
+      "observation": "The browser can receive a prepared SVG or PSD while the final download is still pending.",
+      "rule": "Check the actual file in the destination and open it in the intended editor before handing it over.",
+      "reason": "The current production guide already requires actual-file readback. Export-control labels and provider billing belong in the application manual."
     }
   ],
   "checks": [
@@ -32,6 +39,11 @@
       "name": "Automated foreground regression examples",
       "result": "passed",
       "evidence": "The scenario-entry tests pass for a scalar recipient, recovery after an invalid candidate for two panel counts, and three invalid candidates retaining the rejected script and precise reason."
+    },
+    {
+      "name": "Prepared-file handoff and layered output guidance",
+      "result": "passed",
+      "evidence": "Verified the fixed format/layer/fee names and prepared-file links in the UI code, compared the corresponding rendered manual pages, and read the bundled instructions for reopening saved editable exports."
     }
   ]
 }
