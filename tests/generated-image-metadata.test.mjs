@@ -211,7 +211,7 @@ test('API image history snapshots the actual request and export reads that snaps
   assert.match(workflow, /metadataContext: \{[\s\S]*finalPrompt: metadataPrompt, inputImages: metadataInputImages/);
   assert.match(workflow, /metadataContext: qualityOutcome\.candidate\.metadataContext/);
   assert.match(step4, /const item = \{ \.\.\.displayedHistory, img: generatedImage \}/);
-  assert.match(step4, /prepareGeneratedImageSave\(item, SYSTEM_VERSION, names\)/);
+  assert.match(step4, /prepareGeneratedImageSave\(item, SYSTEM_VERSION, names, session\.signal\)/);
   assert.match(workflow, /const referenceContext = await buildReferenceRecognitionMetadata\(/);
   assert.match(workflow, /settings: metadataSettings, referenceContext/);
 });

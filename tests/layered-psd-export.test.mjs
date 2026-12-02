@@ -15,9 +15,12 @@ const png = Buffer.from(encode({width, height, channels: 4, data: raster})).toSt
 const letter = '<path d="M2 1h2v5H2z" fill="#101010"/>';
 const body = '<path d="M1 1h14v12H1z M5 4v3h3V4z" fill="white"/>';
 const live = '<text font-size="6" writing-mode="tb"><tspan x="4" y="1">甲</tspan><tspan x="1" y="1">乙</tspan></text>';
-function input(withBubble, withLive, mask = false) {
-  const b = '<g id="balloon-1"><g transform="translate(2 3)"><g id="balloon-1-body">' + body + '</g>' +
-    '<g id="balloon-1-lettering">' + letter + (withLive ? live : '') + '</g></g></g>';
+function input(withBubble, withLive, mask = false, dialogues = [live]) {
+  const b = dialogues.map((dialogue, i) => {
+    const id = 'balloon-' + (i+1);
+    return '<g id="' + id + '"><g transform="translate(2 3)"><g id="' + id + '-body">' + body + '</g>' +
+      '<g id="' + id + '-lettering">' + letter + (withLive ? dialogue : '') + '</g></g></g>';
+  }).join('');
   return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="20">' +
     '<defs/><g id="art-raster"><image xlink:href="data:image/png;base64,' + png + '"/></g>' +
     '<g id="art-vector" style="display:none"' + (mask ? ' mask="url(#art-opacity)"' : '') + '><g id="art-colors">' + body + '</g><g id="art-ink">' + letter + '</g></g>' +
@@ -71,4 +74,17 @@ test('unmatched lettering stays editable as printed shapes; pages without balloo
   const noDialogue = await reopen(false, false);
   assert.deepEqual(noDialogue.document.children[2].children, []);
   assert.equal(noDialogue.result.balloonCount, 0);
+});
+
+test('matched Japanese dialogues have unique Photoshop story indices across intervening unmatched balloons', async () => {
+  const horizontal = '<text font-size="6"><tspan x="1" y="6">海へ！</tspan></text>';
+  const result = buildMangaPsd(input(true, true, false, [live, '', horizontal]), transparentPreview);
+  const doc = readPsd(await result.file.arrayBuffer(), {useImageData: true});
+  const balloons = doc.children[2].children;
+  const layers = balloons.flatMap(bubble => bubble.children.filter(layer => layer.text));
+  assert.deepEqual(layers.map(layer => layer.text.index), [0, 1]);
+  assert.deepEqual(layers.map(layer => [layer.text.text, layer.text.orientation, layer.hidden]),
+    [['甲\n乙', 'vertical', true], ['海へ！', 'horizontal', true]]);
+  assert.equal(result.editableTextCount, 2);
+  assert.equal(balloons[1].children.some(layer => layer.text), false);
 });

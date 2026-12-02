@@ -6,12 +6,13 @@ import DiagnosticLogPanel from './DiagnosticLogPanel';
 import FallbackChainViewer from './FallbackChainViewer';
 import MangaSkillDownloadLink from './MangaSkillDownloadLink.jsx';
 
-export function EmergencyStopButton({ isApiProcessing = false, workReady = false, onStopApiProcessing }) {
+export function EmergencyStopButton({ isApiProcessing = false, workReady = false, savingFormat, onStopApiProcessing }) {
   if (!workReady && !isApiProcessing) return null;
   return (<button type="button" id="ai-emergency-stop" className="api-force-stop"
         disabled={!isApiProcessing} aria-disabled={!isApiProcessing}
         onClick={onStopApiProcessing}
-        title={isApiProcessing ? '思考待ち・応答受信中のAPI通信を中断し、取得済みの内容を保持します。送信済み処理の課金は取り消せません。' : 'AI通信は停止中です。思考待ち・応答受信中に使用できます。'}>緊急停止</button>);
+        title={savingFormat ? savingFormat.toUpperCase()+'の保存処理を中止します。送信済みのAPI料金と開始済みのダウンロードは取り消せません。'
+          : isApiProcessing ? '思考待ち・応答受信中のAPI通信を中断し、取得済みの内容を保持します。送信済み処理の課金は取り消せません。' : 'API通信や画像保存の処理中に使用できます。'}>緊急停止</button>);
 }
 
 export default function ControlBar({
@@ -33,6 +34,7 @@ export default function ControlBar({
   isAborting,
   isApiProcessing = false,
   operationLocked = false,
+  savingFormat = null,
   emergencyStopActive = isApiProcessing,
   onStopApiProcessing,
   handleFullAutoToggle,
@@ -58,8 +60,11 @@ export default function ControlBar({
 
   return (
     <>
-      {typeof document !== 'undefined' && createPortal(<EmergencyStopButton workReady={Boolean(apiKey)&&!operationLocked} isApiProcessing={emergencyStopActive&&!operationLocked} onStopApiProcessing={onStopApiProcessing} />, document.body)}
-      {typeof document !== 'undefined' && createPortal(<nav className="workflow-document-tools" aria-label="制作ガイドとスキル">
+      {typeof document !== 'undefined' && createPortal(<>
+        <EmergencyStopButton workReady={Boolean(apiKey)&&!operationLocked} savingFormat={savingFormat} isApiProcessing={emergencyStopActive&&!operationLocked} onStopApiProcessing={onStopApiProcessing} />
+        {savingFormat && <span className="sr-only" role="status">{savingFormat.toUpperCase()}を保存中です。「緊急停止」で中止できます。</span>}
+      </>, document.body)}
+      {typeof document !== 'undefined' && createPortal(<nav className="workflow-document-tools" inert={savingFormat ? true : undefined} aria-label="制作ガイドとスキル">
         <div className="workflow-document-links">
         <MangaSkillDownloadLink />
         <a href="https://github.com/FURUYAN1234/nano-banana-pro/blob/main/mcp/README.md" target="_blank" rel="noopener noreferrer" className="manga-skill-download-link">MCP導入ガイド</a>

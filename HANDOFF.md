@@ -2,6 +2,8 @@
 
 Full-auto STEP2 now sends a rejected page layout and its failed check into the bounded script-repair path. If all layouts fail, the diagnostic log carries the rejected candidate and reason. The GPT-5.6 Sol price label follows the current Standard short-context table. [Candidate release notes](docs/releases/v8.3.9.md)
 
+STEP4 identifies all three layers and the possible background-edit charge on both export buttons. A prepared SVG or PSD has a download link and filename. Other editing and generation controls are locked during manual image saves, and Emergency Stop can cancel the remaining preparation. The browser handles a transfer after handoff.
+
 # v8.3.8 release candidate
 
 STEP4 adds a layered PSD beneath the SVG button. The original-size balloon-free raster is visible, artwork vectors are embedded and hidden, and each balloon has its own editable group. Matching SVG and PSD exports reuse the reconstructed image. See the [v8.3.8 release notes](docs/releases/v8.3.8.md).

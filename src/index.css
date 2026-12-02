@@ -24,18 +24,27 @@
 }
 .manga-layered-svg-save:focus-visible { outline: 2px solid #66baff; outline-offset: 2px; }
 .manga-layered-svg-save:hover:enabled { background-color: #dbeafe; }
-.manga-layered-svg-save:disabled { opacity: 1; }
+.manga-layered-svg-save:disabled { opacity: .65; cursor: default; }
+.manga-layered-svg-save > span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .manga-layered-svg-save { display: block; }
+  .manga-layered-svg-save > svg { display: inline-block; vertical-align: -2px; margin-inline-end: 3px; }
+}
+.manga-save-download { color: #93c5fd; text-decoration: underline; }
+.manga-save-download:focus-visible { outline: 2px solid #66baff; }
+.manga-psd-open-help { margin-block: 8px; line-height: 1.6; }
+.manga-psd-open-help ul { margin: 2px 0 0; padding-inline-start: 1.3em; list-style: disc; }
 .manga-layered-svg-save[data-state="working"] {
   background-color: #163550;
   border-color: #89b4d4;
   color: #fff;
   -webkit-text-fill-color: currentColor;
+  opacity: 1;
   cursor: progress;
 }
 .manga-layered-svg-save[data-state="complete"] { background-color: #d9f7df; color: #12391f; }
 .manga-svg-elapsed { margin-inline-start: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .manga-layered-svg-save[data-state="working"] .manga-svg-elapsed { color: #fff19b; }
-.manga-svg-layers { font-size: 12px; font-weight: 500; }
 
 .related-app-link { display:flex; flex-direction:column; gap:5px; min-width:0; min-height:44px; padding:12px 14px; border:1px solid #475569; border-radius:8px; background:#0f1723; color:#e2e8f0; text-decoration:none; overflow-wrap:anywhere; }
 .related-app-link-name { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:13px; font-weight:700; line-height:1.5; }

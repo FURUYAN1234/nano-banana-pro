@@ -1,5 +1,7 @@
 const identity = [1, 0, 0, 1, 0, 0];
+const matchRadius = 3.5;
 const rejectedEdit = message => Object.assign(new Error(message), {code:'SVG_EDIT_REJECTED'});
+const missingOpaquePixel = (original, registered, p) => original[p+3]>=245 && registered[p+3]<128;
 
 function luminance(pixels) {
   const gray = new Uint8Array(pixels.length / 4);
@@ -56,7 +58,70 @@ function fit(points) {
   return [a,b,c,d,u-a*x-c*y,v-b*x-d*y];
 }
 
-export function registerBackground(original, edited, blocked, w, h) {
+function clippedMaskSides(matrix, blocked, width, height) {
+  const [a,b,c,d,tx,ty] = matrix;
+  // Include the entire sampled cell: a fraction of a cell may span several full-size pixels.
+  const minX = Math.min(0,a) + Math.min(0,c), maxX = Math.max(0,a) + Math.max(0,c);
+  const minY = Math.min(0,b) + Math.min(0,d), maxY = Math.max(0,b) + Math.max(0,d);
+  const sides = new Set();
+  for (let i=0; i<blocked.length; i++) {
+    if (!blocked[i]) continue;
+    const x=i%width, y=Math.floor(i/width);
+    const u=a*x+c*y+tx, v=b*x+d*y+ty;
+    if (u+minX < -1e-7) sides.add('left');
+    if (u+maxX > width+1e-7) sides.add('right');
+    if (v+minY < -1e-7) sides.add('top');
+    if (v+maxY > height+1e-7) sides.add('bottom');
+  }
+  return sides;
+}
+
+function edgeTextureAgrees(original, edited, blocked, width, height, dx, dy, side) {
+  const vertical=side==='left' || side==='right', length=vertical ? height : width;
+  let informative=0, agreeing=0;
+  for (let along=2; along<length-2; along+=2) for (const inset of [2,5,8]) {
+    const x=vertical ? (side==='left' ? inset : width-1-inset) : along;
+    const y=vertical ? along : (side==='top' ? inset : height-1-inset);
+    const u=x+dx, v=y+dy, p=y*width+x, q=v*width+u;
+    if (u<1 || v<1 || u>=width-1 || v>=height-1) continue;
+    if (blocked[p] || blocked[p-1] || blocked[p+1] || blocked[p-width] || blocked[p+width]) continue;
+    // Signed gradients retain edge direction across modest brightness changes.
+    const gx=original[p+1]-original[p-1], gy=original[p+width]-original[p-width];
+    const contrast=Math.abs(gx)+Math.abs(gy);
+    if (contrast<26) continue;
+    informative++;
+    const difference=Math.abs(gx-edited[q+1]+edited[q-1])+Math.abs(gy-edited[q+width]+edited[q-width]);
+    if (difference<=Math.max(10,contrast*.4)) agreeing++;
+  }
+  return agreeing>=6 && agreeing*3>=informative*2;
+}
+
+function translationAtEdges(points, affine, blocked, width, height, original, edited, clipped) {
+  // Local redraws can bias the global least-squares fit. Only switch models when
+  // the actual feature matches support the same translation around all four edges.
+  const median = offsets => offsets.sort((a,b) => a-b)[Math.floor(offsets.length/2)];
+  const dx=median(points.map(p=>p.u-p.x)), dy=median(points.map(p=>p.v-p.y));
+  const agrees = p => p.u-p.x===dx && p.v-p.y===dy;
+  const matches=points.filter(agrees).length;
+  if (matches*3 < points.length*2) return null;
+  const translation=[1,0,0,1,dx,dy];
+  if (clippedMaskSides(translation,blocked,width,height).size) return null;
+  const sides = [p=>p.x<width/4, p=>p.x>=width*3/4, p=>p.y<height/4, p=>p.y>=height*3/4];
+  for (const onSide of sides) {
+    const anchors=points.filter(onSide), support=anchors.filter(agrees).length;
+    if (support<3 || support*3<anchors.length*2) return null;
+  }
+  for (const x of [0,width]) for (const y of [0,height]) {
+    const u=affine[0]*x+affine[2]*y+affine[4], v=affine[1]*x+affine[3]*y+affine[5];
+    if (Math.hypot(u-x-dx,v-y-dy)>matchRadius) return null;
+  }
+  for (const side of clipped) {
+    if (!edgeTextureAgrees(original,edited,blocked,width,height,dx,dy,side)) return null;
+  }
+  return {matrix:translation, method:'edge-translation', matches};
+}
+
+export function registerBackground(original, edited, blocked, w, h, hasClippedNativePixels) {
   const a=luminance(original), b=luminance(edited);
   let error=0, count=0;
   for (let i=0;i<a.length;i+=7) if (!blocked[i]) {
@@ -87,7 +152,7 @@ export function registerBackground(original, edited, blocked, w, h) {
       const inliers=points.filter(p=>{
         const dx=t[0]*p.x+t[2]*p.y+t[4]-p.u, dy=t[1]*p.x+t[3]*p.y+t[5]-p.v;
         const d=dx*dx+dy*dy;
-        if (d>3.5*3.5) return false;
+        if (d>matchRadius*matchRadius) return false;
         sum+=d; return true;
       });
       if (inliers.length>best.length || (inliers.length===best.length && sum<bestError)) {
@@ -98,6 +163,11 @@ export function registerBackground(original, edited, blocked, w, h) {
   if (best.length >= Math.max(6,points.length*.35)) {
     const xs=best.map(p=>p.x), ys=best.map(p=>p.y), t=fit(best);
     if (t && Math.max(...xs)-Math.min(...xs)>w*.28 && Math.max(...ys)-Math.min(...ys)>h*.28) {
+      const clipped=clippedMaskSides(t,blocked,w,h);
+      if (clipped.size && (!hasClippedNativePixels || hasClippedNativePixels(t))) {
+        const translation=translationAtEdges(points,t,blocked,w,h,a,b,clipped);
+        if (translation) return translation;
+      }
       return {matrix:t,method:'affine',matches:best.length};
     }
   }
@@ -151,20 +221,44 @@ export async function applyEditedBackground(image, originalCanvas, rgba, masks, 
     };
     const cover=sample(guide),blocked=new Uint8Array(w*h);
     for (let i=0;i<blocked.length;i++) blocked[i]=cover[4*i]>0;
-    const registration=registerBackground(sample(originalCanvas),sample(bitmap),blocked,w,h);
     const sx=width/w,sy=height/h;
-    const [a,b,c,d,tx,ty]=registration.matrix;
     const target=canvas(width,height);
-    const matrix=new DOMMatrix([a,b*sy/sx,c*sx/sy,d,tx*sx,ty*sy]).inverse();
-    target.setTransform(matrix);target.drawImage(bitmap,0,0,width,height);
-    const registered=target.getImageData(0,0,width,height).data;
+    let renderedMatrix, originalToEdited, rendered;
+    const draw = transform => {
+      if (transform!==renderedMatrix) {
+        const [a,b,c,d,tx,ty]=transform;
+        originalToEdited=new DOMMatrix([a,b*sy/sx,c*sx/sy,d,tx*sx,ty*sy]);
+        target.resetTransform();target.clearRect(0,0,width,height);
+        target.setTransform(originalToEdited.inverse());target.drawImage(bitmap,0,0,width,height);
+        rendered=target.getImageData(0,0,width,height).data;
+        renderedMatrix=transform;
+      }
+      return rendered;
+    };
+    // A missing pixel inside the donor is a hole, not a registration error.
+    const hasClippedNativePixels = transform => {
+      const pixels=draw(transform);
+      let clipped=false;
+      for (const m of masks) for (let i=0; i<m.covered.length; i++) {
+        if (!m.covered[i]) continue;
+        const x=m.x+i%m.w, y=m.y+Math.floor(i/m.w);
+        if (!missingOpaquePixel(rgba,pixels,4*(y*width+x))) continue;
+        const u=originalToEdited.a*(x+.5)+originalToEdited.c*(y+.5)+originalToEdited.e;
+        const v=originalToEdited.b*(x+.5)+originalToEdited.d*(y+.5)+originalToEdited.f;
+        if (u>0 && u<width && v>0 && v<height) return false;
+        clipped=true;
+      }
+      return clipped;
+    };
+    const registration=registerBackground(sample(originalCanvas),sample(bitmap),blocked,w,h,hasClippedNativePixels);
+    const registered=draw(registration.matrix);
     const restored=rgba.slice();
     for (const m of masks) {
       let glyphs=0,matchingInk=0,paper=0,stillWhite=0;
       for (let i=0;i<m.covered.length;i++) {
         if (!m.covered[i]) continue;
         const p=4*((m.y+Math.floor(i/m.w))*width+m.x+i%m.w);
-        if (registered[p+3]<128 && rgba[p+3]>=245) throw rejectedEdit('フキダシの編集結果が原稿の端まで届いていません。');
+        if (missingOpaquePixel(rgba,registered,p)) throw rejectedEdit('フキダシの編集結果が原稿の端まで届いていません。');
         if (m.text[i] && Math.max(rgba[p],rgba[p+1],rgba[p+2])<105) {
           glyphs++;
           if (Math.max(...registered.subarray(p,p+3))<145) matchingInk++;

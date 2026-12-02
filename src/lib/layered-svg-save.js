@@ -39,7 +39,9 @@ export async function prepareLayeredSvg({source,expected=[],onProgress,signal,wo
             const edit=await editBackground(data.requestEdit);
             signal?.throwIfAborted();
             data.port.postMessage({edit});
-          }catch(error){data.port.postMessage({error:error.message||String(error)});}
+          }catch(error){
+            if(!signal?.aborted)data.port.postMessage({error:error.message||String(error)});
+          }
           finally{data.port.close();}
         }
         else if(data.phase)onProgress?.(data.phase);
@@ -53,8 +55,10 @@ export async function prepareLayeredSvg({source,expected=[],onProgress,signal,wo
     return result;
   }finally{worker.terminate();}
 }
-export function downloadLayeredSvg(file,filename){
-  const url=URL.createObjectURL(file);
-  const link=document.createElement('a');link.href=url;link.download=filename;document.body.append(link);
-  try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+export function requestLayeredDownload({url, filename}) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  try { link.click(); } finally { link.remove(); }
 }

@@ -38,7 +38,8 @@ export function createGeneratedImageNames(item) {
   return { title, folderName: `${title}_${suffix}`, filename: `${title}_001ページ_${suffix}.png` };
 }
 
-export const prepareGeneratedImageSave = async (item, appVersion, names = createGeneratedImageNames(item)) => {
+export const prepareGeneratedImageSave = async (item, appVersion, names = createGeneratedImageNames(item), signal) => {
+  signal?.throwIfAborted();
   if (!item?.img) throw new Error('保存する生成画像がありません。');
   const original=selectGenerationMetadataContext(item);
   // Capture editable records before PNG conversion/hashing yields. Immutable
@@ -47,6 +48,7 @@ export const prepareGeneratedImageSave = async (item, appVersion, names = create
     inputImages:(original.inputImages??[]).map(({role,dataUrl,sourcePageId,assetId})=>({role,dataUrl,sourcePageId,assetId}))};
   const generation={img:item.img,id:item.id,generatedAt:item.generatedAt,modelId:item.modelId,fallbackOccurred:item.fallbackOccurred===true,saveWorkTitle:item.saveWorkTitle};
   const png = await convertImageDataUrlToPng(generation.img);
+  signal?.throwIfAborted();
   const metadata = await buildGeneratedImageMetadata({
     appVersion, generatedAt: generation.generatedAt || new Date(generation.id || Date.now()).toISOString(),
     provider: context.provider, modelId: generation.modelId || 'unknown',
@@ -56,6 +58,7 @@ export const prepareGeneratedImageSave = async (item, appVersion, names = create
     outputImage: png, settings: context.settings, referenceContext: context.referenceContext,
   });
   const { title, folderName, filename } = names;
+  signal?.throwIfAborted();
   const dataUrl=embedGeneratedImageMetadata(png,metadata);
   return {dataUrl,filename,folderName,title,savedPngSha256:await getImageContentHash(dataUrl),
     jsonText:serializeGeneratedImageMetadata(metadata),jsonFilename:filename.replace(/\.png$/i,'.json')};
@@ -132,9 +135,22 @@ export const createFinalImageSaver=({prepare=prepareGeneratedImageSave,write=req
   pending.set(key,operation);try{return await operation;}finally{pending.delete(key);if(identities.size>30)for(const [id,value] of identities){if(!pending.has(value)&&!retained.has(value))identities.delete(id);if(identities.size<=30)break;}}
  };
 };
+async function waitForPngPreparation(prepare, signal) {
+  if (!signal) return prepare();
+  signal.throwIfAborted();
+  let abort;
+  const cancelled = new Promise((_, reject) => {
+    abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+  });
+  try { return await Promise.race([prepare(), cancelled]); }
+  finally { signal.removeEventListener('abort', abort); }
+}
+
 export async function saveImageToChosenLocation({
-  prepare, source, filename, picker = globalThis.window?.showSaveFilePicker?.bind(window), download = downloadImageDataUrl,
+  prepare, source, filename, signal, picker = globalThis.window?.showSaveFilePicker?.bind(window), download = downloadImageDataUrl,
 }) {
+  signal?.throwIfAborted();
   let saved = failedSnapshots.get(source);
   let handle;
   if (picker) {
@@ -149,17 +165,28 @@ export async function saveImageToChosenLocation({
       throw error;
     }
   }
-  saved ||= await prepare();
+  signal?.throwIfAborted();
+  saved ||= await waitForPngPreparation(prepare, signal);
   try {
+    signal?.throwIfAborted();
     if (handle) {
       const bytes = bytesOf(saved.dataUrl);
       const stream = await handle.createWritable();
+      let abortingWrite;
+      const abortWrite = () => (abortingWrite ??= stream.abort().catch(() => {}));
+      signal?.addEventListener('abort', abortWrite, {once: true});
       try {
+        signal?.throwIfAborted();
         await stream.write(new Blob([bytes], { type: 'image/png' }));
+        signal?.throwIfAborted();
+        signal?.removeEventListener('abort', abortWrite);
         await stream.close();
       } catch (error) {
-        await stream.abort().catch(() => {});
+        await abortWrite();
+        signal?.throwIfAborted();
         throw error;
+      } finally {
+        signal?.removeEventListener('abort', abortWrite);
       }
       if (!equalBytes(new Uint8Array(await (await handle.getFile()).arrayBuffer()), bytes)) {
         throw new Error('保存したPNGの内容が一致しません。もう一度保存してください。');

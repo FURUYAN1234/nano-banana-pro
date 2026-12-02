@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { createMangaBridgeClient } from '../lib/mcp/browser-client.js';
 
 import McpConnectionControls from './McpConnectionControls.jsx';
-export default function McpControlPanel({ execute, cancel, operations, capture, restore, onConnectionChange }) {
+export default function McpControlPanel({ execute, cancel, operations, capture, restore, onConnectionChange, manualSaveActive = false }) {
   const handlers = useRef({ execute, cancel, capture, restore });
   // A parent workflow commit fence can resume the book loop before passive
   // effects run. Publish this render's handlers in the same commit so the next
@@ -56,7 +56,7 @@ export default function McpControlPanel({ execute, cancel, operations, capture, 
   useEffect(() => () => { void client.current?.disconnect().catch(() => {}); }, []);
   if (!pairingToken && !status.connected && !status.error) return null;
   const connect = async () => {
-    if (connecting.current || !pairingToken || consumed.current.has(pairingToken)) return;
+    if (manualSaveActive || connecting.current || !pairingToken || consumed.current.has(pairingToken)) return;
     connecting.current = true; setStatus({ connected: false, connecting: true });
     const newBackup=backup.current===null;
     try {
@@ -74,5 +74,5 @@ export default function McpControlPanel({ execute, cancel, operations, capture, 
     } catch (error) {if(newBackup){backup.current=null;setClaimed(false);}setStatus({ connected: false, error: error.message });onConnectionChange?.({connected:false,claimed:backup.current!==null,error:error.message});}
     finally { connecting.current = false; }
   };
-  return <McpConnectionControls status={status} claimed={claimed} canConnect={Boolean(pairingToken)} onConnect={connect} onDisconnect={()=>{void disconnect().catch(()=>{});}} />;
+  return <McpConnectionControls status={status} claimed={claimed} manualSaveActive={manualSaveActive} canConnect={Boolean(pairingToken)} onConnect={connect} onDisconnect={()=>{void disconnect().catch(()=>{});}} />;
 }

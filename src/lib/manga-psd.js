@@ -65,7 +65,7 @@ function nativeShape(node, name, render, width, height) {
   return {name, left, top, imageData, vectorFill: {type: 'color', color}, vectorMask: {paths}};
 }
 
-function nativeText(textNode, glyphs) {
+function nativeText(textNode, glyphs, index) {
   const spans = Array.from(textNode.getElementsByTagName('tspan'));
   if (!spans.length || !glyphs.length) return null;
   const fontSize = Number(textNode.getAttribute('font-size'));
@@ -82,7 +82,7 @@ function nativeText(textNode, glyphs) {
   // Save a preview for editors which display TySh before recomputing installed-font metrics.
   const preview = compositeShapes(glyphs);
   return {name: '編集用台詞（文字）', hidden: true, ...preview,
-    text: {text: spans.map(span => span.textContent).join('\r'), orientation: vertical ? 'vertical' : 'horizontal',
+    text: {index, text: spans.map(span => span.textContent).join('\r'), orientation: vertical ? 'vertical' : 'horizontal',
       transform: [1, 0, 0, 1, x, y], style: {font: {name: 'YuMincho-Demibold'}, fontSize,
         autoLeading: false, leading, fillColor: {r: 0, g: 0, b: 0}}, antiAlias: 'smooth'}};
 }
@@ -171,7 +171,7 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
     for (const shape of [...bodyLayers, ...glyphs]) over(composite, shape.imageData, shape.left, shape.top);
     const children = [{name: '形としっぽ', children: bodyLayers, opened: false}, {name: '印刷字形', children: glyphs, opened: false}];
     const live = lettering.getElementsByTagName('text')[0];
-    const textLayer = live && nativeText(live, glyphs);
+    const textLayer = live && nativeText(live, glyphs, matches);
     if (textLayer) { children.push(textLayer); matches++; }
     bubbles.push({name: nameOf(bubble), children, opened: false});
   }
@@ -188,5 +188,13 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
     (vectorCheck.children || []).some((layer, index) => layer.placedLayer?.type !== 'vector' ||
       !check.linkedFiles.some(file => file.id === layer.placedLayer.id && file.name === linkedFiles[index].name)))
     throw Error('PSDの原寸、レイヤーまたは埋め込みベクターを確認できませんでした。');
+  for (const [i, bubble] of bubbles.entries()) {
+    const expected = bubble.children.find(layer => layer.text);
+    const actual = balloonCheck.children[i].children?.find(layer => layer.text);
+    if (!expected && !actual) continue;
+    if (!expected || !actual?.hidden || actual.text.index !== expected.text.index ||
+      actual.text.orientation !== expected.text.orientation || actual.text.text !== expected.text.text.replace(/\r\n?/g, '\n'))
+      throw Error('PSDのフキダシと編集用台詞の対応を確認できませんでした。');
+  }
   return {file: new Blob([bytes], {type: 'image/vnd.adobe.photoshop'}), balloonCount: bubbles.length, editableTextCount: matches};
 }

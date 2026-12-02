@@ -41,6 +41,9 @@ import { renderBookInOrder } from './lib/mcp/render-book.js';
 
 function App() {
   const [mcpControlState,setMcpControlState]=useState(null);
+  const imageSaveRef = useRef(null);
+  const [savingFormat, setSavingFormat] = useState(null);
+  useEffect(() => () => imageSaveRef.current?.abort(), []);
   const [experimentEnabled, setExperimentEnabled] = useState(true);
   // --- All 113 variables from useMangaWorkflow (auto-audited, zero omissions) ---
   const workflow = useMangaWorkflow({experimentalEnabled:experimentEnabled,onAutoPageModeChange:setExperimentEnabled});
@@ -229,7 +232,28 @@ function App() {
     targetDate,
     toggleCategory,
   } = workflow;
+  const beginImageSave = format => {
+    if (imageSaveRef.current || isAborting || mcpControlState?.claimed) return null;
+    if (format !== 'png' && isApiProcessing) return null;
+    const controller = new AbortController();
+    imageSaveRef.current = controller;
+    setSavingFormat(format);
+    return controller;
+  };
+  const finishImageSave = controller => {
+    if (imageSaveRef.current !== controller) return;
+    imageSaveRef.current = null;
+    setSavingFormat(null);
+  };
+  const stopActiveWork = () => {
+    const activeSave = imageSaveRef.current;
+    activeSave?.abort();
+    if (!activeSave || isApiProcessing) stopApiProcessing();
+  };
   const executeMcpOperation = async (job, context) => {
+    if (imageSaveRef.current && job.operation !== 'read_state') {
+      throw Object.assign(new Error('画像を保存中です。保存が終わるまでお待ちください。'), {code: 'APP_BUSY'});
+    }
     const operationStartedAt=Date.now();
     context.throwIfCancelled?.();
     if(isApiProcessing&&job.operation!=='read_state')throw Object.assign(new Error('Wait for the current manual/application API operation to finish.'),{code:'APP_BUSY'});
@@ -453,7 +477,7 @@ function App() {
   }, [requestedStepNavigation, enhancementFocusActive, currentStep, isStepNavigationDisabled, fixedHeaderHeight, step2Ref, step3Ref, outputRef]);
 
   return (
-    <div className="app-shell min-h-screen bg-[#0a0c10] text-slate-100 font-sans selection:bg-blue-500/30">
+    <div inert={savingFormat ? true : undefined} className="app-shell min-h-screen bg-[#0a0c10] text-slate-100 font-sans selection:bg-blue-500/30">
       <ApiKeyModal isOpen={showModal} onSave={handleSetKey} provider="google" />
       <ApiKeyModal 
         isOpen={showOpenAIKeyModal} 
@@ -487,8 +511,9 @@ function App() {
         isAborting={isAborting}
         isApiProcessing={isApiProcessing||Boolean(mcpControlState?.claimed)}
         operationLocked={Boolean(mcpControlState?.claimed)}
-        emergencyStopActive={emergencyStopActive}
-        onStopApiProcessing={stopApiProcessing}
+        savingFormat={savingFormat}
+        emergencyStopActive={Boolean(savingFormat) || emergencyStopActive}
+        onStopApiProcessing={stopActiveWork}
         handleFullAutoToggle={handleFullAutoToggle}
         isFullAutoMode={isFullAutoMode}
         autoSaveVerified={autoSaveVerified}
@@ -521,11 +546,11 @@ function App() {
         className="relative z-10 max-w-5xl mx-auto px-4 pb-4 space-y-8 md:px-10 md:pb-10"
       >
         <AutoSaveSettingsButton autoSaveVerified={autoSaveVerified} onVerified={() => setAutoSaveCheckStatus('passed')} />
-        <McpControlPanel execute={executeMcpOperation} cancel={stopApiProcessing} capture={workflow.captureMcpUiBackup} restore={workflow.restoreMcpState} onConnectionChange={setMcpControlState} operations={['read_state', 'apply_page', 'plan_story','generate_assets','recognition','scenario','enhance','prompt','image','image_edit','render_book','edit_state']} />
+        <McpControlPanel manualSaveActive={Boolean(savingFormat)} execute={executeMcpOperation} cancel={stopApiProcessing} capture={workflow.captureMcpUiBackup} restore={workflow.restoreMcpState} onConnectionChange={setMcpControlState} operations={['read_state', 'apply_page', 'plan_story','generate_assets','recognition','scenario','enhance','prompt','image','image_edit','render_book','edit_state']} />
         {mcpControlState?.claimed&&<p className="mcp-manual-lock-notice" role="status">AI操作中・手動操作は停止中（スクロールと結果の確認はできます）</p>}
         {mcpControlState?.claimed&&<McpAssetGallery assets={workflow.mcpGeneratedAssets} />}
         <main inert={mcpControlState?.claimed||undefined} className={mcpControlState?.claimed?'mcp-manual-locked':''} style={{ filter: isMainLocked ? 'blur(10px)' : 'none', pointerEvents: isMainLocked ? 'none' : 'auto', transition: 'filter 0.5s ease' }}>
-          <fieldset disabled={isInspectingPanels} className="space-y-8" style={{ minWidth: 0, margin: 0, padding: 0, border: 0 }}>
+          <fieldset disabled={isInspectingPanels || Boolean(savingFormat)} className="space-y-8" style={{ minWidth: 0, margin: 0, padding: 0, border: 0 }}>
           {getEffectiveEngine(selectedEngine, enableOpenAIApi) === 'openai' && (
             <ModelSelectionPanel
               analysisModelId={analysisModelId} setAnalysisModelId={setAnalysisModelId}
@@ -697,6 +722,8 @@ function App() {
           {/* 出力結果 */}
           {!enhancementFocusActive && Boolean(finalPrompt?.trim() || generatedImage) && (<div>
           {!isAnalyzing && !isSearching && !isAssembling && Boolean(finalPrompt?.trim() || generatedImage) && (<Step4Panel
+              beginImageSave={beginImageSave}
+              finishImageSave={finishImageSave}
               onNavigateToStep={handleNavigateToStep}
               isStepNavigationDisabled={isStepNavigationDisabled}
               experimentalEnabled={nativePageModeEnabled}
