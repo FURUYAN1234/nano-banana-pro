@@ -1,3 +1,7 @@
+# v8.3.6 release candidate
+
+STEP4 offers a three-layer SVG below the PNG button. A live Sunburst/max edit with the revised instruction still introduced a face behind one balloon. The application detected it. Localized inpainting and a second check now run on the received bytes. Replaying that same provider response through the updated save flow yielded an original-size editable file. All ten balloons were inspected in the raster, and all 5,895,563 pixels outside the masks matched the source in Inkscape. See the [v8.3.6 release notes](docs/releases/v8.3.6.md).
+
 # v8.3.5 release candidate
 
 STEP4 now keeps its panel editor mounted through paid outline inspection. The request, local crops and diagnostics belong to `panel_inspect`. The previous screen lost its selection even when the provider returned six outlines. Browser regression checks on the same saved page cover success, an incomplete response, emergency stop and manual exclusions at desktop and phone widths. See the [v8.3.5 release notes](docs/releases/v8.3.5.md).

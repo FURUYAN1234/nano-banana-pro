@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.3.5** / 現在のソース版: **v8.3.5**
+> Current source version: **v8.3.6** / 現在のソース版: **v8.3.6**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -608,6 +608,24 @@ The app keeps the latest ten images, including original and edited candidates, w
 
 The app asks you to check again after a reload. Each test creates a fresh filename and uses no generation credits. / 再読み込み後は保存先をもう一度確認します。無料テストは押すたびに新しいファイル名を表示します。
 
+#### Save a page as editable SVG / 編集用のレイヤー付きSVGを保存する
+
+Select a finished page in STEP4. Under the PNG button, press **SVGを保存**. The button shows the current operation and elapsed seconds. After checking the file, the app starts the download, shows the elapsed time for three seconds and restores the button. / STEP4で保存したいページを表示し、PNGボタンの下の「SVGを保存」を押します。ボタン内に工程と経過秒数が表示されます。ファイルの検査が済むとダウンロードが始まり、完了と所要時間を3秒間表示します。
+
+| Layer / レイヤー | Editing in Inkscape / Inkscapeでの操作 |
+| --- | --- |
+| Raster artwork / 絵のラスターレイヤー | Hide the balloons to see the full-resolution painting. The selected image AI draws the hidden areas. Pixels outside the edit mask retain the source artwork. / フキダシを非表示にすると原寸の絵を確認できます。隠れていた部分は選択中の画像AIが周囲から推定して描き足します。マスクの外には元絵の画素を使います。 |
+| Vector artwork / 絵のベクターレイヤー | Hide the raster and show this layer. Select a fill to change its color. The node tool edits shapes, and PowerStroke controls adjust local width on suitable lines. Intersections and complex strokes use editable filled outlines. / ラスターを隠して、このレイヤーを表示します。「塗り」では色面を、「線」では形を編集できます。中心線を推定できた線はPowerStrokeの制御点で途中の太さを変更できます。複雑な交点を含む線は塗りの輪郭として編集します。 |
+| Vector balloons / フキダシのベクターレイヤー | Move each balloon with its tail and lettering. To type new dialogue in a matched balloon, hide its printed glyphs and show its editable text. Other balloons preserve their lettering as paths. / 1個ずつ、しっぽと台詞ごと移動できます。台本と照合できた台詞を打ち替えるときは「印刷字形」を隠し、「編集用テキスト」を表示します。照合できなかった文字も字形のパスで残ります。 |
+
+Saving a page with detected balloons sends the page and its edit mask to the selected image provider. Image editing can incur a charge. Tracing, dialogue matching and file checks run in the browser. Saving the same result again while it remains selected reuses the cached SVG. / フキダシを検出した原稿では、選択中の画像APIに原稿と編集範囲を送り、画像編集料金が発生します。トレース、台詞の照合、ファイル検査はブラウザー内で実行します。同じ結果を画面で開いたまま保存し直すと、作成済みのSVGを再利用できます。
+
+If the image service invents a face entirely behind a balloon, the browser uses LaMa to reconstruct that part and checks it again. The first such repair loads about 77 MB of model and runtime files. A retry using the received image is free. A button labeled “API料金あり” requests a fresh paid edit. / フキダシの内側に新しい顔の候補が見つかると、ブラウザーがその部分をLaMaで補完して再検査します。初めてこの処理が必要になったときは、モデルと実行ファイルを約77 MB読み込みます。受信済みの画像を使う再試行は無料です。「API料金あり」と表示されたボタンを押すと、新たな画像編集を依頼します。
+
+**Editable variable-width vector lines / 筆圧のような強弱を編集できるベクター線**　The exporter estimates width from the visible ink in the PNG. Inkscape lets you move an entire fitted stroke, bend its centerline and adjust its width at individual points using PowerStroke. Intersections retain outline nodes. Original tablet pressure readings are unavailable in this workflow. / PNGに描かれた線の太さから、Gペンの入り抜きのような強弱を推定します。Inkscapeでは、中心線が取れた一本を移動し、途中の点を動かして曲げ、その位置だけ太くできます。交差部分は外周の点で編集します。描いたときの筆圧値は復元できません。
+
+CLIP STUDIO PAINT handles SVG paths differently. To edit a centerline there, export the transparent ink layer at original size in Inkscape and convert that raster layer to a vector layer in CLIP STUDIO PAINT. / クリスタで中心線を編集するには、Inkscapeで「線」だけを原寸の透明PNGに書き出し、クリスタの「レイヤーの変換」でベクターレイヤーを選びます。
+
 **Edit the displayed image:** Open the collapsed “ページ全体／コマを選んで修正” button and choose a panel or the whole page. Current API output and images selected from history are used directly. Whole-page editing sends the displayed image and a free instruction to the connected provider; it can affect other panels. Failed edits keep the source and instruction, while successful edits retain the source in history. Manual editing does not regenerate the scenario or invoke automatic AI inspection/repair. / **表示中の画像を修正:** 折り畳みボタン「ページ全体／コマを選んで修正」を開き、「コマごと／絵全体」を選びます。API生成画像や履歴で選んだ画像をそのまま使えます。絵全体では自由入力の指示を接続中のAPIへ送り、ページ全体を修正します。他のコマも変わる場合があります。失敗時は元画像と指示を保持し、成功時も元画像を履歴に残します。手動修正で台本の再生成や自動AI再検査・再修正は行わず、結果は目視で確認します。
 
 **Panel editing (OpenAI / Gemini image API):** OpenAI supports 4–8 panels; Gemini supports four-panel color and monochrome pages. The current image's frames appear automatically. Thumbnails follow Japanese right-to-left, top-to-bottom reading order; stored layout is checked against actual frame geometry. Ambiguous order is labelled unconfirmed rather than assigned a definite panel number. Select a thumbnail, choose Style or Free instruction, and send with the button naming the selected panel. The style options are Normal, POP, Watercolor, Gekiga, Sketch and Chibi. The complete native panel is sent without page padding. The app compares opposite edges with the original. It removes newly added side or top/bottom bands when the enclosed art closely matches the original frame. A compatible image fills the selection. If a substantial aspect difference cannot be resolved, the original stays selected. A new band drawn at the original aspect is flagged for visual review. Pixels outside it remain exactly equal. Compare and directly choose Adopt or Discard without an extra checkbox. Adoption automatically downloads a separate production-metadata PNG while preserving the original; the source remains selected until adoption and is retained in history afterwards. Changing the displayed image clears stale selections and candidates and rebuilds the panel list for that image. / **コマ別修正（OpenAI／Gemini画像API）:** OpenAIは4〜8コマ、Geminiはカラー・白黒の4コマに対応します。現在の画像からコマを自動で読み取り、右から左・上から下の読順でサムネイルを表示します。保存された配置も実際の枠と照合します。順番を確定できない場合は未確認と表示します。コマを選んだら「絵柄／自由入力」を選び、内容を指定して「○コマ目を修正」で送信します。絵柄は通常・POP・水彩・劇画・線画・ちびから選べます。余白を加えず元のコマ全体をAPIへ送り、元の絵と左右・上下の辺を比較します。新しく加わった一対の帯を除いた絵が元枠とほぼ同じ比率なら、絵を枠いっぱいに戻して合成結果を検査します。比率差が大きく帯で説明できないときは元画像を保ちます。元と同じ比率の絵に描かれた新しい帯は、原寸で確認するよう表示します。他コマ・題字・フッターの画素が同一であることを検査します。Geminiはコマに近い対応縦横比と、コマの大きさに応じた1K／2K／4Kを使います。API料金はサイズによって異なります。元コマと候補を比較し、追加の確認チェックなしで採用または破棄を選びます。採用までは元画像を表示し、採用後も元画像を履歴に残します。採用した修正画像は制作情報入りPNGとして別名で自動ダウンロードし、プレビューや破棄では保存しません。表示画像の更新や履歴切替時には古い選択・未採用候補を破棄し、その画像のコマ一覧を読み直します。
@@ -915,7 +933,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.5/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.5/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.6/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.3.6/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -934,6 +952,8 @@ The `_authfix1` package reapplies the existing authentication-model validation f
 ## Package licenses and privacy / 配布ライセンスと個人情報
 
 The application uses the following security and privacy controls throughout the creation workflow. / 制作フロー全体で、次のセキュリティ対策と個人情報の取扱いを適用します。
+
+The SVG exporter packages the components for tracing, OCR, face detection and rendering on the device. Their copyright notices, licenses and source locations are included. / SVG保存で使用するトレース・文字認識・顔検出・描画の各部品を同梱しています。著作権表示・利用条件・入手元は[SVG component notices / SVG変換部品のライセンス](public/third-party-notices/layered-svg.txt)で確認できます。
 
 The browser app keeps API keys in page memory, clears them on reload, and sends them to the selected provider for authentication and generation. Its Content Security Policy restricts script execution and API connections, blocks inline event handlers, and disables embedded frames; a separate guard hides the app when another site frames it. These measures reduce exposure but do not guarantee protection against every browser extension, compromised same-origin page or device. Use the official URL and save only materials you intend to retain. / ブラウザーアプリのAPIキーはページ内メモリで保持し、再読込で消去します。認証・生成時には選択したプロバイダーへ送信します。Content Security Policy（CSP）でスクリプト実行とAPI通信先を制限し、HTML内のイベント属性とフレーム読込を禁止します。他サイトのフレーム内では操作画面を表示しません。これは追加防御であり、ブラウザー拡張機能、同一オリジンの別ページ、端末の侵害まで完全に防ぐ保証ではありません。公式URLを確認して利用してください。
 
@@ -979,7 +999,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.5 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.5 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.3.6 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.3.6 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 
@@ -1051,6 +1071,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.3.6 (2026-12-02)
+- **[Fix & UX]** STEP4 can save full-resolution artwork with the balloons removed, editable vector artwork and vector balloons in one SVG. / STEP4で、フキダシを除いた原寸のラスター、編集できる絵のベクター、フキダシのベクターを1つのSVGに保存できます。
 
 ### v8.3.5 (2026-12-01)
 - **[Fix & UX]** Keep the STEP4 panel editor and original page on screen throughout AI outline inspection. / STEP4で画像からコマをAI解析したときに編集欄が閉じる不具合を修正。処理中も元の原稿と選択欄を表示します。

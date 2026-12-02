@@ -42,8 +42,11 @@ export function buildOpenAIImageRequest(prompt, {quality, size, stream = true, i
   };
 }
 
-async function generateOpenAIImageEdit(request, selectedOption, apiKey, statCallback, workSignal) {
-  const multipart = usesOpenAIImageMultipart(request.body.images);
+async function generateOpenAIImageEdit(request, selectedOption, apiKey, statCallback, workSignal, editMask) {
+  if (editMask && (!(editMask instanceof Blob) || editMask.type !== 'image/png' || !editMask.size || request.body.images.length !== 1)) {
+    throw new Error('領域を指定する画像編集には同寸のPNGマスクと元画像1枚が必要です。');
+  }
+  const multipart = Boolean(editMask) || usesOpenAIImageMultipart(request.body.images);
   const prompt = multipart ? assertImagePromptBudget(normalizeImagePromptForMultipart(request.body.prompt)) : request.body.prompt;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), OPENAI_IMAGE_TIMEOUT_MS);
@@ -63,6 +66,7 @@ async function generateOpenAIImageEdit(request, selectedOption, apiKey, statCall
         for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
         body.append('image[]', new Blob([bytes], {type: mime}), `image-${index + 1}.${mime.slice(6)}`);
       });
+      if (editMask) body.append('mask', editMask, 'balloons-mask.png');
       statCallback('[OpenAI] 高解像度の元画像を、縮小・再圧縮せずファイル形式で送信します。');
     } else body = JSON.stringify(request.body);
     throwIfApiWorkCancelled(workSignal);
@@ -89,7 +93,8 @@ async function generateOpenAIImageEdit(request, selectedOption, apiKey, statCall
     throwIfApiWorkCancelled(workSignal);
     if (typeof base64Img !== 'string' || !base64Img.trim()) throw new Error('OpenAI画像編集の応答に完成画像データが含まれていませんでした。');
     statCallback('[OpenAI] 参照画像を使った画像生成が完了しました。');
-    return {base64Img, mimeType: 'image/png', usedModel: selectedOption.model};
+    const requestId = response.headers?.get?.('x-request-id');
+    return {base64Img, mimeType: 'image/png', usedModel: selectedOption.model, ...(requestId ? {requestId} : {})};
   } catch (error) {
     throwIfApiWorkCancelled(workSignal);
     if (controller.signal.aborted || error?.name === 'AbortError') {
@@ -217,7 +222,9 @@ export const generateImageWithOpenAI = async (prompt, statCallback, options = {}
     imageInputs: options.imageInputs ?? [],
   });
   if (request.isEdit) {
-    return generateOpenAIImageEdit(request, selectedOption, apiKey, statCallback, workSignal);
+    // For an imported canvas outside the manga size presets, keep the input aspect.
+    if (options.editMask && options.size === 'auto') request.body.size = 'auto';
+    return generateOpenAIImageEdit(request, selectedOption, apiKey, statCallback, workSignal, options.editMask);
   }
 
   const controller = new AbortController();

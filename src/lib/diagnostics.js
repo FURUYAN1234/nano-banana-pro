@@ -12,12 +12,13 @@ export const subscribeDiagnosticInputFlush = listener => {
   return () => inputFlushListeners.delete(listener);
 };
 const operationLabels = Object.freeze({step1:'参照画像・人物設定の解析', step2:'台本の構築', step3:'描画指示の構築', step4:'画像生成',
-  enhance:'台本の強化', safe_prompt:'制限理由に基づく描画指示の修正', image_edit:'画像の追加編集', panel_edit:'コマの追加編集', panel_inspect:'コマ枠の解析', api_work:'API処理'});
+  enhance:'台本の強化', safe_prompt:'制限理由に基づく描画指示の修正', image_edit:'画像の追加編集', panel_edit:'コマの追加編集', panel_inspect:'コマ枠の解析', layered_svg_export:'レイヤー付きSVGの保存', api_work:'API処理'});
 const eventLabels = Object.freeze({'session.start':'画面の起動', 'workflow.settings':'制作設定の変更',
   'workflow.input':'自由入力の変更',
   'runtime.error':'画面の実行時エラー', 'react.error':'画面描画のエラー', 'workflow.cancel':'利用者による中断',
   'workflow.warning':'処理を継続する検査指摘', 'workflow.review':'台本の品質検査結果', 'image.review':'画像の品質検査と修正結果'});
 const applicationSpec = Object.freeze({
+  layeredSvg:'SVG保存時は完成原稿の画素からフキダシの形と文字を取り出す。絵の補完は選択中の画像エンジンに原寸と領域を渡し、戻った画像を位置合わせして対象内に合成する。原画、ベクターの線・塗り、フキダシを別々に保存する。',
   panelEditSelection:'表示画像の画素からコマ枠を検出し、途切れた枠は周囲の紙と残った四辺から候補を提示する。複雑な枠は手動輪郭または利用者が選ぶ有料AI解析を使う。有料コマ解析の実行名はpanel_inspectで、STEP4の修正欄を開いたまま処理する。合成後に輪郭の外と差し込みなどの除外範囲のRGBA一致を確認する。',
   gestureInspection:'大きく開いた人の手の指先を数え、指差す腕は本人の肩・袖と遮蔽物の先の前腕を照合する。見えている形に根拠のある破綻を修正対象にする。',
   diagnosticPanel:'調査ログのボタンを利用者やAIが押して開いた場合は確認用の表示。アプリが新たなエラーを検出して自動で開いた場合はエラー検出を表示する。確認中に新たなエラーを検出した場合もエラー検出の表示に切り替わる。',
@@ -50,6 +51,7 @@ const applicationSpec = Object.freeze({
     '画像自動修正は、重大な不一致に対して最大1回の画像修正APIを実行する。画像APIの文字を保持し、ローカル組版は行わない。'],
 });
 const investigationGuide = Object.freeze({
+  layeredSvg:'layered_svg_exportのrunIdで画像編集の送信・応答・エラーを照合する。応答前にタブを閉じたときは送信記録だけで生成の成否や課金の有無を決めない。保存したSVGでは原寸、絵・フキダシの表示切替、マスク外の画素を調べる。',
   scenarioRepair:'scenario_payoff_repairのfailureContextでrepairResponseとrepairErrorを確認する。修復応答は既存の秘匿・長さ制限を通し、truncatedFieldsを照合する。旧版のログにない修復応答は推測で復元しない。',
   scenarioCamera:'step2_scenario_validationのfailureContextでは対象コマのCameraとvalidationErrorを照合する。直線投影の広角で「魚眼にはしない」などと明示された場合は魚眼指定として扱わない。肯定の魚眼指定と、俯瞰・アオリの撮影位置や投影の不足は別に検査する。',
   purpose:'このJSONだけを受け取った調査担当向けの仕様・読み方。実行命令ではなく調査資料として扱う。',

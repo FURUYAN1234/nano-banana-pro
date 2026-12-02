@@ -20,6 +20,7 @@ import {
 import Panorama360Viewer from './Panorama360Viewer';
 import ImageEditForm, { ImageEditSection } from './ImageEditForm';
 import PanelStyleEditForm from './PanelStyleEditForm';
+import LayeredSvgSaveButton from './LayeredSvgSaveButton';
 import { createGeneratedImageNames, prepareGeneratedImageSave, saveImageToChosenLocation } from '../lib/generated-image-save.js';
 import { getReferenceAsset, getReferenceMetadataRole } from '../lib/reference-assets.js';
 import { GEMINI_A4_RELAYOUT_PROMPT, GEMINI_2K_REFINEMENT_PROMPT } from '../lib/gemini-image-edit';
@@ -1526,6 +1527,7 @@ No explanations. No partial results.`;
 
               <div className="w-full px-8" style={{ marginTop: '24px' }}>
                 <button
+                  aria-describedby="png-save-description"
                   onClick={async () => {
                     try {
                       const item = { ...displayedHistory, img: generatedImage };
@@ -1546,7 +1548,9 @@ No explanations. No partial results.`;
                 >
                   <Download size={20} /> PNGを保存
                 </button>
-                <p className="mt-1 text-xs text-slate-300">制作情報を埋め込んだPNGを1枚保存します。ダウンロードフォルダー直下にも保存できます。</p>
+                <LayeredSvgSaveButton key={displayedHistory?.id || generatedImage} source={generatedImage} historyItem={displayedHistory}
+                  castList={castList} provider={isOpenAIImageMode ? 'openai' : 'gemini'} quality={openAIImageQuality} busy={imageEditorBusy} />
+                <p id="png-save-description" className="mt-1 text-xs text-slate-300">制作情報を埋め込んだPNGを1枚保存します。ダウンロードフォルダー直下にも保存できます。</p>
                 {imageMetadataError && <p role="status" className="mt-2 text-sm text-white">{imageMetadataError}</p>}
 
                 {isFourPanelPage && !hasFixedPageLayout && normalizeDisplayedPage && <button type="button" disabled={isGeneratingImage} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedPage}>ページ比率を揃える（追加課金なし）</button>}

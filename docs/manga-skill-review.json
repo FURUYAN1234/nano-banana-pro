@@ -1,25 +1,42 @@
 {
   "format": 1,
-  "version": "8.3.5",
-  "skillSha256": "7904a7d818d74bb8796760830f95bdbdf22a1e60aaef55064a6224535a07d3d4",
-  "reviewedAt": "2026-12-01T14:29:52.797Z",
-  "reviewedSince": "2026-12-01T10:18:40.159Z",
+  "version": "8.3.6",
+  "skillSha256": "36e93fd4a471ada161d3d11d8b18b4d1b021ad5d2a277e66904be3ee2be4245c",
+  "reviewedAt": "2026-12-02T00:57:00.730Z",
+  "reviewedSince": "2026-12-01T14:29:52.797Z",
   "sources": [
-    "Original report about STEP4 after API image generation, the prior v8.3.2 release notes and the current application, manual and production skill at the candidate commit."
+    "User feedback since v8.3.5 on character-reference labels and preserving the original when separating balloons. Verified the saved large-format SVG, published v8.3.5 skill, new manual and the candidate production instructions."
   ],
   "findings": [
     {
-      "disposition": "already_covered",
-      "observation": "The provider could return six outlines while the editor disappeared before the user could select any of them.",
-      "rule": "Keep the existing preview and outline guidance. Exercise UI lifecycle in the application regression tests.",
-      "reason": "The source image and panel geometry were valid. A production instruction for the artist would not prevent this React state regression."
+      "disposition": "updated",
+      "observation": "An image edit introduced a new character entirely behind a speech balloon, invisible in the default composite.",
+      "rule": "For a layered handoff, reopen the saved artwork, compare the visible composite, hide balloons and inspect changed areas for people and continuity. Check editable dialogue against its speaker and script.",
+      "reason": "This applies to any comic and is separate from visual review of the normally composited page."
+    },
+    {
+      "disposition": "updated",
+      "observation": "New character reference sheets sometimes omitted already established names and personality or speech traits.",
+      "rule": "Include the established name and concise relevant traits beside the correct character, then read the actual saved sheet before adoption. Explicit requests can override lettering.",
+      "reason": "The requested labelling policy applies across stories. Each cast has its own names, roles and traits."
+    },
+    {
+      "disposition": "not_generalized",
+      "observation": "The exact number of balloons and the geometry of the private test artwork were specific to one illustration.",
+      "rule": "Use the current story and saved page when checking visibility, anatomy and lettering.",
+      "reason": "Hard-coding a subject, coordinate or balloon count would not transfer to other manuscripts."
     }
   ],
   "checks": [
     {
-      "name": "Previous and candidate apps, traced region and exclusions",
+      "name": "Reopen original-size vector file; inspect text, art and occluded content",
       "result": "passed",
-      "evidence": "Under deterministic API responses the prior UI lost the open editor. In the candidate each of six thumbnails remained selectable at 1366px and 390px. Incomplete analysis and emergency stop preserved the existing selections. At both widths all six page hits and numbered selections opened their own crops. The second and fifth outlines changed independently. Confirming the fifth kept all six choices and excluded the sixth inset in the native preview. A live API generation and inspection had returned six selectable thumbnails without resetting STEP4."
+      "evidence": "The single approved provider response triggered the new-face check. The saved result from replaying those bytes through the final writer contained three named Inkscape layers, ten balloon groups and ten editable dialogue strings. All ten uncovered regions were visually reviewed; the original and normal render matched on all 5,895,563 unmasked pixels."
+    },
+    {
+      "name": "Reference-sheet instructions and user overrides",
+      "result": "passed",
+      "evidence": "Compared the current root skill and reference instructions. Both call for the established name and traits on a new sheet next to its character, plus explicit exceptions for user-directed lettering. The reference calls for reopening each saved sheet."
     }
   ]
 }

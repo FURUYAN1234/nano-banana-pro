@@ -1,0 +1,100 @@
+import React from 'react';
+import { Download } from 'lucide-react';
+import { prepareLayeredSvg, downloadLayeredSvg } from '../lib/layered-svg-save.js';
+import { createGeneratedImageNames } from '../lib/generated-image-save.js';
+import { getScenarioPanelBlocks } from '../lib/scenario-validation.js';
+import { extractDialogueOnly } from '../lib/panel-utils.js';
+import { readBubbleTextValues } from '../lib/bubble-text.js';
+import { selectGenerationMetadataContext } from '../lib/generation-history.js';
+import { editBalloonBackground } from '../lib/svg-background-edit.js';
+import { beginApiWork, getApiWorkSignal } from '../lib/api-work-cancellation.js';
+import { resolveOpenAIImageOption } from '../lib/openai-image-settings.js';
+
+const layers = '絵のラスター＋絵のベクター＋フキダシのベクター';
+const idle = { kind: 'idle', elapsed: 0 };
+function savedDialogue(item,castList) {
+  const metadata=selectGenerationMetadataContext(item);
+  if(!metadata)return [];
+  const scenario=metadata.scenario||'';
+  const panels=getScenarioPanelBlocks(scenario);
+  const fromScript=panels.flatMap(panel=>extractDialogueOnly(panel.text,castList||'',{asEntries:true}));
+  if(fromScript.length)return fromScript;
+  return readBubbleTextValues(metadata.finalPrompt||'').map(({text})=>({text}));
+}
+export default function LayeredSvgSaveButton({source,historyItem,castList,provider,quality,busy}){
+  const active=React.useRef(null);
+  const cache=React.useRef(null);
+  const resetTimer=React.useRef(null);
+  const identity=React.useMemo(()=>({source,provider,quality}),[source,provider,quality]);
+  const helpId=React.useId();
+  const [report,setReport]=React.useState(null);
+  const status=report?.identity===identity?report:idle;
+  const running=status.kind==='working';
+  React.useEffect(()=>()=>{
+    active.current?.abort();
+    active.current=null;
+    cache.current=null;
+    clearTimeout(resetTimer.current);
+  },[identity]);
+  const save=async()=>{
+    if(!source || active.current || busy)return;
+    clearTimeout(resetTimer.current);
+    const session=new AbortController();
+    active.current=session;
+    if(cache.current?.identity!==identity)cache.current={identity};
+    const page=cache.current;
+    let regenerate=status.kind==='error' && status.retry==='regenerate';
+    const start=performance.now(),elapsed=()=>Math.floor((performance.now()-start)/1000);
+    const setStatus=value=>{if(!session.signal.aborted)setReport({identity,...value});};
+    setStatus({kind:'working',phase:'画像変換中',elapsed:0});
+    const timer=setInterval(()=>setReport(previous=>
+      previous?.identity===identity && previous.kind==='working' && previous.elapsed!==elapsed()
+        ? {...previous,elapsed:elapsed()} : previous),250);
+    try{
+      const expected=savedDialogue(historyItem,castList);
+      const signature=JSON.stringify(expected);
+      const filename=createGeneratedImageNames({...historyItem,img:source}).filename.replace(/\.png$/i,'.svg');
+      if(!page.file || page.signature!==signature){
+        beginApiWork('layered_svg_export');
+        const signal=getApiWorkSignal(session.signal);
+        const workerUrl=new URL(import.meta.env.BASE_URL+'svg-export/manga-svg-worker.mjs',document.baseURI);
+        const {file}=await prepareLayeredSvg({source,expected,workerUrl,signal,
+          editBackground:async input=>{
+            if(!page.edit || regenerate) {
+              page.edit=await editBalloonBackground(input,{provider,quality,signal});
+              regenerate=false;
+            }
+            return page.edit;
+          },
+          onProgress:phase=>setStatus({kind:'working',phase,elapsed:elapsed()})
+        });
+        signal.throwIfAborted();
+        page.file=file;page.signature=signature;
+      }
+      session.signal.throwIfAborted();
+      downloadLayeredSvg(page.file,filename);
+      setStatus({kind:'complete',elapsed:elapsed()});
+      resetTimer.current=setTimeout(()=>setReport(null),3000);
+    }catch(e){
+      if(!session.signal.aborted){
+        const retry=e.code==='SVG_EDIT_REJECTED'||regenerate?'regenerate':page.edit?'local':'initial';
+        setStatus({kind:'error',retry,message:e.message||'変換に失敗しました。',elapsed:elapsed()});
+      }
+    }finally{
+      clearInterval(timer);
+      if(active.current===session)active.current=null;
+    }
+  };
+  const label=running?status.phase:status.kind==='complete'?'変換完了・ダウンロード開始':
+    status.kind==='error'?(status.retry==='regenerate'?'背景を再生成して保存（API料金あり）':
+      status.retry==='local'?'受信済み画像で再試行（追加料金なし）':'SVG保存を再試行'):'SVGを保存';
+  return <><button type="button" onClick={save} disabled={!source||running||busy}
+    aria-busy={running} aria-describedby={helpId} className="manga-layered-svg-save" data-state={status.kind}>
+    <Download size={15} aria-hidden="true" />
+    <span>{label}</span>
+    {running||status.kind==='complete'
+      ? <strong className="manga-svg-elapsed">合計{status.elapsed}秒{running?'経過':''}</strong>
+      : status.kind==='error' && status.retry!=='initial'?null:<span className="manga-svg-layers">（{layers}）</span>}
+  </button><p id={helpId} className="mt-1 text-xs text-slate-300">{status.kind==='error'&&<span role="alert">{status.message} </span>}
+    フキダシの裏は{provider==='openai'?resolveOpenAIImageOption(quality).label:'Gemini'}で描き足します。画像編集のAPI料金がかかります。新しい顔を検出した部分は端末内で補完・再検査します。同じSVGの再保存はこの画面で無料です。</p></>;
+}

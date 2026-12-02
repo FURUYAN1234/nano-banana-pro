@@ -61,7 +61,7 @@ page('Gemini API 取得マニュアル',
  ('h2','はじめての取得・接続・費用確認'),
  ('body','Super FURU AI 4-koma Systemで使うGemini APIキーを取得するための、日本語操作ガイドです。Googleアカウントでのログインから、プロジェクト選択、キー発行、アプリへの接続まで順番に説明します。'),
  ('box','この冊子の対象','パソコンのブラウザで作業する初心者向けです。APIとは、アプリからAIへ処理を依頼する仕組みです。プログラムを書く必要はありません。'),
- ('body','v8.3.5対応。Google AI StudioでAPIキーを用意し、本アプリへ接続する手順を説明します。画面写真は操作に必要な部分のみを掲載しています。画面の表記や利用条件はアカウントによって異なる場合があります。'),
+ ('body','v8.3.6対応。Google AI StudioでAPIキーを用意し、本アプリへ接続する手順を説明します。画面写真は操作に必要な部分のみを掲載しています。画面の表記や利用条件はアカウントによって異なる場合があります。'),
  ('body','キーを取得するだけで、すべてのモデルを無料で利用できるわけではありません。画像生成や検索、解析、修正にも費用が発生する場合があります。'),refs=('studio','app')),
 page('目次と最短の作業順',
  ('rows',[['ページ','内容'],['3','GoogleアカウントとAI Studio'],['4','APIキー画面を開く'],['5','プロジェクトを選ぶ'],['6','キーを作成・コピーする'],['7','アプリへ接続する'],['8','無料枠と有料枠の違い'],['9','有料枠の設定と費用確認'],['10','キーの安全な管理'],['11','接続できないとき'],['12','公式リンクと完了チェック']]),
@@ -231,7 +231,7 @@ page('STEP3  カラー／白黒の選択',
  ('body','人物の特徴、演技、カメラ、背景の遠近感、台詞は白黒でも維持する方針ですが、画像AIがすべて正確に描けるとは限りません。')),
 page('タイトル・モザイク・ウオーターマーク',
  ('body','STEP3の出力モード直下に「タイトルを表示」があります。初期状態と全設定クリア後はONです。OFFでは題字と専用の帯を描かず、その領域をコマに配分します。指定タチキリの辺を除き、A4縦の外枠と余白、コマ間隔を保ちます。台本のタイトルは制作情報とファイル名に保持し、台詞や看板などの場面内文字は削除しません。選択は工程移動でも保持し、再読み込み・全設定クリアではONへ戻ります。切替後はSTEP3を作り直します。切替だけではAPIを呼びません。'),
- ('body','ウォーターマークを有効にすると、既定の右下表示に画像生成エンジン名と、判明している台本のモデル名が入ります。例：ChatGPT Images 2.6 / GPT-6 Luna / FURU AI 4-koma v8.3.5。MCP作品で最終ページだけに表示する設定なら、1ページ作品はその1枚が対象です。作者名は指定の位置に添えます。位置指定を省いた本文1ページ目では、第1コマより上の題字右下を使います。'),
+ ('body','ウォーターマークを有効にすると、既定の右下表示に画像生成エンジン名と、判明している台本のモデル名が入ります。例：ChatGPT Images 2.6 / GPT-6 Luna / FURU AI 4-koma v8.3.6。MCP作品で最終ページだけに表示する設定なら、1ページ作品はその1枚が対象です。作者名は指定の位置に添えます。位置指定を省いた本文1ページ目では、第1コマより上の題字右下を使います。'),
  ('rows',[['設定','反映する工程'],['タイトルを表示','STEP3から作り直して反映。初期状態ON'],['版権キャラクターにモザイクをかける','STEP2から作り直して反映。初期状態ON'],['ウオーターマークを表記する','STEP3から作り直して反映。初回はOFF']]),
  ('body','モザイクは台本の動作で描く既存作品の人物への描画指示です。登録したシート人物は自動モザイクから除外し、生成・品質検査へ同じ除外リストを渡します。原文で本人への遮蔽を明示した場合は、その対象・領域だけ例外です。除外リストが現在のキャストと合わない場合は、STEP3から再構築してください。'),
  ('body','ONにすると左下・右下の入力欄が出ます。初期文言はFURUのクレジットと生成情報です。各1行・最大80文字で変更でき、空欄の側は省きます。両側とも空欄なら左右とも表示しません。手動作画の設定はブラウザーに保存します。OFFで左右の描画指示を外します。絵への重なり・全隠れ・見切れは許容します。人物・台詞・題字・タチキリを優先し、注記を見せるための白帯や絵の縮小を求めません。この許容状態だけでは自動修正しません。'),
@@ -381,6 +381,14 @@ SYSTEM.append(page('生成した漫画をPNGで保存する',
  ('body','画像生成時の台本や描画指示はPNGに埋め込まれます。履歴で別の候補を選び、「PNGを保存」を押すと、その候補を保存できます。'),
  ('body','全自動・連続モードで保存場所を毎回聞かれるときは、ブラウザーのダウンロード設定で、使用する保存場所と保存時の確認方法を選んでください。'),
  ('body','MCPで制作する場合は、1ページでも複数ページでも、ローカルサービスがダウンロード先に作品フォルダーを作ります。採用した各ページのPNGと同名のJSON、作品全体のJSONをまとめて保管してください。')))
+SYSTEM.append(page('絵とフキダシを分けてSVGを保存する',
+ ('body','STEP4で完成原稿を表示し、「PNGを保存」の下の「SVGを保存」を押します。工程と経過秒数は同じボタンに表示されます。検査後にダウンロードが始まり、完了と所要時間を3秒間表示します。'),
+ ('body','フキダシがある場合は、選択中の画像AIに原稿と編集範囲を送り、マスクの中の絵を推定して描き足します。画像編集にはAPI料金がかかります。同じ結果を開いたまま再保存する場合は作成済みのファイルを使います。'),
+ ('body','フキダシの内側に新しい顔の候補を検出すると、端末内でその部分を補完して再検査します。初回の読み込みは約77 MBです。受信済みの画像を使う再試行は無料です。新たな画像編集を依頼するボタンには「API料金あり」と表示します。'),
+ ('rows',[['Inkscapeのレイヤー','できること'],['絵のラスター','フキダシを隠して原寸の絵を確認。隠れていた部分の内容は推定です。'],['絵のベクター','ラスターを非表示にしてベクターを表示。塗りの色、線の輪郭、中心線を推定できた線の途中の太さを編集。'],['フキダシのベクター','しっぽと台詞を1個単位で移動。文字を打ち替えるには、対象の「印刷字形」を隠し「編集用テキスト」を表示。']]),
+ ('body','筆圧のような強弱は、描かれた線の太さから推定します。Inkscapeでは、中心線のある線を一本動かしたり、途中で曲げたり、その位置だけ太くしたりできます。交差した線は輪郭の点で編集します。'),
+ ('body','台本との対応を確認できた台詞には編集用テキストが付きます。その他の字は見た目を保ったパスとして編集できます。題字や看板の文字は絵のレイヤーに含まれます。'),
+ ('body','クリスタで線の中心と太さを調整する場合は、Inkscapeでベクターの「線」だけを表示し、原寸の透明PNGに書き出します。クリスタで開いて「レイヤーの変換」からベクターレイヤーを選びます。')))
 SYSTEM.append(page('自動保存の初回動作確認',
  ('body','画面上部の「自動保存の設定・動作確認（初回確認必須）」を開き、「PNGの自動保存をテスト（無料・API不使用）」を押します。'),
  ('body','画面に表示されたファイル名で、ブラウザーのダウンロード一覧か保存先を探します。ファイルを開くと「PNG 保存テスト」と書かれた画像が表示されます。'),
@@ -461,7 +469,7 @@ SYSTEM.append(page('入稿前に絵と文字を照合する',
 class Book:
  def __init__(self,path,title,pages):
   self.path=path; self.pages=pages; self.c=canvas.Canvas(str(path),pagesize=A4,pageCompression=1)
-  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject('日本語操作マニュアル / v8.3.5 / 2026-12-01')
+  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject('日本語操作マニュアル / v8.3.6 / 2026-12-02')
   self.y=0;self.number=0;self.layout=[]
  def para(self,text,style='body',gap=10):
   p=Paragraph(text,STYLES[style]);_,h=p.wrap(CW,1000)
@@ -513,7 +521,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,'v8.3.5対応 | 2026年12月1日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,'v8.3.6対応 | 2026年12月2日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -556,7 +564,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all('v8.3.5対応' in p.extract_text() and '2026年12月1日更新' in p.extract_text() for p in r.pages)
+ assert all('v8.3.6対応' in p.extract_text() and '2026年12月2日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:
@@ -567,7 +575,7 @@ def verify_and_render(path,layout,pages):
    assert obsolete not in text,obsolete
   for required in ['シリアス：9種類','ギャグ：13種類','怒り・抗議','逆転・反撃','激怒・逆ギレ','自業自得・ブーメラン','立場逆転']:
    assert re.sub(r'\s+','',required) in re.sub(r'\s+','',text),required
- assert set(re.findall(r'v[0-9]+\.[0-9]+\.[0-9]+',text)) <= {'v8.3.5'}, 'Historical version in current manual'
+ assert set(re.findall(r'v[0-9]+\.[0-9]+\.[0-9]+',text)) <= {'v8.3.6'}, 'Historical version in current manual'
  assert not re.search(r'nano\s*banana|ナノ[・\s]*バナナ',text,re.I)
  assert not re.search(r'AIza[A-Za-z0-9_-]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{20,}|gen-lang-client-\d+|sx717|@[A-Za-z0-9.-]+\.[A-Za-z]{2,}',text)
  assert all(p['bottom_y']>=64 for p in layout)

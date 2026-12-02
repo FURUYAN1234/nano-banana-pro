@@ -45,3 +45,6 @@ __pycache__/
 
 # Locally installed third-party PDF skill: separate permission is required for distribution.
 /.agents/skills/pdf/
+
+# Built from the pinned packages and model checksums at dev/build time.
+/public/svg-export/runtime/

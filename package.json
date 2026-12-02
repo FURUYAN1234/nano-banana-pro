@@ -2,12 +2,14 @@
   "license": "MIT",
   "name": "nano-banana-pro",
   "private": true,
-  "version": "8.3.5",
+  "version": "8.3.6",
   "homepage": "https://FURUYAN1234.github.io/nano-banana-pro",
   "type": "module",
   "scripts": {
     "docs:workflow-diagram": "node scripts/generate_workflow_diagram.mjs",
-    "prebuild": "npm run docs:workflow-diagram",
+    "svg:assets": "node scripts/prepare-svg-export-assets.mjs",
+    "predev": "npm run svg:assets",
+    "prebuild": "npm run svg:assets && npm run docs:workflow-diagram",
     "dev": "vite",
     "build": "vite build",
     "release:preflight": "powershell -ExecutionPolicy Bypass -File ..\\scripts\\release_app_preflight.ps1 -App nano-banana-pro",
@@ -35,6 +37,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.2",
+    "@resvg/resvg-wasm": "2.6.2",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
@@ -44,9 +47,12 @@
     "eslint-plugin-react-refresh": "0.5.7",
     "gh-pages": "6.3.0",
     "globals": "^16.5.0",
+    "onnxruntime-web": "1.31.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.18",
-    "vite": "^7.3.7"
+    "tesseract-wasm": "0.11.0",
+    "vite": "^7.3.7",
+    "vtracer-wasm": "0.1.0"
   },
   "overrides": {
     "minimatch": "11.0.1",
