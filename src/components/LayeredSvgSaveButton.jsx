@@ -12,6 +12,7 @@ import { editBalloonBackground } from '../lib/svg-background-edit.js';
 import { beginApiWork, getApiWorkSignal } from '../lib/api-work-cancellation.js';
 import { getDiagnosticContext, endDiagnosticRun } from '../lib/diagnostics.js';
 import { resolveOpenAIImageOption } from '../lib/openai-image-settings.js';
+import { getLocalLayeredOutput } from '../lib/local-layered-output.js';
 
 const layers = '絵のラスター＋絵のベクター＋フキダシのベクター';
 const idle = { kind: 'idle', elapsed: 0 };
@@ -47,6 +48,8 @@ export default function LayeredSvgSaveButton({
   const downloads = ready?.identity === identity && ready.outputIdentity === outputIdentity ? ready.downloads : {};
   const psd = downloads.psd;
   const running = status.kind === 'working';
+  const localOutput = getLocalLayeredOutput();
+  const outputKey = historyItem?.id ?? source;
 
   React.useEffect(() => () => {
     const session = active.current;
@@ -66,24 +69,25 @@ export default function LayeredSvgSaveButton({
     clearTimeout(resetTimer.current);
     cache.current ??= {downloads: {}};
     const page = cache.current;
-    const start = performance.now();
-    const elapsed = () => Math.floor((performance.now() - start) / 1000);
+    const start = event.timeStamp;
+    const elapsed = () => Math.max(0, Math.floor((performance.now() - start) / 1000));
     const show = value => {
       if (active.current === session) setReport({identity, format, elapsed: elapsed(), ...value});
     };
     const onProgress = phase => {
       if (!session.signal.aborted) show({kind: 'working', phase});
     };
-    onProgress('画像変換中');
+    const retained = localOutput?.retained(format, outputKey);
+    onProgress(retained ? '保存先を確認中' : '画像変換中');
     const timer = setInterval(() => setReport(previous =>
       previous?.identity === identity && previous.kind === 'working' && previous.elapsed !== elapsed()
         ? {...previous, elapsed: elapsed()} : previous), 250);
-    let run;
+    let run, signal;
     try {
       beginApiWork(format === 'psd' ? 'layered_psd_export' : 'layered_svg_export');
       run = getDiagnosticContext();
-      const signal = getApiWorkSignal(session.signal);
-      if (!page.file || page.outputIdentity !== outputIdentity) {
+      signal = getApiWorkSignal(session.signal);
+      if (!retained && (!page.file || page.outputIdentity !== outputIdentity)) {
         const metadata = await prepareGeneratedImageProductionMetadata({...historyItem, img: source}, appVersion, signal);
         const workerUrl = new URL(import.meta.env.BASE_URL + 'svg-export/manga-svg-worker.mjs', document.baseURI);
         const {file} = await prepareLayeredSvg({
@@ -106,26 +110,39 @@ export default function LayeredSvgSaveButton({
         page.outputIdentity = outputIdentity;
         page.psd = null;
       }
-      if (format === 'psd' && !page.psd) {
+      if (!retained && format === 'psd' && !page.psd) {
         onProgress('PSD変換中');
         page.psd = await prepareLayeredPsd(page.file, {signal, onProgress});
       }
       signal.throwIfAborted();
-      if (!page.downloads[format]) {
+      if (retained && page.downloads[format]?.file !== retained.file) {
+        if (page.downloads[format]) releaseDownloads({[format]: page.downloads[format]});
+        page.downloads[format] = {...retained, url: URL.createObjectURL(retained.file)};
+      } else if (!page.downloads[format]) {
         const file = format === 'psd' ? page.psd.file : page.file;
         const filename = createGeneratedImageNames({...historyItem, img: source}).filename.replace(/\.png$/i, '.' + format);
         page.downloads[format] = {
-          url: URL.createObjectURL(file), filename,
+          file, url: URL.createObjectURL(file), filename,
           ...(format === 'psd' && {balloonCount: page.psd.balloonCount, editableTextCount: page.psd.editableTextCount}),
         };
       }
-      setReady({identity, outputIdentity, downloads: {...page.downloads}});
-      requestLayeredDownload(page.downloads[format]);
-      endDiagnosticRun(run, 'download_requested');
-      show({kind: 'complete'});
+      const item = page.downloads[format];
+      if (active.current === session) setReady({identity, outputIdentity, downloads: {...page.downloads}});
+      const receipt = localOutput && await localOutput.save(format, outputKey, item, signal, onProgress);
+      if (receipt) {
+        item.savedFilename = receipt.filename;
+      } else {
+        signal.throwIfAborted();
+        requestLayeredDownload(item);
+      }
+      endDiagnosticRun(run, receipt ? 'completed' : 'download_requested');
+      show({kind: 'complete', localSaved: Boolean(receipt)});
       resetTimer.current = setTimeout(() => setReport({identity, kind: 'idle'}), 3000);
     } catch (error) {
-      if (session.signal.aborted || error.name === 'AbortError') {
+      if (error.code === 'LOCAL_EXPORT_UNCONFIRMED') {
+        if (run) endDiagnosticRun(run, 'failed', error);
+        show({kind: 'unconfirmed', message: error.message});
+      } else if (signal?.aborted || session.signal.aborted || error.name === 'AbortError') {
         if (run) endDiagnosticRun(run, 'cancelled');
         show({kind: 'cancelled'});
       } else {
@@ -151,20 +168,30 @@ export default function LayeredSvgSaveButton({
       <Download size={15} aria-hidden="true" />
       <span>{type}を保存（{layers}／API料金あり）（制作情報埋込済）</span>
       {working && <strong className="manga-svg-elapsed">{current.phase}・合計{current.elapsed}秒経過</strong>}
-      {complete && <strong className="manga-svg-elapsed">変換完了・ダウンロードを要求しました（合計{current.elapsed}秒）</strong>}
+      {complete && <strong className="manga-svg-elapsed">{current.localSaved ? 'ダウンロードフォルダーに保存完了' : '変換完了・ダウンロードを要求しました'}（合計{current.elapsed}秒）</strong>}
     </button>;
   })}<div id={helpId} className="mt-1 text-xs text-slate-300">
     {status.kind === 'error' && <p role="alert">{status.format.toUpperCase()}の保存を完了できませんでした。{status.message}
       {status.regenerate && ' 次に保存を押すと、背景を再生成します（API料金あり）。'}</p>}
+    {status.kind === 'unconfirmed' && <p role="alert">{status.format.toUpperCase()}の{status.message}</p>}
     {status.kind === 'cancelled' && <p role="status">{status.format.toUpperCase()}の保存を中止しました。</p>}
-    {Object.entries(downloads).map(([format, item]) => <p key={format}>
-      <a href={item.url} download={item.filename} className="manga-save-download">{format.toUpperCase()}を再ダウンロード（追加料金なし）</a>
-      {' '}{item.filename}
-    </p>)}
+    {Object.entries(downloads).map(([format, item]) => {
+      if (running) return null;
+      if (localOutput?.pending(format, outputKey)) {
+        return status.kind === 'unconfirmed' && status.format === format ? null
+          : <p key={format} role="status">{format.toUpperCase()}の保存結果は未確認です。同じ保存ボタンで結果を確認できます。</p>;
+      }
+      return <p key={format}>
+        <a href={item.url} download={item.filename} className="manga-save-download"
+          onClick={event => { if (active.current || localOutput?.pending(format, outputKey)) event.preventDefault(); }}>
+          {format.toUpperCase()}を再ダウンロード（追加料金なし）</a>
+        {' '}{item.savedFilename || item.filename}
+      </p>;
+    })}
     <p>線の太さの推定とSVG・PSDへの変換は端末内で行います（API不要）。
     フキダシの裏を新しく描き足すときだけ、{provider === 'openai' ? resolveOpenAIImageOption(quality).label : 'Gemini'}の画像編集APIを使います（有料）。
     新しい顔を検出した部分は端末内で補完・再検査します。同じ原稿・設定では、SVGとPSDが復元画像を共用します。
-    {Object.keys(downloads).length > 0 && ' 保存先はブラウザーのダウンロード設定で確認できます。'}
+    {Object.values(downloads).some(item => !item.savedFilename) && ' ブラウザー経由の保存先はダウンロード設定で確認できます。'}
     {psd && <span> PSDの編集用台詞は{psd.balloonCount}個中{psd.editableTextCount}個です。
       {psd.balloonCount > psd.editableTextCount && '未照合の' + (psd.balloonCount - psd.editableTextCount) + '個は印刷字形で保存しました。'}</span>}</p>
     <section className="manga-psd-open-help" aria-label="PhotoshopでPSDを開くとき">

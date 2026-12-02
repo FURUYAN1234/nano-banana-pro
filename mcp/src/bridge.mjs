@@ -5,27 +5,44 @@ import path from 'node:path';
 import { MangaControlError, assertNoSecrets } from '../../src/lib/mcp/contract.js';
 import { readRuntimeBuild } from './runtime-build.mjs';
 import {ASSET_REFS_FEATURE} from './asset-transfer.mjs';
+import {createManualLayeredExports} from './manual-layered-export.mjs';
 
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.pdf': 'application/pdf' };
 const secret = () => randomBytes(32).toString('base64url');
 const equal = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 export async function startBridge({ store, jobs, appRoot, distDirectory, port = 45931, mcpHttp = null }) {
   let origin, pairing = null, session = null;
+  const manualExports = mcpHttp ? createManualLayeredExports(store, jobs) : null;
   const server = http.createServer(async (req, res) => {
     const json = (status, value) => { const body=JSON.stringify(value); res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(body); };
     try {
       if (req.headers.host !== new URL(origin).host || (req.headers.origin && req.headers.origin !== origin)) return json(403, { error: { code: 'ORIGIN_REJECTED', message: 'Use the paired loopback application origin.' } });
       const url = new URL(req.url, origin);
-      if (mcpHttp && ['/mcp','/health','/service/stop'].includes(url.pathname)) {
+      if (mcpHttp && ['/mcp','/health','/service/stop','/service/manual-page'].includes(url.pathname)) {
         const token = String(req.headers.authorization ?? '').replace(/^Bearer /, '');
+        if (url.pathname === '/service/manual-page' && (!req.headers.authorization?.startsWith('Bearer ') || url.origin !== origin))
+          return json(401, {error:{code:'LOCAL_AUTH_REQUIRED',message:'Use this workspace’s local MCP service credentials.'}});
         if (!equal(token, mcpHttp.token)) return json(401, {error:{code:'LOCAL_AUTH_REQUIRED',message:'Use this workspace’s local MCP service credentials.'}});
         if (url.pathname === '/health') return json(200, await mcpHttp.health());
+        if (url.pathname === '/service/manual-page') {
+          if (req.method !== 'POST') return json(405, {error: {code: 'METHOD_NOT_ALLOWED'}});
+          try { return json(200, manualExports.issue(origin)); }
+          catch (error) { return json(error.status ?? 500, {error: {code: error.status ? error.code : 'EXPORT_UNAVAILABLE'}}); }
+        }
         if(url.pathname==='/service/stop'){
           if(req.method!=='POST')return json(405,{error:{code:'METHOD_NOT_ALLOWED'}});
-          await mcpHttp.assertCanStop();json(200,{stopping:true});
+          await mcpHttp.assertCanStop();void manualExports.stop();json(200,{stopping:true});
           setTimeout(()=>{void mcpHttp.stop();},0);return;
         }
         return await mcpHttp.handle(req,res);
+      }
+      if (manualExports && url.pathname.startsWith('/local-export/')) {
+        try { return json(200, await manualExports.handle(req, res, url, origin)); }
+        catch (error) {
+          if (!res.destroyed && !res.headersSent)
+            return json(error.status ?? 500, {error: {code: error.status ? error.code : 'EXPORT_UNAVAILABLE'}});
+          return;
+        }
       }
       if (url.pathname.startsWith('/mcp-bridge/')) {
         const token = String(req.headers.authorization ?? '').replace(/^Bearer /, '');
@@ -77,14 +94,20 @@ export async function startBridge({ store, jobs, appRoot, distDirectory, port = 
       res.writeHead(200, { 'Content-Type': mime[path.extname(real)] ?? 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache' }); res.end(req.method === 'HEAD' ? undefined : bytes);
     } catch (error) { if(res.headersSent){res.destroy();return;}json(error.code === 'ENOENT' ? 404 : 400, { error: { code: error.code ?? 'BRIDGE_FAILED', message: error.message } }); }
   });
-  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
+  try {
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
+  } catch (error) { await manualExports?.stop(); throw error; }
   origin = `http://127.0.0.1:${server.address().port}`;
-  return { origin, close: () => new Promise(resolve => {
-    server.close(resolve);
-    // The authorized shutdown has already drained active jobs. A desktop MCP
-    // client's open event stream must not keep the old workspace owner alive.
-    server.closeAllConnections();
-  }), async connection({ replaceIdle = false } = {}) {
+  return { origin, async close() {
+    const drained = manualExports?.stop();
+    await new Promise(resolve => {
+      server.close(resolve);
+      // The authorized shutdown has already drained active jobs. A desktop MCP
+      // client's open event stream must not keep the old workspace owner alive.
+      server.closeAllConnections();
+    });
+    await drained;
+  }, async connection({ replaceIdle = false } = {}) {
     const build = await readRuntimeBuild(appRoot, distDirectory);
     if (!build.current) return { connected: false, requiresBuild: true, build, command: 'npm run mcp:build' };
     pairing = { token: secret(), expiresAt: Date.now() + 10 * 60 * 1000, ...(replaceIdle ? {replaceIdleClientId: jobs.client?.id ?? null} : {}) };

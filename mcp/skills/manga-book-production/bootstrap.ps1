@@ -20,7 +20,7 @@ $ProgressPreference='SilentlyContinue'
 foreach($module in @('Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management')){Import-Module (Join-Path $PSHOME ('Modules/'+$module+'/'+$module+'.psd1')) -ErrorAction Stop}
 $script:Repository='FURUYAN1234/nano-banana-pro'
 $script:AssetName='SuperFURU-Manga-MCP.zip'
-$script:LauncherRevision=3
+$script:LauncherRevision=4
 function Write-MangaStatus([string]$Message){
  # Keep stdout exclusively for the MCP stdio protocol and function results.
  [Console]::Error.WriteLine(('[{0:HH:mm:ss}] {1}' -f (Get-Date),$Message))
@@ -115,17 +115,46 @@ function Read-VerifiedInstall([string]$Directory,[switch]$MetadataOnly){
  }
  return $r
 }
+function Test-MangaServiceOrigin([string]$Origin){
+ if($Origin -cnotmatch '\Ahttp://127\.0\.0\.1:([1-9][0-9]{0,4})\z'){return $false}
+ return [int]$Matches[1] -le 65535
+}
 function Read-LiveService([string]$Root){
  $file=Join-Path $Root 'local-service.json'
  if(-not(Test-Path -LiteralPath $file -PathType Leaf)){return $null}
  Assert-PlainPath $Root;Assert-PlainPath $file
  try{
-  $r=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json;$uri=[Uri]$r.origin
-  if($uri.Scheme -ne 'http' -or $uri.Host -ne '127.0.0.1' -or $uri.UserInfo -or $uri.AbsolutePath -ne '/' -or $r.contractVersion -ne 1 -or (Get-CanonicalPath $r.workspace) -ne (Get-CanonicalPath $Root)){return $null}
-  $health=Invoke-RestMethod -Uri ($r.origin+'/health') -Headers @{Authorization=('Bearer '+$r.token)} -TimeoutSec 3
+  $r=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json
+  if(-not(Test-MangaServiceOrigin $r.origin) -or $r.contractVersion -ne 1 -or (Get-CanonicalPath $r.workspace) -ne (Get-CanonicalPath $Root)){return $null}
+  $health=Invoke-RestMethod -Uri ($r.origin+'/health') -Headers @{Authorization=('Bearer '+$r.token)} -TimeoutSec 3 -MaximumRedirection 0
   if($health.instanceId -ne $r.instanceId -or $health.pid -ne $r.pid -or $health.workspace -ne $r.workspace -or $health.appVersion -ne $r.appVersion){return $null}
   return $r
  }catch{return $null}
+}
+function Open-MangaManualPage($Live){
+ if(-not(Test-MangaServiceOrigin $Live.origin)){throw 'Invalid local manga service origin.'}
+ $plainUrl=$Live.origin+'/nano-banana-pro/'
+ $launchUrl=$plainUrl
+ try{
+  $page=Invoke-RestMethod -Uri ($Live.origin+'/service/manual-page') -Method Post -Headers @{Authorization=('Bearer '+$Live.token)} -TimeoutSec 5 -MaximumRedirection 0
+  $urlProperty=if($page -is [pscustomobject]){$page.PSObject.Properties['url']}
+  $ticketPrefix=$plainUrl+'#exportTicket='
+  # Accept only the exact application path and its short-lived ticket.
+  if(-not $urlProperty -or $urlProperty.Value -isnot [string] -or
+   $urlProperty.Value -cnotmatch ('\A'+[regex]::Escape($ticketPrefix)+'[A-Za-z0-9_-]{43}\z') -or
+   $urlProperty.Value -ceq ($ticketPrefix+$Live.token)){
+   throw 'Invalid manual page destination.'
+  }
+  $launchUrl=$urlProperty.Value
+ }catch{
+  $response=$_.Exception.PSObject.Properties['Response']
+  # Older verified services can still open their ordinary browser page.
+  if(-not $response -or -not $response.Value -or [int]$response.Value.StatusCode -notin @(404,405)){
+   throw 'Could not obtain a verified manual page from the local manga service.'
+  }
+ }
+ Write-MangaStatus 'ブラウザーを開いています / Opening the browser'
+ try{Start-Process $launchUrl}catch{throw 'Could not open the local manga page in the browser.'}
 }
 function Get-NodeExecutable([string]$Root){
  Write-MangaStatus '実行環境を確認中 / Checking Node.js'
@@ -274,7 +303,7 @@ function Start-MangaLauncher {
   Write-MangaStatus '起動済みのアプリを利用します / Reusing the running app'
   Sync-MangaClientSkill (Join-Path (Join-Path $root 'versions') ('v'+$live.appVersion)) $root ''
   if($Stdio){$node=Get-NodeExecutable $root;$version=Join-Path (Join-Path $root 'versions') ('v'+$live.appVersion);$null=Read-VerifiedInstall $version -MetadataOnly;& $node (Join-Path $version 'mcp/src/http-stdio-adapter.mjs') --workspace $ws;return}
-  if(-not $NoOpen){Write-MangaStatus 'ブラウザーを開いています / Opening the browser';Start-Process ($live.origin+'/nano-banana-pro/')};Write-MangaStatus '起動完了 / Ready';return
+  if(-not ($NoOpen -or $InstallOnly)){Open-MangaManualPage $live};Write-MangaStatus '起動完了 / Ready';return
  }
  $mutexName='Local\SuperFURU-Manga-Install-'+([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($root.ToLowerInvariant()))).Replace('-',''))
  $mutex=New-Object Threading.Mutex($false,$mutexName);$held=$false
@@ -289,7 +318,7 @@ function Start-MangaLauncher {
    Write-MangaStatus '起動済みのアプリを利用します / Reusing the running app'
    Sync-MangaClientSkill (Join-Path (Join-Path $root 'versions') ('v'+$live.appVersion)) $root ''
    if($Stdio){$node=Get-NodeExecutable $root;$version=Join-Path (Join-Path $root 'versions') ('v'+$live.appVersion);$null=Read-VerifiedInstall $version -MetadataOnly;& $node (Join-Path $version 'mcp/src/http-stdio-adapter.mjs') --workspace $ws;return}
-   if(-not $NoOpen){Write-MangaStatus 'ブラウザーを開いています / Opening the browser';Start-Process ($live.origin+'/nano-banana-pro/')};Write-MangaStatus '起動完了 / Ready';return
+   if(-not ($NoOpen -or $InstallOnly)){Open-MangaManualPage $live};Write-MangaStatus '起動完了 / Ready';return
   }
   if($Stdio -and -not ($Update -or $InstallOnly)){
    Write-MangaStatus '導入済みのアプリを確認中 / Checking the installed app'
@@ -322,7 +351,7 @@ function Start-MangaLauncher {
   }
  }finally{if($held){$mutex.ReleaseMutex()};$mutex.Dispose()}
  if($Stdio){& $node (Join-Path $version 'mcp/src/http-stdio-adapter.mjs') --workspace $ws;return}
- if(-not $NoOpen){Write-MangaStatus 'ブラウザーを開いています / Opening the browser';Start-Process ($live.origin+'/nano-banana-pro/')}
+ if(-not $NoOpen){Open-MangaManualPage $live}
  Write-MangaStatus '起動完了 / Ready'
 }
 function Sync-MangaLauncher([string]$VerifiedSkill,[string]$LauncherRoot){
