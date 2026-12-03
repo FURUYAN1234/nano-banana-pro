@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.4.1** / 現在のソース版: **v8.4.1**
+> Current source version: **v8.4.2** / 現在のソース版: **v8.4.2**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -74,7 +74,7 @@ The API connection dialog shows the usage, OpenAI API and Gemini API manuals in 
 
 [![Watch the full guide with Japanese narration and captions / 日本語の音声と字幕で全機能ガイドを再生](docs/assets/expressive-guide-poster.jpg)](https://youtu.be/ctLAW8qb9lA)
 
-Follow a first page from reference materials and STEP2 dialogue through drawing, quality checks, local edits and export. Later chapters cover single-app MCP, books, the five-app workflow, flipped English translation and video tools. / 人物資料と台本を用意し、作画、検査、部分修正、保存まで1ページの流れを追えます。後半では単体MCP、複数ページ、5アプリ連携、左右反転する英訳、漫画の動画化を紹介します。
+The standard app can complete and save a comic page on its own. Follow character setup and dialogue through drawing, review, local edits and export. A finished PNG can go straight to a voice-comic or video tool. The book workflow through MCP and the five-app workflow for tasks such as research or translation are optional. / 通常画面では、人物設定と台本から作画、検査、部分修正、完成PNGの保存まで漫画アプリ単体で進められます。保存したPNGは音声コミックや動画制作ツールに直接渡せます。MCPでの本制作や、題材探し・翻訳などに使う5アプリ連携は、必要に応じて選べます。
 
 [4:12 Free layout / 自由なコマ割り](https://www.youtube.com/watch?v=ctLAW8qb9lA&t=252s) · [7:31 Local corrections / 部分修正](https://www.youtube.com/watch?v=ctLAW8qb9lA&t=451s) · [11:17 Five apps and translation / 5アプリ連携と翻訳](https://www.youtube.com/watch?v=ctLAW8qb9lA&t=677s)
 
@@ -611,6 +611,8 @@ The app keeps the latest ten images, including original and edited candidates, w
 
 **Check your download location / 保存先の確認**
 
+For the Web version in Chrome, review both settings before running the free test. Paste `chrome://settings/downloads` into the address bar, turn off the prompt to choose a location for each download, and confirm the destination. Then open `chrome://settings/content/automaticDownloads` and add the site you use to the allowed list. Copy the current site's origin from the guide so the host and local port match. The Windows launcher writes to the Windows Downloads folder directly. / ChromeでWeb版を使う場合は、無料テストの前にブラウザーの設定を確認します。`chrome://settings/downloads` をアドレス欄で開き、保存場所を毎回確認する設定をオフにして保存先を確認します。次に `chrome://settings/content/automaticDownloads` を開き、使用中のアプリのサイトを「自動ダウンロードを許可するサイト」に追加します。設定画面の「使用中のサイトをコピー」を使うと、ホストとローカルのポート番号をそのまま入力できます。Windowsランチャー版はWindowsのダウンロードフォルダーへ直接保存します。 [Chrome Help / Chromeヘルプ](https://support.google.com/chrome/answer/95759?hl=ja)
+
 1. Open the automatic-save check at the top of the app. Press the free PNG test. The app displays the name of the PNG it requested. / 画面上部の「自動保存の設定・動作確認（初回確認必須）」を開き、「PNGの自動保存をテスト（無料・API不使用）」を押します。画面にファイル名が表示されます。
 2. Open that file in your browser’s downloads list or download folder. Click the receipt confirmation in the app, then close the dialog or start the selected mode. / ダウンロード一覧か保存先で表示名と同じPNGを開き、「保存先にテストPNGがあることを確認した」を押します。設定画面を閉じるか、選択したモードを開始します。
 3. To change the destination, use the download settings in the browser you use for the app. If you need another copy, choose the image in the app and press **PNGを保存（制作情報埋込済）**. / 保存場所を変える場合は、使用中のブラウザーのダウンロード設定で変更します。画像をもう一枚保存するには、アプリで画像を選んで「PNGを保存（制作情報埋込済）」を押します。
@@ -978,7 +980,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.4.1/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.4.1/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.4.2/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.4.2/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -1048,7 +1050,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.4.1 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.4.1 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.4.2 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.4.2 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 
@@ -1120,6 +1122,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.4.2 (2026-12-03)
+- **[Fix & UX]** Show Chrome download and site permissions in the initial save check, and document standalone creation and optional integrations / 通常画面の初回確認にChromeの保存先とサイト別の自動ダウンロード設定を案内。単体制作と任意の連携手順を説明
 
 ### v8.4.1 (2026-12-03)
 - **[Full-auto and exports / 全自動と保存]** Choose the panel count from the story beats, carry on-screen cast into drawing, inspect each work’s production log, and save the page as PNG, layered SVG, or PSD with the same production record. / 展開に合うコマ数を選び、登場人物を描画指示へ引き継ぎます。作品ごとの制作ログを確認し、同じ制作情報付きのPNG・レイヤー付きSVG・PSDで保存できます。

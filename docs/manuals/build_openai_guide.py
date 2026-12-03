@@ -12,6 +12,7 @@ from reportlab.lib.utils import ImageReader
 from PIL import Image
 
 BASE=Path(os.environ.get('MANGA_MANUAL_OUTPUT', Path(__file__).resolve().parents[2]/'output'/'pdf'))
+VERSION='v'+json.loads((Path(__file__).resolve().parents[2]/'package.json').read_text(encoding='utf-8'))['version']
 BASE.mkdir(parents=True,exist_ok=True)
 (BASE/'source').mkdir(exist_ok=True)
 ASSETS=Path(__file__).resolve().parent/'assets'/'openai'
@@ -49,7 +50,7 @@ def new(title,kicker='操作ガイド',sources=''):
  c.setFont('JPB',21); c.setFillColor(INK); c.drawString(M,H-73,title)
  c.setStrokeColor(HexColor('#cfdddf')); c.line(M,H-89,W-M,H-89)
  c.bookmarkPage(f'p{page}'); c.addOutlineEntry(title,f'p{page}',0,False)
- c.setFont('JP',8); c.setFillColor(GRAY); c.drawString(M,31,'v8.4.1対応 | 2026年12月3日更新 | A4 日本語版')
+ c.setFont('JP',8); c.setFillColor(GRAY); c.drawString(M,31,f'{VERSION}対応 | 2026年12月3日更新 | A4 日本語版')
  c.drawRightString(W-M,31,f'{page:02d} / 19')
  if sources: c.setFont('JP',7.5); c.drawString(M,45,'根拠: '+sources+'（出典一覧は19ページ）')
  transcript.append('\n\n'+str(page)+'. '+title)

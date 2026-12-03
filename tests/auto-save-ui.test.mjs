@@ -74,6 +74,28 @@ test('shared guide describes ordinary PNG downloads and the manual recovery acti
   assert.doesNotMatch(html,/2枚|6秒|JSONは通常ダウンロード先/);
 });
 
+test('shared save guide explains both Chrome settings and uses the currently opened site origin', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'location', previous);
+    else delete globalThis.location;
+  });
+  for (const [url, origin] of [
+    ['https://furuyan1234.github.io/nano-banana-pro/?private=test#step4', 'https://furuyan1234.github.io'],
+    ['http://127.0.0.1:58710/nano-banana-pro/?private=test', 'http://127.0.0.1:58710'],
+  ]) {
+    Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL(url) });
+    const html = renderToStaticMarkup(React.createElement(AutoSaveGuide));
+    assert.match(html, /<code>chrome:\/\/settings\/downloads<\/code>/);
+    assert.match(html, /<code>chrome:\/\/settings\/content\/automaticDownloads<\/code>/);
+    assert.match(html, /ダウンロード前に各ファイルの保存場所を確認する/);
+    assert.match(html, /自動ダウンロードを許可するサイト/);
+    assert.ok(html.includes(`<code>${origin}</code>`));
+    assert.doesNotMatch(html, /private=test|#step4|href="chrome:/);
+    assert.ok(html.indexOf('chrome://settings/content/automaticDownloads') < html.indexOf('PNGの自動保存をテスト'));
+  }
+});
+
 test('required save settings stand out while the free test is white', () => {
   const settings = renderToStaticMarkup(React.createElement(AutoSaveSettingsButton));
   const guide = renderToStaticMarkup(React.createElement(AutoSaveGuide));
