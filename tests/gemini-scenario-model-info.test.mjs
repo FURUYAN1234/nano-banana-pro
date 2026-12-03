@@ -5,7 +5,6 @@ import {callThinkingGemini, setApiKey} from '../src/lib/gemini.js';
 
 import {
   GEMINI_SCENARIO_MODEL_INFO,
-  GEMINI_SCENARIO_PRICE_SNAPSHOT_DATE,
   GEMINI_TEXT_MODEL_IDS,
 } from '../src/lib/gemini-model-routes.js';
 
@@ -26,7 +25,6 @@ test('Gemini scenario price card describes the real primary route', () => {
     inputPriceUsdPerM: 0.75,
     outputPriceUsdPerM: 3.75,
   });
-  assert.equal(GEMINI_SCENARIO_PRICE_SNAPSHOT_DATE, '2026-12-02');
 });
 
 test('Gemini 3 text requests omit deprecated sampling parameters in ordinary and JSON modes', async () => {

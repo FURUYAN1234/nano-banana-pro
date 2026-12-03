@@ -3,10 +3,25 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { collectReadmeBodyEvidence, validateReadmeBodyAudit, validatePricingReview } from '../scripts/readme_body_audit.mjs';
+import { GEMINI_IMAGE_PRICE_SNAPSHOT_DATE } from '../src/lib/gemini-image-settings.js';
+import { GEMINI_SCENARIO_PRICE_SNAPSHOT_DATE } from '../src/lib/gemini-model-routes.js';
+import { OPENAI_IMAGE_PRICE_SNAPSHOT_DATE } from '../src/lib/openai-image-settings.js';
+import { OPENAI_SCENARIO_PRICE_SNAPSHOT_DATE } from '../src/lib/openai-model-routes.js';
 
 const appRoot = fileURLToPath(new URL('..', import.meta.url));
 const audit = JSON.parse(readFileSync(new URL('../docs/readme-body-audit.json', import.meta.url), 'utf8'));
 const evidence = collectReadmeBodyEvidence(appRoot);
+
+test('all model price cards show the date recorded by the official pricing review in Japan', () => {
+  const checkedDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' })
+    .format(new Date(audit.pricingReview.checkedAt));
+  for (const snapshotDate of [
+    GEMINI_IMAGE_PRICE_SNAPSHOT_DATE, GEMINI_SCENARIO_PRICE_SNAPSHOT_DATE,
+    OPENAI_IMAGE_PRICE_SNAPSHOT_DATE, OPENAI_SCENARIO_PRICE_SNAPSHOT_DATE,
+  ]) {
+    assert.equal(snapshotDate, checkedDate);
+  }
+});
 
 test('current README explains the default page mode and scoped technique guide', () => {
   const current = readFileSync(new URL('../README.md', import.meta.url), 'utf8').split(/^## .*ChangeLog/m)[0];
