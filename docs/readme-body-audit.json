@@ -1,7 +1,7 @@
 {
   "pricingSourceSha256": "6637edc5daf91df39b9cae0ddf92b22acfb5455d3a96553d4dfb8a39d8da2ab4",
   "manualVersion": "8.4.0",
-  "manualSourceSha256": "8f81c557355ac7c098ccc4c5dad3e0323475931d8268754f2414c80c86edf5ef",
+  "manualSourceSha256": "6365980933f84a97665c20c85ef12804d295d9c884e2dd59d040311ff1691f7e",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -13,13 +13,13 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "5401762ae1482eedc91e0c337e8d51478382ea4a36b6793df5e534ba339b55b0"
+      "sha256": "0acb37136d1e68a500a782e1466dfa1fd937fd0d1162e6e9a4714f73c4f9e5e0"
     }
   ],
-  "readmeSha256": "435b577a32b9aad69fb33b558d146acc004a282866f08c4d2c7a0cbf67b2f35c",
+  "readmeSha256": "707153e29ecf9b58e6bd37110cc1185ff0fd723c7df736aa28e8e02be7aa43a9",
   "readmeLanguageGaps": [],
-  "sourceTree": "8f35ced9561db940c7e89960385fe10459e7c35c",
-  "publicTree": "ae147afa3a927d44261f5db0225998f3b0acb7e6",
+  "sourceTree": "e44f85cd5064706f6d08bfbbdd5297b6c675d89a",
+  "publicTree": "4e36d01756845534a540fbc73edd8469dd2eb227",
   "packageSha256": "0e0160549c329192ffda2d32c6aa98c222435b541fc6f8519f5da803ae547af8",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
@@ -44,8 +44,8 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Compared 84 pages across the operation manual and both API guides. Existing page dimensions and all 87 external links and link rectangles match the prior files. Inspected rendered operation manual pages 14 and 45 and the updated OpenAI and Gemini covers. All three use the v8.4.0 version. The operation guide describes the panel style tag and the Windows confirmed PNG test and web download destination.",
-  "findings": "Compared the README structure and unchanged sections with v8.3.9. All 20 section headings and existing figures remain in their prior order. The current-version and release-asset references now use v8.4.0. Checked the revised Japanese and English descriptions of automatic PNG delivery, manual and native page count, scene-driven media, quoted tags, reference locks and Windows versus public web delivery against the corresponding app paths. The bilingual release notes include edge-adjacent layered export and unambiguous hiragana acting references. The real browser tests are of the functional candidate before version labeling. They confirmed native PNG, SVG and PSD outputs and their equivalent production records.",
+  "manualFindings": "Compared 84 pages across the operation manual and both API guides. Existing page dimensions and all 87 external links and link rectangles match the prior files. Inspected rendered operation manual pages 14 and 45 and the updated OpenAI and Gemini covers. All three use the v8.4.0 version. The operation guide describes the panel style tag and the Windows confirmed PNG test and web download destination. Compared the revised 53-page operation manual to the first v8.4.0 candidate. Only page 29 text changed. Page dimensions and all of its document links and rectangles match. Inspected the rendered page 29, including the added full-auto count instructions.",
+  "findings": "Compared the README structure and unchanged sections with v8.3.9. All 20 section headings and existing figures remain in their prior order. The current-version and release-asset references now use v8.4.0. Checked the revised Japanese and English descriptions of automatic PNG delivery, manual and native page count, scene-driven media, quoted tags, reference locks and Windows versus public web delivery against the corresponding app paths. The bilingual release notes include edge-adjacent layered export and unambiguous hiragana acting references. The real browser tests are of the functional candidate before version labeling. They confirmed native PNG, SVG and PSD outputs and their equivalent production records. Also reviewed the OpenAI fixed-count option, retry and resume semantics, and the updated workflow diagram against the current UI and provider code.",
   "pricingReview": {
     "version": "8.4.0",
     "checkedAt": "2026-12-03T00:21:35.755Z",
