@@ -1,3 +1,9 @@
+# v8.4.1 release candidate
+
+OpenAI full-auto chooses 4–8 panels from the story beats and carries the count through layout and drawing. Stage directions can use an unambiguous short name for a visible character’s silent reaction. Diagnostics identify the current work and step.
+
+The fourth live Windows example, 『八夜のバブカ会議』, uses six panels. The actual auto-saved PNG and the SVG and PSD produced by the save buttons are 2240 × 3168. All three carry the same generation record, script, and sent drawing instructions. The layered exports retain the artwork and nine editable dialogue entries. See the [v8.4.1 release notes](docs/releases/v8.4.1.md).
+
 # v8.3.9 release candidate
 
 Full-auto STEP2 now sends a rejected page layout and its failed check into the bounded script-repair path. If all layouts fail, the diagnostic log carries the rejected candidate and reason. The GPT-5.6 Sol price label follows the current Standard short-context table. [Candidate release notes](docs/releases/v8.3.9.md)
