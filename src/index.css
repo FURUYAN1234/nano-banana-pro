@@ -722,14 +722,24 @@ body {
 .auto-save-guide p { margin: 6px 0; }
 .auto-save-guide .save-test-result { padding: 10px 12px; border-left: 3px solid #7dd3fc; background: #1e293b; color: #f8fafc; font-size: 15px; line-height: 1.5; }
 .auto-save-guide ol { padding-left: 22px; margin: 6px 0; }
-.save-chrome-settings { margin: 12px 0; padding: 12px; border: 1px solid #566c82; border-radius: 8px; background: #151e2a; }
-.save-chrome-settings h4 { margin: 0 0 6px; color: #eef5ff; font-size: 15px; }
-.save-chrome-settings ol { display: grid; gap: 10px; margin: 8px 0 0; padding-inline-start: 1.35em; }
-.save-chrome-settings li { min-width: 0; padding-inline-start: 3px; }
-.save-chrome-settings p { margin: 5px 0 0; }
+.save-current-method { padding: 8px 12px; border-left: 3px solid #8dbde8; background: #182538; }
+.save-browser-settings { margin: 12px 0; padding: 12px; border: 1px solid #566c82; border-radius: 8px; background: #151e2a; }
+.save-browser-settings h4, .save-browser-settings > summary { margin: 0 0 6px; color: #eef5ff; font-size: 15px; font-weight: 700; }
+.save-browser-settings > summary { cursor: pointer; }
+.save-browser-settings ol { display: grid; gap: 10px; margin: 8px 0 0; padding-inline-start: 1.35em; }
+.save-browser-settings li { min-width: 0; padding-inline-start: 3px; }
+.save-browser-settings p { margin: 5px 0 0; }
+.save-browser-settings a { color: #bcdcff; text-decoration: underline; }
+.save-browser-choice { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.save-browser-choice button { border: 1px solid #7898b8; border-radius: 5px; background: #1b2a3c; color: #fff; padding: 4px 11px; }
+.save-browser-choice button[aria-pressed="true"] { background: #bedcff; border-color: #bedcff; color: #10263b; font-weight: 700; }
 .save-settings-address { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
 .save-settings-address code { min-width: 0; max-width: 100%; color: #bfdbfe; overflow-wrap: anywhere; user-select: text; }
 .save-settings-address button { border: 1px solid #7898b8; border-radius: 4px; background: #20384f; color: #fff; padding: 3px 9px; }
+.save-site-examples { margin-top: 7px; }
+.save-site-examples summary { cursor: pointer; color: #bfdbfe; }
+.save-site-examples ul { margin: 5px 0; padding-inline-start: 1.35em; }
+.save-site-examples code { overflow-wrap: anywhere; user-select: text; }
 .save-copy-notice { color: #c5efdb; overflow-wrap: anywhere; }
 .auto-save-guide .save-setup-reminder { margin: 12px 0 8px; color: #fbbf24; font-size: 18px; line-height: 1.6; font-weight: 800; animation: save-reminder-pulse 1.6s ease-in-out infinite; }
 @keyframes save-reminder-pulse {

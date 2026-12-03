@@ -89,7 +89,12 @@ test('shared save guide explains both Chrome settings and uses the currently ope
     assert.match(html, /<code>chrome:\/\/settings\/downloads<\/code>/);
     assert.match(html, /<code>chrome:\/\/settings\/content\/automaticDownloads<\/code>/);
     assert.match(html, /ダウンロード前に各ファイルの保存場所を確認する/);
+    assert.match(html, /Microsoft Edge/);
+    assert.match(html, /Codex内蔵ブラウザー/);
     assert.match(html, /自動ダウンロードを許可するサイト/);
+    assert.match(html, /公開版とローカル版を使い分ける場合は、使うアドレスを1件ずつ追加/);
+    assert.match(html, /<code>http:\/\/localhost:5173<\/code>/);
+    assert.match(html, /<code>http:\/\/127\.0\.0\.1:5173<\/code>/);
     assert.ok(html.includes(`<code>${origin}</code>`));
     assert.doesNotMatch(html, /private=test|#step4|href="chrome:/);
     assert.ok(html.indexOf('chrome://settings/content/automaticDownloads') < html.indexOf('PNGの自動保存をテスト'));
@@ -219,4 +224,29 @@ test('required-save pulse uses distinct colors and has a reduced-motion opt-out'
   assert.match(css, /\.save-guide-required\s*\{[^}]*animation:\s*save-confirm-pulse 2\.4s/);
   assert.match(css, /@keyframes save-confirm-pulse\s*\{\s*0%, 100%\s*\{[^}]*background-color: #fbbf24;[^}]*\}\s*50%\s*\{[^}]*background-color: #fb923c;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.save-guide-required\s*\{\s*animation: none;/);
+});
+
+test('launcher output shows the direct save test before optional browser setup', async t => {
+  const { initializeLocalLayeredOutput } = await server.ssrLoadModule('/src/lib/local-layered-output.js');
+  const initialWindow = globalThis.window;
+  t.after(() => {
+    if (initialWindow === undefined) delete globalThis.window;
+    else globalThis.window = initialWindow;
+  });
+  const fixture = {
+    location: new URL('http://127.0.0.1:58710/nano-banana-pro/#exportTicket=' + 'a'.repeat(43)),
+    history: { replaceState() {} },
+    fetch: async endpoint => {
+      assert.equal(endpoint, '/local-export/session');
+      return Response.json({ token: 'b'.repeat(43) });
+    },
+  };
+  fixture.top = fixture.self = fixture;
+  globalThis.window = fixture;
+  initializeLocalLayeredOutput();
+
+  const html = renderToStaticMarkup(React.createElement(AutoSaveGuide));
+  assert.match(html, /現在の保存方法[\s\S]*Windowsのダウンロードフォルダーへ直接保存します/);
+  assert.match(html, /<details class="save-browser-settings"><summary>Chrome・Edge・Codex内蔵ブラウザーで使う場合/);
+  assert.ok(html.indexOf('PNGの自動保存をテスト') < html.indexOf('Chrome・Edge・Codex内蔵ブラウザーで使う場合'));
 });

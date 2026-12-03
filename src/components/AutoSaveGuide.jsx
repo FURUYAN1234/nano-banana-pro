@@ -1,6 +1,24 @@
 import React from 'react';
 import { SYSTEM_VERSION } from '../lib/constants';
 import { prepareGeneratedImageSave, requestGeneratedPng } from '../lib/generated-image-save.js';
+import { getLocalLayeredOutput } from '../lib/local-layered-output.js';
+
+const downloadSettings = {
+  chrome: {
+    name: 'Chrome',
+    downloads: 'chrome://settings/downloads',
+    permissions: 'chrome://settings/content/automaticDownloads',
+    promptLabel: 'ダウンロード前に各ファイルの保存場所を確認する',
+    allowLabel: '複数のファイルの自動ダウンロードを許可するサイト',
+  },
+  edge: {
+    name: 'Microsoft Edge',
+    downloads: 'edge://settings/downloads',
+    permissions: 'edge://settings/content/automaticDownloads',
+    promptLabel: 'ダウンロードする前に各ファイルの保存先を確認する',
+    allowLabel: '複数のファイルの自動ダウンロードを許可しました',
+  },
+};
 
 function DownloadSettingsAddress({ address, label, buttonText = 'コピー', onCopy }) {
   return <div className="save-settings-address">
@@ -9,8 +27,25 @@ function DownloadSettingsAddress({ address, label, buttonText = 'コピー', onC
   </div>;
 }
 
-function ChromeDownloadSettings() {
+function CodexDownloadSettings() {
+  return <>
+    <p>Codexのツールバーで内蔵ブラウザーを開きます。WindowsではCtrl＋Shift＋Bでも開けます。サイトへのアクセス確認が出たら、開くアプリのアドレスを確かめて許可します。</p>
+    <ol>
+      <li><strong>内蔵ブラウザーで通常画面を操作する場合</strong>
+        <p>この画面の「現在の保存方法」を読み、無料PNGテストで確認します。Codexに保存の確認が表示された場合は、表示されたファイル名と保存先を確認します。</p>
+      </li>
+      <li><strong>MCPで制作する場合</strong>
+        <p>Windowsのランチャーでアプリを起動し、CodexのMCP接続を設定します。アプリでAPI接続と「AI操作を許可」を済ませ、Codexで保存先を確認します。MCPツールの <code>manga_save_status</code> で作品フォルダーのPNGとJSONを照合できます。</p>
+      </li>
+    </ol>
+    <p><a href="https://help.openai.com/ja-jp/articles/20001277-using-the-built-in-browser-in-the-chatgpt-desktop-app" target="_blank" rel="noreferrer">OpenAI公式の内蔵ブラウザーガイド</a></p>
+  </>;
+}
+
+function BrowserDownloadSettings({ direct = false }) {
+  const [browser, setBrowser] = React.useState(() => /Edg\//.test(globalThis.navigator?.userAgent ?? '') ? 'edge' : 'chrome');
   const [notice, setNotice] = React.useState('');
+  const settings = downloadSettings[browser];
   const location = globalThis.location;
   const origin = ['http:', 'https:'].includes(location?.protocol) ? location.origin : '';
 
@@ -23,30 +58,61 @@ function ChromeDownloadSettings() {
     }
   }
 
-  return <section className="save-chrome-settings">
-    <h4>Web版の自動ダウンロード設定（Chrome）</h4>
-    <p>設定のアドレスをコピーし、Chromeのアドレス欄（Ctrl＋L）へ貼り付けて開きます。</p>
+  const guide = <>
+    <p>使っているブラウザーを選びます。</p>
+    <div className="save-browser-choice" role="group" aria-label="使っているブラウザー">
+      {[['chrome','Chrome'],['edge','Microsoft Edge'],['codex','Codex内蔵ブラウザー']].map(([id, name]) =>
+        <button type="button" key={id} aria-pressed={browser === id} onClick={() => {
+          setBrowser(id);
+          setNotice('');
+        }}>{name}</button>)}
+    </div>
+    {settings ? <>
+    <p>設定のアドレスをコピーします。アプリは開いたまま、新しいタブ（Ctrl＋T）のアドレス欄に貼り付け、Enterを押します。</p>
     <ol>
       <li>
         <strong>保存先の確認をオフにする</strong>
-        <DownloadSettingsAddress address="chrome://settings/downloads" label="ダウンロード設定のアドレスをコピー" onCopy={copyAddress} />
-        <p>「ダウンロード前に各ファイルの保存場所を確認する」をオフにします。保存先フォルダーもここで確認できます。この設定は使用中のChromeプロファイル全体に適用されます。</p>
+        <DownloadSettingsAddress address={settings.downloads} label="ダウンロード設定のアドレスをコピー" onCopy={copyAddress} />
+        <p>「{settings.promptLabel}」をオフにし、保存先フォルダーを確認します。この設定は使用中のブラウザープロファイル全体に適用されます。</p>
       </li>
       <li>
         <strong>このアプリの自動ダウンロードを許可する</strong>
-        <DownloadSettingsAddress address="chrome://settings/content/automaticDownloads" label="自動ダウンロードの許可設定のアドレスをコピー" onCopy={copyAddress} />
-        <p>「自動ダウンロードを許可するサイト」に、開いているアプリのサイトを追加します。ローカルで使うときはポート番号まで含めます。</p>
+        <DownloadSettingsAddress address={settings.permissions} label="自動ダウンロードの許可設定のアドレスをコピー" onCopy={copyAddress} />
+        <p>「{settings.allowLabel}」で「追加」を押し、次のアドレスを登録します。公開版とローカル版を使い分ける場合は、使うアドレスを1件ずつ追加します。</p>
         {origin && <DownloadSettingsAddress address={origin} label="使用中のサイトをコピー" buttonText="使用中のサイトをコピー" onCopy={copyAddress} />}
+        <details className="save-site-examples">
+          <summary>許可サイトの例を表示</summary>
+          <ul>
+            <li>GitHubの公開版 <code>https://furuyan1234.github.io</code></li>
+            <li>ローカル版 <code>http://localhost:5173</code></li>
+            <li>ローカル版 <code>http://127.0.0.1:5173</code></li>
+          </ul>
+          <p>localhostと127.0.0.1は別々のサイトです。5173は例です。ローカルでは、開いているアドレスのポート番号まで合わせます。</p>
+        </details>
       </li>
     </ol>
     {notice && <p className="save-copy-notice" role="status">{notice}</p>}
-  </section>;
+    <p>設定が済んだらアプリのタブへ戻り、下の無料テストで保存先を確認します。</p>
+    </> : <CodexDownloadSettings />}
+  </>;
+  return direct ? (
+    <details className="save-browser-settings">
+      <summary>Chrome・Edge・Codex内蔵ブラウザーで使う場合</summary>
+      {guide}
+    </details>
+  ) : (
+    <section className="save-browser-settings">
+      <h4>Web版の自動ダウンロード設定</h4>
+      {guide}
+    </section>
+  );
 }
 
 export default function AutoSaveGuide({ onTestComplete } = {}) {
   const [testing, setTesting] = React.useState(false);
   const [message, setMessage] = React.useState('');
   const [receipt, setReceipt] = React.useState('');
+  const localOutput = getLocalLayeredOutput();
   const runRef = React.useRef(0);
   React.useEffect(() => () => { runRef.current += 1; }, []);
 
@@ -74,7 +140,7 @@ export default function AutoSaveGuide({ onTestComplete } = {}) {
         metadataContext: { provider: 'unknown', scenario: 'Topic: 保存テスト', finalPrompt: 'PNG保存テスト', settings: { test_only: true } },
       }, SYSTEM_VERSION);
       let localName;
-      await requestGeneratedPng(saved, { isCurrent, onSaved: result => { localName = result.filename; } });
+      await requestGeneratedPng(saved, { isCurrent, localOutput, onSaved: result => { localName = result.filename; } });
       if (isCurrent()) {
         setMessage(localName
           ? `Windowsのダウンロードフォルダーで「${localName}」を確認しました。`
@@ -89,9 +155,12 @@ export default function AutoSaveGuide({ onTestComplete } = {}) {
   }
 
   return <div className="auto-save-guide">
-    <p>生成が終わると、制作情報付きのPNGを1枚保存します。Windows版をランチャーから開いた場合はダウンロードフォルダーへ保存し、内容を確認します。Web版ではブラウザーのダウンロード先に保存します。</p>
-    <ChromeDownloadSettings />
-    <p>ダウンロードが見つからないときは、生成画像の下の「PNGを保存（制作情報埋込済）」で保存先を選べます。</p>
+    <p className="save-current-method">
+      <strong>現在の保存方法</strong><br />
+      {localOutput ? 'Windowsのダウンロードフォルダーへ直接保存します。' : 'ブラウザーのダウンロード先に保存します。'}
+    </p>
+    <p>生成が終わると、制作情報付きのPNGを1枚保存します。</p>
+    {!localOutput && <BrowserDownloadSettings />}
     <p className="save-setup-reminder">無料テストでPNGの保存先を確認してください。</p>
     <button type="button" className="save-guide-button" disabled={testing} onClick={testSave}>{testing ? '準備中…' : 'PNGの自動保存をテスト（無料・API不使用）'}</button>
     {message && <p className="save-test-result" role="status" aria-live="polite">{message}</p>}
@@ -100,6 +169,8 @@ export default function AutoSaveGuide({ onTestComplete } = {}) {
       setReceipt('');
       onTestComplete?.(true);
     }}>保存先にテストPNGがあることを確認した</button>}
+    <p>完成PNGをもう一度保存する場合は、生成画像の下の「PNGを保存（制作情報埋込済）」で保存先を選べます。</p>
+    {localOutput && <BrowserDownloadSettings direct />}
   </div>;
 }
 

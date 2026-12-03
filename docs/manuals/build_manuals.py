@@ -32,6 +32,9 @@ STYLES={
 }
 APP='https://furuyan1234.github.io/nano-banana-pro/'
 SOURCES={
+ 'browserChrome':('Google Chrome公式ヘルプ「ファイルをダウンロードする」','https://support.google.com/chrome/answer/95759?hl=ja'),
+ 'browserEdge':('Microsoft公式「Edgeのダウンロードの保存先」','https://support.microsoft.com/ja-jp/edge/find-where-your-browser-is-saving-downloads'),
+ 'browserCodex':('OpenAI公式「内蔵ブラウザーの使用」','https://help.openai.com/ja-jp/articles/20001277-using-the-built-in-browser-in-the-chatgpt-desktop-app'),
  'psdCjk':('Adobe公式ヘルプ「CJKテキストレイヤーの更新」','https://helpx.adobe.com/jp/photoshop/desktop/text-typography/get-started-with-text/update-cjk-text-layers.html'),
  'fullguide':('全機能ガイド（30章）','https://youtu.be/ctLAW8qb9lA'),
  'characterapp':('Character Sheet Maker：人物シートを作る','https://furuyan1234.github.io/character-sheet-maker/'),
@@ -406,12 +409,19 @@ SYSTEM.append(page('絵とフキダシを分けてPSDを保存する',
  ('body','同じ原稿・プロバイダー・設定なら、SVGとPSDが補完済みの絵を共用します。画像APIを使うのは新しく背景を補完するときだけです。準備済みのファイルは「PSDを再ダウンロード（追加料金なし）」から保存し直せます。フキダシを動かしたら、元は隠れていた絵も確認してください。'),
  shot='layered-psd-lighthouse.png', caption='Photoshopで開いた灯台PSD。原寸の絵とフキダシを表示し、絵のベクターを隠しています。', shot_max_height=180, refs=('psdCjk',)))
 
-SYSTEM.append(page('ChromeでWeb版の自動ダウンロードを設定する',
- ('body','画面上部の「自動保存の設定・動作確認（初回確認必須）」を開きます。Windowsランチャー版はダウンロードフォルダーに直接保存します。ChromeでWeb版を使う場合は、無料のPNGテストの前に、次の設定を確認します。'),
- ('box','ダウンロードの保存先を確認','chrome://settings/downloads をコピーし、Chromeのアドレス欄（Ctrl＋L）に貼り付けて開きます。「ダウンロード前に各ファイルの保存場所を確認する」をオフにし、保存先フォルダーを確認します。'),
- ('box','使用中のアプリに自動ダウンロードを許可','chrome://settings/content/automaticDownloads を開きます。「自動ダウンロードを許可するサイト」で「追加」を選び、アプリ画面の「使用中のサイトをコピー」で取ったアドレスを入力します。ローカルで使う場合はポート番号まで含めます。'),
- ('body','Chromeの設定は利用中のブラウザーとプロファイルに適用されます。設定後はアプリに戻り、次ページの無料テストでファイルを確認します。'),
- ('body','通常の1ページ制作は漫画アプリの画面だけで完成PNGまで作れます。保存したPNGは、音声コミック制作や翻訳のツールに直接渡せます。')))
+SYSTEM.append(page('Chrome・EdgeでWeb版の自動ダウンロードを設定する',
+ ('body','「自動保存の設定・動作確認」を開き、ChromeかMicrosoft Edgeを選びます。アプリを開いたまま新しいタブ（Ctrl＋T）を開き、コピーした設定のアドレスを貼り付けてEnterを押します。'),
+ ('box','Chrome','chrome://settings/downloads で「ダウンロード前に各ファイルの保存場所を確認する」をオフにします。保存先を確認し、chrome://settings/content/automaticDownloads の「複数のファイルの自動ダウンロードを許可するサイト」から許可先を追加します。'),
+ ('box','Microsoft Edge','edge://settings/downloads で「ダウンロードする前に各ファイルの保存先を確認する」をオフにします。保存先を確認し、edge://settings/content/automaticDownloads の「複数のファイルの自動ダウンロードを許可しました」の欄から追加します。'),
+ ('body','追加する値はアプリの「使用中のサイトをコピー」で取得します。公開版の例は https://furuyan1234.github.io です。ローカル版の http://localhost:5173 と http://127.0.0.1:5173 は別のアドレスです。5173は例で、実際に開いているポート番号まで含めて登録します。'),
+ ('body','複数のアドレスを使う場合は各ブラウザー・プロファイルに使うものを1件ずつ追加します。設定後はアプリのタブに戻り、無料PNGテストで確認します。'),
+ refs=('browserChrome','browserEdge')))
+
+SYSTEM.append(page('Codex内蔵ブラウザーとMCPで保存を確認する',
+ ('box','内蔵ブラウザーから通常画面を操作する','Codexのツールバー、またはWindowsのCtrl＋Shift＋Bで開きます。アクセスの確認が出たらアプリのサイトを確かめて許可します。アプリの「現在の保存方法」を読み、無料PNGテストで届いたファイルを見ます。Codexから保存確認が出たときはファイル名と保存先を確認します。'),
+ ('box','CodexからMCPで制作する','Windows版をランチャーで起動し、同梱の制作スキルとMCP接続を設定します。アプリでAPIに接続し、「AI操作を許可」を押します。manga_save_statusで保存先と保存結果を確認します。MCPは作品フォルダーにページのPNGと同名JSONを直接保存します。'),
+ ('body','Windowsランチャー版の通常画面では、完成PNGをWindowsのダウンロードフォルダーへ直接保存します。保存したPNGは、音声コミック制作や翻訳のツールに直接渡せます。'),
+ refs=('browserCodex',)))
 
 SYSTEM.append(page('自動保存の初回動作確認',
  ('body','画面上部の「自動保存の設定・動作確認（初回確認必須）」を開き、「PNGの自動保存をテスト（無料・API不使用）」を押します。'),
