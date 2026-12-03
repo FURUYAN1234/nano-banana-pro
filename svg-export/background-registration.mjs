@@ -203,7 +203,50 @@ export function createMaskCanvases(masks,width,height) {
   return {mask:mask.canvas,guide:guide.canvas,regions};
 }
 
-export async function applyEditedBackground(image, originalCanvas, rgba, masks, guide) {
+export function balloonEditFrame(regions, width, height) {
+  const x = Math.round(width * .08), y = Math.round(height * .08);
+  if (x < 1 || y < 1 || !regions.some(region =>
+    Math.min(region.x, width - region.x - region.w) < x ||
+    Math.min(region.y, height - region.y - region.h) < y)) return null;
+  return { x, y, width: width - 2 * x, height: height - 2 * y };
+}
+
+export function composeBalloonEditTransform(transform, frame, width, height) {
+  if (!frame) return transform;
+  const [a,b,c,d,tx,ty] = transform;
+  const sx = frame.width / width, sy = frame.height / height;
+  return [a*sx, b*sx, c*sy, d*sy, a*frame.x+c*frame.y+tx, b*frame.x+d*frame.y+ty];
+}
+
+export function prepareBalloonEditCanvases(original, masks) {
+  const {width,height} = original;
+  const {mask,guide,regions} = createMaskCanvases(masks,width,height);
+  const frame = balloonEditFrame(regions,width,height);
+  if (!frame) return {original,mask,guide,regions,frame};
+
+  // Give the provider working room near the edge without changing its requested
+  // canvas size. Registration maps the returned pixels to the native page.
+  const inset = (source, fill, preserveMask = false) => {
+    const target = canvas(width,height);
+    target.fillStyle = fill;
+    target.fillRect(0,0,width,height);
+    if (preserveMask) target.clearRect(frame.x,frame.y,frame.width,frame.height);
+    target.imageSmoothingEnabled = !preserveMask;
+    target.drawImage(source,frame.x,frame.y,frame.width,frame.height);
+    return target.canvas;
+  };
+  const sx = frame.width / width, sy = frame.height / height;
+  const mappedRegions = regions.map(region => {
+    const x = Math.floor(frame.x + region.x*sx), y = Math.floor(frame.y + region.y*sy);
+    const right = Math.ceil(frame.x + (region.x+region.w)*sx);
+    const bottom = Math.ceil(frame.y + (region.y+region.h)*sy);
+    return {x,y,w:right-x,h:bottom-y};
+  });
+  return {original:inset(original,'white'),mask:inset(mask,'black',true),
+    guide:inset(guide,'black'),regions:mappedRegions,frame};
+}
+
+export async function applyEditedBackground(image, originalCanvas, rgba, masks, guide, frame = null) {
   const {width,height}=originalCanvas;
   let bitmap;
   try { bitmap=await createImageBitmap(image); }
@@ -227,7 +270,7 @@ export async function applyEditedBackground(image, originalCanvas, rgba, masks, 
     const draw = transform => {
       if (transform!==renderedMatrix) {
         const [a,b,c,d,tx,ty]=transform;
-        originalToEdited=new DOMMatrix([a,b*sy/sx,c*sx/sy,d,tx*sx,ty*sy]);
+        originalToEdited=new DOMMatrix(composeBalloonEditTransform([a,b*sy/sx,c*sx/sy,d,tx*sx,ty*sy],frame,width,height));
         target.resetTransform();target.clearRect(0,0,width,height);
         target.setTransform(originalToEdited.inverse());target.drawImage(bitmap,0,0,width,height);
         rendered=target.getImageData(0,0,width,height).data;
@@ -258,7 +301,14 @@ export async function applyEditedBackground(image, originalCanvas, rgba, masks, 
       for (let i=0;i<m.covered.length;i++) {
         if (!m.covered[i]) continue;
         const p=4*((m.y+Math.floor(i/m.w))*width+m.x+i%m.w);
-        if (missingOpaquePixel(rgba,registered,p)) throw rejectedEdit('フキダシの編集結果が原稿の端まで届いていません。');
+        if (missingOpaquePixel(rgba,registered,p)) {
+          const x=m.x+i%m.w+.5, y=m.y+Math.floor(i/m.w)+.5;
+          const u=originalToEdited.a*x+originalToEdited.c*y+originalToEdited.e;
+          const v=originalToEdited.b*x+originalToEdited.d*y+originalToEdited.f;
+          throw rejectedEdit(u<=0 || u>=width || v<=0 || v>=height
+            ? 'フキダシの編集結果が原稿の端まで届いていません。'
+            : 'フキダシの編集結果に透明な欠けがあります。');
+        }
         if (m.text[i] && Math.max(rgba[p],rgba[p+1],rgba[p+2])<105) {
           glyphs++;
           if (Math.max(...registered.subarray(p,p+3))<145) matchingInk++;

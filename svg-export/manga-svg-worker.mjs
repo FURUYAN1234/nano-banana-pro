@@ -2,7 +2,7 @@ import {findBalloons,bubbleMasks,printedPaths,balloonShape} from './manga-region
 import {traceArtworkColors} from './artwork-colors.mjs';
 import {editableInk} from './artwork-vectors.mjs';
 import {artworkOpacity} from './artwork-opacity.mjs';
-import {createMaskCanvases, applyEditedBackground} from './background-registration.mjs';
+import {prepareBalloonEditCanvases, applyEditedBackground} from './background-registration.mjs';
 import {inspectPaintedFaces} from './background-faces.mjs';
 import {readPrintedDialogue,textElement,xmlEscape} from './svg-dialogue.mjs';
 import initTrace,{to_svg} from './runtime/color-trace.mjs';
@@ -50,12 +50,12 @@ export async function convertMangaImage(blob,expected,onProgress,requestEdit){
   let restored = src, editInfo;
   if (masks.length) {
     onProgress('画像編集用の原寸マスクを準備中');
-    const {mask, guide, regions: maskRegions} = createMaskCanvases(masks,width,height);
-    const [source,editMask,guideImage] = await Promise.all([ctx.canvas,mask,guide].map(c=>c.convertToBlob({type:'image/png'})));
+    const {original, mask, guide, regions: maskRegions, frame} = prepareBalloonEditCanvases(ctx.canvas,masks);
+    const [source,editMask,guideImage] = await Promise.all([original,mask,guide].map(c=>c.convertToBlob({type:'image/png'})));
     onProgress('画像AIでフキダシの裏を描画中');
     const edit = await requestEdit({source,mask:editMask,guide:guideImage,width,height,regions:maskRegions});
     onProgress('編集画像を原稿に位置合わせ中');
-    const output = await applyEditedBackground(edit.image,ctx.canvas,src,masks,guide);
+    const output = await applyEditedBackground(edit.image,original,src,masks,guide,frame);
     restored = output.restored;
     onProgress('描き足した範囲を検査中');
     const repairs = await inspectPaintedFaces(restored,width,masks,onProgress);
