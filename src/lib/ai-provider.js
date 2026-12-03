@@ -65,7 +65,7 @@ export const callAI = async (prompt, images = null, systemInstruction = null, on
     }
 
     // 思考プロセス（<thought>タグ）の抽出と分離処理（両API対応）
-    if (result && result.text) {
+    if (result?.text && options.responseFormat?.type !== 'json_schema') {
         const thoughtRegex = /<thought>([\s\S]*?)<\/thought>/i;
         const match = result.text.match(thoughtRegex);
         if (match) {

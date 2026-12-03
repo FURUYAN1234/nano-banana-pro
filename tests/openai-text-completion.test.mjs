@@ -208,7 +208,7 @@ test('strict structured QA reaches Chat unchanged and retains its output and res
   assert.ok(logs.some(line=>line.includes('600秒')));assert.equal(bodies.length,1);
 });
 
-test('invalid strict schemas fail before transport and cannot be mixed with Web Search',async()=>{
+test('invalid strict schemas fail before transport on both OpenAI text routes',async()=>{
   let calls=0;globalThis.fetch=async()=>{calls++;return Response.json(payload(false,{text:'{}'}));};
   for(const alter of [
     f=>{f.json_schema.strict=false;},f=>{f.json_schema.name='invalid name';},
@@ -218,10 +218,33 @@ test('invalid strict schemas fail before transport and cannot be mixed with Web 
   ]) {
     const format=strictReviewFormat();alter(format);
     await assert.rejects(client.callOpenAIText('JSON',null,null,null,{responseFormat:format}),/Unsupported response format/);
+    await assert.rejects(client.callOpenAIText('JSON',null,null,null,{responseFormat:format,useWebSearch:true}),/Unsupported response format/);
     await assert.rejects(client.requestOpenAIChatCompletion({modelId:'gpt-4.1',messages:[],apiKey:'test-only-credential',timeoutMs:1000,responseFormat:format}),/Unsupported response format/);
   }
-  await assert.rejects(client.callOpenAIText('JSON',null,null,null,{responseFormat:strictReviewFormat(),useWebSearch:true}),/JSON response format.*Web Search/);
   assert.equal(calls,0);
+});
+
+test('Responses sends the same strict schema in text.format alongside web search and rejects unfinished output',async()=>{
+  const {fixedScenarioResponseFormat}=await server.ssrLoadModule('/src/lib/fixed-scenario-format.js');
+  for (const count of [4,6,8]) {
+    const format=fixedScenarioResponseFormat(count);
+    const requests=[];
+    const text=JSON.stringify({fixture:count});
+    const options={responseFormat:format,useWebSearch:true,modelRoute:'scenario',scenarioModelId:'gpt-6-luna'};
+    globalThis.fetch=async(url,init)=>{
+      requests.push({url:String(url),body:JSON.parse(init.body)});
+      return Response.json(payload(true,{text}));
+    };
+    assert.equal((await client.callOpenAIText('Return JSON.',null,null,null,options)).text,text);
+    assert.equal(requests.length,1);
+    assert.match(requests[0].url,/\/v1\/responses$/);
+    assert.deepEqual(requests[0].body.tools,[{type:'web_search'}]);
+    assert.deepEqual(requests[0].body.text,{format:{type:'json_schema',...format.json_schema}});
+    const incomplete=payload(true,{text});
+    delete incomplete.status;
+    globalThis.fetch=async()=>Response.json(incomplete);
+    await assert.rejects(client.callOpenAIText('Return JSON.',null,null,null,options),{code:'INCOMPLETE_RESPONSE'});
+  }
 });
 
 test('strict QA refusal and truncation remain terminal without format fallback or retry',async()=>{

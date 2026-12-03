@@ -351,16 +351,17 @@ export const getScenarioPrompt = ({
   const panelTotal = fixedPanelCount ?? (experimental ? '4〜8' : '4');
   const lastPanel = experimental ? '最終コマ' : '4コマ目';
   const beforeEnding = experimental ? '最終コマより前の各コマ' : '1〜3コマ目';
-  const panelHeadingSpan = fixedPanelCount == null
-    ? `[1コマ目: 導入]から選んだN（${panelTotal}）の[Ｎコマ目: 結末]まで`
-    : `[1コマ目: 導入]から[${fixedPanelCount}コマ目: 結末]まで`;
+  const panelHeadingSpan = `[1コマ目: 導入]から選んだN（${panelTotal}）の[Ｎコマ目: 結末]まで`;
   const storySpan = fixedPanelCount == null ? `${panelTotal}コマの起承転結` : `指定された全${fixedPanelCount}コマ`;
   // Adapt only internal rule text; user input and reference data remain verbatim.
   const panelRule = (rule) => experimental ? String(rule)
     .replaceAll('1〜3コマ目', beforeEnding).replaceAll('2〜3コマ目', '中盤の各コマ')
     .replaceAll('4コマ目', lastPanel).replaceAll('4コマ', panelTotal + 'コマ') : rule;
-  const panelFormat = experimental
-    ? `${panelHeadingSpan}、半角数字で連番の見出しを出力する。各コマに以下の全項目を必ず書く。途中を省略したり、この例の${fixedPanelCount == null ? 'Ｎ' : 'n'}をそのまま出力しない。\n[nコマ目: そのコマの役割]\n[EMOTION: XXX]\n[Camera: XXX]\nBalloonLayout: (台詞順のJSON配列)\n状況: (場面内の人物・物の相対関係と変化、そのCamera投影、働きかけと反応)\n演出: (音が動作を伝えるコマだけ、音源・位置と描き文字「本文」。静かな間ではこの行を省く)\nキャラ名「短いセリフ。」（発話のない演出ならセリフなし）`
+  const nativePanelBody = '[EMOTION: XXX]\n[Camera: XXX]\nBalloonLayout: (台詞順のJSON配列)\n状況: (場面内の人物・物の相対関係と変化、そのCamera投影、働きかけと反応)\n演出: (音が動作を伝えるコマだけ、音源・位置と描き文字「本文」。静かな間ではこの行を省く)\nキャラ名「短いセリフ。」（発話のない演出ならセリフなし）';
+  const panelFormat = fixedPanelCount != null
+    ? `panelsのpanel_1からpanel_${fixedPanelCount}までの全${fixedPanelCount}枠に、読順どおりに1場面ずつ割り当てる。各枠のheadingは短いコマ名、scriptはその1コマの本文。番号付きのコマ見出しはアプリが付けるためheading・scriptに書かない。scriptの書式は次のとおり。\n${nativePanelBody}`
+    : experimental
+    ? `${panelHeadingSpan}、半角数字で連番の見出しを出力する。各コマに以下の全項目を必ず書く。途中を省略したり、この例のＮをそのまま出力しない。\n[nコマ目: そのコマの役割]\n${nativePanelBody}`
     : [1, 2, 3, 4].map((n, index) => '[' + n + 'コマ目: ' + ['起', '承', '転', '結'][index] + ']\n[EMOTION: XXX]\n[Camera: XXX]\nBalloonLayout: (上記の形式のJSON配列、台詞順)\n状況: (場面内の人物・物の相対関係と変化、そのCamera投影、働きかけと反応)\n演出: (音が動作を伝えるコマだけ、音源・位置と描き文字「本文」。静かな間ではこの行を省く)\nキャラ名「短いセリフ。」').join('\n\n');
   const autoPanelInstruction = `【内容に基づくコマ数の自動選択】コマ数を先に決めず、今回の題材で読者にどの瞬間をどの順で見せるかを先に組み立てる。
 一枚の絵で同時に見せられる動作はまとめる。行動の前と後、ひと呼吸おいて返す台詞、別の場所で起きる変化、発見の直前の無言の間など、順に読んで初めて効く瞬間にはそれぞれコマを割く。
@@ -371,6 +372,7 @@ PanelCountReasonに、選んだ数と、どの瞬間を分けて見せるか・�
     : autoSelectPanelCount ? autoPanelInstruction : experimental
     ? '【ネイティブ4〜8コマ構成】最初から4〜8コマの完成した1ページとして設計する。題材の因果・行動・判断・掛け合い・帰結を読める必要数Nを選び、1からNまで欠番や重複なく書く。各コマで新しい行動、情報、関係または感情の変化を進める。コマ数を埋めるだけの無言の反応や同じ状況の再掲を足さない。無言は、その瞬間の動作・ためらい・発見・余韻に固有の役割があるときに使い、無言数のノルマや全面禁止は設けない。構成とセリフと画風をこの段階で確定する。'
     : '【四コマ構成】ちょうど4コマを起承転結で構成する。';
+  const outputField = (structured, plain) => fixedPanelCount == null ? plain : structured;
   const punchlineType = requestedPunchlineType === 'PsychoHorror' ? 'Surreal' : requestedPunchlineType;
   const endingPolicy = getEndingModePolicy(punchlineType);
   const factualSource = documentarySourceText ?? selectDocumentarySourceText({inputMode, manualTopic});
@@ -760,26 +762,26 @@ ${buildAddedEndingGuidance(GAG_ENDING_OPTIONS)}` :
           以下の独自フォーマット **のみ** を出力してください。Markdownのコードブロックも不要です。
 
           出典・参考リンク・記事タイトルは漫画外の投稿用情報です。Scenarioの各コマ、台詞、登場人物、画面文字に出典欄を追加しないでください。台本で人物が実際に話す引用や、明示された小道具の文字は保持してください。
-          [SNS_EXPLANATION]
+          ${outputField('【必須のJSON出力】スキーマにあるフィールドを埋め、JSON以外のタグや区切りを書かない。\nsnsExplanation:', '[SNS_EXPLANATION]')}
           [SNS投稿用に、今回選んだ題材の短い見出しと150〜250字程度の解説を日本語で記載。検索で確認できた内容、またはユーザー提供文に実際に書かれた内容だけを要約する。漫画内の架空の出来事をニュースの事実として書かない。未確認・予定・推測はその性質を保持し、ユーザー提供文の創作は創作の紹介として書く。深刻な題材は茶化さない。出典URLは別途付けるので、この欄にURLや出典記号を書かない。前置きやハッシュタグは不要。]
           [創作である旨の注意書きを付ける場合は、本文の後で改行し、次の行に独立した丸括弧「（…）」で記す。事実を説明する本文と区別する。]
-          [/SNS_EXPLANATION]
-          Topic: [${inputMode === 'manual' ? 'ユーザー提供トピックの内容を表す自然な見出し（15文字以内）。入力方法やUIラベルを題名にしない' : 'ニュースの見出し（15文字以内）'}]
-          Logline: [誰が、何を求めて、どうなるかという1〜2行の強力なログライン（軸）。この軸から${lastPanel}まで絶対にブレないこと]
-          Location: [${adaptiveLocationMode ? `題材本文・出来事・${panelTotal}コマの行動に最も適した、安全で具体的な非生体ロケーションを1つ記入せよ` : `必ず『${effectiveLocationPlan.anchorName}』にせよ`}]
-          VisualEvidence: [元トピックや出来事を絵で伝える具体的な手掛かりを「、」区切りで記入せよ。数合わせはしない]
-          Outfit: [${customOutfit.trim() ? "必ず『" + customOutfit.trim() + "』にせよ" : "今回の題材に基づくイベント、職業、安全、場所、天候、屋内環境、季節に適した具体的な服装カテゴリーを記入せよ。※「キャラシート準拠」「デフォルト」および原文・指定に根拠のない学校制服は禁止"}]
-          Punchline: [${punchlineType === 'SeriousAuto' ? `選択したシリアス結末の方向性を、${seriousEndingLabels}のいずれかで記載せよ` : !['Auto', 'GagAuto'].includes(punchlineType) ? "必ず『" + getPunchlineLabel(punchlineType) + "』と記載せよ" : `選択した具体的な結末名を、${gagEndingLabels}のいずれかで記載せよ`}]
+          ${outputField('', '[/SNS_EXPLANATION]')}
+          ${outputField('topic:', 'Topic:')} [${inputMode === 'manual' ? 'ユーザー提供トピックの内容を表す自然な見出し（15文字以内）。入力方法やUIラベルを題名にしない' : 'ニュースの見出し（15文字以内）'}]
+          ${outputField('logline:', 'Logline:')} [誰が、何を求めて、どうなるかという1〜2行の強力なログライン（軸）。この軸から${lastPanel}まで絶対にブレないこと]
+          ${outputField('location:', 'Location:')} [${adaptiveLocationMode ? `題材本文・出来事・${panelTotal}コマの行動に最も適した、安全で具体的な非生体ロケーションを1つ記入せよ` : `必ず『${effectiveLocationPlan.anchorName}』にせよ`}]
+          ${outputField('visualEvidence:', 'VisualEvidence:')} [元トピックや出来事を絵で伝える具体的な手掛かりを「、」区切りで記入せよ。数合わせはしない]
+          ${outputField('outfit:', 'Outfit:')} [${customOutfit.trim() ? "必ず『" + customOutfit.trim() + "』にせよ" : "今回の題材に基づくイベント、職業、安全、場所、天候、屋内環境、季節に適した具体的な服装カテゴリーを記入せよ。※「キャラシート準拠」「デフォルト」および原文・指定に根拠のない学校制服は禁止"}]
+          ${outputField('punchline:', 'Punchline:')} [${punchlineType === 'SeriousAuto' ? `選択したシリアス結末の方向性を、${seriousEndingLabels}のいずれかで記載せよ` : !['Auto', 'GagAuto'].includes(punchlineType) ? "必ず『" + getPunchlineLabel(punchlineType) + "』と記載せよ" : `選択した具体的な結末名を、${gagEndingLabels}のいずれかで記載せよ`}]
           ${autoSelectPanelCount && fixedPanelCount == null ? 'PanelCountReason: [今回の内容に基づき、そのコマ数が必要な理由。漫画の台詞や画面文字には入れない]' : ''}
-          Scenario:
-          ${experimental ? '（自由コマ割りでは4コマでも、ここにPageComposition: 実際のページ演出JSONを1行で記載。括弧内の説明は出力しない）' : ''}
+          ${outputField('pageComposition: 既存のPageCompositionに対応するページ演出JSONを文字列で入れる。', 'Scenario:')}
+          ${experimental && fixedPanelCount == null ? '（自由コマ割りでは4コマでも、ここにPageComposition: 実際のページ演出JSONを1行で記載。括弧内の説明は出力しない）' : ''}
           ${panelFormat}
 
           シナリオ本文の要件:
           - 登場人物: ** 提供された CastList の全員 ** を使用してください。
           - 台詞の形式: 発話があるコマは、最低1つのキャラ名「セリフ。」形式の独立した行を入れること。
           - 意図した無言: 無言の間や動作だけで伝えるコマでは、独立した行に「セリフなし」と明記する。無言指定を埋めるための発話を追加しない。発話するコマは独立したキャラ名「セリフ」の行を使う。
-          - 途中終了禁止: [${lastPanel}: 結]の状況とセリフ（無言ならセリフなしの指定）まで完全に書き切ること。2コマ目や3コマ目で出力を終えてはならない。
+          - 途中終了禁止: ${outputField(`panel_${fixedPanelCount}のscript`, `[${lastPanel}: 結]`)}の状況とセリフ（無言ならセリフなしの指定）まで完全に書き切ること。2コマ目や3コマ目で出力を終えてはならない。
           - (禁止事項): AIが勝ために架空のオリジナルキャラクターを独自に創作して出演させることは禁止する。指定されたCastListのキャラクターのみをメインキャストとして扱うこと。
           - (許可事項): 題材の当事者（スポーツ選手、政治家、怪人、動物、虫など）や名もなきモブキャラは、物語を面白くするために必要であれば自由に登場・発言させて構わない。
           - (ハルシネーション防止): ゲストを登場させる場合でも、画像生成時のVisual Actionに「意味不明な文字」や「描画不可能な複雑すぎる行動」が混入しないよう、シンプルで視覚的にわかりやすい行動に留めること。
@@ -788,11 +790,11 @@ ${buildAddedEndingGuidance(GAG_ENDING_OPTIONS)}` :
           - 文体: 各コマの「状況」「セリフ」が明確にわかる文章。
 
           ⚠️【最終確認・絶対厳守】⚠️
-          ${experimental ? '選んだ' + panelTotal + 'コマの全見出しが1から最終番号まで欠番・重複なく存在し' : '[1コマ目] [2コマ目] [3コマ目] [4コマ目] がすべて存在し'}、各コマに独立した「」付きセリフ、または明示した「セリフなし」の行があるか出力前に確認せよ。
+          ${outputField(`必須の${panelTotal}枠がすべて存在し`, experimental ? '選んだ' + panelTotal + 'コマの全見出しが1から最終番号まで欠番・重複なく存在し' : '[1コマ目] [2コマ目] [3コマ目] [4コマ目] がすべて存在し')}、各コマに独立した「」付きセリフ、または明示した「セリフなし」の行があるか出力前に確認せよ。
           完結した全てのセリフの末尾に必ず「。」「！」「？」またはその語気に合う組合せがあるかを、最終コマまで出力前に確認せよ。
 
           【出力前思考プロセス：Semi-Formal Reasoning & Verbalized Confidence】
-          あなたは最終回答を出力する前に、以下の思考プロセスを内部で必ず実行し、その推論ログ（Thought Trace）を必ず '<thought>' と '</thought>' のタグで囲んで出力の冒頭に残してください。
+          あなたは最終回答を出力する前に、以下の思考プロセスを内部で必ず実行し、${outputField('構成方針の短い要約をthoughtに記載してください。', "その推論ログ（Thought Trace）を必ず '<thought>' と '</thought>' のタグで囲んで出力の冒頭に残してください。")}
          1. [前提事実と現在の問題点列挙]
              - ${inputMode === 'manual' ? 'ユーザー提供トピック' : 'ニュースのトピック'}、および指定された場所や服装などの制約条件を列挙せよ。
              - 思考トレースでは「ユーザー提供トピック」と明記する。ユーザー提供文を未検証の外部ニュースや確定事実として書かない。

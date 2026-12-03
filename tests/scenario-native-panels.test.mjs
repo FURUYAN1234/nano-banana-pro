@@ -365,40 +365,82 @@ test('auto prompt uses story content without changing the manual prompt contract
  assert.doesNotMatch(manual,/PanelCountReason:/);
  assert.match(manual,/実験的コマ割りは4〜8コマ/);
 });
-test('full-auto with a fixed count sends the selection and rejects a different count before review', async () => {
- const calls = [];
- let drafted = 0;
- setFixtureResponse(async prompt => {
-  calls.push(prompt);
-  if (prompt.includes('構成監査')) return {text: JSON.stringify(reviewFor(6)), model:'fixture'};
-  return {text: 'Topic: 札\nLocation: 会館\nOutfit: 私服\nScenario:\n' + panels(++drafted === 1 ? 5 : 6), model:'fixture'};
- });
- const result = await provider.generateScenario({
-  ...args, ...mode, autoSelectPanelCount:true, fixedPanelCount:6
- });
- assert.equal(result.panelCountDecision.panelCount, 6);
- assert.equal(drafted, 2);
- assert.equal(calls.length, 3);
- assert.match(calls[0], /指定された全6コマ/);
- assert.doesNotMatch(calls[0], /PanelCountReason:|4コマで因果と結末/);
- assert.match(calls[1], /exactly 6/);
- assert.equal(validation.getScenarioPanelBlocks(result.scenario).length, 6);
+const fixedDraft = (count) => {
+ const scenario = panels(count);
+ return {
+  thought:'必要な動作を順に割り振る。', snsExplanation:'会館に並ぶ札を、たどる順に整える話です。',
+  topic:'札', logline:'Aが札を入口に並べる。', location:'会館', visualEvidence:'札', outfit:'私服', punchline:'',
+  pageComposition:scenario.match(/^PageComposition: (.+)$/m)?.[1] || '',
+  panels:Object.fromEntries(validation.getScenarioPanelBlocks(scenario).map(({num,header,text})=>[
+   `panel_${num}`, {heading:'展開', script:text.slice(header.length).trim()},
+  ])),
+ };
+};
+
+test('full-auto uses all and only the selected slots from the first response, for every supported count', async () => {
+ for (const fixedPanelCount of [4,5,6,7,8]) {
+  const calls = [];
+  const draft = fixedDraft(fixedPanelCount);
+  setFixtureResponse(async (prompt,_images,_context,_progress,options) => {
+   calls.push({prompt,options});
+   if (prompt.includes('構成監査')) return {text:JSON.stringify(reviewFor(fixedPanelCount)),model:'fixture'};
+   return {text:JSON.stringify(draft), model:'fixture'};
+  });
+  const result = await provider.generateScenario({ ...args, ...mode, inputMode:'news', manualTopic:'', autoSelectPanelCount:true, fixedPanelCount });
+  assert.equal(calls.length,2,'one structured draft call followed by the usual review');
+  assert.equal(calls[0].options.useWebSearch,true);
+  const { strict, schema } = calls[0].options.responseFormat.json_schema;
+  assert.equal(strict,true);
+  assert.deepEqual(schema.properties.panels.required,Object.keys(draft.panels));
+  assert.equal(schema.properties.panels.additionalProperties,false);
+  assert.equal(result.panelCountDecision.panelCount,fixedPanelCount);
+  assert.deepEqual(validation.getScenarioPanelBlocks(result.scenario).map(panel=>panel.num),
+   Array.from({length:fixedPanelCount},(_,index)=>index+1));
+  assert.equal(result.location,draft.location);
+  assert.match(result.thought,/必要な動作を順に割り振る/);
+  assert.match(result.explanation.text,/札を、たどる順に整える/);
+ }
 });
 
-test('every fixed count sets the story plan and exact output headings in the initial prompt', () => {
+test('every fixed count sets the story plan and exact output slots in the initial prompt', () => {
  for (const fixedPanelCount of [4,5,6,7,8]) {
   const prompt = prompts.getScenarioPrompt({ ...args, scenarioMode:'four-panel', inputMode:'news', autoSelectPanelCount:true, fixedPanelCount });
   assert.match(prompt,new RegExp(`指定された全${fixedPanelCount}コマで1ページを設計`));
   assert.ok(prompt.includes(`読者に見せる${fixedPanelCount}つの瞬間`),'plan the scenes around the fixed count');
-  assert.ok(prompt.includes(`[1コマ目: 導入]から[${fixedPanelCount}コマ目: 結末]まで`),'use concrete first and last headings');
+  assert.ok(prompt.includes(`panel_1からpanel_${fixedPanelCount}までの全${fixedPanelCount}枠`),'declare every required slot');
   assert.ok(!/4〜8コマ|コマ数を先に決めず|起承転結|PanelCountReason:/.test(prompt),'omit the automatic count and four-beat instructions');
  }
+});
+
+test('a nonconforming reply with fewer or extra slots never becomes a draft or starts a count retry', async () => {
+ const baseline = fixedDraft(6);
+ for (const count of [1,10,1000]) {
+  let calls=0;
+  const wrong = {...baseline, panels:Object.fromEntries(Array.from({length:count},(_,index)=>[
+   `panel_${index+1}`, baseline.panels.panel_1,
+  ]))};
+  setFixtureResponse(async ()=>{calls++;return {text:JSON.stringify(wrong),model:'fixture'};});
+  await assert.rejects(provider.generateScenario({...args,...mode,autoSelectPanelCount:true,fixedPanelCount:6}),
+   {code:'STRUCTURED_SCENARIO_INVALID'});
+  assert.equal(calls,1);
+ }
+ const nested = fixedDraft(6);
+ nested.panels.panel_1.script += '\n[7コマ目: 別の枠]\n内容';
+ setFixtureResponse(async ()=>({text:JSON.stringify(nested),model:'fixture'}));
+ await assert.rejects(provider.generateScenario({...args,...mode,autoSelectPanelCount:true,fixedPanelCount:6}),
+  {code:'STRUCTURED_SCENARIO_INVALID'});
+ const across = fixedDraft(6);
+ across.panels.panel_1.script += '\n<thought>';
+ across.panels.panel_2.script += '\n</thought>';
+ setFixtureResponse(async ()=>({text:JSON.stringify(across),model:'fixture'}));
+ await assert.rejects(provider.generateScenario({...args,...mode,autoSelectPanelCount:true,fixedPanelCount:6}),
+  {code:'STRUCTURED_SCENARIO_INVALID'});
 });
 
 test('a wrong-count payoff repair does not discard the accepted fixed-count draft', async () => {
  let reviews = 0;
  let repairs = 0;
- const valid = panels(6);
+ const valid = fixedDraft(6);
  const invalid = panels(7);
  setFixtureResponse(async prompt => {
   if (prompt.includes('【修正への反映】')) {
@@ -412,7 +454,7 @@ test('a wrong-count payoff repair does not discard the accepted fixed-count draf
    };
    return {text:JSON.stringify(review), model:'fixture'};
   }
-  return {text:'Topic: 札\nLocation: 会館\nOutfit: 私服\nScenario:\n'+valid, model:'fixture'};
+  return {text:JSON.stringify(valid), model:'fixture'};
  });
  const result = await provider.generateScenario({ ...args, ...mode, autoSelectPanelCount:true, fixedPanelCount:6 });
  assert.ok(repairs > 0);

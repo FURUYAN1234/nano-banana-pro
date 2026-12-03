@@ -1854,6 +1854,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     invalidateScenarioRun();
     isFullAutoModeRef.current = false;
     isEndlessModeRef.current = false;
+    setFullAutoPanelCount(null);
     setIsEndlessMode(false);
     setImageEditDrafts({});
     setRecognitionDraft(null);

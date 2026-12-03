@@ -524,7 +524,8 @@ export const SCENARIO_PAGE_COMPOSITION = `${BASE_SCENARIO_PAGE_COMPOSITION}\n${E
 export function scenarioPageCompositionInstruction(mode, fixedPanelCount) {
   const book = readBookPageMode(mode);
   if (!book) return fixedPanelCount == null ? SCENARIO_PAGE_COMPOSITION
-    : SCENARIO_PAGE_COMPOSITION.replaceAll('4〜8コマ', `全${fixedPanelCount}コマ`);
+    : SCENARIO_PAGE_COMPOSITION.replaceAll('4〜8コマ', `全${fixedPanelCount}コマ`)
+      .replace('Scenario:直後、最初のコマ見出しより前に PageComposition: の1行JSONを置く。', 'pageCompositionにページ演出の1行JSONを文字列で入れる。');
   if (book.panelCount >= 2) return BOOK_DOMINANT_FIGURE_SELECTION + SCENARIO_PAGE_COMPOSITION.replaceAll('4〜8コマ', `${book.panelCount}コマ`)
     .replace(/既存配置も使える: .*?既存IDならframesは不要。/, book.panelCount<4?'2〜3コマはfreeとframesで設計する。vertical_pageは縦積みを選ぶ場合だけ使え、その時framesは不要。':'$&')
     .replace('heroPanelsには山場のコマ番号を必ず入れ、foregroundsかbreakoutsの少なくとも一方を具体的な要素で満たす。状況・reasonに「はみ出す」と書くだけで両配列を[]にしてはいけない。使用しない側と不要なbleedだけを[]にする（原文の明示制約によるrestraintReasonがある場合を除く）。','heroPanelsにはこのページの見せ場を記す。まず物語の見せ場から前景・枠越えを積極的に検討し、身体の連続と受入余白を設計する。採用する演出はforegroundsかbreakoutsの具体的な人物・部位・接続先で表し、状況だけに書いて配列から落とさない。使用しない配列は[]にする。毎ページのノルマにしない。両方を使わない案では、静かな表情や余韻、明示構図、必要な道具や台詞の読みやすさなど、この物語で枠内の大小差を選ぶ理由をrestraintReasonに記す。')

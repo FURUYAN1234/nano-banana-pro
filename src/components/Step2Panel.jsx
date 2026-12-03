@@ -38,6 +38,9 @@ export default function Step2Panel({
   bookPanelCount,
   bookPageKind,
   experimentEnabled = false,
+  fullAutoPanelCount = null,
+  onFullAutoPanelCountChange,
+  isFullAutoPanelCountLocked = false,
   mosaicCopyrightedCharacters = true,
   setMosaicCopyrightedCharacters,
   isRenderOptionsLocked = false,
@@ -131,16 +134,37 @@ export default function Step2Panel({
   return (
     <section
       ref={step2Ref}
-      className={`relative p-8 rounded-xl bg-[#0f1115] border flex flex-col space-y-6 shadow-xl transition-all duration-300
+      className={`step2-panel relative p-8 rounded-xl bg-[#0f1115] border flex flex-col space-y-6 shadow-xl transition-all duration-300
         ${currentStep === 2 ? 'border-2 border-purple-500 shadow-[0_0_50px_rgba(168,85,247,0.2)] opacity-100' : 'border-white/5 opacity-60'}
         ${currentStep > 2 ? 'border-purple-500/30 bg-purple-900/5 opacity-100' : ''}
       `}
     >
-      <div className="flex items-center justify-between">
+      <div className="step2-panel-heading flex items-center justify-between">
         <div className={`flex items-center gap-3 text-xs font-black uppercase tracking-widest ${currentStep === 2 ? 'text-purple-400' : 'text-slate-500'} `}>
-          <FileText size={18} /> STEP 02: シナリオ構築設定（{bookPageKind==='illustration'?'表紙1枚絵':bookPanelCount?`${bookPanelCount}コマ`:experimentEnabled ? '4～8コマ' : '4コマ'}のストーリー設定）
+          <FileText size={18} aria-hidden="true" />
+          <span className="step2-heading-text">
+            <span>STEP 02: シナリオ構築設定</span>
+            <span>（{bookPageKind==='illustration'?'表紙1枚絵':bookPanelCount?`${bookPanelCount}コマ`:experimentEnabled ? '4～8コマ' : '4コマ'}のストーリー設定）</span>
+          </span>
         </div>
       </div>
+
+      {isOpenAIEngine && !bookPanelCount && !bookPageKind && onFullAutoPanelCountChange && (
+        <div className="step2-auto-panel-count">
+          <div className="step2-auto-panel-count-row">
+            <label htmlFor="step2-auto-panel-count">全自動のコマ数</label>
+            <div className="step2-auto-panel-count-select">
+              <select id="step2-auto-panel-count"
+                value={fullAutoPanelCount ?? ''} onChange={event => onFullAutoPanelCountChange(event.target.value ? Number(event.target.value) : null)}
+                disabled={isFullAutoPanelCountLocked}>
+                <option value="">自動</option>
+                {[4, 5, 6, 7, 8].map(count => <option key={count} value={count}>{count}コマ</option>)}
+              </select>
+              <ChevronDown size={18} aria-hidden="true" />
+            </div>
+          </div>
+        </div>
+      )}
 
       <RelatedAppLink app="story" />
 

@@ -508,9 +508,6 @@ function App() {
         isEndlessMode={isEndlessMode}
         setIsEndlessMode={setIsEndlessMode}
         isEndlessModeRef={isEndlessModeRef}
-        isOpenAIEngine={getEffectiveEngine(selectedEngine, enableOpenAIApi) === 'openai'}
-        fullAutoPanelCount={workflow.fullAutoPanelCount}
-        onFullAutoPanelCountChange={workflow.setFullAutoPanelCount}
         isAborting={isAborting}
         isApiProcessing={isApiProcessing||Boolean(mcpControlState?.claimed)}
         operationLocked={Boolean(mcpControlState?.claimed)}
@@ -607,6 +604,9 @@ function App() {
               bookPanelCount={workflow.bookPageContext?.scenarioMode?.match(/book-page-(\d)/)?.[1]}
               bookPageKind={workflow.bookPageContext?.kind}
               experimentEnabled={nativePageModeEnabled}
+              fullAutoPanelCount={workflow.fullAutoPanelCount}
+              onFullAutoPanelCountChange={workflow.setFullAutoPanelCount}
+              isFullAutoPanelCountLocked={isApiProcessing || isFullAutoMode || isAborting || Boolean(mcpControlState?.claimed)}
               mosaicCopyrightedCharacters={mosaicCopyrightedCharacters}
               setMosaicCopyrightedCharacters={setMosaicCopyrightedCharacters}
               isRenderOptionsLocked={isColorModeLocked}

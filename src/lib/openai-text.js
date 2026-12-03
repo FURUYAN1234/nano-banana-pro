@@ -108,7 +108,8 @@ const readCompleteOpenAIText = (data, modelId, webSearch, onThinkingUpdate, outp
     if (finish === 'length' || reason === 'max_output_tokens') {
         fail('OUTPUT_TOKEN_LIMIT', '推論・本文の生成が出力トークン上限で途中終了しました。未完成の本文は採用しません。');
     }
-    if ((webSearch && finish && finish !== 'completed') || (requireExplicitStop && finish !== 'stop')) {
+    const completed = webSearch ? 'completed' : 'stop';
+    if ((requireExplicitStop || (webSearch && finish)) && finish !== completed) {
         fail('INCOMPLETE_RESPONSE', 'OpenAIの応答が完了していません。');
     }
     const content = webSearch ? data.output_text || extractResponsesOutputText(data) : choice?.message?.content;
@@ -132,7 +133,7 @@ const createRequestTiming = (modelId, onThinkingUpdate) => {
     };
 };
 
-const requestOpenAIWebSearch = async ({ modelId, prompt, systemInstruction, timeoutMs, apiKey, signal, onThinkingUpdate, outputTokenLimit }) => {
+const requestOpenAIWebSearch = async ({ modelId, prompt, systemInstruction, timeoutMs, apiKey, signal, onThinkingUpdate, outputTokenLimit, jsonSchema }) => {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
     const reportTiming = createRequestTiming(modelId, onThinkingUpdate);
@@ -154,7 +155,8 @@ const requestOpenAIWebSearch = async ({ modelId, prompt, systemInstruction, time
                 model: modelId,
                 input,
                 tools: [{ type: 'web_search' }],
-                max_output_tokens: outputTokenLimit
+                max_output_tokens: outputTokenLimit,
+                ...(jsonSchema ? { text: { format: { type: 'json_schema', ...jsonSchema } } } : {}),
             }),
             signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal
         });
@@ -162,7 +164,7 @@ const requestOpenAIWebSearch = async ({ modelId, prompt, systemInstruction, time
         const data = await readApiJson(response, {provider:'openai', model:modelId});
         reportTiming('本文受信完了', 'completed');
 
-        const text = readCompleteOpenAIText(data, modelId, true, onThinkingUpdate, outputTokenLimit);
+        const text = readCompleteOpenAIText(data, modelId, true, onThinkingUpdate, outputTokenLimit, Boolean(jsonSchema));
         return { text, sources: openAISources(data), usage: data.usage };
     } catch (error) {
         if (signal?.aborted) throw createApiError('処理を中断しました。', {provider:'openai', model:modelId, code:'CANCELLED'});
@@ -239,8 +241,8 @@ export const requestOpenAIChatCompletion = async ({modelId, messages, apiKey, ti
  */
 export const callOpenAIText = async (prompt, images = null, systemInstruction = null, onThinkingUpdate, options = {}) => {
     options = { ...options, signal: getApiWorkSignal(options.signal) };
-    getChatResponseFormat(options.responseFormat);
-    if (options.responseFormat !== undefined && options.useWebSearch === true && !images?.length) {
+    const responseFormat = getChatResponseFormat(options.responseFormat);
+    if (responseFormat?.type === 'json_object' && options.useWebSearch === true && !images?.length) {
         throw new TypeError('JSON response format is not supported by the Web Search route');
     }
     const apiKey = getOpenAIApiKey();
@@ -297,7 +299,8 @@ export const callOpenAIText = async (prompt, images = null, systemInstruction = 
                     apiKey,
                     signal: options.signal,
                     onThinkingUpdate,
-                    outputTokenLimit
+                    outputTokenLimit,
+                    jsonSchema: responseFormat?.json_schema,
                 });
                 if (onThinkingUpdate) onThinkingUpdate('> [API] OpenAI Web Searchでニュースを確認し、シナリオを生成しました。');
                 if (onThinkingUpdate) onThinkingUpdate(`> [MODEL] 最終採用モデル: ${modelId}`);

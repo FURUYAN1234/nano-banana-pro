@@ -55,6 +55,7 @@ import {
   selectDocumentarySourceText
 } from './documentary-source-fidelity';
 import { runScenarioPayoffGate } from './scenario-payoff-quality.js';
+import { fixedScenarioResponseFormat, formatFixedScenarioResponse } from './fixed-scenario-format.js';
 
 const STEP2_TEXT_TIMEOUT_MS = 600_000;
 
@@ -504,16 +505,21 @@ export async function generateScenario({
   // Automatic pages can use any supported panel count. Prepare the draft before
   // the safety and quality gates, then classify its validated layout inside the retry loop.
   const draftMode = autoSelectPanelCount ? 'experimental-manga' : scenarioMode;
+  const responseFormat = fixedPanelCount == null ? undefined : fixedScenarioResponseFormat(fixedPanelCount);
   const safeScenarioResult = await requestSafeScenario({
     initialPrompt: scenarioPrompt,
     requestScenario: (prompt) => requestSafeScenarioContent({
       initialPrompt: prompt,
-      requestScenario: (contentPrompt) => callAI(contentPrompt, [], scenarioCastContext, onProgress, {
-        timeoutMs: STEP2_TEXT_TIMEOUT_MS,
-        modelRoute: 'scenario',
-        scenarioModelId,
-        useWebSearch: inputMode === 'news'
-      }),
+      requestScenario: async (contentPrompt) => {
+        const response = await callAI(contentPrompt, [], scenarioCastContext, onProgress, {
+          timeoutMs: STEP2_TEXT_TIMEOUT_MS,
+          modelRoute: 'scenario',
+          scenarioModelId,
+          useWebSearch: inputMode === 'news',
+          ...(responseFormat ? { responseFormat } : {}),
+        });
+        return responseFormat ? formatFixedScenarioResponse(response, fixedPanelCount) : response;
+      },
       maxAttempts: 1
     }).then(({ response }) => response),
     parseScenario: (response) => {
