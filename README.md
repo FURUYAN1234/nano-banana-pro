@@ -70,7 +70,15 @@ The API connection dialog shows the usage, OpenAI API and Gemini API manuals in 
 
 ## Introduction video / 紹介動画
 
-**Full narrated guide, 30 chapters, 12 min 55 sec / ナレーション付き全機能ガイド、全30章・12分55秒**
+**v8.4.2 full narrated guide, 21 chapters, 19 min 26 sec / v8.4.2 ナレーション付き全機能ガイド、全21章・19分26秒**
+
+[Watch the v8.4.2 guide on YouTube / v8.4.2の全機能ガイドをYouTubeで見る](https://youtu.be/gduu22f3zFc)
+
+The guide follows a page from character setup and the STEP2 panel-count choice through drawing, review, and saving. It shows how to verify a Windows launcher save and how to confirm the finished PNG in the browser's download folder. Later chapters cover layered SVG and PSD, multipage MCP production, and optional integrations. / 人物の登録、STEP2のコマ数指定から、作画・原稿の確認・保存までを追います。Windowsランチャーでの直接保存と、ブラウザーのダウンロード先で完成PNGを確認する手順を紹介します。後半はレイヤー付きSVG・PSDや、MCPでの複数ページ制作、必要に応じたアプリ連携を扱います。
+
+[1:13 Check the save method / 保存方法の確認](https://www.youtube.com/watch?v=gduu22f3zFc&t=73s) · [5:41 Draft the scenario / STEP2の台本作成](https://www.youtube.com/watch?v=gduu22f3zFc&t=341s) · [12:14 Check the finished PNG / 完成PNGの確認](https://www.youtube.com/watch?v=gduu22f3zFc&t=734s) · [14:03 Full-auto panel count / 全自動のコマ数指定](https://www.youtube.com/watch?v=gduu22f3zFc&t=843s)
+
+**Previous full narrated guide, 30 chapters, 12 min 55 sec / 旧版のナレーション付き全機能ガイド、全30章・12分55秒**
 
 [![Watch the full guide with Japanese narration and captions / 日本語の音声と字幕で全機能ガイドを再生](docs/assets/expressive-guide-poster.jpg)](https://youtu.be/ctLAW8qb9lA)
 
