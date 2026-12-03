@@ -253,6 +253,8 @@ If the script reveals a mapped landmark, the saved-page review records how the o
 
 With the OpenAI full-auto panel count set to Auto, STEP2 decides which moments to show before choosing the number of panels. It keeps separate actions, reactions and pauses in reading order, and groups actions that can be shown together. The progress log explains that choice. / OpenAIの全自動でコマ数を「自動」にすると、STEP2は先に読者へ見せる瞬間を考えます。別々に見せる行動や反応、間を読順に並べ、同時に伝えられる動作は一つの枠で見せます。コマ数を選んだ理由は進捗欄で確認できます。
 
+To set a fixed count for a new OpenAI full-auto story, use the panel-count dropdown directly below the STEP2 heading before turning full-auto on. If you select 6, STEP2 organizes the story into six numbered panels in reading order in the first draft. The count stays fixed during retries and when you resume an interrupted STEP2. If a later review proposes a different count, the app keeps the draft that already passed with the requested count. To change the count after a run has started, stop full-auto, reset from STEP2, and select the count for the new run. / 新しい作品のコマ数を決めてから始める場合は、全自動をONにする前に、STEP2の見出し直下にある「全自動のコマ数」で指定します。たとえば「6コマ」なら、読者に見せる場面を読順に並べ、初稿から6コマすべてを埋めます。再試行や中断後の再開でも指定は引き継がれます。後の監査で別のコマ数が返った場合は、指定どおりで検査を通った台本を保持します。実行開始後に別のコマ数で試すときは、全自動を停止して「シナリオ（STEP2）からやり直す」を押し、次の実行のコマ数を選んでください。
+
 When full-auto selects the panel count in STEP2, it checks the layout of each script before drawing. For example, a foreground character must belong to a featured panel and overlap a different panel. If that check fails, the progress log shows the reason and STEP2 requests a revised script. It can generate up to three candidates in total. If a candidate passes, full-auto continues. If every candidate has an invalid layout, open the diagnostic log to see the rejected script and the failed check. Each new script request uses the text API. / 全自動でコマ数を選ぶとき、STEP2は作画前に台本ごとの配置を検査します。たとえば、手前に大きく描く人物には、その人物がいる大ゴマと、人物が重なる別のコマを指定します。配置に誤りがあれば進捗欄に理由を出し、台本を再生成します。候補は初回を含めて最大3回です。検査を通ると全自動で先へ進みます。全候補の配置に誤りが残る場合は、「不具合調査ログ」で不採用の台本と判定理由を確認できます。再生成ごとに文章APIを使用します。
 
 Normal OpenAI page creation uses free composition with four to eight panels. Gemini's ordinary workflow uses four panels in color or monochrome. The legacy four-strip selector and slide switch are no longer shown. The legacy implementation remains internally for existing data and possible future use. / 通常のOpenAI制作は自由配置の4～8コマです。Geminiの通常制作はカラー・白黒とも4コマです。レガシー横長4段の選択肢とスライドスイッチは画面から外し、既存データと将来の利用に備えて内部処理を残しています。
@@ -986,7 +988,7 @@ The copied prompt guides panel order, cast, speaker assignment, acting, camera, 
 The app provides separate download buttons for the workflow JSON and the custom-node ZIP. Both files are needed for this route. / アプリにはワークフローJSONとカスタムノードZIPのダウンロードボタンが別々にあります。この経路では両方のファイルが必要です。
 
 - [Download workflow JSON](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json) / [ワークフローJSONをダウンロード](https://furuyan1234.github.io/nano-banana-pro/workflows/FourPanel_NonLM_4step_20261023195344.json)
-- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.4.1/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.4.1/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
+- [Download the FourPanel custom-node ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/latest/download/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip) / [FourPanelのカスタムノードZIPをダウンロード](https://github.com/FURUYAN1234/nano-banana-pro/releases/latest/download/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip)
 
 Place the three folders included in the ZIP under `ComfyUI/custom_nodes/` and the workflow JSON under `ComfyUI/user/default/workflows/`. Install the separate dependencies below, then restart ComfyUI. / ZIP内の`3フォルダ`を`ComfyUI/custom_nodes/`へ、ワークフローJSONを`ComfyUI/user/default/workflows/`以下へ配置します。下記の別途必要な依存関係を導入してからComfyUIを再起動します。
 
@@ -1056,7 +1058,7 @@ The log records settings, execution/request IDs, HTTP results, observed response
 
 **Why are there two ComfyUI download buttons? / ComfyUIのダウンロードボタンが2つあるのはなぜですか？**  The JSON defines the workflow, while the ZIP supplies three custom-node folders and documentation; three additional runtime dependencies are installed separately. / JSONはワークフロー定義、ZIPはカスタムノード3フォルダーと導入文書です。さらに実行依存3項目を別途導入します。
 
-**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and matching v8.4.1 FourPanel Release asset. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、対応するv8.4.1 FourPanel Releaseアセットを使い、同梱の環境要件と確認手順に従ってください。
+**Which video package should I install? / 動画化には何を入れますか？** Use the `20261023195344` workflow JSON and its FourPanel ZIP from the latest published Release. Follow the bundled environment and validation instructions. / `20261023195344` のワークフローJSONと、公開済みの最新Releaseにある対応するFourPanel ZIPを使い、同梱の環境要件と確認手順に従ってください。
 
 **Is this the T2V/I2V/Ref2V repository? / T2V・I2V・Ref2Vのリポジトリですか？**  No. Those workflows are maintained separately in [`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows). / いいえ。それらは別の[`comfyui-h3-workflows`](https://github.com/FURUYAN1234/comfyui-h3-workflows)で管理します。
 

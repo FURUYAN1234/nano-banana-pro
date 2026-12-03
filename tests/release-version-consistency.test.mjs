@@ -55,6 +55,6 @@ test('release version matches the app, lockfile, HTML title and current README g
   assert.ok(read('../index.html').includes(`<title>Super FURU AI 4-koma System v${version}</title>`));
   const readme = read('../README.md');
   assert.ok(readme.includes(`> Current source version: **v${version}** / 現在のソース版: **v${version}**`));
-  assert.ok(readme.includes(`matching v${version} FourPanel Release asset`));
-  assert.ok(readme.includes(`v${version} FourPanel Releaseアセット`));
+  assert.ok(readme.includes('FourPanel ZIP from the latest published Release'));
+  assert.ok(readme.includes('公開済みの最新Releaseにある対応するFourPanel ZIP'));
 });
