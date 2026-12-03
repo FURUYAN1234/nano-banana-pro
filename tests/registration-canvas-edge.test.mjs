@@ -71,3 +71,19 @@ test('a subpixel expansion that moves the outermost features must preserve the m
   assert.equal(registration.method, 'affine', 'interior majority must not override motion at the actual edge');
   assert.ok(registration.matrix[0] > 1);
 });
+
+test('edit area near a page edge gets working room while interior art keeps its native geometry', async () => {
+  const { balloonEditFrame, composeBalloonEditTransform } = await import('../public/svg-export/background-registration.mjs');
+  const pageWidth = 2240, pageHeight = 3168;
+  const inner = [{x: 1013, y: 1456, w: 464, h: 579}];
+  const nearRight = [{x: 1849, y: 1505, w: 332, h: 461}];
+  assert.equal(balloonEditFrame(inner, pageWidth, pageHeight), null);
+  const frame = balloonEditFrame(nearRight, pageWidth, pageHeight);
+  assert.ok(frame && frame.x > 0 && frame.y > 0);
+  const fittedEdit = [1.07, 0, 0, 1, -78.4, 0];
+  const rightmost = 2180.5;
+  assert.ok(fittedEdit[0] * rightmost + fittedEdit[4] > pageWidth);
+  const mapped = composeBalloonEditTransform(fittedEdit, frame, pageWidth, pageHeight);
+  assert.ok(mapped[0] * rightmost + mapped[4] < pageWidth);
+  assert.deepEqual(composeBalloonEditTransform(fittedEdit, null, pageWidth, pageHeight), fittedEdit);
+});

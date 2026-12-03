@@ -5,7 +5,7 @@ import { buildStoryStructureGuidance } from './story-structure.js';
 import { validateScenarioEnhancement } from './scenario-enhancement.js';
 import { buildCopyrightMosaicInstruction } from './render-options.js';
 import { getScenarioPanelBlocks, validateMangaScenario, assertGeneratedScenarioCameraContract, buildScenarioPanelCountInstruction } from './scenario-validation.js';
-import { extractDialogueOnly } from './panel-utils.js';
+import { extractDialogueOnly, extractEmotionStyle } from './panel-utils.js';
 import { SCENARIO_BALLOON_LAYOUT_RULES } from './composition-variety.js';
 import { buildRecentStoryContext } from './generation-history.js';
 import { recordDiagnostic, summarizeDiagnosticError } from './diagnostics.js';
@@ -519,6 +519,7 @@ ${readBookPageMode(scenarioMode) ? bookPageStoryGuidance(scenarioMode) : staging
       : `- 1〜2コマ目に具体的な種を置き、${Math.max(1, panelCount - 1)}コマ目までに読者の予測を形成し、${panelCount}コマ目ではその予測を一段ずらす帰結を人物の行動・表情・小道具・空間変化で見せる。
 - ${Math.max(1, panelCount - 1)}コマ目で宣言・準備した行動を${panelCount}コマ目でそのまま実行するだけにしない。1〜2コマ目に置いた別の種を再利用し、規模・意味・対象・行為者の少なくとも1つを意外に変える。`}
 - 選択された ENDING MODE を守る。シリアスでは安いギャグ反転を強制せず、選択の結果・再解釈・余韻を成立させる。
+- 各コマに割り当て済みのEMOTION／画風を同じ番号のコマで保持する。話の直しに合わせて通常画風へ戻さない。
 - 元シナリオの題材、人物、場所、事実、数値、時系列、明示された衣装とセリフ書式を保存する。ドキュメンタリーでは事実を発明しない。
 - ${experimental ? '各コマを変形ページ内の一枚の静止画として描けるよう、' : '各コマを一枚の横長帯として描けるよう、'}Cameraから重要な顔・手元・対象物が見える位置へ人物と小道具を配置する。手は本人の肩・腕から自然につながり、対象に届くこと。監査で指摘された過密・遮蔽・距離矛盾を、カメラ・前後関係・小道具の見せ方や補助動作のコマ配分で解消する。題材の核、オチの迫力、人物の生きた演技、シュールな飛躍を弱めない。ユーザーが明示したカメラ・動作は保持する。
 - 連続動作と小道具の持ち主を保ち、場面内の隣接・向かい・席位置や物の側・端は、最後に明示された人物・物の相対関係を接写・遮蔽・画面外の後も引き継ぐ。人物の移動・物の回転・場面転換に台本の根拠がある時は更新し、未指定・曖昧な関係を補って修正しない。正面から背面へ回るカメラの投影による画面左右の反転を人物の移動や入れ替えとして扱わない。働きかける人物と受け手の反応を前後関係・視線・身体の向き・重心で描き分ける。監査で指摘された横並びと同一反応を、元の出来事・台詞・意図的な静止や一斉動作を保ちながら直す。全員に余計な動作を増やさない。
@@ -603,6 +604,10 @@ export const runScenarioPayoffGate = async ({
   const maxRepairs = isStagingOnlyRepair(firstEvaluation.reasonCodes) ? 1 : 3;
   let best = { scenario: original, review: firstReview, evaluation: firstEvaluation };
   let current = best;
+  const assignedStyles = getScenarioPanelBlocks(original).flatMap(({ num, text }) => {
+    const style = extractEmotionStyle(text, '');
+    return style ? [[num, style]] : [];
+  });
   let lastError = '';
   let repairAttempts = 0;
   let rechecks = 0;
@@ -630,6 +635,12 @@ export const runScenarioPayoffGate = async ({
       if (validatedRepair === false) throw new Error('invalid repair');
       if (typeof validatedRepair === 'string' && validatedRepair.trim()) repaired = validatedRepair.trim();
       const panelCount = payoffPanelCount(repaired, scenarioMode);
+      const repairedStyles = new Map(getScenarioPanelBlocks(repaired).map(({ num, text }) => [num, extractEmotionStyle(text, '')]));
+      const changedStyles = assignedStyles.filter(([num, style]) => repairedStyles.get(num) !== style);
+      if (changedStyles.length) {
+        const targets = changedStyles.map(([num, style]) => `${num}コマ目を${style}に保持`).join('、');
+        throw Object.assign(new Error(`構成修正で元の画風指定が変わりました。${targets}してください。`), { code: 'SCENARIO_REPAIR_STYLE_CHANGED' });
+      }
       if (isNativePageMode(scenarioMode) && !validateMangaScenario(repaired, castList, { scenarioMode }).ok) throw new Error('invalid_native_repair');
       if (isNativePageMode(scenarioMode)) assertGeneratedScenarioCameraContract(repaired, userTopic, { scenarioMode });
       if (repaired.trim() === current.scenario.trim()) {

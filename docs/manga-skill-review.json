@@ -1,49 +1,49 @@
 {
   "format": 1,
-  "version": "8.3.9",
-  "skillSha256": "43c24be692bab2b4152d43799dc16480991315d3fffcf9853a0df3a89900aa7f",
-  "reviewedAt": "2026-12-02T15:07:19.423Z",
-  "reviewedSince": "2026-12-02T06:22:45.924Z",
+  "version": "8.4.0",
+  "skillSha256": "ac2e18d52cab560907206951ef70997aab7f24d46cce36cc1c6b7bd2ad616c1d",
+  "reviewedAt": "2026-12-03T00:21:35.755Z",
+  "reviewedSince": "2026-12-02T15:07:19.423Z",
   "sources": [
-    "The complete diagnostic export supplied for a v8.3.8 full-auto STEP2 stop after the first text response.",
-    "The current production guide, its diagnostic reference, the STEP2 layout contract, and automated regressions exercising the ordinary scenario entry point.",
-    "The STEP4 save controls, the Windows launcher and its tests, the operation manual and the bundled production instructions for checking actual files."
+    "The Windows real-API explicit four-medium validation and its original embedded metadata.",
+    "A full-auto Windows real-API run with automatic medium selection and confirmed original PNG, SVG and PSD exports.",
+    "The production feedback on verified delivery and prior skill instructions covering diagnostics, reuse of evidence and inspecting saved files."
   ],
   "findings": [
     {
+      "disposition": "updated",
+      "observation": "A missing art style can originate at scenario selection, repair or final drawing.",
+      "rule": "Compare the same run’s per-panel script, final drawing prompt and actual output before deciding to generate again.",
+      "reason": "One production instruction covers the three observed failure boundaries without prescribing scene-specific art or another confirmation."
+    },
+    {
       "disposition": "already_covered",
-      "observation": "The earlier app received a script but lost the failed layout details needed to investigate the stop.",
-      "rule": "Trace a generation failure with the diagnostic export for the same job and inspect the received content and structural check.",
-      "reason": "The existing guide already instructs the operator to collect the full diagnostic JSON and check the structured response before starting a new request."
+      "observation": "A browser or API success indicator alone cannot establish that a delivered file exists and is readable.",
+      "rule": "Read the actual output file and the corresponding production provenance.",
+      "reason": "The existing guide covers reopening and verifying outputs. The launcher’s commit, integrity check and recovery are application behavior."
     },
     {
       "disposition": "not_generalized",
-      "observation": "One receiving panel can be written as a scalar, while invalid or missing panel ownership needs a new script.",
-      "rule": "The app normalizes an unambiguous generated representation and keeps its bounds and panel membership checks.",
-      "reason": "This is a parser and retry responsibility. A new drawing instruction or a ban on overlapping figures would restrict otherwise valid manga layouts."
-    },
-    {
-      "disposition": "already_covered",
-      "observation": "The browser can receive a prepared SVG or PSD while the final download is still pending.",
-      "rule": "Check the actual file in the destination and open it in the intended editor before handing it over.",
-      "reason": "The production guide requires opening and checking the actual output. The operation manual explains the Windows launcher’s confirmed file delivery, the public web download list and provider billing."
+      "observation": "A balloon near a page edge needed extra editing space.",
+      "rule": "Keep the buffer and registration in the application export path.",
+      "reason": "An implementation detail should not become a rule restricting authored balloon locations."
     }
   ],
   "checks": [
     {
-      "name": "Bundled guide and diagnostic instructions",
+      "name": "Explicit and automatic medium checks",
       "result": "passed",
-      "evidence": "Reviewed the same-job, full-diagnostic-export and structural-validation guidance. The installed-distribution source digest matches the v8.3.8 reviewed bundle."
+      "evidence": "Matched Japanese style tags, named per-panel medium instructions and visible drawn methods. The automatic example selected NORMAL, SKETCH, POP_ART and GEKIGA."
     },
     {
-      "name": "Automated foreground regression examples",
+      "name": "Windows and layered exports",
       "result": "passed",
-      "evidence": "The scenario-entry tests pass for a scalar recipient, recovery after an invalid candidate for two panel counts, and three invalid candidates retaining the rejected script and precise reason."
+      "evidence": "Read actual 2240 by 3168 PNG, SVG and PSD produced by the ordinary app. All three had equivalent embedded production metadata and PSD held four editable dialogue layers."
     },
     {
-      "name": "Prepared-file handoff and layered output guidance",
+      "name": "Focused regression checks",
       "result": "passed",
-      "evidence": "Verified the format, layers, fees, two destination-specific result messages and prepared-file links. Read the changed launcher and its regression checks, inspected the revised manual pages, and reviewed the bundled instructions for reopening saved exports."
+      "evidence": "190 initial relevant tests, 28 edge/export tests and 100 cast/panel tests passed in their respective runs."
     }
   ]
 }

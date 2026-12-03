@@ -1134,6 +1134,25 @@ test('gate retains the original when the repaired candidate fails review', async
   assert.match(result.warning, /修正試行2回・再監査1回.*unchanged_repair/);
 });
 
+test('payoff repair cannot reset an assigned style before the next review', async () => {
+  const scenario = '[1コマ目: 起]\n[画風: ちびギャグ]\n状況: アオが箱を手に取る。';
+  let reviews = 0, repairs = 0;
+  const result = await runScenarioPayoffGate({
+    scenario,
+    punchlineType: 'GagAuto',
+    requestReview: async () => JSON.stringify(++reviews === 1 ? WEAK_SLOGAN_REVIEW : STRONG_GAG_REVIEW),
+    requestRepair: async prompt => {
+      assert.match(prompt, /割り当て済みのEMOTION／画風を同じ番号/);
+      const style = ++repairs === 1 ? 'NORMAL' : 'CHIBI_GAG';
+      return `[1コマ目: 起]\n[EMOTION: ${style}]\n状況: アオが空の箱をひっくり返す。`;
+    },
+  });
+  assert.equal(result.status, 'repaired');
+  assert.match(result.scenario, /\[EMOTION: CHIBI_GAG\]/);
+  assert.equal(repairs, 2);
+  assert.equal(reviews, 2, 'the changed style is rejected before a paid review');
+});
+
 test('gate retains the original when review, repair, or validation fails', async t => {
   const errors=[];
   t.after(subscribeDiagnosticErrors(row=>errors.push(row)));

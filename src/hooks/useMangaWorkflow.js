@@ -460,8 +460,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }
     finalImageSaverRef.current ||= createFinalImageSaver();
     try {
-      const result = await finalImageSaverRef.current(item, SYSTEM_VERSION, isCurrent);
+      const result = await finalImageSaverRef.current(item, SYSTEM_VERSION, isCurrent, getApiWorkSignal());
       if (result === 'stale') return false;
+      if (result === 'saved') setGenLog(lines => [...lines,
+        '[自動保存] 制作情報付きPNGをWindowsのダウンロードフォルダーへ保存し、内容を確認しました。']);
       if (result === 'requested') setGenLog(lines => [...lines,
         '[自動保存] 制作情報付きPNGを1枚ダウンロード要求しました。ブラウザーのダウンロード一覧で確認できます。']);
       return true;
@@ -2391,10 +2393,13 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     const experimentalPrepared=qualityMode==='experimental-manga'?promptAssemblyRunRef.experimentalPrepared:null;
     const currentPrompt = editablePrompt;
     const generationColorMode = isMonochromePrompt(currentPrompt) ? 'monochrome' : 'color';
+    const effectiveEnding = resolveScenarioEndingType(generationScenario, resolvedPunchlineTypeRef.current || punchlineType);
+    const endingTone = getEndingModePolicy(effectiveEnding).endingTone;
     const metadataSettings = {
       scenario_source_key: findScenarioSourceKey(generationScenario, recentScenarioTextsRef.current),
       page_kind:qualityMode,panel_count:pageContract.count,
       punchline_type: punchlineType,
+      resolved_punchline_type: effectiveEnding,
       color_mode: generationColorMode,
       ...readRenderOptions(currentPrompt),
       expression_enhancement: Boolean(enhanceExpressions),
@@ -2404,8 +2409,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       camera_enhancement: Boolean(enhanceCameraWork),
       dialogue_rewrite: Boolean(enhanceDialogue),
       ending_direction_enhancement: Boolean(enhanceGag),
-      enhancement_label: getEndingModePolicy(punchlineType).endingTone === 'serious' ? 'シリアス演出強化' : 'ギャグ演出強化',
-      ending_tone: getEndingModePolicy(punchlineType).endingTone === 'serious' ? 'serious' : 'gag',
+      enhancement_label: endingTone === 'serious' ? 'シリアス演出強化' : endingTone === 'gag' ? 'ギャグ演出強化' : '演出強化',
+      ending_tone: endingTone,
       character_analysis_used: Boolean(castList),
       background_analysis_used: Boolean(bg360Enabled && bg360Analysis),
       background_reference_used: Boolean(bg360Enabled && bg360Image),

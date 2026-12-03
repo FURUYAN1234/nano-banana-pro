@@ -8,7 +8,8 @@ import test from 'node:test';
 import {setTimeout as delay} from 'node:timers/promises';
 import {writePsdBuffer} from 'ag-psd';
 import {startBridge} from '../src/bridge.mjs';
-import {createGeneratedImageNames} from '../../src/lib/generated-image-save.js';
+import {createFinalImageSaver, createGeneratedImageNames, prepareGeneratedImageSave} from '../../src/lib/generated-image-save.js';
+import {createLocalLayeredOutput} from '../../src/lib/local-layered-output.js';
 
 const serviceToken = 'local-export-service-fixture';
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -22,7 +23,7 @@ const svg = Buffer.from(
   '<g id="art-vector" inkscape:groupmode="layer"><path d="M0 0 L2 2"/></g><g id="balloons" inkscape:groupmode="layer"></g></svg>');
 const imageData = {width: 2, height: 2, data: new Uint8ClampedArray(16).fill(255)};
 const psd = writePsdBuffer({width: 2, height: 2, imageData, children: [{name: 'Image', imageData}]});
-const mediaTypes = {svg: 'image/svg+xml;charset=utf-8', psd: 'image/vnd.adobe.photoshop'};
+const mediaTypes = {svg: 'image/svg+xml;charset=utf-8', psd: 'image/vnd.adobe.photoshop', png: 'image/png'};
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
 async function waitFor(check) {
@@ -103,6 +104,36 @@ test('authenticated local manual page exchanges its same-origin ticket once and 
   assert.equal((await file(randomUUID(), {token, headers: {Origin: 'https://example.test'}})).status, 403);
   assert.equal((await request('/mcp-bridge/next', {token})).status, 401);
   assert.equal((await session(serviceToken, {Origin: bridge.origin})).status, 401);
+});
+
+test('automatic PNG saves through the Windows service and confirms the embedded bytes without a browser download', async t => {
+  const {bridge, downloadsDirectory, issue, authorize, upload} = await openFixture(t);
+  const image = {
+    id: 1,
+    img: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nKsAAAAASUVORK5CYII=',
+    metadataContext: {provider: 'openai', scenario: 'Topic: 保存テスト', finalPrompt: '保存テスト'},
+  };
+  const prepared = await prepareGeneratedImageSave(image, '8.3.10-test');
+  const location = new URL(bridge.origin + '/nano-banana-pro/#exportTicket=' + await issue());
+  const browser = {location, history: {replaceState() {}}, crypto: {randomUUID},
+    fetch: (url, options) => fetch(bridge.origin + url, {...options, headers: {...options.headers, Origin: bridge.origin}})};
+  browser.top = browser.self = browser;
+  const localOutput = createLocalLayeredOutput(browser);
+  let browserDownloads = 0;
+  const save = createFinalImageSaver({
+    prepare: async () => prepared, localOutput, download: () => { browserDownloads += 1; },
+  });
+  assert.equal(await save(image, '8.3.10-test', () => true), 'saved');
+  assert.equal(await save(image, '8.3.10-test', () => true), 'duplicate');
+  assert.equal(browserDownloads, 0);
+  assert.deepEqual(await fs.readdir(downloadsDirectory), [prepared.filename]);
+  assert.equal(sha256(await fs.readFile(path.join(downloadsDirectory, prepared.filename))), prepared.savedPngSha256);
+
+  const token = await authorize();
+  const corrupt = Buffer.from(prepared.dataUrl.split(',')[1], 'base64').subarray(0, -1);
+  const response = await upload(token, randomUUID(), 'png', '不完全.png', corrupt);
+  assert.equal(response.status, 400);
+  assert.deepEqual(await fs.readdir(downloadsDirectory), [prepared.filename]);
 });
 
 test('SVG and PSD write once, verify exact bytes, and preserve same-name originals', async t => {

@@ -379,6 +379,29 @@ test('provider selects either mode within the existing generation and review cal
   assert.match(calls[1].prompt,count===4?/四コマモードは常に全4コマ/:/実験的コマ割りは4〜8コマ/);
  }
 });
+test('news full-auto reaches review with every selected Japanese style intact', async () => {
+ const labels = ['通常', 'POP', '水彩', '劇画', '線画', 'ちびギャグ'];
+ let index = 0;
+ const draft = panels(6).replaceAll('[EMOTION: NORMAL]', () => `[画風: ${labels[index++]}]`);
+ let generations = 0, reviews = 0;
+ setFixtureResponse(async prompt => {
+  if (prompt.includes('構成監査')) {
+   reviews++;
+   assert.ok(prompt.includes(draft));
+   return { text: JSON.stringify(reviewFor(6)), model: 'fixture' };
+  }
+  generations++;
+  assert.match(prompt, /ちびギャグは.*候補/);
+  assert.match(prompt, /POPは勢いの立ち上がり.*劇画は重みや緊張/);
+  return autoResponse(draft);
+ });
+ const result = await provider.generateScenario({
+  ...args, ...mode, inputMode: 'news', manualTopic: '', punchlineType: 'GagAuto', autoSelectPanelCount: true
+ });
+ assert.equal(result.scenario, draft);
+ assert.equal(generations, 1);
+ assert.equal(reviews, 1);
+});
 test('parser keeps selection rationale separate from manga dialogue for both response formats',()=>{
  for (const text of ['Topic: 札\nPanelCountReason: 一つの行動と結果\nScenario:\n'+panels(4),
  JSON.stringify({topic:'札',panelCountReason:'一つの行動と結果',scenario:panels(4)})]) {

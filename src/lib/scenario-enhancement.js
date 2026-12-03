@@ -9,7 +9,7 @@ import {
 } from './composition-variety.js';
 import { SCENARIO_FACIAL_ACTING_CONTRACT } from './facial-acting.js';
 import { getEndingModePolicy } from './ending-mode-policy.js';
-import { extractDialogueOnly, extractEmotionStyle, getScriptedCamera } from './panel-utils.js';
+import { extractDialogueOnly, extractEmotionStyle, extractRawEmotionTag, getScriptedCamera } from './panel-utils.js';
 import { getScenarioPanelBlocks, validateMangaScenario, assertScenarioPanelStructure } from './scenario-validation.js';
 import { STYLE_DRAWING_CONTRACTS } from './constants.js';
 
@@ -150,8 +150,8 @@ const extractMetadata = (scenario) => {
 
 const extractPanelHeaders = (scenario) => getScenarioPanelBlocks(scenario).map(panel => panel.header);
 
-const extractTagValues = (scenario, tag) =>
-  extractMatches(scenario, new RegExp(`^\\s*\\[${tag}:\\s*[^\\]]*\\]\\s*$`, 'gmi'));
+const panelEmotions = (scenario) =>
+  getScenarioPanelBlocks(scenario).map(panel => extractRawEmotionTag(panel.text));
 
 const extractDialogue = (scenario) => getScenarioPanelBlocks(scenario)
   .filter((panel) => panel.found)
@@ -235,7 +235,7 @@ const inspectScenario = (scenario) => ({
   text: normalizeText(scenario),
   metadata: extractMetadata(scenario),
   panelHeaders: extractPanelHeaders(scenario),
-  emotions: extractTagValues(scenario, 'EMOTION'),
+  emotions: panelEmotions(scenario),
   cameras: getScenarioPanelBlocks(scenario).map((panel) => panel.found ? getScriptedCamera(panel.text) : ''),
   dialogue: extractDialogue(scenario),
   situations: extractSituationLines(scenario),
@@ -483,7 +483,7 @@ export const validateScenarioEnhancement = ({
   const originalPanels = getScenarioPanelBlocks(originalScenario);
   for (const panel of getScenarioPanelBlocks(candidateScenario)) {
     const originalPanel = originalPanels.find(entry => entry.num === panel.num);
-    if (!arraysEqual(extractTagValues(originalPanel?.text || '', 'EMOTION'), extractTagValues(panel.text, 'EMOTION'))
+    if (extractRawEmotionTag(originalPanel?.text) !== extractRawEmotionTag(panel.text)
       && !STYLE_DRAWING_CONTRACTS[extractEmotionStyle(panel.text)]?.automatic) {
       addIssue(issues, issueCodes, 'emotion_outside_automatic_palette', `${panel.num}コマ目: 変更するEMOTIONは自動候補の画風から選び、未変更の明示画風は保持してください`);
     }
@@ -542,7 +542,8 @@ export const validateScenarioEnhancement = ({
     );
   }
 
-  if (serious && candidate.emotions.some((emotion) => /CHIBI(?:_GAG)?|COMEDY/i.test(emotion))) {
+  if (serious && getScenarioPanelBlocks(candidateScenario).some(({ text }) =>
+    extractEmotionStyle(text) === 'CHIBI_GAG' || /CHIBI(?:_GAG)?|COMEDY/i.test(extractRawEmotionTag(text)))) {
     addIssue(
       issues,
       issueCodes,

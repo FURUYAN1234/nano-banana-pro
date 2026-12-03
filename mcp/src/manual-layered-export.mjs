@@ -2,13 +2,16 @@ import {createHash, randomBytes, randomUUID} from 'node:crypto';
 import {linkSync, lstatSync, promises as fs} from 'node:fs';
 import path from 'node:path';
 import {resolveDownloadsDirectory} from './exports.mjs';
+import {extractGeneratedImageMetadata} from '../../src/lib/generated-image-metadata.js';
 
 const minute = 60_000;
 const maxBytes = 512 * 1024 * 1024;
+const maxPngBytes = 64 * 1024 * 1024;
+const pngEndChunk = Buffer.from('0000000049454e44ae426082', 'hex');
 const maxCollisionNumber = 1_000;
 const collisionSuffix = number => ` (${number})`;
 const maxNameBytes = 255 - Buffer.byteLength(collisionSuffix(maxCollisionNumber));
-const mediaTypes = {svg: 'image/svg+xml', psd: 'image/vnd.adobe.photoshop'};
+const mediaTypes = {svg: 'image/svg+xml', psd: 'image/vnd.adobe.photoshop', png: 'image/png'};
 const secret = () => randomBytes(32).toString('base64url');
 const idPattern = /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/;
 const problem = (status, code) => Object.assign(new Error(code), {status, code});
@@ -29,6 +32,15 @@ function exportName(req, format) {
       /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)/i.test(stem))
     throw problem(400, 'EXPORT_NAME_INVALID');
   return name;
+}
+
+async function confirmPng(file, size) {
+  const chunks = [];
+  for await (const chunk of file.createReadStream({start: 0, autoClose: false})) chunks.push(chunk);
+  const png = Buffer.concat(chunks);
+  if (png.length !== size || !png.subarray(-pngEndChunk.length).equals(pngEndChunk)) throw invalid();
+  const record = await extractGeneratedImageMetadata('data:image/png;base64,' + png.toString('base64')).catch(() => null);
+  if (!record) throw invalid();
 }
 
 async function confirmPsd(file, size) {
@@ -215,6 +227,7 @@ export function createManualLayeredExports(store, jobs) {
 
   async function write(req, res, session, operation, format, name, declared) {
     let handle, temp, stagedInfo;
+    const byteLimit = format === 'png' ? maxPngBytes : maxBytes;
     const check = () => checkActive(req, res, session, operation);
     const abortUpload = () => { operation.cancelled = true; req.destroy(); };
     const interrupted = () => { operation.cancelled = true; };
@@ -240,7 +253,7 @@ export function createManualLayeredExports(store, jobs) {
       for await (const chunk of req.iterator({destroyOnReturn: false})) {
         check();
         bytes += chunk.length;
-        if (bytes > maxBytes) throw tooLarge();
+        if (bytes > byteLimit) throw tooLarge();
         svg?.update(chunk);
         hash.update(chunk);
         for (let at = 0; at < chunk.length;) {
@@ -252,6 +265,7 @@ export function createManualLayeredExports(store, jobs) {
       check();
       if (!req.complete || !bytes || (declared !== null && bytes !== declared)) throw invalid();
       if (svg) svg.finish();
+      else if (format === 'png') await confirmPng(handle, bytes);
       else await confirmPsd(handle, bytes);
       await handle.sync();
       if ((await handle.stat()).size !== bytes) throw problem(500, 'EXPORT_READBACK_FAILED');
@@ -355,7 +369,8 @@ export function createManualLayeredExports(store, jobs) {
       throw problem(415, 'EXPORT_CONTENT_TYPE_INVALID');
     const name = exportName(req, format);
     const declared = req.headers['content-length'] === undefined ? null : Number(req.headers['content-length']);
-    if (declared !== null && declared > maxBytes) throw tooLarge();
+    const byteLimit = format === 'png' ? maxPngBytes : maxBytes;
+    if (declared !== null && declared > byteLimit) throw tooLarge();
     if (!declared && declared !== null) throw invalid();
     if (existing) {
       if (existing.format && (existing.format !== format || existing.name !== name ||

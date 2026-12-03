@@ -15,7 +15,7 @@ const writeFailures = new Map([
   ['EXPORT_FORMAT_INVALID', [400, '保存用データの形式を確認できませんでした。']],
   ['EXPORT_TOO_LARGE', [413, '保存用データがローカル保存の容量上限を超えています。']],
 ]);
-const formatType = {svg: 'image/svg+xml', psd: 'image/vnd.adobe.photoshop'};
+const formatType = {svg: 'image/svg+xml', psd: 'image/vnd.adobe.photoshop', png: 'image/png'};
 
 function isMatchingFilename(filename, requestedName, format) {
   if (filename === requestedName) return true;
@@ -80,7 +80,7 @@ export function createLocalLayeredOutput(browser) {
     const {token} = await response.json();
     return typeof token === 'string' && tokenPattern.test(token) ? token : null;
   }).catch(() => null);
-  const attemptsByFormat = {svg: new Map(), psd: new Map()};
+  const attemptsByFormat = {svg: new Map(), psd: new Map(), png: new Map()};
 
   return {
     pending(format, outputKey) {

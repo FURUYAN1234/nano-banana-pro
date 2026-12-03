@@ -1863,6 +1863,12 @@ Current live delivery status: see root PLAN.md, Nano Banana four-panel quality r
 
 # HANDOFF.md
 
+## v8.4.0 — Panel styles and Windows save verification
+
+- Japanese panel style aliases enter the same rendering contract as the internal tags. Quoted tags stay in dialogue. A unique hiragana given name in action resolves to the registered cast member.
+- The Windows launcher confirms saved PNG bytes through the same local save service used by layered exports. A background edit near the page edge gains temporary working margins; the layered export retains the original geometry and the incomplete-coverage check.
+- The Windows API run used GPT-6 Luna and GPT Image 2.6 Sunburst/max at 2240×3168 without a model fallback. The automatically generated PNG and the SVG and PSD saved from the in-app browser had identical embedded production records. The final PSD contained the three top-level layers and four editable dialogue layers. The API review retained its repaired-unverified state and the rendered panel media were reviewed separately.
+
 ## Current Status
 
 - **v6.0.3 expressive camera and acting (2026-09-12)**: Camera height, tilt, foreshortening, full-body acting and panel-to-panel contrast are actively permitted while cast, dialogue, props, explicit actions and quiet beats stay protected. Natural background people are allowed; clear main-cast clones remain defects. Real Sunburst/xhigh four-panel trials showed stronger high/low/OTS/close contrast and acting energy. Exact head-to-feet containment remained unreliable, so the release does not guarantee it. Root `PLAN.md` owns the authorized release, FourPanel note `ndf063558c1f5`, and visible full-backup status. Release notes: `docs/releases/v6.0.3.md`.

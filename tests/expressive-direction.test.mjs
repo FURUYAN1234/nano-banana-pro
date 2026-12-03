@@ -26,11 +26,11 @@ before(async () => {
 });
 after(async () => { await server?.close(); });
 
-test('scenario planning and enhancement prioritize camera and acting over automatic chibi', () => {
+test('scenario planning and enhancement preserve camera and acting for every medium', () => {
   const planning = getScenarioPrompt({ inputMode: 'manual', manualTopic: '二人の相談', targetDate: '2026-09-29', punchlineType: 'Auto', comedyTone: 'standard', customLocation: '', customOutfit: '', newsContext: '', ragReactions: '' });
   const enhancement = buildScenarioEnhancementPrompt({ scenario, selectedCategories: ['camera', 'body', 'effects'] });
   for (const prompt of [planning, enhancement]) {
-    assert.match(prompt, /自動のちび化はカメラ・身体演技・表情より下位/);
+    assert.match(prompt, /どの画風でも、カメラ・動作の支点・表情を保ち/);
     assert.match(prompt, /ユーザーの明示的な頭身・画風指定は保持/);
   }
 });

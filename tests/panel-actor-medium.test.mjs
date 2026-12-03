@@ -7,6 +7,17 @@ import { restoreReviewedChibiWardrobe } from './helpers/prompt-policy-normalizat
 const server = await createServer({ appType: 'custom', logLevel: 'silent', server: { middlewareMode: true } });
 try {
   const panel = await server.ssrLoadModule('/src/lib/panel-utils.js');
+  test('a unique hiragana given name in the action keeps its actor in the panel', () => {
+    const cast = '## 1. 小野ひより\n外見: 丸眼鏡。\n## 2. 松田ゆかり\n外見: 短い髪。';
+    const sharedScene = '[1コマ目]\n[EMOTION: POP_ART]\n状況: 奥でゆかりは箱を押さえる。\n小野ひより「箱を開けるよ。」';
+    const rule = panel.extractCastLimitRule(sharedScene, cast, { compact: true, colorMode: 'color' });
+    assert.match(rule, /CAST COUNT: .*\[松田ゆかり\]=POP_ART/);
+    assert.doesNotMatch(rule, /ABSENT:.*松田ゆかり/);
+    const quoted = panel.extractCastLimitRule('小野ひより「ゆかり、あとで行くよ。」', cast, { compact: true });
+    assert.match(quoted, /ABSENT:.*松田ゆかり/);
+    const ambiguous = panel.extractCastLimitRule(sharedScene, cast + '\n## 3. 佐藤ゆかり\n外見: 長い髪。', { compact: true });
+    assert.doesNotMatch(ambiguous, /CAST COUNT: .*ゆかり/);
+  });
   const native = await server.ssrLoadModule('/src/lib/experimental-manga.js');
   const { buildMangaPrompt } = await server.ssrLoadModule('/src/lib/prompt-assembler.js');
   const { buildGeminiImageApiPrompt } = await server.ssrLoadModule('/src/lib/gemini-image-references.js');
@@ -267,9 +278,15 @@ try {
     const spoken = ['ナギ、どうぞ。', '飛んでけー！', '来たっ！', 'ぴたりじゃん！'];
     const cameras = styles.map((_, index) => index % 2 ? '右下から25度見上げる広角。' : '左上から45度見下ろす望遠。');
     const actions = styles.map((_, index) => `ユウとナギが紙飛行機の手順${index + 1}を進める。`);
-    const spellings = [style => `[画風: ${style}]`, style => `[画風：${style}]`, style => `  [ 画風 ： ${style} ]  `, style => `\t[ 画風 :  ${style} ]\t`];
+    const names = ['通常', 'ＰＯＰ', '水彩', '劇画', '線画', 'ちびギャグ'];
+    const spellings = [
+      style => `[画風: ${style}]`,
+      (_, index) => `[画風：${names[index]}]`,
+      (_, index) => `  [ 画風 ： ${names[index]} ]  `,
+      (_, index) => `[EMOTION: ${names[index]}]`,
+    ];
     for (const styleTag of spellings) {
-      const blocks = styles.map((style, index) => `[${index + 1}コマ目]\n${styleTag(style)}\n[Camera: ${cameras[index]}]\n状況: ${actions[index]}\n${index < spoken.length ? `ユウ「${spoken[index]}」` : 'セリフなし'}`);
+      const blocks = styles.map((style, index) => `[${index + 1}コマ目]\n${styleTag(style, index)}\n[Camera: ${cameras[index]}]\n状況: ${actions[index]}\n${index < spoken.length ? `ユウ「${spoken[index]}」` : 'セリフなし'}`);
       const input = { enabled: true, scenarioMode: 'experimental-manga', scenario: '## タイトル: 手渡す一機\n' + blocks.join('\n'), castList, colorMode: 'color' };
       for (const [index, block] of blocks.entries()) {
         assert.equal(panel.extractEmotionStyle(block), styles[index], 'the Japanese structural style label selects its actual medium');
@@ -277,7 +294,7 @@ try {
         assert.deepEqual(entries.map(entry => entry.text), index < spoken.length ? [spoken[index]] : []);
         const action = panel.extractActionOnly(block, castList);
         assert.ok(action.includes(actions[index]));
-        assert.ok(!action.includes(styleTag(styles[index]).trim()), 'structural style metadata is not a visible action or speaker');
+        assert.ok(!action.includes(styleTag(styles[index], index).trim()), 'structural style metadata is not a visible action or speaker');
       }
       const source = native.readExperimentalSource(input);
       assert.deepEqual(source.panels.map(p => p.style), styles);
@@ -321,17 +338,50 @@ try {
   test('a style-shaped token inside genuine speech remains dialogue, including names and vocatives', () => {
     const literal = '[画風: POP_ART]と書いたよ。ナギ、見て。';
     const fullwidthLiteral = 'ナギ、[ 画風 ： GEKIGA ]という表示もあるね。';
-    for (const speech of [literal, fullwidthLiteral]) {
+    for (const speech of [literal, fullwidthLiteral, '設定には[EMOTION: CHIBI_GAG]って書いてあるよ。']) {
       const speaking = `ユウ「${speech}」\n状況: ユウがナギへ微笑む。`;
       assert.equal(panel.extractEmotionStyle(speaking), 'NORMAL', 'quoted style-looking text is not structural metadata');
       assert.deepEqual(panel.extractDialogueOnly(speaking, castList, { forImagePrompt: true, asEntries: true }).map(entry => entry.text), [speech]);
       // Put real metadata after the quoted token to expose unanchored regexes.
-      const selected = speaking + '\n[画風： WATERCOLOR]';
+      const selected = speaking + '\n[画風： 水彩]';
       assert.equal(panel.extractEmotionStyle(selected), 'WATERCOLOR');
       assert.deepEqual(panel.extractDialogueOnly(selected, castList, { forImagePrompt: true, asEntries: true }).map(entry => entry.text), [speech]);
       const action = panel.extractActionOnly(selected, castList);
       assert.ok(action.includes('ユウがナギへ微笑む。'));
-      assert.ok(!action.includes('[画風： WATERCOLOR]'));
+      assert.ok(!action.includes('[画風： 水彩]'));
+    }
+  });
+
+  test('four-panel API and Web image prompts preserve the six Japanese style names', () => {
+    const names = ['通常', 'ポップアート', '水彩画', '劇画調', '鉛筆スケッチ', 'ちびキャラ'];
+    for (const start of [0, 2]) {
+      const selected = styles.slice(start, start + 4);
+      const scenario = selected.map((style, index) =>
+        `[${index + 1}コマ目]\n[画風: ${names[styles.indexOf(style)]}]\n[Camera: 左上から45度見下ろす望遠。]\n状況: ユウが箱を支える。\nユウ「これだよ。」`
+      ).join('\n');
+      for (const providerFamily of ['chatgpt', 'gemini']) {
+        const prompt = buildMangaPrompt({ scenario, castList, providerFamily, colorMode: 'color', punchlineType: 'GagAuto' });
+        for (const style of selected.filter(style => style !== 'NORMAL')) {
+          assert.match(prompt, new RegExp(`PANEL STYLE LOCK: ${style};`));
+        }
+      }
+    }
+  });
+
+  test('an authored drawing style takes precedence over a separate acting tag in either order', () => {
+    for (const tagOrder of [
+      '[EMOTION: SURPRISED]\n[画風: ちびギャグ]',
+      '[画風: ちびギャグ]\n[EMOTION: SURPRISED]',
+    ]) {
+      const { input } = fixture(['NORMAL', 'WATERCOLOR', 'CHIBI_GAG', 'SKETCH', 'NORMAL']);
+      const scenario = input.scenario.replace('[EMOTION: CHIBI_GAG]', tagOrder);
+      const source = native.readExperimentalSource({ ...input, scenario });
+      assert.deepEqual(source.panels.map(({ style }) => style), ['NORMAL', 'WATERCOLOR', 'CHIBI_GAG', 'SKETCH', 'NORMAL']);
+
+      const fourPanels = scenario.replace(/\n\[5コマ目\][\s\S]*$/, '');
+      const prompt = buildMangaPrompt({ scenario: fourPanels, castList, providerFamily: 'chatgpt', colorMode: 'color', punchlineType: 'GagAuto' });
+      assert.match(prompt, /PANEL STYLE LOCK: CHIBI_GAG;/);
+      assert.match(prompt, /ナギ、手順3だよ。/);
     }
   });
 } finally {

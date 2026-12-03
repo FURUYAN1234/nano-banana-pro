@@ -58,6 +58,21 @@ export const collectCastNameEntries = (castListText = '') => {
 
     entries.push({ displayName, nameOnly: nameOnly || displayName, aliases });
   });
+  // A Japanese family name can be joined directly to a hiragana given name.
+  // Only infer that shorter name when the cast has a unique owner for it.
+  const hiraganaNames = new Map();
+  for (const entry of entries) {
+    const givenName = entry.nameOnly.match(/^[\p{Script=Han}]+([\p{Script=Hiragana}]{2,})$/u)?.[1];
+    if (!givenName) continue;
+    const owners = hiraganaNames.get(givenName) ?? [];
+    owners.push(entry);
+    hiraganaNames.set(givenName, owners);
+  }
+  for (const [givenName, owners] of hiraganaNames) {
+    if (owners.length === 1 && !entries.some(entry => entry.aliases.includes(givenName))) {
+      pushUnique(owners[0].aliases, givenName);
+    }
+  }
   return entries;
 };
 
@@ -898,11 +913,25 @@ const renderBalloonLayout = (source, entries, rearSubject = '', uncertainRear = 
 export const normalizePanelStyleTags = (text) => {
   const source = String(text || '');
   const quotes = collectDialogueQuotes(source.replace(/『/g, '「').replace(/』/g, '」'));
-  return source.replace(
-    /^[\t ]*\[[\t ]*画風[\t ]*[:：][\t ]*([^\]\r\n]+)\][\t ]*(?=\r?$)/gm,
-    (line, style, offset) => quotes.some(quote => offset >= quote.start && offset < quote.end)
-      ? line : `[EMOTION: ${style.trim()}]`
-  );
+  const isQuoted = index => quotes.some(({ start, end }) => index >= start && index < end);
+  const styleLine = /^[\t ]*\[[\t ]*画風[\t ]*[:：][\t ]*([^\]\r\n]+)\][\t ]*(?=\r?$)/gm;
+  const firstStyle = Array.from(source.matchAll(styleLine)).find(({ index }) => !isQuoted(index));
+  if (!firstStyle) return source;
+
+  // Downstream readers use the first canonical tag. Retain any acting tag in
+  // the derived panel text while giving the authored drawing style priority.
+  const previousEmotion = Array.from(source.slice(0, firstStyle.index).matchAll(/\[EMOTION:[ \t]*([^\]\r\n]+)\]/gi))
+    .find(({ index }) => !isQuoted(index));
+  const canonical = source.replace(styleLine, (line, style, index) => {
+    if (isQuoted(index)) return line;
+    if (index === firstStyle.index && previousEmotion) return previousEmotion[0];
+    return `[EMOTION: ${style.trim()}]`;
+  });
+  if (!previousEmotion) return canonical;
+
+  const { index } = previousEmotion;
+  return canonical.slice(0, index) + `[EMOTION: ${firstStyle[1].trim()}]`
+    + canonical.slice(index + previousEmotion[0].length);
 };
 
 export const extractDialogueOnly = (fullPanelText, castList, options = {}) => {
@@ -2394,8 +2423,21 @@ const EMOTION_STYLE_ALIAS_RULES = [
   ['GLITTER', /\b(HYPER|ANTICIPATION|EXCITED|EXCITEMENT|JOY|TRIUMPH|CONFIDENT|CONFIDENCE|SPARKLE|SPARKLING)\b/],
 ];
 
+const PANEL_STYLE_NAME_ALIASES = new Map([
+  ['通常', 'NORMAL'], ['通常の絵柄', 'NORMAL'], ['通常アニメ', 'NORMAL'],
+  ['POP', 'POP_ART'], ['ポップ', 'POP_ART'], ['ポップアート', 'POP_ART'],
+  ['水彩', 'WATERCOLOR'], ['水彩画', 'WATERCOLOR'], ['透明水彩', 'WATERCOLOR'],
+  ['劇画', 'GEKIGA'], ['劇画調', 'GEKIGA'],
+  ['スケッチ', 'SKETCH'], ['線画', 'SKETCH'], ['鉛筆スケッチ', 'SKETCH'],
+  ['ちび', 'CHIBI_GAG'], ['ちびギャグ', 'CHIBI_GAG'], ['ちびキャラ', 'CHIBI_GAG'],
+  ['チビ', 'CHIBI_GAG'], ['チビギャグ', 'CHIBI_GAG'], ['チビキャラ', 'CHIBI_GAG'],
+  ['CHIBI', 'CHIBI_GAG'], ['CHIBI GAG', 'CHIBI_GAG'], ['SUPER DEFORMED', 'CHIBI_GAG'],
+]);
+
 const normalizeEmotionTagToKnownStyle = (rawTag = '') => {
-  const raw = String(rawTag || '').toUpperCase();
+  const raw = String(rawTag || '').normalize('NFKC').trim().toUpperCase();
+  const namedStyle = PANEL_STYLE_NAME_ALIASES.get(raw);
+  if (namedStyle) return namedStyle;
   const knownKeys = Object.keys(EMOTION_STYLES).sort((a, b) => b.length - a.length);
 
   const directKey = knownKeys.find((key) => {
@@ -2409,11 +2451,21 @@ const normalizeEmotionTagToKnownStyle = (rawTag = '') => {
   return alias ? (alias[0] === 'HORROR' ? 'GEKIGA' : alias[0]) : 'NORMAL';
 };
 
-// [v2.25] パネルテキストからEMOTIONタグを抽出
-// [v4.8.3] 自由記述風タグも既存の強い画風タグへ正規化する
-export const extractEmotionStyle = (panelText) => {
-  const match = normalizePanelStyleTags(panelText).match(/\[EMOTION:\s*([^\]]+)\]/i);
-  return match ? normalizeEmotionTagToKnownStyle(match[1]) : 'NORMAL';
+// A displayed style tag inside a character's line is not a drawing instruction.
+export const extractRawEmotionTag = (panelText) => {
+  const normalized = normalizePanelStyleTags(panelText);
+  const quotes = collectDialogueQuotes(normalized.replace(/『/g, '「').replace(/』/g, '」'));
+  for (const match of normalized.matchAll(/\[EMOTION:[ \t]*([^\]\r\n]+)\]/gi)) {
+    if (!quotes.some(({ start, end }) => match.index >= start && match.index < end)) {
+      return match[1].trim();
+    }
+  }
+  return '';
+};
+
+export const extractEmotionStyle = (panelText, fallback = 'NORMAL') => {
+  const raw = extractRawEmotionTag(panelText);
+  return raw ? normalizeEmotionTagToKnownStyle(raw) : fallback;
 };
 
 // [GAG-OVERLAY] 元の感情タグから「ギャグ／コメディ意図」を検出する。
@@ -2432,11 +2484,6 @@ const rawTagHasComedyIntent = (rawTag = '') => {
 //   画風そのものは差し替えない（表現の幅を削らない＝ホラーコメディ等を成立させる）。
 const SERIOUS_STYLES_FOR_GAG_OVERLAY = new Set(['HORROR', 'GEKIGA', 'SHADOW', 'DARK_ANIME']);
 const GAG_INTENT_OVERLAY = `\nGAG INTENT OVERLAY: the source emotion is comedic at its core (a gag), so KEEP this panel's dark/dramatic rendering exactly as specified — lighting, heavy shadows, palette, and composition stay — but let the humor read THROUGH it. Allow exaggerated cartoon reactions, over-the-top expressions, and comedic timing inside this serious art style (horror-comedy / dramatic-comedy). Do NOT play it straight-serious, and do NOT flatten the dramatic styling into a plain chibi gag.`;
-
-const extractRawEmotionTag = (panelText) => {
-  const match = normalizePanelStyleTags(panelText).match(/\[EMOTION:\s*([^\]]+)\]/i);
-  return match ? match[1].trim() : '';
-};
 
 // [v2.31] パネルの感情スタイル指示を構築（マルチキャラ対応）
 export const OPENAI_COLOR_GEKIGA_STYLE = `THIS PANEL ONLY: high-intensity GEKIGA faces, not anime faces with gritty backgrounds. ${GEKIGA_FACE_CONSTRUCTION} Fine dense directional crosshatching ON faces/hands is primary; solid black is a local secondary accent, with fine white gaps between strokes. FULL COLOR. ${OPAQUE_COLOR_RENDERING} Keep identity/age and scripted emotion/gaze/pose/Camera; no added anger, age or wrinkles. Same face means same identity, not retained anime proportions.`;
@@ -2460,13 +2507,13 @@ export const buildActorMediumInstruction = (style, colorMode = 'color') => {
 };
 
 export const buildEmotionBlock = (panelText, colorMode = 'color', { preserveReferenceStyle = false, hasCharacterReferences = true, seriousTone = false, providerFamily = '', resetChibiProportions = false } = {}) => {
-  const emo = extractEmotionStyle(panelText);
+  const rawEmotionTag = extractRawEmotionTag(panelText);
+  const emo = normalizeEmotionTagToKnownStyle(rawEmotionTag);
   if (preserveReferenceStyle) {
     if (!hasCharacterReferences) return `\nTEXT-ONLY PANEL ACTING ONLY: interpret [EMOTION: ${emo}] as expression, gaze, posture and timing only. Keep the same established linework, rendering, facial construction and body proportions across all four panels; no panel-specific art-style or proportion change.`;
     return `\nREFERENCE-SHEET PANEL ACTING ONLY: interpret [EMOTION: ${emo}] as expression, gaze, posture and timing only. Keep the same reference-sheet linework, rendering, facial construction and body proportions; no panel-specific art-style or proportion change.`;
   }
-  const rawEmotionTag = extractRawEmotionTag(panelText);
-  if (seriousTone && /CHIBI(?:_GAG)?|COMEDY/i.test(rawEmotionTag)) {
+  if (seriousTone && (emo === 'CHIBI_GAG' || /CHIBI(?:_GAG)?|COMEDY/i.test(rawEmotionTag))) {
     return `${colorMode === 'monochrome' ? '' : NORMAL_COLOR_RENDERING}\nSERIOUS PANEL ACTING ONLY: interpret the emotion cue through expression, gaze, posture, timing, camera and lighting. Keep normal anatomy and the selected serious visual style; no chibi form, comic deformation, gag overlay or proportion change.`;
   }
   const anatomyReset = resetChibiProportions && ['NORMAL', 'GEKIGA', 'WATERCOLOR', 'POP_ART', 'SKETCH'].includes(emo)

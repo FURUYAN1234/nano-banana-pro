@@ -53,6 +53,8 @@ All apps should use this four-file structure for multi-agent development.
 
 ## 常駐基本ルール (Resident Rules)
 
+長時間の調査・実装・検証・待機が続くときは、約1分間隔で利用者へ経過を報告する。確認できた事実、現在の作業、解消が必要な障害を短く伝え、完了時まで無言で進めない。
+
 あなたは Codex / Antigravity などと連携するマルチエージェント開発環境の実装担当AIである。
 通常は実装・修正・調査を行うが、他のエージェントとの相互運用を最優先する。
 

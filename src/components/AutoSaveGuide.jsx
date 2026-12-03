@@ -32,10 +32,13 @@ export default function AutoSaveGuide({ onTestComplete } = {}) {
         id: Date.now(), img: canvas.toDataURL('image/png'), modelId: 'save_test_no_api',
         metadataContext: { provider: 'unknown', scenario: 'Topic: 保存テスト', finalPrompt: 'PNG保存テスト', settings: { test_only: true } },
       }, SYSTEM_VERSION);
-      await requestGeneratedPng(saved, { isCurrent });
+      let localName;
+      await requestGeneratedPng(saved, { isCurrent, onSaved: result => { localName = result.filename; } });
       if (isCurrent()) {
-        setMessage(`「${saved.filename}」のダウンロードを要求しました。ブラウザーのダウンロード一覧か保存先で、このファイルを確認してください。`);
-        setReceipt(saved.filename);
+        setMessage(localName
+          ? `Windowsのダウンロードフォルダーで「${localName}」を確認しました。`
+          : `「${saved.filename}」のダウンロードを要求しました。ブラウザーのダウンロード一覧か保存先で、このファイルを確認してください。`);
+        setReceipt(localName || saved.filename);
       }
     } catch (error) {
       if (isCurrent()) setMessage(error.message || 'PNGのダウンロードを開始できませんでした。');
@@ -45,7 +48,7 @@ export default function AutoSaveGuide({ onTestComplete } = {}) {
   }
 
   return <div className="auto-save-guide">
-    <p>生成が終わると、制作情報付きのPNGをブラウザーのダウンロード先へ1枚保存します。保存場所はブラウザーのダウンロード設定で変更できます。</p>
+    <p>生成が終わると、制作情報付きのPNGを1枚保存します。Windows版をランチャーから開いた場合はダウンロードフォルダーへ保存し、内容を確認します。Web版ではブラウザーのダウンロード先に保存します。</p>
     <p>ダウンロードが見つからないときは、生成画像の下の「PNGを保存（制作情報埋込済）」で保存先を選べます。</p>
     <p className="save-setup-reminder">無料テストでPNGの保存先を確認してください。</p>
     <button type="button" className="save-guide-button" disabled={testing} onClick={testSave}>{testing ? '準備中…' : 'PNGの自動保存をテスト（無料・API不使用）'}</button>

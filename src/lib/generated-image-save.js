@@ -1,6 +1,7 @@
 import { downloadImageDataUrl, selectGenerationMetadataContext } from './generation-history.js';
 import { buildGeneratedImageMetadata, embedGeneratedImageMetadata, serializeGeneratedImageMetadata, getImageContentHash } from './generated-image-metadata.js';
 import { extractScenarioTitle } from './scenario-title.js';
+import { getLocalLayeredOutput } from './local-layered-output.js';
 
 export const downloadGeneratedImageJson = (text,filename,documentObject=document) => {
   const url=URL.createObjectURL(new Blob([text],{type:'application/json;charset=utf-8'}));
@@ -130,19 +131,31 @@ export const saveGeneratedImagePair=async(saved,options={})=>{
  if(!handle)return savePair(saved,options);
  const work=(directoryQueues.get(handle)||Promise.resolve()).catch(()=>{}).then(()=>savePair(saved,{...options,directoryHandle:handle}));directoryQueues.set(handle,work);try{return await work;}finally{if(directoryQueues.get(handle)===work)directoryQueues.delete(handle);}
 };
-export async function requestGeneratedPng(saved, { download = downloadImageDataUrl, isCurrent = () => true } = {}) {
+export async function requestGeneratedPng(saved, {
+  download = downloadImageDataUrl, isCurrent = () => true, localOutput = getLocalLayeredOutput(), signal, onSaved,
+} = {}) {
   if (!isCurrent()) return 'stale';
+  signal?.throwIfAborted();
+  if (localOutput) {
+    const file = new Blob([bytesOf(saved.dataUrl)], {type: 'image/png'});
+    const receipt = await localOutput.save('png', saved, {file, filename: saved.filename}, signal ?? new AbortController().signal);
+    if (!receipt || receipt.sha256 !== saved.savedPngSha256) {
+      throw new Error('WindowsのダウンロードフォルダーへのPNG保存を確認できませんでした。');
+    }
+    onSaved?.(receipt);
+    return 'saved';
+  }
   await requestDownload(download, saved.dataUrl, saved.filename);
   return 'requested';
 }
 
 // Only explicit final selection calls this; showing/history selection never saves.
-export const createFinalImageSaver=({prepare=prepareGeneratedImageSave,write=requestGeneratedPng,download=downloadImageDataUrl}={})=>{
+export const createFinalImageSaver=({prepare=prepareGeneratedImageSave,write=requestGeneratedPng,download=downloadImageDataUrl,localOutput}={})=>{
  const pending=new Map(),retained=new Map(),completed=new Set(),identities=new Map();
- return async(item,version,isCurrent)=>{
+ return async(item,version,isCurrent,signal)=>{
   if(!isCurrent())return 'stale';let key=identities.get(item.id);if(!key||key.img!==item.img){key={id:item.id,img:item.img};identities.set(item.id,key);}
   if(completed.has(key))return 'duplicate';if(pending.has(key))return pending.get(key);
-  const operation=(async()=>{let saved=retained.get(key);if(!saved){saved=await prepare(item,version);if(!isCurrent())return 'stale';retained.set(key,saved);if(retained.size>20)retained.delete(retained.keys().next().value);}let status;try{status=await write(saved,{download,isCurrent});}catch(error){retainFailed(item,saved);throw error;}if(status==='stale'||!isCurrent())return 'stale';completed.add(key);retained.delete(key);failedSnapshots.delete(item);if(completed.size>20)completed.delete(completed.values().next().value);return status;})();
+  const operation=(async()=>{let saved=retained.get(key);if(!saved){saved=await prepare(item,version);if(!isCurrent())return 'stale';retained.set(key,saved);if(retained.size>20)retained.delete(retained.keys().next().value);}let status;try{status=await write(saved,{download,isCurrent,localOutput,signal});}catch(error){retainFailed(item,saved);throw error;}if(status==='stale'||!isCurrent())return 'stale';completed.add(key);retained.delete(key);failedSnapshots.delete(item);if(completed.size>20)completed.delete(completed.values().next().value);return status;})();
   pending.set(key,operation);try{return await operation;}finally{pending.delete(key);if(identities.size>30)for(const [id,value] of identities){if(!pending.has(value)&&!retained.has(value))identities.delete(id);if(identities.size<=30)break;}}
  };
 };

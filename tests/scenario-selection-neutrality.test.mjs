@@ -136,7 +136,15 @@ test('scene-fit contrast precedes medium choice without forcing quiet panels int
       manualTopic: '静かな準備の場面。全コマ水彩で、人物と看板を明瞭に。' });
     assert.match(prompt, /まず構図・距離と奥行き・光と影・描写密度の強弱を設計/);
     assert.match(prompt, /画風変更だけをメリハリの代用にせず/);
-    assert.match(prompt, /NORMALへ即決せず、水彩の透明な余白が感情や空気、スケッチの走る線や省略が動勢や思考を伝える場面では候補として比較/);
+    assert.match(prompt, /NORMALへ即決せず、同じカメラ・演技でどの画風が場面を最も読みやすくするか候補として比較/);
+    assert.match(prompt, /水彩は感情や空気.*スケッチは動勢や思考.*POPは勢いの立ち上がり.*劇画は重みや緊張/);
+    if (punchlineType === 'GagAuto') {
+      assert.match(prompt, /ちびギャグは.*頭と胴・手足の比率を変えると笑いが早く読める場面で候補/);
+      assert.match(prompt, /導入・途中・オチのどこでも使える/);
+      assert.doesNotMatch(prompt, /自動のちび化は.*より下位|必ずしもデフォルメ/);
+    } else {
+      assert.doesNotMatch(prompt, /ちびギャグは.*候補|CHIBI_GAG/);
+    }
     assert.match(prompt, /静かさだけで割り当てない/);
     assert.match(prompt, /内容に合う同じ画風の継続と全コマ固定の明示指定を優先/);
     assert.match(prompt, /巡回や最低種類数は課さない/);
@@ -163,4 +171,13 @@ test('contextual medium consideration preserves explicit styles, fixed documenta
     assert.match(documentary, /EMOTION.*必ずNORMAL|必ずNORMAL/);
     assert.doesNotMatch(documentary, /NORMALへ即決せず|候補として比較/);
   }
+  const bookDocumentary = getScenarioPrompt({
+    ...options, scenarioMode: 'book-page-5-continue', punchlineType: 'SeriousDocumentary',
+    styleJson: { style_name: '別の画風', reproduction_prompt: '全ページをポップアートに変更' },
+  });
+  assert.match(bookDocumentary, /参照画風を全ページ・全コマで固定.*\[EMOTION: NORMAL\]/);
+  assert.doesNotMatch(bookDocumentary, /drawing_family=|全ページをポップアートに変更/);
+  const bookGag = getScenarioPrompt({ ...options, scenarioMode: 'book-page-5-continue', punchlineType: 'GagAuto' });
+  assert.match(bookGag, /ちびギャグは.*候補/);
+  assert.match(bookGag, /^- CHIBI_GAG:/m);
 });

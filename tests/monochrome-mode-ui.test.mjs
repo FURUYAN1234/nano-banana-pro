@@ -8,6 +8,7 @@ import { createServer } from 'vite';
 import { ensureMangaColorModeContract, isMonochromePrompt } from '../src/lib/manga-render-mode.js';
 import { inferImageQualityMode } from '../src/lib/image-quality-failsafe.js';
 import { applyOpenAIImageEngineWatermark } from '../src/lib/openai-image-settings.js';
+import { getEndingModePolicy, resolveScenarioEndingType } from '../src/lib/ending-mode-policy.js';
 
 const source = await readFile(new URL('../src/hooks/useMangaWorkflow.js', import.meta.url), 'utf8');
 let server, Step3Panel, resolvePageWorkflow;
@@ -21,9 +22,9 @@ after(async () => { await server?.close(); });
 test('real generation boundary preserves user edits instead of restoring selected monochrome', () => {
   const boundary = source.match(/const editablePrompt = overridePrompt \?\? finalPrompt;([\s\S]*?)\n    const metadataSettings/);
   assert.ok(boundary);
-  const run = values => vm.runInNewContext(
-    `(()=>{const editablePrompt = overridePrompt ?? finalPrompt;${boundary[1]}\nreturn currentPrompt;})()`,
-    { scenario:'',bookPageContextRef:{current:null}, experimentalEnabled:false, isExperimentalPage:()=>false, resolvePageWorkflow, showStatus:message=>{throw new Error(message);}, overridePrompt: null, finalPrompt: 'Four-panel manga: GEKIGA then CHIBI.', isOpenAIEngine: true, generationOptions: {}, openAIImageQuality: 'sunburst_max', applyOpenAIImageEngineWatermark, promptAssemblyRunRef: { completedRun: 1 }, colorMode: 'monochrome', isMonochromePrompt, ensureMangaColorModeContract, inferImageQualityMode, ...values }
+  const run = (values, result = 'currentPrompt') => vm.runInNewContext(
+    `(()=>{const editablePrompt = overridePrompt ?? finalPrompt;${boundary[1]}\nreturn ${result};})()`,
+    { scenario:'',bookPageContextRef:{current:null}, experimentalEnabled:false, isExperimentalPage:()=>false, resolvePageWorkflow, showStatus:message=>{throw new Error(message);}, overridePrompt: null, finalPrompt: 'Four-panel manga: GEKIGA then CHIBI.', isOpenAIEngine: true, generationOptions: {}, openAIImageQuality: 'sunburst_max', applyOpenAIImageEngineWatermark, promptAssemblyRunRef: { completedRun: 1 }, colorMode: 'monochrome', isMonochromePrompt, ensureMangaColorModeContract, inferImageQualityMode, punchlineType:'Auto', resolvedPunchlineTypeRef:{current:''}, getEndingModePolicy, resolveScenarioEndingType, ...values }
   );
   const mono = run({});
   assert.equal(isMonochromePrompt(mono), false);
@@ -32,6 +33,9 @@ test('real generation boundary preserves user edits instead of restoring selecte
   const single = 'Create a SINGLE breathtaking illustration';
   assert.equal(inferImageQualityMode(single), 'single-image');
   assert.equal(run({ overridePrompt: single }), single);
+  assert.equal(run({ scenario: 'Punchline: QuietAftermath' }, 'endingTone'), 'serious');
+  assert.equal(run({ resolvedPunchlineTypeRef: { current: 'Explosion' } }, 'effectiveEnding'), 'Explosion');
+  assert.equal(run({}, 'endingTone'), 'auto');
 });
 
 test('STEP3 exposes two native radio choices, with color as default and keyboard-safe locks', () => {

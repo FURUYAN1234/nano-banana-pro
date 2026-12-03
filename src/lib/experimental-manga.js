@@ -4,7 +4,7 @@ export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } f
 import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
 import { readBookPageMode } from './page-production-contract.js';
-import { collectCastNameEntries, extractActionOnly, extractDialogueOnly, extractEmotionStyle, cleanCastList, stripWeightTags, extractCastLimitRule, buildActorMediumInstruction, buildIdentityMatrix, buildNormalPanelRendering, resolveScriptedReferenceRoles, buildScriptedReferenceRoleInstruction } from './panel-utils.js';
+import { collectCastNameEntries, collectDialogueQuotes, extractActionOnly, extractDialogueOnly, extractEmotionStyle, cleanCastList, stripWeightTags, extractCastLimitRule, buildActorMediumInstruction, buildIdentityMatrix, buildNormalPanelRendering, resolveScriptedReferenceRoles, buildScriptedReferenceRoleInstruction } from './panel-utils.js';
 import { buildImageQualityContract, FUNCTIONAL_SURFACE_ORIENTATION_LOCK, OBJECT_GEOMETRY_LOCK, BODY_ACTING_BASELINE, EXPRESSIVE_DIRECTION, FUNCTIONAL_SURFACE_PROJECTION_RULE, HEAD_VOLUME_LOCK, buildMotionEffectRules, SKIN_LIGHTING, WARDROBE_COMPONENT_LOCK } from './shared-image-quality.js';
 import { COMPACT_EMOTION_STYLES, GEKIGA_FACE_CONSTRUCTION, SYSTEM_VERSION } from './constants.js';
 import { extractScenarioTitle, buildMangaWatermark, PROMPT_PROVIDER_FAMILIES, normalizePromptProviderFamily, buildMonochromePanelInkLock } from './prompt-assembler.js';
@@ -86,7 +86,7 @@ export function readExperimentalSource({ scenario, bookMetadata, castList, color
       return id;
     });
     // Match the shared four-panel interpretation; keep authored emotion/acting in text.
-    return { id: panel.num, header:panel.header, text: panel.text, camera, style: direction(panel.text, 'EMOTION') ? extractEmotionStyle(panel.text) : '', dialogueIds };
+    return { id: panel.num, header:panel.header, text: panel.text, camera, style: extractEmotionStyle(panel.text, ''), dialogueIds };
   });
   const withoutThought=stripRoomViewMetadata(scenario).replace(/<thought>[\s\S]*?<\/thought>/gi,'');
   const context=withoutThought.slice(0,withoutThought.indexOf(panels[0].header)).trim();
@@ -109,8 +109,11 @@ function experimentalStoryFacts(source) {
   let marker='source-dialogue:';
   while(source.scenario.includes(marker)) marker='_'+marker;
   return source.panels.map(panel=>{
-    let content=panel.text.slice(panel.header.length).replace(authoredLetteringLine,'')
-      .replace(/\[(?:Camera|EMOTION):\s*[^\]]+\]/gi,'')
+    const body = panel.text.slice(panel.header.length);
+    const quotes = collectDialogueQuotes(body.replace(/『/g, '「').replace(/』/g, '」'));
+    let content=body.replace(/\[(?:Camera|EMOTION):\s*[^\]\r\n]+\]/gi, (tag, offset) =>
+      quotes.some(({ start, end }) => offset >= start && offset < end) ? tag : '')
+      .replace(authoredLetteringLine,'')
       .replace(/^\s*BalloonLayout\s*[:：].*$/gim,'').trim();
     const entries=panel.dialogueIds.map(id=>source.dialogue[id]).sort((a,b)=>b.text.length-a.text.length);
     // One pass keeps repeated/sub-string speech from corrupting other references.
