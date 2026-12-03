@@ -1,7 +1,7 @@
 {
   "pricingSourceSha256": "6637edc5daf91df39b9cae0ddf92b22acfb5455d3a96553d4dfb8a39d8da2ab4",
   "manualVersion": "8.4.2",
-  "manualSourceSha256": "7e8da3b5005fdadf578ffd98b4e67085a9aa3ae1f61924722cf725394f38ecb2",
+  "manualSourceSha256": "f33816024c7753f55b2c9a36386db203fc3f14d3c7df8e3fe70e5993ee3c3b4a",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -13,13 +13,13 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "48b95773627d9b4bdbd35238b63e48928f09afb16e1617eac9fdb8718a3fcb91"
+      "sha256": "22bbd709a901231cab2ce88a44d3ddcac718fda00844764838b02236464d5080"
     }
   ],
-  "readmeSha256": "2f946ad14ba1786dd4d43f46d7c9174f504606b11e9449406b173e0752303fd6",
+  "readmeSha256": "3d400b10358386074afeb26246f392cd27d93106e09c2ffdede97015a022e942",
   "readmeLanguageGaps": [],
   "sourceTree": "68a210bd3452d3d5f50a78f8ce36b66149784dc7",
-  "publicTree": "83bd7b10d0ac4d3027d51e94ec88f6825a45787f",
+  "publicTree": "55ec5aa4473057992271e2105b4743e892ce1792",
   "packageSha256": "1c9a32489c3b42a0d1efa65d0d171f13145a3d9a2cb41665918db78e1963a4d6",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
@@ -44,11 +44,11 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Compared both browser setup pages with their current settings and previous PDF page renders. Preserved all 87 prior PDF link destinations and added the three official guides. Reviewed the changed Chrome and Edge instructions on page 45, the Codex and MCP instructions on page 46, and v8.4.2 footers across all 86 pages. The release PDFs match the reviewed files. Reviewed the revised full manual page 29 for the STEP2 selector and retained all other page text and link destinations.",
-  "findings": "Compared all 20 bilingual README headings with the prior candidate and reviewed both browser settings, the current site and port, the normal Windows launcher and browser save paths, the Codex and MCP instructions, and optional artwork and video integrations. Desktop and narrow isolated browser sessions copied both browser variants and saved a PNG without an API request. Checked the chapter order and all subtitles in the completed video. The FourPanel download and its FAQ use the published v8.4.1 release asset; the URL returned HTTP 200. In the fixed-panel-count route, compared the initial story instructions against all five selectable totals and verified that a later repair with an extra panel cannot replace the accepted script in the provider test. The in-app positioning remains unchanged pending design review. Verified the final single-line STEP2 selector at widths from 320 px. The fixture-based normal App flow started at Auto and exercised all five fixed choices. Each fixed request carried exactly its required slots and produced the same panel count. The final candidate has not made a live provider request.",
+  "manualFindings": "Preserved the earlier comparison of the browser-save instructions on pages 45 and 46 and the provider setup guides. The rebuilt v8.4.2 system manual has 55 A4 pages. Normalized text and link comparison found the STEP2 instruction changes on page 29 only. Read the rendered page at full size and checked the control name, restart instruction, margins, and version footer.",
+  "findings": "Retained the prior bilingual section review for sections unaffected by this patch. Rechecked the STEP2 placement, Auto default, fixed first-draft count, restart behavior, and free-layout retry against the application and the live four-, six-, and eight-panel run records. The actual accepted scripts matched the three selected counts. The 320px single-line selector was verified on this application source before the documentation-only change. The authenticated API test reused the accepted eight-panel script and retained all eight camera lines in STEP3. The full guide preserves all 21 chapters and adds the current STEP2 screen and two new cues. The FourPanel latest-release link redirected to the existing published asset, which had the same SHA-256 as the candidate asset. The new guide MP4 is prepared for its publication step.",
   "pricingReview": {
     "version": "8.4.2",
-    "checkedAt": "2026-12-03T06:01:12.796Z",
+    "checkedAt": "2026-12-03T08:27:05.248Z",
     "sourceSha256": "6637edc5daf91df39b9cae0ddf92b22acfb5455d3a96553d4dfb8a39d8da2ab4",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
@@ -56,6 +56,6 @@
       "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Rechecked the default GPT-6 Luna Standard rates, GPT Image 2.6 Sunburst text and image token rates, December Gemini 3.8 Flash Standard rates, and Nano Banana 2.1 Standard image rates against the same unchanged pricing files. Batch rates were read separately where shown and were not used as Standard."
+    "findings": "Rechecked the primary Standard rates for GPT-6 Luna, GPT Image 2.6 Sunburst, Gemini 3.8 Flash and Gemini Nano Banana 2.1 against the unchanged pricing-source snapshot. The model pages distinguish short-context and cached text rates from long-context fees. Gemini Flash pricing used the December 2026 period. Standard rate cards did not use the Batch discounts."
   }
 }

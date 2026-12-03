@@ -1,3 +1,9 @@
+# v8.4.2 release candidate
+
+The fixed panel count is set in STEP2 and applied to the first OpenAI full-auto draft. Live GPT-6 Luna runs accepted four, six, and eight panels with matching frame counts. The six-panel draft passed after one same-model reading-order retry. STEP3 preserved all eight camera directions from the accepted eight-panel script. See the [v8.4.2 release notes](docs/releases/v8.4.2.md).
+
+The browser and Codex save instructions are in the updated manual. The eight-panel STEP4 returned a corrected image with automated status `repaired_unverified`. Its full-page visual check and the Windows save receipt are still pending.
+
 # v8.4.1 release candidate
 
 OpenAI full-auto chooses 4–8 panels from the story beats and carries the count through layout and drawing. Stage directions can use an unambiguous short name for a visible character’s silent reaction. Diagnostics identify the current work and step.

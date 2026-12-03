@@ -1,49 +1,44 @@
 {
   "format": 1,
-  "version": "8.4.1",
+  "version": "8.4.2",
   "skillSha256": "ac2e18d52cab560907206951ef70997aab7f24d46cce36cc1c6b7bd2ad616c1d",
-  "reviewedAt": "2026-12-03T04:04:49.709Z",
-  "reviewedSince": "2026-12-03T00:21:35.755Z",
+  "reviewedAt": "2026-12-03T08:27:05.248Z",
+  "reviewedSince": "2026-12-03T04:04:49.709Z",
   "sources": [
-    "The Windows full-auto run records for four independent subjects and readback of the original saved files, 2026-12-03.",
-    "The exact recorded STEP2/3 cast and scenario replay, the STEP4 prompt and image readbacks, and the paired independent layered artifacts.",
-    "The distribution-skill review presented to FURU before this release."
+    "The 3 December 2026 correction of the full-auto selector location and the approved single-row STEP2 design.",
+    "Three live v8.4.2 STEP2 runs at four, six, and eight panels, including a layout-retry case and the eight-panel STEP3 readback.",
+    "The bundled manga production SKILL.md and its existing script, camera, reading-order and output readback guidance."
   ],
   "findings": [
     {
       "disposition": "already_covered",
-      "observation": "A full-auto story may choose a different page count from another subject.",
-      "rule": "Check the approved script and production output with the panel count the application used.",
-      "reason": "The existing skill preserves the script, reading order, and selected panel count through the preflight and saved output review."
+      "observation": "The selected total must survive initial drafting, layout retry, and transition to a drawing prompt.",
+      "rule": "Keep explicit counts, approved scripts and reading order through preflight and final page readback.",
+      "reason": "The bundled workflow already covers those production checks. The new control location and run behavior belong in the operating manual."
     },
     {
       "disposition": "already_covered",
-      "observation": "Some story reactions were described by a short name without a spoken line.",
-      "rule": "Review the script, actual drawing request, and resulting actor on the page.",
-      "reason": "The workflow checks already cover actors and the actual page. Short-name binding belongs in the application and its regression tests."
+      "observation": "A live six-panel draft was rejected because of frame reading order and repaired without changing the count.",
+      "rule": "Validate panel numbering and reading order before drawing and check them again on the saved page.",
+      "reason": "The production workflow already checks these conditions. The automatic retry is part of the application runtime."
     },
     {
-      "disposition": "already_covered",
-      "observation": "A PNG, SVG and PSD can show the same page and carry one production record.",
-      "rule": "Reopen the actual saved outputs and confirm the recorded production information.",
-      "reason": "The current skill covers file readback. The suggested explicit cross-format wording and the duplicate-line edit were presented for review and have not been adopted."
+      "disposition": "not_generalized",
+      "observation": "The eight-panel subject and camera sequence were selected during a live test.",
+      "rule": "Keep validation examples separate from production defaults.",
+      "reason": "The subject, camera directions and panel count are evidence for one run. They should not constrain other works."
     }
   ],
   "checks": [
     {
-      "name": "Independent subjects and Windows save",
+      "name": "Live fixed-count scenarios",
       "result": "passed",
-      "evidence": "Read back the final PNGs and per-work script and drawing records. Full-auto chose 4, 4, 5 and 6 scene panels respectively."
+      "evidence": "Accepted scripts had 4, 6 and 8 numbered panels, matched their layout sizes, and passed STEP2 review under gpt-6-luna. The six-panel retry used the same model."
     },
     {
-      "name": "Windows layered exports and metadata",
+      "name": "Live eight-panel prompt assembly",
       "result": "passed",
-      "evidence": "Opened the PNG, SVG and PSD from the fourth work. Confirmed original dimensions and identical production JSON."
-    },
-    {
-      "name": "Actual cast replay",
-      "result": "passed",
-      "evidence": "Replayed the affected six-panel script with the exact captured character roster and checked the first three panels preserved both characters in STEP3. Related focused tests passed."
+      "evidence": "The gpt-6-luna STEP3 response preserved the eight camera directions verbatim and retained the accepted script."
     }
   ]
 }
