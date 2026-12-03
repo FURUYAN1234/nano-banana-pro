@@ -38,7 +38,7 @@ test('version updater synchronizes root lock metadata regardless of field order 
     assert.ok(updatedReadme.includes(heading + '\n\n### v1.0.1'), 'preserve the complete bilingual heading');
     assert.ok(/- \*\*\[Fix & UX\]\*\* Fix \/ 修正/.test(updatedReadme), 'new history must be English / Japanese');
     assert.ok(updatedReadme.indexOf('## Terms & Output Rights') < updatedReadme.indexOf(heading));
-    assert.ok(updatedReadme.includes('/releases/download/v1.0.1/ComfyUI_H3_'), 'current distribution links must follow the candidate version');
+    assert.ok(updatedReadme.includes('/releases/latest/download/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip'), 'the download link must keep pointing to a published release as the source version advances');
   } finally {
     assert.ok(resolve(root).startsWith(resolve(tmpdir()) + sep) && basename(root).startsWith('nano-version-'));
     rmSync(root, { recursive: true, force: true });
