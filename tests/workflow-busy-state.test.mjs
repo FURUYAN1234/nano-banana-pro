@@ -75,6 +75,7 @@ function harness(overrides = {}) {
     enhanceExpressions: true, enhanceBodyLang: false, enhanceEffects: false,
     enhanceBackgrounds: false, enhanceCameraWork: false, enhanceDialogue: false, enhanceGag: false,
     categories: [{ id: 'news', label: 'News', checked: true, keywords: 'news' }],
+    get inputModeRef() { return { current: this.inputMode }; },
     inputMode: 'manual', manualTopic: 'A generic short scene', searchTopic: '', targetDate: '2026-10-02',
     customLocation: '', customOutfit: '', punchlineType: 'Auto',
     bg360Image: null, bg360Analysis: null, bg360Enabled: false, bg360ImageParts: [],
@@ -172,6 +173,31 @@ test('the production API entry flushes pending topic typing before capturing inv
   assert.equal(events[0].flushReason, 'next-step');
   assert.equal(invocation.failureContext.userTopic, 'updated request');
   assert.equal(invocation.failureContext.scenario, state.scenario);
+});
+
+test('successive full-auto steps diagnose only the inputs of the current work', async () => {
+  const inputs = [];
+  const captured = new Error('captured before contacting a provider');
+  const workflow = harness({
+    assertImageInputBudget() {},
+    scenario: 'First work', finalPrompt: 'First image prompt',
+    inputMode: 'manual', manualTopic: 'First work topic', inputModeRef: { current: 'news' },
+    startApiWork(operation, metadata) {
+      inputs.push([operation, metadata.inputMode, metadata.failureContext]);
+      throw captured;
+    },
+  });
+  const { bind } = workflow;
+  observeTopic(workflow);
+  bind('beginApiWork');
+  await assert.rejects(bind('generateScenarioFromNews')(undefined, 'news'), err => err === captured);
+  await assert.rejects(bind('assemblePrompt')(true, 'Second work'), err => err === captured);
+  await assert.rejects(bind('generateImageOnce')(true, 'Second image prompt', { sourceScenario: 'Second work' }), err => err === captured);
+  assert.deepEqual(inputs.map(([step, mode, ctx]) => [step, mode, ctx.scenario, ctx.finalPrompt, ctx.userTopic]), [
+    ['step2', 'news', '', '', ''],
+    ['step3', 'news', 'Second work', '', ''],
+    ['step4', 'news', 'Second work', 'Second image prompt', ''],
+  ]);
 });
 
 for (const startStep of [3, 4]) {

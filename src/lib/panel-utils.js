@@ -2001,19 +2001,46 @@ const screenOnlyCast = (panelText, castList, candidates) => {
   });
 };
 
-// Resolve a short Japanese subject only in a concrete actor clause. Registering
-// every name suffix globally would turn ordinary words such as 花/光 into cast.
+const explicitActorMotion = /(?:用意(?:して|する|しながら)|持(?:って|つ|ち)|握(?:って|る|り)|運(?:んで|ぶ|び)|座(?:って|る|り)|立(?:って|つ|ち)|歩(?:いて|く|き)|走(?:って|る|り)|見(?:る|て|つめ)|笑(?:って|う|い)|頷(?:いて|く|き)|うなず(?:いて|く|き)|話(?:して|す|しながら)|聞(?:いて|く|き)|画面外|画角外|フレーム外)/u;
+// A continuation can describe the subject's body without naming them again.
+// Only use a bare body-part clause, never another actor's following reaction.
+const bodyActionParts = '(?:目|瞳|視線|背筋?|上体|首|顔|眉|口|肩|腕|腰|膝|[左右両片]?手)';
+const bodyActionVerb = '(?:向け|落と|引[くきい]|上げ|下げ|動か|閉じ|開[くきけ]|伸ば|傾け|戻[すし]|反ら|すくめ|結[ぶびん]|支え|押さえ)';
+const actorBodyReaction = new RegExp(`^[^、,，]{0,32}${bodyActionParts}(?:を|で)[^、,，]{0,24}${bodyActionVerb}`, 'u');
+const actorBodyContinuation = new RegExp(`^\\s*${bodyActionParts}(?:を|で)`, 'u');
+
+const framedShortSubject = (name, cameraLines) => {
+  const body = '(?:上半身|全身|半身|頭部|顔|頭|肩|腕|手|胴体|背中|腰|脚|足|視線)(?:の輪郭)?';
+  const placement = new RegExp(`(?<![\\p{Script=Han}\\p{Script=Katakana}A-Za-z0-9])${escapeRegex(name)}の(?:右|左)?${body}(?=[はがをもとや、，,。\\s]|$)[^。！？\\n]{0,36}(?:入れ|収め|捉え|映[すし]|写[すし]|見せ|残[すし]|描[くき])`, 'u');
+  return cameraLines.some(line => placement.test(line)
+    && !/(?:写真|肖像|画面内|映像内|絵の中|再現像|回想|画面外|画角外|映さない|描かない)/u.test(line));
+};
+
+// Resolve a short Japanese subject only with concrete evidence of their action
+// or framing. Registering every name suffix globally would count words like 花/光.
 const resolveLocalCastSubjects = (text, castList) => {
   const entries = collectCastNameEntries(castList);
-  return text.split(/(「[^」]*」|『[^』]*』|"[^"\n]*"|“[^”]*”)/gu).map((part, index) => index % 2 ? part : part.replace(
+  const quoted = /(「[^」]*」|『[^』]*』|"[^"\n]*"|“[^”]*”)/gu;
+  const unquoted = text.replace(quoted, '');
+  const cameraLines = unquoted.split('\n').filter(line => /^\s*\[?Camera\s*[:：]/iu.test(line));
+  return text.split(quoted).map((part, index) => index % 2 ? part : part.replace(
     /((?:^|[。！？\n:：、])\s*(?:(?:奥|背景|後方|手前|画面[左右])(?:では|で|には|に))?)([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]{1,12})(は|が)([^。！？\n]*)/gu,
     (clause, prefix, subject, particle, action) => {
-      const exact = entries.filter(entry => entry.aliases.includes(subject));
-      if (exact.length) return clause;
+      if (entries.some(entry => entry.aliases.includes(subject))) return clause;
       const candidates = entries.filter(entry => entry.nameOnly.length > subject.length && entry.nameOnly.endsWith(subject));
-      // Require active actor predicates, not noun fragments (話/顔を) or
-      // passive object descriptions such as 花が用意されている.
-      if (candidates.length !== 1 || !/(?:用意(?:して|する|しながら)|持(?:って|つ|ち)|握(?:って|る|り)|運(?:んで|ぶ|び)|座(?:って|る|り)|立(?:って|つ|ち)|歩(?:いて|く|き)|走(?:って|る|り)|見(?:る|て|つめ)|笑(?:って|う|い)|頷(?:いて|く|き)|うなず(?:いて|く|き)|話(?:して|す|しながら)|聞(?:いて|く|き)|画面外|画角外|フレーム外)/u.test(action)) return clause;
+      if (candidates.length !== 1) return clause;
+      const fragments = action.split(/[、,，]/u);
+      const firstOtherActor = fragments.findIndex((fragment, fragmentIndex) => {
+        if (fragmentIndex === 0) return false;
+        const nextSubject = fragment.trim().match(/^([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]{1,12})(?:は|が|も)/u)?.[1];
+        return nextSubject && entries.some(entry => entry !== candidates[0]
+          && (entry.aliases.includes(nextSubject) || entry.nameOnly.endsWith(nextSubject)));
+      });
+      const [first, ...continuations] = firstOtherActor < 0 ? fragments : fragments.slice(0, firstOtherActor);
+      const ownAction = [first, ...continuations].some(part => explicitActorMotion.test(part))
+        || actorBodyReaction.test(first)
+        || continuations.some(part => actorBodyContinuation.test(part) && actorBodyReaction.test(part));
+      if (!ownAction && !framedShortSubject(subject, cameraLines)) return clause;
       return `${prefix}${candidates[0].nameOnly}${particle}${action}`;
     },
   )).join('');

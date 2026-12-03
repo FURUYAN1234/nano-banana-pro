@@ -20,6 +20,63 @@ try {
     assert.match(result.prompt,/PAGE DOMINANT FIGURE F1: 客演者/);
     assert(result.plan.expectedCast.slice(1).every(p=>!p.names.includes('客演者')),'incoming figure must not add local guest bodies');
   });
+  test('a silent hero panel resolves the acting given name to its registered foreground owner', async () => {
+    const input = makeInput('ひなたは右足で踏み切り、大きく手を伸ばす。');
+    input.castList += '\n## 橋本ひなた\n黒い短髪。';
+    input.scenario = input.scenario.replace('"character":"客演者"', '"character":"橋本ひなた"')
+      .replace('ユウ「こちらだよ。」', 'セリフなし');
+    const result = await prepare(input);
+    assert.deepEqual(result.plan.expectedCast[0].names, ['橋本ひなた']);
+    assert.deepEqual(result.plan.panels[0].dialogueIds, []);
+    assert.equal(result.plan.composition.foregrounds[0].character, '橋本ひなた');
+    const absent = input.scenario.replace('ひなたは右足で踏み切り、大きく手を伸ばす。', 'ミオが椅子を動かす。');
+    await assert.rejects(prepare({ ...input, scenario: absent }), /可視人物/);
+  });
+  test('silent facial and posture reactions identify a unique short name as a physical cast member', async () => {
+    const input = makeInput('客演者が椅子から手を伸ばす。蓮は細い目を新聞へ落とし、口を結ぶ。');
+    input.castList += '\n## 三浦蓮\n細い目。\n## 大沢光\n丸い眉。';
+    input.scenario = input.scenario.replace(
+      '状況: ミオが椅子に座る。\nミオ「見えるね。」',
+      '状況: 蓮は右側で背を引き、眉を上げる。光が壁に差し、ミオは目を細める。\nミオ「見えるね。」',
+    );
+    const { plan, prompt } = await prepare(input);
+    assert.ok(plan.expectedCast[0].names.includes('三浦蓮'));
+    assert.ok(plan.expectedCast[1].names.includes('三浦蓮'));
+    assert.ok(!plan.expectedCast[1].names.includes('大沢光'));
+    assert.match(prompt, /CAST COUNT:[^\n]*\[三浦蓮\]/);
+
+    const ambiguous = await prepare({ ...input, castList: input.castList + '\n## 青木蓮\n長い髪。' });
+    assert.ok(!ambiguous.plan.expectedCast[0].names.some(name => name.endsWith('蓮')));
+    const quoted = await prepare({
+      ...input,
+      scenario: input.scenario.replace('蓮は細い目を新聞へ落とし、口を結ぶ。', '紙には「蓮は細い目を新聞へ落とす」と書いてある。'),
+    });
+    assert.ok(!quoted.plan.expectedCast[0].names.includes('三浦蓮'));
+  });
+  test('keeps silent short names supported by handling, framing and a continuous reaction', async () => {
+    const input = makeInput('客演者が身を乗り出す。律は左手でカメラを支え、撮影台の空きを探す。');
+    input.castList += '\n## 相沢律\n短いくせ毛。\n## 星野真琴\n銀縁眼鏡。\n## 稲葉光\n白いシャツ。';
+    input.scenario = input.scenario
+      .replace('[Camera: 高所から俯瞰]', '[Camera: 高所から俯瞰。奥の律の視線と真琴の肩を斜めに入れる。]')
+      .replace('状況: ミオが椅子に座る。', '状況: 真琴は画面左端の肩越しから味札を確かめ、まだ手を出さない。')
+      .replace('状況: ミオが椅子に座る。', '状況: 律は少し離れてカメラのレンズを札へ向け、口を結んだまま構図を測る。光が壁に差し、ミオは目を細める。');
+    const result = await prepare(input);
+    assert.deepEqual(result.plan.expectedCast.slice(0, 3).map(panel => panel.names.sort()), [
+      ['ユウ', '客演者', '相沢律'].sort(),
+      ['ミオ', '星野真琴'].sort(),
+      ['ミオ', '相沢律'].sort(),
+    ]);
+    assert.match(result.prompt.split('[PAGE FRAME P2 |')[1].split('[END PAGE FRAME P2]')[0],
+      /CAST COUNT:[^\n]*\[星野真琴\]/);
+
+    const notPresent = input.scenario
+      .replace('奥の律の視線と真琴の肩を斜めに入れる。', '写真の中の真琴の肩だけを入れる。')
+      .replace('律は少し離れてカメラのレンズを札へ向け、口を結んだまま構図を測る。',
+        '律は画面外で待機する。');
+    const alternate = await prepare({ ...input, scenario: notPresent });
+    assert.ok(!alternate.plan.expectedCast[1].names.includes('星野真琴'));
+    assert.ok(!alternate.plan.expectedCast[2].names.includes('相沢律'));
+  });
   test('a registered foreground annotation resolves to its one visible canonical actor',async()=>{
     for(const foreground of ['案内係（仮名）','案内係(仮名)']) {
       const input=makeInput('案内係が大きく手を振る。ユウが横で見上げる。','\n案内係（仮名）「どうぞ。」');

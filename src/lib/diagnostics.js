@@ -63,7 +63,7 @@ const investigationGuide = Object.freeze({
     '同じsessionId内のrunIdで1回の処理を追い、requestIdで送信・HTTP応答・本文メタ情報を結び付ける。再読込でsessionIdは変わる。',
     'エラー直前の設定・資料枚数・処理順・中断記録を調べる。フルオートと連続ループはworkflow.settingsのfullAuto・endless、続くSTEP2の開始と照合する。旧ログでendlessが欠ける場合、ループのON/OFFは不明。requestedModelとresponseModelを区別し、応答モデルの欠落を採用確認済みとしない。',
     'api.responseはHTTPの受信、api.payloadはJSON本文のメタ情報、workflow.endのsettledはbusy状態の終了を示す。どれも生成内容・品質の合格を単独では証明しない。',
-    '4〜8コマのSTEP3で配置案を採用できない場合は、failureContextのstageがstep3_layout_planとなり、配置案と具体的な検査理由をvalidationResponseとvalidationErrorで確認できる。',
+    '全自動は各工程へ渡した台本・指示文を記録する。STEP3の配置案を作る時点では、画像用の最終指示はまだ空欄。4〜8コマのSTEP3で配置案を採用できない場合は、failureContextのstageがstep3_layout_planとなり、配置案と具体的な検査理由をvalidationResponseとvalidationErrorで確認できる。',
     'workflow.warningは修復・候補保持を続ける途中の指摘であり、処理停止を意味しない。failureContextで元台本と判定理由を確認する。同じrunIdのworkflow.reviewが台本検査の最終結果で、outcomeはpassed/repaired/retained/best_effort、okは警告なしの合格かを示す。結果がまだないJSONは途中時点の記録として扱い、失敗や合格を推測しない。画像の品質合格は別に確認する。',
     '4〜8コマでローカル検出の境界候補が不足する場合、枠越え指定の有無によらず全体画像の実境界・カメラ・画風・人物・台詞を同じ1回のAPIで観察する。予定位置でコマを切り出さず、実境界と観察対象の対応が確定しない場合は未確認を保持し、自動修正しない。俯瞰とアオリは指定方向との一致も照合する。',
     '構図の偏りはSTEP2のPageComposition、STEP3の最終プロンプト、生成画像の順に切り分ける。配置の類似だけを描画欠陥や修復理由にせず、物語の効果と読順・見せ場の大きさを優先する。',

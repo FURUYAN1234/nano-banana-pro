@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "6637edc5daf91df39b9cae0ddf92b22acfb5455d3a96553d4dfb8a39d8da2ab4",
-  "manualVersion": "8.4.0",
-  "manualSourceSha256": "6365980933f84a97665c20c85ef12804d295d9c884e2dd59d040311ff1691f7e",
+  "manualVersion": "8.4.1",
+  "manualSourceSha256": "1f99a02205d59d8bd15b4a913a8e147452b02b767a97f042708a3c4e4b210681",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "160b7055f9fad5c74d8ceb34a8f1cb8421bc54bdfe2cde3af965690802a6091b"
+      "sha256": "80d7f7da38add0c5dacaf79179135db8d1a13f8bca19263d70f60fb639f7a65d"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "e40306ef3a194fcec8b4c9084ab9bb467da3e9b1b8a732b0dae019d6996f3bd2"
+      "sha256": "b266a6e360a6ffe67c612a0ef5a1af1a5fb8d4faed8ab195e8412104a7cee434"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "0acb37136d1e68a500a782e1466dfa1fd937fd0d1162e6e9a4714f73c4f9e5e0"
+      "sha256": "5723502d5135d04732521812082edc6c6a9fdfc94bfb7578e8c2e755ecd843fe"
     }
   ],
-  "readmeSha256": "707153e29ecf9b58e6bd37110cc1185ff0fd723c7df736aa28e8e02be7aa43a9",
+  "readmeSha256": "45e980a96b8795520b7c9ea88b496dc72550e5084860f05bd4543a4c9ff0d9ac",
   "readmeLanguageGaps": [],
-  "sourceTree": "e44f85cd5064706f6d08bfbbdd5297b6c675d89a",
-  "publicTree": "4e36d01756845534a540fbc73edd8469dd2eb227",
-  "packageSha256": "0e0160549c329192ffda2d32c6aa98c222435b541fc6f8519f5da803ae547af8",
+  "sourceTree": "1bbd3d3d28737d6298574d184535a1a44c6e6e80",
+  "publicTree": "deddfe205bb36a6351d6e94f7e91daa82fec5a63",
+  "packageSha256": "4dc0394ad712c3587739b810d816b443377f6728067c129e5638e23efd7e9fa5",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,11 +44,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Compared 84 pages across the operation manual and both API guides. Existing page dimensions and all 87 external links and link rectangles match the prior files. Inspected rendered operation manual pages 14 and 45 and the updated OpenAI and Gemini covers. All three use the v8.4.0 version. The operation guide describes the panel style tag and the Windows confirmed PNG test and web download destination. Compared the revised 53-page operation manual to the first v8.4.0 candidate. Only page 29 text changed. Page dimensions and all of its document links and rectangles match. Inspected the rendered page 29, including the added full-auto count instructions.",
-  "findings": "Compared the README structure and unchanged sections with v8.3.9. All 20 section headings and existing figures remain in their prior order. The current-version and release-asset references now use v8.4.0. Checked the revised Japanese and English descriptions of automatic PNG delivery, manual and native page count, scene-driven media, quoted tags, reference locks and Windows versus public web delivery against the corresponding app paths. The bilingual release notes include edge-adjacent layered export and unambiguous hiragana acting references. The real browser tests are of the functional candidate before version labeling. They confirmed native PNG, SVG and PSD outputs and their equivalent production records. Also reviewed the OpenAI fixed-count option, retry and resume semantics, and the updated workflow diagram against the current UI and provider code.",
+  "manualFindings": "Compared all 84 pages and embedded links with the preceding three PDFs. Rendered the changed Gemini guide cover and operation manual pages 20, 29 and 42. All version labels say v8.4.1. Checked the visible-character passage, automatic panel count and editable format instructions against the current version. Verified the published-candidate PDFs match the inspected files byte for byte.",
+  "findings": "Compared all twenty sections and retained the existing figures, guides and site links. Reviewed the bilingual descriptions of OpenAI full-auto panel planning and count, the treatment of silent registered characters, per-work diagnostics, Windows PNG readback, and layered SVG/PSD exports. The fourth real work kept six scene panels and both named characters through the first three panels. Read back the Windows PNG, SVG and PSD with the same embedded generation record and original dimensions.",
   "pricingReview": {
-    "version": "8.4.0",
-    "checkedAt": "2026-12-03T00:21:35.755Z",
+    "version": "8.4.1",
+    "checkedAt": "2026-12-03T03:55:09.512Z",
+    "sourceSha256": "6637edc5daf91df39b9cae0ddf92b22acfb5455d3a96553d4dfb8a39d8da2ab4",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://developers.openai.com/api/docs/models/gpt-6-luna",
@@ -57,7 +58,6 @@
       "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Compared current selector token prices to OpenAI short-context Standard and Google paid Standard, with Batch checked separately. Ten text model prices, Sunburst 2.6, both 2.5 variants, Gemini 3.8 Flash and Gemini Nano Banana 2.1 match the previous snapshot. Confirmed the Google temporary December rate for Gemini 3.8 Flash and the Nano Banana 2.1 output size tier. Updated the comparison date. No numeric rate change.",
-    "sourceSha256": "6637edc5daf91df39b9cae0ddf92b22acfb5455d3a96553d4dfb8a39d8da2ab4"
+    "findings": "Compared OpenAI short-context Standard text prices and image text, image and cached input and output rates. Checked GPT Image 2.6 Sunburst, the two GPT Image 2.5 models on their official pages, Gemini 3.8 Flash December prices, and the Gemini Nano Banana 2.1 size tiers. Kept the distinct Batch prices out of the Standard configuration. The displayed rates match the same-day official tables."
   }
 }

@@ -122,7 +122,12 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const [apiKey, setApiKeyState] = useState(initialApiSession.credentialPresent);
   const [showModal, setShowModal] = useState(false); // FIXEDCRITICAL RESTORE
   const [selectedEngine, setSelectedEngine] = useState(initialApiSession.provider || 'gemini'); // [v3.59] Dual Engine: 'gemini' | 'openai'
-  const [inputMode, setInputMode] = useState("news"); // 'news' | 'manual'
+  const [inputMode, setInputModeState] = useState("news"); // 'news' | 'manual'
+  const inputModeRef = useRef(inputMode);
+  const setInputMode = (value) => {
+    inputModeRef.current = typeof value === 'function' ? value(inputModeRef.current) : value;
+    setInputModeState(inputModeRef.current);
+  };
   const [manualTopic, setManualTopicState] = useState("");
   const [bookPageContext, setBookPageContext] = useState(null);
   const bookPageContextRef = useRef(null);
@@ -403,9 +408,11 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   // Capture the invocation, not whatever text React contains when a late request fails.
   const beginApiWork = (operation, metadata = {}) => {
     manualTopicInput.flush('next-step');
+    const mode = metadata.inputMode ?? inputModeRef.current;
     return startApiWork(operation, {
-    ...metadata, failureContext:{scenario,castList,userTopic:manualTopic,finalPrompt,
-      punchlineType,scenarioMode:getScenarioMode(),...metadata.failureContext},
+      ...metadata, inputMode: mode,
+      failureContext: { scenario, castList, userTopic: mode === 'manual' ? manualTopic : '', finalPrompt,
+        punchlineType, scenarioMode: getScenarioMode(), ...metadata.failureContext },
     });
   };
 
@@ -1131,12 +1138,13 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   // --- Step 2: Scenario ---
   const generateScenarioFromNews = async (categoriesOverride, inputModeOverride = null, options = {}) => {
     if (referenceEditorError) return showStatus(referenceEditorError);
-    beginApiWork('step2');
+    const effectiveInputMode = inputModeOverride || inputModeRef.current;
+    beginApiWork('step2', { inputMode: effectiveInputMode, scenarioLength: 0, promptLength: 0,
+      failureContext: { scenario: '', finalPrompt: '' } });
     if (!castList) return showStatus("先にキャラクターを解析してください。");
     if (isSearching) return;
 
     const effectiveCategories = Array.isArray(categoriesOverride) ? categoriesOverride : categories;
-    const effectiveInputMode = inputModeOverride || inputMode;
     const previousScenario = scenario;
     const autoSelectPanelCount = options.autoSelectPanelCount === true && isFullAutoModeRef.current && isOpenAIEngine;
     const fixedPanelCount = autoSelectPanelCount ? options.fixedPanelCount : undefined;
@@ -1507,7 +1515,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       ...(bookPageContextRef.current?{bookPresentation:{presentation:bookPageContextRef.current.presentation,pageIndex:bookPageContextRef.current.pageIndex,pageNumber:bookPageContextRef.current.pageNumber,displayPageNumber:bookPageContextRef.current.displayPageNumber,showTitle}}:{}),
       allowScenarioQualityWarning:true,
       providerFamily:getCurrentPromptProviderFamily(),
-      userDirection:inputMode==='manual'?manualTopic:'',
+      userDirection:inputModeRef.current==='manual'?manualTopic:'',
       imageEngineLabel:isOpenAIEngine?formatOpenAIImageEngineName(openAIImageQuality):GEMINI_IMAGE_MODEL.replace(/^gemini-nano-banana-/, 'Gemini Nano Banana '),
       scenarioModelLabel:OPENAI_SCENARIO_MODEL_OPTIONS.find(({id})=>id===scenarioUsedModelRef.current)?.label,
       // The API and Web copy paths append their own attachment-role manifest once.
@@ -1558,7 +1566,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }
     const promptScenarioEpoch = scenarioRunEpochRef.current;
     const currentScenario = overrideScenario || scenario;
-    beginApiWork('step3',{scenarioLength:currentScenario.length,failureContext:{scenario:currentScenario}});
+    beginApiWork('step3', { scenarioLength: currentScenario.length, promptLength: 0,
+      failureContext: { scenario: currentScenario, finalPrompt: '' } });
     if (!skipGuard && (!castList || !currentScenario)) return showStatus("キャストとシナリオが必要です。");
     invalidatePromptAssembly();
     const assemblyRun = promptAssemblyRunRef.current;
@@ -2386,11 +2395,12 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       showStatus(error.message);
       return false;
     }
-    beginApiWork('step4');
-    scenarioRunEpochRef.resume = { step: 4 };
-    setImageQualityNeedsRepair(false);
     const editablePrompt = overridePrompt ?? finalPrompt;
     const generationScenario = generationOptions.sourceScenario ?? scenario;
+    beginApiWork('step4', { scenarioLength: generationScenario.length, promptLength: editablePrompt.length,
+      failureContext: { scenario: generationScenario, finalPrompt: editablePrompt } });
+    scenarioRunEpochRef.resume = { step: 4 };
+    setImageQualityNeedsRepair(false);
     const generationWorkTitle = bookPageContextRef.current?.projectTitle || null;
     const workflowSource = { promptAssemblyRun: promptAssemblyRunRef.completedRun, finalPrompt: editablePrompt };
     let pageContract;

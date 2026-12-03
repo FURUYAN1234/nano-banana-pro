@@ -1,6 +1,34 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { registerBackground } from '../public/svg-export/background-registration.mjs';
+import { registerBackground, restoreRegisteredBalloons } from '../public/svg-export/background-registration.mjs';
+
+test('balloon export repairs only transparent donor pixels inside the registered original', async () => {
+  const width = 7, height = 5;
+  const source = new Uint8ClampedArray(width*height*4).fill(225);
+  for (let p=3; p<source.length; p+=4) source[p]=255;
+  const edited = new Uint8ClampedArray(source.length).fill(80);
+  for (let p=3; p<edited.length; p+=4) edited[p]=255;
+  const mask={x:2, y:2, w:3, h:1, covered:Uint8Array.of(1,1,1), text:new Uint8Array(3), body:new Uint8Array(3)};
+  const offset=4*(2*width+3);
+  edited.fill(0,offset,offset+4);
+  const matrix={a:1,b:0,c:0,d:1,e:0,f:0};
+  let repaired=false, closed=false;
+  const open=async()=>({
+    async repair(pixels, stride, m, region) {
+      assert.equal(stride,width); assert.equal(m,mask);
+      assert.deepEqual([...region.target],[0,1,0]);
+      pixels.set([88,91,95],offset); repaired=true;
+    },
+    async close(){closed=true;}
+  });
+  const result=await restoreRegisteredBalloons(source,edited,width,[mask],matrix,undefined,open);
+  assert.ok(repaired&&closed);
+  assert.deepEqual(result.transparentRepairs,[{balloon:1,pixels:1}]);
+  assert.deepEqual([...result.restored.slice(offset-4,offset+8)],[80,80,80,255,88,91,95,255,80,80,80,255]);
+  assert.deepEqual(result.restored.slice(0,offset-4),source.slice(0,offset-4));
+  await assert.rejects(restoreRegisteredBalloons(source,edited,width,[mask],{...matrix,e:width},undefined,open),/原稿の端まで届いていません/);
+  await assert.rejects(restoreRegisteredBalloons(source,edited,width,[mask],matrix,undefined,async()=>{throw Error('補完失敗');}),/補完失敗/);
+});
 
 const width = 240, height = 336;
 function page() {

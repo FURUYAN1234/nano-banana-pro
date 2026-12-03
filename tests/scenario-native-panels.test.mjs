@@ -355,7 +355,9 @@ test('normal provider supplies the same recognized identity context to generatio
 test('auto prompt uses story content without changing the manual prompt contract',()=>{
  const auto=prompts.getScenarioPrompt({...args,...mode,autoSelectPanelCount:true});
  assert.match(auto,/内容に基づくコマ数の自動選択/);
- assert.match(auto,/4コマで因果と結末/);
+ assert.doesNotMatch(auto,/4コマで因果と結末|場合だけ5〜8コマ|必要最小数を選ぶ/);
+ assert.match(auto,/同時に見せる動作|一枚の絵で同時に見せ/);
+ assert.match(auto,/4・5・6・7・8/);
  assert.match(auto,/文字数・カテゴリ名・偶然・交互選択で決めない/);
  assert.match(auto,/PanelCountReason:/);
  assert.doesNotMatch(auto,/実験的コマ割りは4〜8コマ|四コマモードは常に全4コマ|N（5〜8）/);

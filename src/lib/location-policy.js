@@ -63,7 +63,7 @@ export const createDynamicLocationPlan = ({
     anchorName: '',
     anchorDetails: null,
     anchors: [],
-    guidance: 'ニュース本文またはユーザー入力と、4コマで実際に行う行動を先に読み、出来事が最も自然に起きる安全で具体的な舞台を1つ自由に設計すること。既定候補や一般的な日常・夜・屋内という弱い一致に寄せず、シナリオとの因果関係を優先すること。最終的な舞台は非生体・非グロテスクで、一般向けの場所にすること。'
+    guidance: 'ニュース本文またはユーザー入力と、作中で実際に行う行動を先に読み、出来事が最も自然に起きる安全で具体的な舞台を1つ自由に設計すること。既定候補や一般的な日常・夜・屋内という弱い一致に寄せず、シナリオとの因果関係を優先すること。最終的な舞台は非生体・非グロテスクで、一般向けの場所にすること。'
   };
 };
 
@@ -79,7 +79,7 @@ export const assertSafeScenarioOutput = ({ location = '', scenario = '' } = {}) 
 const SAFE_LOCATION_RETRY_INSTRUCTION = `SAFE LOCATION RETRY:
 The previous response was rejected by the local safety gate. Generate the complete scenario again from scratch.
 Use only an external, non-organic, non-grotesque, general-audience setting. Do not mention or depict horror, gore, blood-soaked scenery, body interiors, internal organs, viscera, brain matter, flesh walls, living tissue, or creepy biological environments.
-Keep the requested topic, cast, four-panel structure, dialogue requirements, and output format.`;
+Keep the requested topic, cast, panel-count instructions, dialogue requirements, and output format.`;
 
 export const requestSafeScenario = async ({
   initialPrompt,
@@ -121,7 +121,7 @@ export const requestSafeScenario = async ({
       ? initialPrompt
       : retryContext?.kind === 'safety'
         ? `${initialPrompt}\n\n${SAFE_LOCATION_RETRY_INSTRUCTION}${retryText ? `\n\n${retryText}` : ''}`
-        : `${initialPrompt}\n\n${retryText || 'QUALITY RETRY: Rewrite the complete scenario and correct the failed quality requirement while preserving the topic, cast, dialogue intent, and four-panel structure.'}`;
+        : `${initialPrompt}\n\n${retryText || 'QUALITY RETRY: Rewrite the complete scenario and correct the failed quality requirement while preserving the topic, cast, dialogue intent, and panel-count instructions.'}`;
     let response;
     try {
       response = await requestScenario(prompt);

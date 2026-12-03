@@ -84,7 +84,11 @@ export default function LayeredSvgSaveButton({
         ? {...previous, elapsed: elapsed()} : previous), 250);
     let run, signal;
     try {
-      beginApiWork(format === 'psd' ? 'layered_psd_export' : 'layered_svg_export');
+      const saved = selectGenerationMetadataContext(historyItem);
+      beginApiWork(format === 'psd' ? 'layered_psd_export' : 'layered_svg_export', {
+        scenarioLength: saved?.scenario?.length ?? 0, promptLength: saved?.finalPrompt?.length ?? 0,
+        failureContext: {scenario: saved?.scenario ?? '', finalPrompt: saved?.finalPrompt ?? ''},
+      });
       run = getDiagnosticContext();
       signal = getApiWorkSignal(session.signal);
       if (!retained && (!page.file || page.outputIdentity !== outputIdentity)) {
@@ -146,9 +150,12 @@ export default function LayeredSvgSaveButton({
         if (run) endDiagnosticRun(run, 'cancelled');
         show({kind: 'cancelled'});
       } else {
-        if (run) endDiagnosticRun(run, 'failed', error);
         const rejected = error.code === 'SVG_EDIT_REJECTED';
-        if (rejected) page.edit = null;
+        if (rejected) {
+          page.edit = null;
+          error.diagnosticContext = {stage: 'layered_background_validation', validationError: error.message};
+        }
+        if (run) endDiagnosticRun(run, 'failed', error);
         show({kind: 'error', regenerate: rejected, message: error.message || '変換に失敗しました。'});
       }
     } finally {
@@ -190,7 +197,7 @@ export default function LayeredSvgSaveButton({
     })}
     <p>線の太さの推定とSVG・PSDへの変換は端末内で行います（API不要）。
     フキダシの裏を新しく描き足すときだけ、{provider === 'openai' ? resolveOpenAIImageOption(quality).label : 'Gemini'}の画像編集APIを使います（有料）。
-    新しい顔を検出した部分は端末内で補完・再検査します。同じ原稿・設定では、SVGとPSDが復元画像を共用します。
+    背景に生じた透明な欠けや新しい顔を端末内で補完し、結果を検査します。同じ原稿・設定では、SVGとPSDが復元画像を共用します。
     {Object.values(downloads).some(item => !item.savedFilename) && ' ブラウザー経由の保存先はダウンロード設定で確認できます。'}
     {psd && <span> PSDの編集用台詞は{psd.balloonCount}個中{psd.editableTextCount}個です。
       {psd.balloonCount > psd.editableTextCount && '未照合の' + (psd.balloonCount - psd.editableTextCount) + '個は印刷字形で保存しました。'}</span>}</p>

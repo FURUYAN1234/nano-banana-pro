@@ -246,7 +246,7 @@ export function prepareBalloonEditCanvases(original, masks) {
     guide:inset(guide,'black'),regions:mappedRegions,frame};
 }
 
-export async function applyEditedBackground(image, originalCanvas, rgba, masks, guide, frame = null) {
+export async function applyEditedBackground(image, originalCanvas, rgba, masks, guide, frame = null, onProgress) {
   const {width,height}=originalCanvas;
   let bitmap;
   try { bitmap=await createImageBitmap(image); }
@@ -295,33 +295,65 @@ export async function applyEditedBackground(image, originalCanvas, rgba, masks, 
     };
     const registration=registerBackground(sample(originalCanvas),sample(bitmap),blocked,w,h,hasClippedNativePixels);
     const registered=draw(registration.matrix);
-    const restored=rgba.slice();
-    for (const m of masks) {
+    const merged = await restoreRegisteredBalloons(rgba,registered,width,masks,originalToEdited,onProgress);
+    return {...merged,registration};
+  } finally { bitmap.close(); }
+}
+
+async function openBackgroundRepair() {
+  const {openLocalRepair} = await import('./local-background-repair.mjs');
+  return openLocalRepair();
+}
+
+export async function restoreRegisteredBalloons(rgba, registered, width, masks, originalToEdited, onProgress, openRepair = openBackgroundRepair) {
+  const height = rgba.length / (4*width);
+  const restored = rgba.slice();
+  const holes = [];
+  for (const [index,m] of masks.entries()) {
+    let target, count=0;
+    for (let i=0; i<m.covered.length; i++) {
+      if (!m.covered[i]) continue;
+      const x=m.x+i%m.w, y=m.y+Math.floor(i/m.w), p=4*(y*width+x);
+      if (missingOpaquePixel(rgba,registered,p)) {
+        const u=originalToEdited.a*(x+.5)+originalToEdited.c*(y+.5)+originalToEdited.e;
+        const v=originalToEdited.b*(x+.5)+originalToEdited.d*(y+.5)+originalToEdited.f;
+        if (u<=0 || u>=width || v<=0 || v>=height) {
+          throw rejectedEdit('フキダシの編集結果が原稿の端まで届いていません。');
+        }
+        target ??= new Uint8Array(m.covered.length);
+        target[i]=1;
+        count++;
+      } else {
+        restored[p]=registered[p]; restored[p+1]=registered[p+1]; restored[p+2]=registered[p+2];
+      }
+    }
+    if (target) holes.push({mask:m,target,balloon:index+1,pixels:count});
+  }
+  if (holes.length) {
+    const local=await openRepair();
+    try {
+      for (const {mask,target,balloon,pixels} of holes) {
+        onProgress?.(`フキダシ${balloon}の背景の透明欠け（${pixels}画素）を端末内で補完中`);
+        await local.repair(restored,width,mask,{target});
+      }
+    } finally { await local.close(); }
+  }
+  for (const m of masks) {
       let glyphs=0,matchingInk=0,paper=0,stillWhite=0;
       for (let i=0;i<m.covered.length;i++) {
         if (!m.covered[i]) continue;
         const p=4*((m.y+Math.floor(i/m.w))*width+m.x+i%m.w);
-        if (missingOpaquePixel(rgba,registered,p)) {
-          const x=m.x+i%m.w+.5, y=m.y+Math.floor(i/m.w)+.5;
-          const u=originalToEdited.a*x+originalToEdited.c*y+originalToEdited.e;
-          const v=originalToEdited.b*x+originalToEdited.d*y+originalToEdited.f;
-          throw rejectedEdit(u<=0 || u>=width || v<=0 || v>=height
-            ? 'フキダシの編集結果が原稿の端まで届いていません。'
-            : 'フキダシの編集結果に透明な欠けがあります。');
-        }
         if (m.text[i] && Math.max(rgba[p],rgba[p+1],rgba[p+2])<105) {
           glyphs++;
-          if (Math.max(...registered.subarray(p,p+3))<145) matchingInk++;
+          if (Math.max(...restored.subarray(p,p+3))<145) matchingInk++;
         } else if (m.body[i] && Math.min(rgba[p],rgba[p+1],rgba[p+2])>242) {
           paper++;
-          if (Math.min(...registered.subarray(p,p+3))>232) stillWhite++;
+          if (Math.min(...restored.subarray(p,p+3))>232) stillWhite++;
         }
-        restored[p]=registered[p];restored[p+1]=registered[p+1];restored[p+2]=registered[p+2];
       }
       if (glyphs>15 && paper && matchingInk/glyphs>.72 && stillWhite/paper>.74) {
         throw rejectedEdit('編集画像に元のフキダシと台詞が残っています。');
       }
     }
-    return {restored,registration};
-  } finally { bitmap.close(); }
+  return {restored,transparentRepairs:holes.map(({balloon,pixels})=>({balloon,pixels}))};
 }
