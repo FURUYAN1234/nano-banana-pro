@@ -1865,6 +1865,8 @@ Current live delivery status: see root PLAN.md, Nano Banana four-panel quality r
 
 ## v8.4.0 — Panel styles and Windows save verification
 
+The OpenAI full-auto controls add Auto and exact choices of 4, 5, 6, 7 or 8 panels. A wrong draft count retries STEP2 before layout and image generation, and an interrupted STEP2 retains its original setting. The production control was exercised in the built-in browser with test state. Provider fixtures cover responses and failure/retry, and the real three-format save case below used the automatic count.
+
 - Japanese panel style aliases enter the same rendering contract as the internal tags. Quoted tags stay in dialogue. A unique hiragana given name in action resolves to the registered cast member.
 - The Windows launcher confirms saved PNG bytes through the same local save service used by layered exports. A background edit near the page edge gains temporary working margins; the layered export retains the original geometry and the incomplete-coverage check.
 - The Windows API run used GPT-6 Luna and GPT Image 2.6 Sunburst/max at 2240×3168 without a model fallback. The automatically generated PNG and the SVG and PSD saved from the in-app browser had identical embedded production records. The final PSD contained the three top-level layers and four editable dialogue layers. The API review retained its repaired-unverified state and the rendered panel media were reviewed separately.

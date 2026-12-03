@@ -66,6 +66,7 @@ function harness(overrides = {}) {
     scenarioRunEpochRef: { current: 0 }, promptAssemblyRunRef: { current: 0 }, getWorkflowStep,
     promptAssemblyAbortRef: { current: null }, fullAutoAbortRef: { current: false },
     isFullAutoModeRef: { current: false }, qualityRetryAbortRef: { current: false },
+    fullAutoPanelCount: null,
     resolvedPunchlineTypeRef: { current: '' }, scenarioUsedModelRef: { current: null },
     recentScenarioTextsRef: { current: [] }, generationHistory: [], collectRecentScenarioOutcomes, collectRecentPageCompositions,
     createScenarioSourceKey: async () => '', findScenarioSourceKey: (...args) => scenarioHistory.findScenarioSourceKey(...args),
@@ -319,21 +320,25 @@ test('changing the scenario clears the interrupted-stage marker and invalidates 
   assert.equal(state.scenario,'User supplied replacement scenario');
 });
 
-test('stopping a new full-auto STEP2 before its request preserves the automatic panel decision on resume', async () => {
+test('stopping full-auto STEP2 before its request preserves the chosen panel setting on resume', async () => {
+ for (const fixedPanelCount of [null, 6]) {
   const timers=[], calls=[];
   const {state,bind}=harness({scenario:'',finalPrompt:'',
+    fullAutoPanelCount: fixedPanelCount,
     setTimeout:fn=>{timers.push(fn);return 1;},
-    generateScenarioFromNews:async(categories,mode,options)=>{calls.push([categories,mode,options.autoSelectPanelCount]);return 'scenario';},
+    generateScenarioFromNews:async(categories,mode,options)=>{calls.push([categories,mode,options]);return 'scenario';},
     assemblePrompt:async()=> 'prompt',regenerateImage:async()=>true,
   });
   const run=bind('runFullAuto');
   const old=run();
   const selected=state.categories;
   bind('stopApiProcessing')();
+  state.fullAutoPanelCount = 8;
   state.setTimeout=fn=>fn();
   await run({resume:true});
   timers[0](); await old;
-  assert.deepEqual(calls,[[selected,'news',true]]);
+  assert.deepEqual(calls,[[selected,'news',{autoSelectPanelCount:true,fixedPanelCount}]]);
+ }
 });
 
 test('the full-auto trigger resumes once, then the endless-loop trigger explicitly starts a new work', async () => {

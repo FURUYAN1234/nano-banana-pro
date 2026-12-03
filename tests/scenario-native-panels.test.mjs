@@ -363,6 +363,25 @@ test('auto prompt uses story content without changing the manual prompt contract
  assert.doesNotMatch(manual,/PanelCountReason:/);
  assert.match(manual,/実験的コマ割りは4〜8コマ/);
 });
+test('full-auto with a fixed count sends the selection and rejects a different count before review', async () => {
+ const calls = [];
+ let drafted = 0;
+ setFixtureResponse(async prompt => {
+  calls.push(prompt);
+  if (prompt.includes('構成監査')) return {text: JSON.stringify(reviewFor(6)), model:'fixture'};
+  return {text: 'Topic: 札\nLocation: 会館\nOutfit: 私服\nScenario:\n' + panels(++drafted === 1 ? 5 : 6), model:'fixture'};
+ });
+ const result = await provider.generateScenario({
+  ...args, ...mode, autoSelectPanelCount:true, fixedPanelCount:6
+ });
+ assert.equal(result.panelCountDecision.panelCount, 6);
+ assert.equal(drafted, 2);
+ assert.equal(calls.length, 3);
+ assert.match(calls[0], /指定された全6コマ/);
+ assert.doesNotMatch(calls[0], /PanelCountReason:|4コマで因果と結末/);
+ assert.match(calls[1], /exactly 6/);
+ assert.equal(validation.getScenarioPanelBlocks(result.scenario).length, 6);
+});
 test('provider selects either mode within the existing generation and review calls',async()=>{
  for (const count of [4,5,6,7,8]) {
   const calls=[], reason='必要な行動と判断がこの順序で過不足なく伝わる';

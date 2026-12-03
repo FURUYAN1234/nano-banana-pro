@@ -31,6 +31,9 @@ export default function ControlBar({
   isEndlessMode,
   setIsEndlessMode,
   isEndlessModeRef,
+  isOpenAIEngine,
+  fullAutoPanelCount,
+  onFullAutoPanelCountChange,
   isAborting,
   isApiProcessing = false,
   operationLocked = false,
@@ -150,6 +153,18 @@ export default function ControlBar({
             {isFullAutoMode ? (isAborting ? <Loader2 size={14} className="animate-spin" /> : <Square size={14} fill="currentColor" />) : <Zap size={14} />}
             {isFullAutoMode ? (isAborting ? '停止処理中...' : '⚡ 全自動モード（フルオート） ON') : '⚡ 全自動モード（フルオート） OFF'}
           </button>
+          {isOpenAIEngine && <label className="flex items-center gap-2 text-sm text-slate-300">
+            全自動のコマ数
+            <select
+              value={fullAutoPanelCount ?? ''}
+              onChange={event => onFullAutoPanelCountChange(event.target.value ? Number(event.target.value) : null)}
+              disabled={operationLocked || isFullAutoMode || isApiProcessing || isAborting}
+              className="rounded-lg border border-slate-500 bg-[#2d3a4d] px-3 py-2 text-white disabled:opacity-50"
+            >
+              <option value="">自動</option>
+              {[4, 5, 6, 7, 8].map(count => <option key={count} value={count}>{count}コマ</option>)}
+            </select>
+          </label>}
           
 
         </div>
@@ -158,7 +173,7 @@ export default function ControlBar({
         <div className={`workflow-mode-help flex flex-col justify-center text-[10px] leading-relaxed text-center transition-opacity duration-300 ${!apiKey ? 'text-slate-600 opacity-40' : 'text-slate-400'}`}>
             <span className="whitespace-normal text-slate-300 font-bold">💡 全自動モード（フルオート）の使い方：</span>
             <span className="whitespace-normal">・全自動をONにしてキャラシートを追加するか、人物設定を貼り付けて欄の外を押すと、STEP2が始まります。素材の認識中や認識後にもONにできます。</span>
-            <span className="whitespace-normal">・新しい作品はニュースから生成し、OpenAIは内容に応じて4〜8コマと配置を自動選択します。Geminiは4コマです。</span>
+            <span className="whitespace-normal">・新しい作品はニュースから生成します。OpenAIの「全自動のコマ数」は「自動」か4〜8コマから選べます。Geminiは4コマです。</span>
             <span className="whitespace-normal">・同じボタンで停止し、再度ONにすると未完了のSTEPから再開します。手動で進めた台本・プロンプトも引き継ぎます。</span>
             <span className="whitespace-normal">・台本まであればSTEP3、プロンプトまであればSTEP4へ進みます。通信を止めた工程は再実行し、STEP2の再開では入力した題材・設定を保持します。</span>
             <span className="whitespace-normal">・1作品の完了後に再度ONにすると新しい作品を開始します。途中から新しく作り直す場合は「シナリオ（STEP2）からやり直す」を使います。</span>

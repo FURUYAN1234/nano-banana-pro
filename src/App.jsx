@@ -508,6 +508,9 @@ function App() {
         isEndlessMode={isEndlessMode}
         setIsEndlessMode={setIsEndlessMode}
         isEndlessModeRef={isEndlessModeRef}
+        isOpenAIEngine={getEffectiveEngine(selectedEngine, enableOpenAIApi) === 'openai'}
+        fullAutoPanelCount={workflow.fullAutoPanelCount}
+        onFullAutoPanelCountChange={workflow.setFullAutoPanelCount}
         isAborting={isAborting}
         isApiProcessing={isApiProcessing||Boolean(mcpControlState?.claimed)}
         operationLocked={Boolean(mcpControlState?.claimed)}

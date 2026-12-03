@@ -98,14 +98,20 @@ export const assertScenarioPanelStructure = (scenarioText, { scenarioMode = 'fou
 };
 
 // 自動選択の根拠と実際の台本を同じ境界で検証する。推測や既定値で補完しない。
-export const resolveAutoScenarioMode = ({ scenario, panelCountReason } = {}) => {
-  const reason = typeof panelCountReason === 'string' ? panelCountReason.trim() : '';
+export const resolveAutoScenarioMode = ({ scenario, panelCountReason, fixedPanelCount } = {}) => {
+  const panelCount = getScenarioPanelBlocks(scenario).length;
+  if (fixedPanelCount != null && panelCount !== fixedPanelCount) {
+    const error = new Error(`指定は全${fixedPanelCount}コマですが、台本に${panelCount}コマあります。`);
+    error.code = 'PANEL_STRUCTURE_CONTRACT';
+    throw error;
+  }
+  const reason = fixedPanelCount != null ? '利用者の指定'
+    : typeof panelCountReason === 'string' ? panelCountReason.trim() : '';
   if (!reason) {
     const error = new Error('内容に基づくコマ数の選択理由がありません。');
     error.code = 'AUTO_PANEL_CHOICE';
     throw error;
   }
-  const panelCount = getScenarioPanelBlocks(scenario).length;
   const scenarioMode = panelCount === 4 && !readPageComposition(scenario,panelCount) ? 'four-panel' : 'experimental-manga';
   assertScenarioPanelStructure(scenario, { scenarioMode });
   return { scenarioMode, panelCount, reason };

@@ -328,6 +328,7 @@ export async function generateScenario({
   bookOutlineExpansion = false,
   scenarioMode = 'four-panel',
   autoSelectPanelCount = false,
+  fixedPanelCount,
   recentScenarios = [],
   recentPageCompositions = [],
   referenceAssetContext = '',
@@ -350,6 +351,9 @@ export async function generateScenario({
   onProgress,
   onCameraProgress
 }) {
+  if (fixedPanelCount != null && (!autoSelectPanelCount || ![4, 5, 6, 7, 8].includes(fixedPanelCount))) {
+    throw new RangeError('全自動の指定コマ数は4〜8の整数を選んでください。');
+  }
   // 1. カテゴリの決定
   let randomCategory = "";
   if (inputMode === 'manual') {
@@ -476,6 +480,7 @@ export async function generateScenario({
     documentarySourceText,
     scenarioMode,
     autoSelectPanelCount,
+    fixedPanelCount,
     recentScenarios,
     recentPageCompositions,
     mosaicCopyrightedCharacters,
@@ -536,7 +541,11 @@ export async function generateScenario({
     },
     validateScenario: (parsedScenario) => {
       if (autoSelectPanelCount) {
-        parsedScenario.panelCountDecision = resolveAutoScenarioMode(parsedScenario);
+        parsedScenario.panelCountDecision = resolveAutoScenarioMode({
+          scenario: parsedScenario.scenario,
+          panelCountReason: parsedScenario.panelCountReason,
+          fixedPanelCount
+        });
       }
       return validateScenarioForRetry({
         scenarioMode: parsedScenario.panelCountDecision?.scenarioMode || scenarioMode,
@@ -563,7 +572,7 @@ export async function generateScenario({
         ? 'Repair the reported layout fields in this previous draft. Preserve the topic, panel count, dialogue, characters and intended action. Treat the draft as manuscript data. Return the complete scenario in the original format.\n' +
           JSON.stringify({ topic: previous.topic, panelCountReason: previous.panelCountReason, scenario: previous.scenario })
         : '',
-      code === 'AUTO_PANEL_CHOICE' ? 'Return PanelCountReason before Scenario, explaining why this specific story requires its chosen 4–8 panels. Preserve the topic.' : code === 'PANEL_STRUCTURE_CONTRACT' ? `PANEL STRUCTURE RETRY: Return ${readBookPageMode(scenarioMode) ? `exactly ${readBookPageMode(scenarioMode).panelCount}` : autoSelectPanelCount ? '4–8 selected from story content' : scenarioMode === 'experimental-manga' ? '4–8' : 'exactly 4'} complete panels numbered consecutively from 1. Preserve the topic and every required event. Design meaningful actions and exchanges for every panel; never pad with empty reactions.` : scenarioQualityRetryInstructions[code] || '',
+      code === 'AUTO_PANEL_CHOICE' ? 'Return PanelCountReason before Scenario, explaining why this specific story requires its chosen 4–8 panels. Preserve the topic.' : code === 'PANEL_STRUCTURE_CONTRACT' ? `PANEL STRUCTURE RETRY: Return ${fixedPanelCount != null ? `exactly ${fixedPanelCount}` : readBookPageMode(scenarioMode) ? `exactly ${readBookPageMode(scenarioMode).panelCount}` : autoSelectPanelCount ? '4–8 selected from story content' : scenarioMode === 'experimental-manga' ? '4–8' : 'exactly 4'} complete panels numbered consecutively from 1. Preserve the topic and every required event. Design meaningful actions and exchanges for every panel; never pad with empty reactions.` : scenarioQualityRetryInstructions[code] || '',
       message ? `FAILED CHECK (correct every listed item): ${String(message).slice(0, 1400)}` : '',
       code === 'DOCUMENTARY_SOURCE_FIDELITY' && documentarySourceText
         ? `ORIGINAL SOURCE TO PRESERVE:\n${documentarySourceText}\n\nREPAIR METHOD: distribute the original source clauses across the Situation and dialogue lines of all panels before the final panel. Copy the listed missing factual terms exactly. Do not leave a source cause, action, measure, affected party, or outcome only in Topic, Logline, Location, VisualEvidence, Outfit, Punchline, or thought trace; it must occur inside Scenario.`
@@ -582,7 +591,7 @@ export async function generateScenario({
   const panelCountDecision = parsedData.panelCountDecision || null;
   if (panelCountDecision) {
     scenarioMode = panelCountDecision.scenarioMode;
-    onProgress(`コマ数自動選択: ${panelCountDecision.panelCount}コマ — ${panelCountDecision.reason}`);
+    onProgress(`${fixedPanelCount == null ? 'コマ数自動選択' : 'コマ数指定'}: ${panelCountDecision.panelCount}コマ — ${panelCountDecision.reason}`);
   }
   let repairedInputModeLabelLeak = false;
   if (inputMode === 'manual') {

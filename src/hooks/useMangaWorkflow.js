@@ -374,6 +374,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   }, [isFullAutoMode]);
   const [isEndlessMode, setIsEndlessMode] = useState(false); // [v2.86] 無限ループ生成フラグ
   const isEndlessModeRef = useRef(false);
+  const [fullAutoPanelCount, setFullAutoPanelCount] = useState(null);
   const [fullAutoStep, setFullAutoStep] = useState(0); // 0=待機, 2=STEP2, 3=STEP3, 4=STEP4
   // eslint-disable-next-line no-unused-vars
   const [fullAutoCountdown, setFullAutoCountdown] = useState(0); // カウントダウン表示用
@@ -1138,6 +1139,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     const effectiveInputMode = inputModeOverride || inputMode;
     const previousScenario = scenario;
     const autoSelectPanelCount = options.autoSelectPanelCount === true && isFullAutoModeRef.current && isOpenAIEngine;
+    const fixedPanelCount = autoSelectPanelCount ? options.fixedPanelCount : undefined;
 
     if (effectiveInputMode === 'manual' && !manualTopic.trim()) {
       alert("自由入力トピックを入力してください。");
@@ -1149,7 +1151,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }
 
     const scenarioRunEpoch = invalidateScenarioRun();
-    scenarioRunEpochRef.resume = { step: 2, autoSelectPanelCount };
+    scenarioRunEpochRef.resume = { step: 2, autoSelectPanelCount, fixedPanelCount };
     setIsSearching(true);
     setExplanation("");
     setExplanationNotice("");
@@ -1202,6 +1204,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       const result = await generateScenario({
         scenarioMode:getScenarioMode(),
         autoSelectPanelCount,
+        fixedPanelCount,
         recentPageCompositions: collectRecentPageCompositions([previousScenario, ...recentSources]),
         recentScenarios: collectRecentScenarioOutcomes([
           { scenario: previousScenario, sourceKey: findScenarioSourceKey(previousScenario, recentSources) }, ...recentSources,
@@ -1248,7 +1251,11 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       }
 
       if (autoSelectPanelCount) {
-        const decision = resolveAutoScenarioMode({scenario:result.scenario,panelCountReason:result.panelCountDecision?.reason});
+        const decision = resolveAutoScenarioMode({
+          scenario: result.scenario,
+          panelCountReason: result.panelCountDecision?.reason,
+          fixedPanelCount
+        });
         const nextExperimental = decision.scenarioMode === 'experimental-manga';
         if (nextExperimental !== isExperimentalPage()) {
           const nextPage = promptAssemblyRunRef.pages?.[nextExperimental ? 'experimental' : 'normal'];
@@ -3374,8 +3381,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     scenarioRunEpochRef.fullAutoRun = fullAutoRun;
     if (isOpenAIEngine) cacheCurrentPage();
     let fullAutoEpoch = invalidateScenarioRun();
+    const fixedPanelCount = continuing ? pending?.fixedPanelCount : fullAutoPanelCount;
     scenarioRunEpochRef.resume = { step: startStep,
-      autoSelectPanelCount: startStep === 2 && (!continuing || pending?.autoSelectPanelCount === true) };
+      autoSelectPanelCount: startStep === 2 && (!continuing || pending?.autoSelectPanelCount === true),
+      fixedPanelCount };
     let nextRoundQueued = false;
     const ownsRun = () => scenarioRunEpochRef.fullAutoRun === fullAutoRun;
     const isCurrent = () => ownsRun() && scenarioRunEpochRef.current === fullAutoEpoch && !fullAutoAbortRef.current;
@@ -3430,7 +3439,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
     if (!isCurrent()) return;
     const scenarioRequest = generateScenarioFromNews(overrideCategories, continuing ? inputMode : "news",
-      { autoSelectPanelCount: continuing ? pending?.autoSelectPanelCount === true : true });
+      { autoSelectPanelCount: continuing ? pending?.autoSelectPanelCount === true : true, fixedPanelCount });
     fullAutoEpoch = scenarioRunEpochRef.current;
     generatedScenario = await scenarioRequest;
     if (!isCurrent()) return;
@@ -4038,6 +4047,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     isDragging,
     isEndlessMode,
     isEndlessModeRef,
+    fullAutoPanelCount,
+    setFullAutoPanelCount,
     isEnhancePanelOpen,
     isEnhancing,
     isFallbackUsed,
