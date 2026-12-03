@@ -55,12 +55,14 @@ export async function convertMangaImage(blob,expected,onProgress,requestEdit){
     onProgress('画像AIでフキダシの裏を描画中');
     const edit = await requestEdit({source,mask:editMask,guide:guideImage,width,height,regions:maskRegions});
     onProgress('編集画像を原稿に位置合わせ中');
-    const output = await applyEditedBackground(edit.image,original,src,masks,guide,frame);
+    const output = await applyEditedBackground(edit.image,original,src,masks,guide,frame,onProgress);
     restored = output.restored;
     onProgress('描き足した範囲を検査中');
     const repairs = await inspectPaintedFaces(restored,width,masks,onProgress);
     editInfo = {model:edit.model,quality:edit.quality,registration:output.registration.method};
-    if (repairs.length) editInfo.localRecovery = {model:'LaMa 512', balloons:repairs};
+    if (repairs.length || output.transparentRepairs.length) editInfo.localRecovery = {
+      model:'LaMa 512', balloons:repairs, transparentRepairs:output.transparentRepairs
+    };
   }
   const bubbles=masks.map((m,i)=>{
     const id='balloon-'+(i+1),candidate=words.get(i);

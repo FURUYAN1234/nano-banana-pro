@@ -1,5 +1,4 @@
-// Run only on a face whose detection window lies inside new paint. The provider
-// remains the source for the rest of the balloon and for every accepted balloon.
+// Only the specified defect is written back. Other background pixels retain the provider's artwork.
 const modelSize = 512;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -11,9 +10,9 @@ function context(width, height) {
   return ctx;
 }
 
-export function correctionArea(mask, face, width, height) {
-  const {cx, cy, size} = face;
-  const target = mask.covered.map((covered, i) => {
+export function correctionArea(mask, region, width, height) {
+  const {cx, cy, size} = region;
+  const target = region.target ?? mask.covered.map((covered, i) => {
     const x = i % mask.w, y = Math.floor(i / mask.w);
     return covered && Math.abs(x - cx) < 1.18 * size && y > cy - 1.18 * size && y < cy + 2.2 * size ? 1 : 0;
   });
@@ -25,7 +24,8 @@ export function correctionArea(mask, face, width, height) {
     top = Math.min(top, y); bottom = Math.max(bottom, y);
   }
   if (right < left) throw new Error('補完対象の画素を特定できませんでした。');
-  const margin = Math.max(2, Math.round(size * .265));
+  const span = Math.max(right - left + 1, bottom - top + 1);
+  const margin = Math.max(2, Math.round((size ?? span) * .265));
   const side = Math.ceil((Math.max(right - left + 1, bottom - top + 1) + 2 * margin) * 1.78);
   const w = Math.min(side, width), h = Math.min(side, height);
   return {target, margin, w, h,
@@ -102,8 +102,8 @@ export async function openLocalRepair() {
   const session = await ort.InferenceSession.create(url('lama-512.onnx'), {executionProviders: ['wasm']});
   return {
     close: () => session.release(),
-    async repair(pixels, width, mask, face) {
-      const area = correctionArea(mask, face, width, pixels.length / (4*width));
+    async repair(pixels, width, mask, region) {
+      const area = correctionArea(mask, region, width, pixels.length / (4*width));
       const source = context(area.w, area.h);
       const original = source.createImageData(area.w, area.h);
       for (let y = 0; y < area.h; y++) {
@@ -118,6 +118,13 @@ export async function openLocalRepair() {
       const n = modelSize, count = n*n;
       const small = scaled(source.canvas, n, n), rgba = small.getImageData(0, 0, n, n);
       const binary = Uint8Array.from({length: count}, (_, i) => targetAt((i%n+.5)/n, (Math.floor(i/n)+.5)/n));
+      // A sparse missing pixel can be smaller than one model pixel in a large balloon.
+      if (region.target) for (let i=0; i<region.target.length; i++) {
+        if (!region.target[i]) continue;
+        const x = Math.floor((mask.x + i%mask.w + .5 - area.x)*n/area.w);
+        const y = Math.floor((mask.y + Math.floor(i/mask.w) + .5 - area.y)*n/area.h);
+        binary[y*n+x] = 1;
+      }
       const cover = paddingMask(binary, area.margin*n / Math.max(area.w, area.h));
       const input = new Float32Array(4*count);
       for (let i = 0; i < count; i++) {
