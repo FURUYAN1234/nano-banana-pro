@@ -18,7 +18,7 @@
   ],
   "readmeSha256": "c4938e53e1fc6c248773dd73248939c9556b2224fd27fa9fd0b4d506897e679c",
   "readmeLanguageGaps": [],
-  "sourceTree": "3a8bdbef649a566f82fe65ecc8dbadfc7cdb6685",
+  "sourceTree": "df0405d0b07f2da6d4c7cd88461a7fde556d460a",
   "publicTree": "5a2ad4a2fa40a630c6e4e56fc7ab2d3e1cfe3546",
   "packageSha256": "1c9a32489c3b42a0d1efa65d0d171f13145a3d9a2cb41665918db78e1963a4d6",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -45,7 +45,7 @@
     "CLIP Drop / 習作・ベータ版"
   ],
   "manualFindings": "Compared both browser setup pages with their current settings and previous PDF page renders. Preserved all 87 prior PDF link destinations and added the three official guides. Reviewed the changed Chrome and Edge instructions on page 45, the Codex and MCP instructions on page 46, and v8.4.2 footers across all 86 pages. The release PDFs match the reviewed files.",
-  "findings": "Compared all 20 bilingual README headings with the prior candidate and reviewed both browser settings, the current site and port, the normal Windows launcher and browser save paths, the Codex and MCP instructions, and optional artwork and video integrations. Desktop and narrow isolated browser sessions copied both browser variants and saved a PNG without an API request. Checked the chapter order and all subtitles in the completed video. The FourPanel download and its FAQ use the published v8.4.1 release asset; the URL returned HTTP 200.",
+  "findings": "Compared all 20 bilingual README headings with the prior candidate and reviewed both browser settings, the current site and port, the normal Windows launcher and browser save paths, the Codex and MCP instructions, and optional artwork and video integrations. Desktop and narrow isolated browser sessions copied both browser variants and saved a PNG without an API request. Checked the chapter order and all subtitles in the completed video. The FourPanel download and its FAQ use the published v8.4.1 release asset; the URL returned HTTP 200. In the fixed-panel-count route, compared the initial story instructions against all five selectable totals and verified that a later repair with an extra panel cannot replace the accepted script in the provider test. The in-app positioning remains unchanged pending design review.",
   "pricingReview": {
     "version": "8.4.2",
     "checkedAt": "2026-12-03T06:01:12.796Z",

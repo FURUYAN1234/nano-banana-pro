@@ -521,9 +521,10 @@ const EXPRESSIVE_BORDER_AUTHORING = `【変形枠と複数の前景】曲線や�
 const ACTION_CLIMAX_AUTHORING = '【高速アクションの山場】接近・跳躍・滑降などでは運動量の大きい一瞬を選ぶ。運動の起点、最もレンズに近づく部位、抜ける方向を先に紙面へ置く。何を蹴る・押す・支点に回るのか、重心がどこへ移ったかを状況行に描ける言葉で書く。超広角なら奥の顔からねじった胴を通り、手前の部位が何倍にも迫る斜線を作る。動きに合う流線の束を主役の背後に、実際に音が出る瞬間は短い描き文字を音源横の余白に設計する。前後の小コマで溜めと静止を読ませる。無音・効果線なし等の指定は対象コマに適用する。越境は受けコマの方向と部位を通す空間をplacementに記す。原文のカメラ・動作・読順を保ち、静かな話や望遠には固有の間合いを残す。';
 export const SCENARIO_PAGE_COMPOSITION = `${BASE_SCENARIO_PAGE_COMPOSITION}\n${EXPRESSIVE_BORDER_AUTHORING}\n${ACTION_CLIMAX_AUTHORING}`;
 
-export function scenarioPageCompositionInstruction(mode) {
+export function scenarioPageCompositionInstruction(mode, fixedPanelCount) {
   const book = readBookPageMode(mode);
-  if (!book) return SCENARIO_PAGE_COMPOSITION;
+  if (!book) return fixedPanelCount == null ? SCENARIO_PAGE_COMPOSITION
+    : SCENARIO_PAGE_COMPOSITION.replaceAll('4〜8コマ', `全${fixedPanelCount}コマ`);
   if (book.panelCount >= 2) return BOOK_DOMINANT_FIGURE_SELECTION + SCENARIO_PAGE_COMPOSITION.replaceAll('4〜8コマ', `${book.panelCount}コマ`)
     .replace(/既存配置も使える: .*?既存IDならframesは不要。/, book.panelCount<4?'2〜3コマはfreeとframesで設計する。vertical_pageは縦積みを選ぶ場合だけ使え、その時framesは不要。':'$&')
     .replace('heroPanelsには山場のコマ番号を必ず入れ、foregroundsかbreakoutsの少なくとも一方を具体的な要素で満たす。状況・reasonに「はみ出す」と書くだけで両配列を[]にしてはいけない。使用しない側と不要なbleedだけを[]にする（原文の明示制約によるrestraintReasonがある場合を除く）。','heroPanelsにはこのページの見せ場を記す。まず物語の見せ場から前景・枠越えを積極的に検討し、身体の連続と受入余白を設計する。採用する演出はforegroundsかbreakoutsの具体的な人物・部位・接続先で表し、状況だけに書いて配列から落とさない。使用しない配列は[]にする。毎ページのノルマにしない。両方を使わない案では、静かな表情や余韻、明示構図、必要な道具や台詞の読みやすさなど、この物語で枠内の大小差を選ぶ理由をrestraintReasonに記す。')

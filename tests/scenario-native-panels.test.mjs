@@ -384,6 +384,42 @@ test('full-auto with a fixed count sends the selection and rejects a different c
  assert.match(calls[1], /exactly 6/);
  assert.equal(validation.getScenarioPanelBlocks(result.scenario).length, 6);
 });
+
+test('every fixed count sets the story plan and exact output headings in the initial prompt', () => {
+ for (const fixedPanelCount of [4,5,6,7,8]) {
+  const prompt = prompts.getScenarioPrompt({ ...args, scenarioMode:'four-panel', inputMode:'news', autoSelectPanelCount:true, fixedPanelCount });
+  assert.match(prompt,new RegExp(`指定された全${fixedPanelCount}コマで1ページを設計`));
+  assert.ok(prompt.includes(`読者に見せる${fixedPanelCount}つの瞬間`),'plan the scenes around the fixed count');
+  assert.ok(prompt.includes(`[1コマ目: 導入]から[${fixedPanelCount}コマ目: 結末]まで`),'use concrete first and last headings');
+  assert.ok(!/4〜8コマ|コマ数を先に決めず|起承転結|PanelCountReason:/.test(prompt),'omit the automatic count and four-beat instructions');
+ }
+});
+
+test('a wrong-count payoff repair does not discard the accepted fixed-count draft', async () => {
+ let reviews = 0;
+ let repairs = 0;
+ const valid = panels(6);
+ const invalid = panels(7);
+ setFixtureResponse(async prompt => {
+  if (prompt.includes('【修正への反映】')) {
+   repairs++;
+   return {text:invalid, model:'fixture'};
+  }
+  if (prompt.includes('構成監査')) {
+   const review = reviewFor(++reviews === 1 ? 6 : 7);
+   if (reviews === 1) review.payoff_clarity = {
+    material_failure:true, evidence:'最後の札が並ぶ理由が分かりにくい。', correction:'札を動かす意図を絵で明確にする。'
+   };
+   return {text:JSON.stringify(review), model:'fixture'};
+  }
+  return {text:'Topic: 札\nLocation: 会館\nOutfit: 私服\nScenario:\n'+valid, model:'fixture'};
+ });
+ const result = await provider.generateScenario({ ...args, ...mode, autoSelectPanelCount:true, fixedPanelCount:6 });
+ assert.ok(repairs > 0);
+ assert.equal(reviews,1,'the wrong-count repair never reaches review');
+ assert.equal(validation.getScenarioPanelBlocks(result.scenario).length,6);
+ assert.equal(result.panelCountDecision.panelCount,6);
+});
 test('provider selects either mode within the existing generation and review calls',async()=>{
  for (const count of [4,5,6,7,8]) {
   const calls=[], reason='必要な行動と判断がこの順序で過不足なく伝わる';

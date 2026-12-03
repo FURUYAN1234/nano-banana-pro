@@ -636,8 +636,13 @@ export async function generateScenario({
     validateRepair: (candidate) => {
       let normalizedCandidate = isNativePageMode(parsedData.panelCountDecision?.scenarioMode || scenarioMode)
         ? normalizeGeneratedPageComposition(candidate) : candidate;
+      const candidatePanelCount = getScenarioPanelBlocks(normalizedCandidate).length;
+      if (panelCountDecision && candidatePanelCount !== panelCountDecision.panelCount) {
+        throw Object.assign(new Error(`構成の修正案は${candidatePanelCount}コマです。採用済みの${panelCountDecision.panelCount}コマを維持してください。`),
+          {code:'PANEL_STRUCTURE_CONTRACT'});
+      }
       const originalComposition=readPageComposition(parsedData.scenario,getScenarioPanelBlocks(parsedData.scenario).length);
-      const revisedComposition=readPageComposition(normalizedCandidate,getScenarioPanelBlocks(normalizedCandidate).length);
+      const revisedComposition=readPageComposition(normalizedCandidate,candidatePanelCount);
       if(originalComposition&&!samePageComposition(originalComposition,revisedComposition)) {
         throw Object.assign(new Error('PageComposition: 構成監査の修正で決定済みのページ演出を削除・変更できません。'),{code:'PAGE_COMPOSITION_CONTRACT'});
       }

@@ -351,19 +351,23 @@ export const getScenarioPrompt = ({
   const panelTotal = fixedPanelCount ?? (experimental ? '4〜8' : '4');
   const lastPanel = experimental ? '最終コマ' : '4コマ目';
   const beforeEnding = experimental ? '最終コマより前の各コマ' : '1〜3コマ目';
+  const panelHeadingSpan = fixedPanelCount == null
+    ? `[1コマ目: 導入]から選んだN（${panelTotal}）の[Ｎコマ目: 結末]まで`
+    : `[1コマ目: 導入]から[${fixedPanelCount}コマ目: 結末]まで`;
+  const storySpan = fixedPanelCount == null ? `${panelTotal}コマの起承転結` : `指定された全${fixedPanelCount}コマ`;
   // Adapt only internal rule text; user input and reference data remain verbatim.
   const panelRule = (rule) => experimental ? String(rule)
     .replaceAll('1〜3コマ目', beforeEnding).replaceAll('2〜3コマ目', '中盤の各コマ')
     .replaceAll('4コマ目', lastPanel).replaceAll('4コマ', panelTotal + 'コマ') : rule;
   const panelFormat = experimental
-    ? '[1コマ目: 導入]から選んだN（' + panelTotal + '）の[Ｎコマ目: 結末]まで、半角数字で連番の見出しを出力する。各コマに以下の全項目を必ず書く。途中を省略したり、この例のＮをそのまま出力しない。\n[nコマ目: そのコマの役割]\n[EMOTION: XXX]\n[Camera: XXX]\nBalloonLayout: (台詞順のJSON配列)\n状況: (場面内の人物・物の相対関係と変化、そのCamera投影、働きかけと反応)\n演出: (音が動作を伝えるコマだけ、音源・位置と描き文字「本文」。静かな間ではこの行を省く)\nキャラ名「短いセリフ。」（発話のない演出ならセリフなし）'
+    ? `${panelHeadingSpan}、半角数字で連番の見出しを出力する。各コマに以下の全項目を必ず書く。途中を省略したり、この例の${fixedPanelCount == null ? 'Ｎ' : 'n'}をそのまま出力しない。\n[nコマ目: そのコマの役割]\n[EMOTION: XXX]\n[Camera: XXX]\nBalloonLayout: (台詞順のJSON配列)\n状況: (場面内の人物・物の相対関係と変化、そのCamera投影、働きかけと反応)\n演出: (音が動作を伝えるコマだけ、音源・位置と描き文字「本文」。静かな間ではこの行を省く)\nキャラ名「短いセリフ。」（発話のない演出ならセリフなし）`
     : [1, 2, 3, 4].map((n, index) => '[' + n + 'コマ目: ' + ['起', '承', '転', '結'][index] + ']\n[EMOTION: XXX]\n[Camera: XXX]\nBalloonLayout: (上記の形式のJSON配列、台詞順)\n状況: (場面内の人物・物の相対関係と変化、そのCamera投影、働きかけと反応)\n演出: (音が動作を伝えるコマだけ、音源・位置と描き文字「本文」。静かな間ではこの行を省く)\nキャラ名「短いセリフ。」').join('\n\n');
   const autoPanelInstruction = `【内容に基づくコマ数の自動選択】コマ数を先に決めず、今回の題材で読者にどの瞬間をどの順で見せるかを先に組み立てる。
 一枚の絵で同時に見せられる動作はまとめる。行動の前と後、ひと呼吸おいて返す台詞、別の場所で起きる変化、発見の直前の無言の間など、順に読んで初めて効く瞬間にはそれぞれコマを割く。
 ページの見せ場の広さ、会話の間、読順から4・5・6・7・8のうち今回いちばん読みやすいコマ数を選ぶ。短く畳み掛ける話も、段階を追って効かせる話もそのテンポを生かす。文字数・カテゴリ名・偶然・交互選択で決めない。同じ反応で水増しせず、別の瞬間を説明台詞で一枠に詰め込まない。
 PanelCountReasonに、選んだ数と、どの瞬間を分けて見せるか・同時に見せるかを今回の出来事で説明する。決まった数で初めてコマ割りと台本を作る。`;
   const panelStructure = fixedPanelCount != null
-    ? `【全自動で指定されたコマ数】指定された全${fixedPanelCount}コマで1ページを設計する。各コマで新しい行動、情報、関係または感情の変化を進め、同じ反応や描写で枠を埋めない。`
+    ? `【全自動で指定されたコマ数】指定された全${fixedPanelCount}コマで1ページを設計する。先に題材を読み、読者に見せる${fixedPanelCount}つの瞬間とその順番を決めてから、各コマの状況、カメラ、台詞を書く。各コマで新しい行動、情報、関係または感情の変化を進め、同じ反応や描写で枠を埋めない。`
     : autoSelectPanelCount ? autoPanelInstruction : experimental
     ? '【ネイティブ4〜8コマ構成】最初から4〜8コマの完成した1ページとして設計する。題材の因果・行動・判断・掛け合い・帰結を読める必要数Nを選び、1からNまで欠番や重複なく書く。各コマで新しい行動、情報、関係または感情の変化を進める。コマ数を埋めるだけの無言の反応や同じ状況の再掲を足さない。無言は、その瞬間の動作・ためらい・発見・余韻に固有の役割があるときに使い、無言数のノルマや全面禁止は設けない。構成とセリフと画風をこの段階で確定する。'
     : '【四コマ構成】ちょうど4コマを起承転結で構成する。';
@@ -416,7 +420,7 @@ PanelCountReasonに、選んだ数と、どの瞬間を分けて見せるか・�
          ${contextRebootLock}
          ${documentarySourceBoundary}
          ${panelStructure}
-         ${experimental ? scenarioPageCompositionInstruction(scenarioMode)+'\n'+buildRecentPageCompositionContext(recentPageCompositions) : ''}
+         ${experimental ? scenarioPageCompositionInstruction(scenarioMode, fixedPanelCount)+'\n'+buildRecentPageCompositionContext(recentPageCompositions) : ''}
          ${autoSelectPanelCount ? `全${panelTotal}コマを1から欠番・重複なく書く。決定後の監査・修正ではコマ数を保持する。` : buildScenarioPanelCountInstruction(scenarioMode)}
          ${buildCopyrightMosaicInstruction(mosaicCopyrightedCharacters)}
 
@@ -508,7 +512,7 @@ PanelCountReasonに、選んだ数と、どの瞬間を分けて見せるか・�
            - 単なる場所名、天気、時刻、感情、抽象語ではなく、出来事固有の設備・主要物体・関係者・行為を優先すること。
            - すべてのコマへ同じ物を不自然に置かず、出来事の導入・展開・結果が分かるコマへ自然に配置すること。
         ${SCENARIO_PROP_CAUSALITY_RULES}
-        ${buildStoryStructureGuidance({ punchlineType, scenarioMode: bookPage ? scenarioMode : experimental ? 'experimental-manga' : 'four-panel' })}
+        ${buildStoryStructureGuidance({ punchlineType, scenarioMode: bookPage ? scenarioMode : experimental ? 'experimental-manga' : 'four-panel', fixedPanelCount })}
         - 新規シナリオの構想時は、題材に即した異なる行為と因果の候補を内部で比較する。操作の成否、空間の使い方、人物の役割・受け止め方などから、今回の出来事に最も合う展開を選ぶ。候補を固定ローテーションにしない。
         - 出力前に、固有名詞や数値だけ別の題材へ差し替えても成立する汎用の仕掛けに頼っていないか確認する。長くする・増やすだけなら、明示指定と事実を保ちつつ、人物の行為が次の結果を生む展開へ練り直す。この比較や設計ラベルは出力しない。
            ${customOutfit.trim() ? `
@@ -793,7 +797,7 @@ ${buildAddedEndingGuidance(GAG_ENDING_OPTIONS)}` :
              - ${inputMode === 'manual' ? 'ユーザー提供トピック' : 'ニュースのトピック'}、および指定された場所や服装などの制約条件を列挙せよ。
              - 思考トレースでは「ユーザー提供トピック」と明記する。ユーザー提供文を未検証の外部ニュースや確定事実として書かない。
           2. [実行パスのトレース]
-             - ${isSeriousDocumentary ? `${panelTotal}コマの起承転結で原文の事実をどう配分し、最後だけシリアスな反応または結論へつなぐかを、絵柄を変えずにシミュレーションせよ。` : isGeneralSerious ? `${panelTotal}コマの起承転結で人物の望み、問題、選択、結果をどう配分し、演技、カメラ、奥行き、光でシリアスな結末へつなぐかをシミュレーションせよ。` : `${panelTotal}コマの起承転結の各コマで、ズレ技法やコメディトーン、キャラクターたちのセリフや物理アクションをどのように構成するかシミュレーションせよ。`}
+             - ${isSeriousDocumentary ? `${storySpan}で原文の事実をどう配分し、最後だけシリアスな反応または結論へつなぐかを、絵柄を変えずにシミュレーションせよ。` : isGeneralSerious ? `${storySpan}で人物の望み、問題、選択、結果をどう配分し、演技、カメラ、奥行き、光でシリアスな結末へつなぐかをシミュレーションせよ。` : `${storySpan}の各コマで、ズレ技法やコメディトーン、キャラクターたちのセリフや物理アクションをどのように構成するかシミュレーションせよ。`}
           3. [確信度の自己判定]
              - 以下の各項目の確信度を 0-100 で評価せよ：
                - ${inputMode === 'manual' ? 'ユーザー提供トピックが反映されているか' : 'ニュースの事実またはトピックが面白く反映されているか'}: (確信度: XX)
