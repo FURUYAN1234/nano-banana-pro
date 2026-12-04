@@ -32,10 +32,18 @@ const REVIEW_FIELDS = Object.freeze([
 ]);
 
 const ALLOWED_SHIFTS = new Set(['reversal', 'payoff', 'consequence', 'reframe']);
+const SOURCE_EVENT_VIOLATION = 'source_events_added';
+const OPTIONAL_SURPRISE_REASONS = new Set(['no_visual_payoff', 'unclear_payoff', 'no_payoff_shift', 'ending_mode_mismatch']);
 const MATERIAL_PAYOFF_REASONS = new Set([
-  'no_panel4_outcome', 'no_visual_payoff', 'slogan_only', 'documentary_fact_invention',
+  'no_panel4_outcome', 'no_visual_payoff', 'slogan_only', 'documentary_fact_invention', SOURCE_EVENT_VIOLATION,
   'repetitive_camera_sequence', 'unclear_payoff', 'repeated_story_mechanism', 'action_ending_only', 'flat_action_staging', 'action_payoff_missing',
 ]);
+
+const hasExplicitEventRestriction = (userTopic) => {
+  const instructions = String(userTopic || '').normalize('NFKC').replace(/「[^」\n]*」|『[^』\n]*』|"[^"\n]*"/gu, ' ');
+  return /(?:新たな|新しい|別の|余計な|原文にない|入力にない|指定されていない)[^。！？!?\r\n]{0,20}(?:出来事|事件|展開|エピソード)[をはも\s]*(?:(?:追加|創作)し|(?:加え|足さ|作ら|付け足さ))ない(?:で(?:ください)?|こと)?(?=[。！？!?\s、,;；]|$)/u.test(instructions)
+    || /\b(?:do not|don't|never)\s+(?:add|invent|introduce)\s+(?:any\s+)?(?:new|extra|unlisted)\s+(?:story\s+)?(?:events|incidents|plot\s+twists)\b/iu.test(instructions);
+};
 
 const materialPayoffReasons = (reasonCodes) => reasonCodes.filter(code =>
   MATERIAL_PAYOFF_REASONS.has(code) || /^(?:unrenderable|flat_ensemble|redundant|cast_identity)_panel_/.test(code));
@@ -136,6 +144,7 @@ const PAYOFF_REASON_LABELS = {
   action_payoff_unverified: 'アクションの結末を確認できない',
   action_staging_unverified: 'アクションの身体演技を確認できない',
   documentary_fact_invention: '原文にない事実が追加された',
+  [SOURCE_EVENT_VIOLATION]: '原文で指定されていない出来事が追加された',
   cast_identity_unverified: '人物設定と台本の外見・話者対応を確認できない',
 };
 
@@ -175,7 +184,10 @@ export const buildScenarioPayoffReviewPrompt = ({ scenario, punchlineType, userT
   const continuation = bookPage && !bookPage.finalPage;
   const policy = getEndingModePolicy(punchlineType);
   const surrealMode = punchlineType === 'Surreal';
-  const toneRule = bookPage ? bookPageStoryGuidance(scenarioMode) : surrealMode
+  const preserveSourceEvents = hasExplicitEventRestriction(userTopic);
+  const toneRule = preserveSourceEvents
+    ? 'ユーザーは原文の出来事の範囲を明示している。指定した動作の結果や反応が画面で読めれば、それが静かで予想どおりでも成立した帰結とする。自動で選ばれた結末モードのために反転・不条理・別の事件を要求しない。'
+    : bookPage ? bookPageStoryGuidance(scenarioMode) : surrealMode
     ? '静寂型（シュール）では、通常の因果関係や辻褄を要求しない。物・設備・舞台の大破壊、因果の飛躍、支離滅裂、不条理、突然の無意味な変化を、真顔・沈黙・奇妙な間で視覚的な笑いにできていれば有効とする。後付け説明で合理化しない。'
     : policy.endingTone === 'serious'
     ? 'シリアスでは笑いの反転を強制せず、積み上げた選択の consequence / reframe / payoff を有効とする。'
@@ -193,7 +205,7 @@ ${buildScenarioPanelCountInstruction(scenarioMode)}
 ${SCENARIO_BALLOON_LAYOUT_RULES}
 ${experimental ? '互換JSON名 panel3_prediction は最終直前までの予測、panel4_outcome は実際の最終コマの帰結を意味する。番号3・4へ固定しない。panel_development は全コマを確認し、新しい動作・応答・発見・意味のある沈黙や間の必要性を evidence に記す。同じ出来事・情報の再掲やカメラだけの変更で、削除しても時機・感情・理解を何も失わない明確な水増しだけ material_padding=true とし、同じ題材・結末を保つ correction を添える。無言という理由だけで失格にせず、台詞や沈黙の数のノルマを設けない。' : ''}
 ${toneRule}
-${buildStoryStructureGuidance({ punchlineType, scenarioMode, phase: 'review' })}
+${preserveSourceEvents ? '' : buildStoryStructureGuidance({ punchlineType, scenarioMode, phase: 'review' })}
 ${!continuation && policy.guidance ? `選択した結末の判定基準: ${policy.guidance}` : ''}
 ${policy.actionDirection ? `${policy.actionDirection}\n- action_continuity: 結末より前の別々のコマに、結末と因果でつながる動きの開始と、動きによる状態変化が描かれているか。コマ番号と台本にある動作・変化・結果を evidence に挙げる。最後のポーズだけ、会話中の身振りだけ、準備を口にするだけ、無関係な動作の羅列、同じ動作の別アングルだけであれば material_failure=true。元の題材と結末を保って途中の演技を直す案を correction に書く。明示された静止や固定のコマ割りが演技追加を禁じる場合は、ユーザー原文の該当指定を evidence に引用して false。動作の派手さや好みだけで不合格にしない。` : ''}
 ${policy.actionDirection ? '- action_staging: 連続性とは別に、見せ場で人物が力を出す・受ける身体演技が具体化されているか。コマ番号と重心・身体軸・手足・接点・反動のうち実際に書かれた根拠をevidenceへ引用する。普通の立ち歩き、物の位置替え、手先の身振りだけで見せ場が終わり、元の動作で描ける全身の動勢が欠ける場合はmaterial_failure=true。単なる派手さの好みや軽微な差は失格にせず、全コマの大動作や跳躍・格闘は要求しない。明示された静止・固定姿勢・カメラ・身体条件は優先し、制約の原文を根拠にfalse。具体化された緊張・踏ん張り・反動も有効。correctionは同じ出来事・台詞・結末を保ち、必要な状況とCameraの演技だけを強める案。事故・暴力・新しい事件を創作して解消しない。' : ''}
@@ -218,14 +230,13 @@ ${String(userTopic).trim()}
 - visual_payoff: セリフの説明や標語ではなく、人物の行動・表情・小道具・空間変化で帰結が見えるか。
 - payoff_clarity: ${panelCount}コマ目で誰に何が起き、何が変わったのかを、前のコマの具体的な手掛かりと最後の行動・反応から読者が読み取れるか。突然の別場面や設定の後出しで前の出来事を帳消しにし、落差・帰結が読めない明確な場合だけmaterial_failure=trueとする。evidenceに失われた手掛かりと台本上の根拠、correctionに同じ題材・指定結末を保つ具体的な回収方法を書く。眠る、夢、ループ、メタ、沈黙という型だけで失格にしない。明示された夢オチを別の型へ変えず、シュールでは因果説明を強制せず目に見える食い違いを評価する。好み・小さな違和感・不確かな推測はfalse。
 - slogan_only: ${panelCount}コマ目がまとめ、教訓、標語、解説だけで終わるなら true。
-- unseeded_fact: ${panelCount}コマ目だけに新しい事実を持ち込み成立させているなら true。
+- unseeded_fact: ${preserveSourceEvents ? 'どのコマでも、ユーザー原文が指定していない出来事や因果の追加があれば true。前のコマで伏線を置いていても、追加した出来事は true。元の動作を伝える画角・表情・視線・自然な反応は新しい出来事に数えない。該当コマと追加内容を根拠に示す。' : `${panelCount}コマ目だけに新しい事実を持ち込み成立させているなら true。`}
 - visual_feasibility: BalloonLayoutがある場合は台詞順・話者・xの右→左と、anchor/routeがCamera・状況の人物配置に一致し、非話者の顔を横切らない余白で尾を結べるか確認する。明確な矛盾のみfeasible=falseとして同じ事件と演技を保つ配置修正へ。配置が未確定なだけで同じ高さの横並びへ戻さない。${panelCount}コマそれぞれについて、指定Cameraから見た人物・身体・手・対象物の位置を頭の中で一枚に配置する。${experimental ? '各コマは縦A4の変形ページ内に右から左・上から下の読順で配置し、内容に応じて幅と高さを配分する。一列の帯へ固定しない。' : '各コマは縦A4ページに全幅1列で上から4コマ配置し、高さは内容に応じて配分できる。等高の細い帯を前提にしない。'}物理的に手が届き、物語上重要な動作・接触・文字・位置関係がその画角と人物の大きさで読める場合だけ feasible=true。遠景で複数の小さな手元を同時に判読させる等、具体的に成立しない場合は false。人数・勢い・誇張・シュールさだけで false にしてはならない。面白さ、キャラクターの生きた演技、オチを最優先し、具体的な衝突や読めない対象を evidence に示す。false なら、題材・オチ・ユーザーの明示指定を保ち、カメラ・前後関係・小道具の見せ方や補助動作のコマ配分で直す correction を書く。
 - ensemble_continuity: 同じ監査呼び出しで${panelCount}コマの人物配置と演技を確認する。継続場面の最後に明示された人物・物の相対関係を、接写・遮蔽・画面外を挟んでも参照する。物の側・端と画面左右を区別する。複数人が見えるコマでは、前後・左右・距離、顔と身体の向き、誰の働きかけが誰の反応や次の動作へつながるかを、シナリオの具体的な人物名と動作から判定する。人物の移動・物の回転・場面転換に台本の根拠があれば関係を更新し、変更自体は欠陥にしない。同じ場面の隣接・前後・向かい・席位置や物の側・端との関係を、移動・回転・場面転換の根拠なく変え、動作や人物関係が破綻する重大な入れ替えは material_break=true。俯瞰・アオリ・切り返し・アップ・望遠の奥行圧縮・寄り引き・遮蔽による画面左右・重なりの変化だけ、または台本で自然につながる移動なら false。配置が分散していても、同じ顔・視線・反応を複製して働きかけと受け手の違いが消え、物語上の相互作用が読めない明確な場合は material_break=true。横並び、口の開閉だけ、軽微な差や好みでは失格にしない。誰かの動作や感情が相手へ伝わる自然さを判定し、人物数・反応の種類・奥行き段数のノルマは設けない。明示された整列、共同作業、一斉注視、意図的な静止や沈黙、単独人物、画面外の人物には機械的に違うポーズや位置を要求せず false。関係が未指定・曖昧なだけなら material_break=false とし、evidence に根拠不足を書く。evidence には参照したコマ番号と台本上の人物・物・動作・相対関係の根拠、true なら correction に同じ出来事を保つ具体的な演技・配置の修正を書く。
 - camera_rhythm: ${panelCount}コマ全体を比較し、shotsへ各Cameraの実際の投影signature（上下・左右前後、仰俯角、寄り引き、レンズ遠近／魚眼、ロール、人物配置）と物語上のpurposeを書く。隣接だけでなく離れたコマも比較する。肩越し・Hyper Perspective・Slant等の名称が違っても、同じアオリ・距離・遠近が続き発見／反応／見せ場の差を明確に消すなら material_repeat=true。repeated_panelsに該当コマ、evidenceに重なる投影と失われた役割、correctionに同じ事件・台詞・演技・読順を保つ具体的なカメラ変更を書く。同じ高さだけ、好み、軽微な差では false。ユーザー指定の同型ショットや意味のある反復演出はintentional_repeat=trueとして保持し、その根拠を書く。種類の数合わせや、既に生成AIが書いたCameraをユーザー固定指定とみなして見逃すことは禁止。 寄り・中景・引きも比較し、広角レンズだけで引きとみなさない。寄り続きで事件に必要な空間や人物間距離が読めない場合はその根拠と引きにするコマを示す。意図した寄りだけのページや、空間が既に読める場合は維持する。
 - cast_identity: 認識済み人物設定（system context）を基準に、全コマの状況・Camera・台詞の話者・BalloonLayoutのspeaker/anchor/routeが同じ人物を指すか照合する。名前ごとの髪・眼鏡・肌などの設定と台本記述を reference_evidence / scenario_evidence に別々に具体的に示す。複数人は各人を照合し、台本の誤記を基準設定として追認しない。別人の特徴を付ける、外見で示す口元と話者名が異なる等の明白な取り違えだけ status=mismatch とし、人物名・台詞を変えず状況/Camera/尾を直す correction を書く。一致は consistent。ユーザー指定や物語の動作で明示された変装・髪型変更・着替え・小物の着脱は intentional_change とし、その根拠を change_basis に示す。画風・表情・視点・照明の違いだけを不一致にせず、不要な外見描写も足さない。認識済みの名前が明確で、話者・尾・外見に矛盾がなければ人物設定を引き継いで consistent とする。各コマに髪型や肌色を繰り返す必要はない。未登録のゲストは資料未登録と明記し、台本の役割と固有名が一致して描写・話者の対応が明確なら consistent とする。実際に曖昧な人物対応や、照合が必須なのに基準資料がない場合は uncertain とする。全状態で両evidenceを記し、照合不能ならその理由を書く。JSON例をそのまま写さず、実際の認識設定と台本からstatusと根拠を埋める。change_basis/correction は該当しなければ空文字列。
 - pass: 上記を総合し、最後まで読ませる${panelCount}コマとして成立するときだけ true。
-- 静寂型（シュール）では setup_seed と panel3_prediction は空でもよく、shift_kind=none と unseeded_fact=true だけで失格にしない。目で分かる不条理な出来事または大破壊と、その狂気を殺さない真顔・沈黙・間があれば pass=true にできる。
-- ${Math.max(1, panelCount - 1)}コマ目から因果的に続くこと自体を失格理由にしない。予測の単なる反復ではなく、規模・意味・対象・行為者のどれかが一段ずれていれば合格可能。
+${preserveSourceEvents ? '- 原文どおりの終幕に意外な変化がないことだけで、visual_payoff=false や payoff_clarity.material_failure=true としない。指定された動作・反応が具体的に読めない場合は、台本上の欠落を示して従来どおり修正対象にする。' : `- 静寂型（シュール）では setup_seed と panel3_prediction は空でもよく、shift_kind=none と unseeded_fact=true だけで失格にしない。目で分かる不条理な出来事または大破壊と、その狂気を殺さない真顔・沈黙・間があれば pass=true にできる。\n- ${Math.max(1, panelCount - 1)}コマ目から因果的に続くこと自体を失格理由にしない。予測の単なる反復ではなく、規模・意味・対象・行為者のどれかが一段ずれていれば合格可能。`}
 - pass=true のとき reason_codes は必ず空配列にする。問題が1つでも残るときだけ pass=false として具体的なコードを入れる。
 
 以下のJSONのみを返してください。reason_codes は問題コードの配列です。
@@ -392,8 +403,15 @@ export const evaluateScenarioPayoffReview = (review, { punchlineType, recentScen
   const requestedTitles=new Set([...String(userTopic).matchAll(/(?:タイトル|題名)(?:は|を|[：:])?\s*[『「]([^』」\n]+)[』」]/gu)].map(match=>match[1].trim()));
   const writtenTitle=String(scenario).match(/^\s*(?:#{1,6}\s*)?(?:タイトル|Title)\s*[:：]\s*([^\r\n]+)$/im)?.[1]?.trim();
   const hasRequestedTitle=requestedTitles.size===1 && requestedTitles.has(writtenTitle);
+  const preserveSourceEvents = hasExplicitEventRestriction(userTopic);
+  const reportedCodes = (review?.reason_codes || []).map(code => String(code).toLowerCase());
+  // A described on-script result can be quiet. Leave independent defects and unsupported events actionable.
+  const surpriseOnlyRejection = preserveSourceEvents && review?.unseeded_fact === false && !review?.slogan_only
+    && review?.visual_payoff === false && Boolean(review.panel4_outcome?.trim())
+    && reportedCodes.includes('no_visual_payoff') && reportedCodes.every(code => OPTIONAL_SURPRISE_REASONS.has(code));
   const dismissCode=code=>(continuation&&continuationEndingCodes.has(String(code).toLowerCase()))
-    || (hasRequestedTitle && String(code).toLowerCase()==='missing_required_title');
+    || (hasRequestedTitle && String(code).toLowerCase()==='missing_required_title')
+    || (surpriseOnlyRejection && OPTIONAL_SURPRISE_REASONS.has(String(code).toLowerCase()));
   const disprovedRejection=review?.reason_codes?.length>0 && review.reason_codes.every(dismissCode);
   const policy = getEndingModePolicy(punchlineType);
   const surrealMode = punchlineType === 'Surreal';
@@ -429,9 +447,9 @@ export const evaluateScenarioPayoffReview = (review, { punchlineType, recentScen
   if (!continuation && !surrealMode && !String(review?.setup_seed || '').trim()) reasons.add('no_setup_seed');
   if (!continuation && !surrealMode && !String(review?.panel3_prediction || '').trim()) reasons.add('no_panel3_prediction');
   if (!String(review?.panel4_outcome || '').trim()) reasons.add('no_panel4_outcome');
-  if (!continuation && !review?.visual_payoff) reasons.add('no_visual_payoff');
+  if (!continuation && !surpriseOnlyRejection && !review?.visual_payoff) reasons.add('no_visual_payoff');
   if (review?.slogan_only) reasons.add('slogan_only');
-  if (review?.payoff_clarity?.material_failure === true
+  if (!surpriseOnlyRejection && review?.payoff_clarity?.material_failure === true
     && review.payoff_clarity.evidence?.trim() && review.payoff_clarity.correction?.trim()) reasons.add('unclear_payoff');
   if (policy.actionDirection) {
     if (!hasActionContinuityEvidence(review?.action_continuity)) reasons.add('action_continuity_unverified');
@@ -441,8 +459,9 @@ export const evaluateScenarioPayoffReview = (review, { punchlineType, recentScen
     if (!hasActionContinuityEvidence(review?.action_payoff)) reasons.add('action_payoff_unverified');
     else if (review.action_payoff.material_failure) reasons.add('action_payoff_missing');
   }
-  if (!continuation && !surrealMode && !ALLOWED_SHIFTS.has(review?.shift_kind)) reasons.add('no_payoff_shift');
+  if (!continuation && !surrealMode && !preserveSourceEvents && !ALLOWED_SHIFTS.has(review?.shift_kind)) reasons.add('no_payoff_shift');
   if (!continuation && !surrealMode && review?.unseeded_fact) reasons.add('unseeded_fact');
+  if (preserveSourceEvents && review?.unseeded_fact) reasons.add(SOURCE_EVENT_VIOLATION);
   if (policy.documentary && review?.unseeded_fact) reasons.add('documentary_fact_invention');
   if (continuation) for (const code of reasons) {
     if (continuationEndingCodes.has(code.toLowerCase())) reasons.delete(code);
@@ -471,6 +490,7 @@ export const buildScenarioPayoffRepairPrompt = ({ scenario, punchlineType, revie
   const experimental = isNativePageMode(scenarioMode);
   const policy = getEndingModePolicy(punchlineType);
   const surrealMode = punchlineType === 'Surreal';
+  const preserveSourceEvents = hasExplicitEventRestriction(userTopic);
   const reasonCodes = evaluateScenarioPayoffReview(review, { punchlineType, recentScenarios, scenarioMode, panelCount, scenario, userTopic }).reasonCodes;
   const stagingOnly = isStagingOnlyRepair(reasonCodes);
   const identityRepair = reasonCodes.some(code => code.startsWith('cast_identity_panel_'));
@@ -501,7 +521,7 @@ ${String(scenario || '').trim()}`;
 ENDING MODE: ${punchlineType || 'Auto'}
 ${buildScenarioPanelCountInstruction(scenarioMode)}
 監査結果: ${JSON.stringify(repairReview, null, 2)}
-${buildStoryStructureGuidance({ punchlineType, scenarioMode, phase: 'repair' })}
+${preserveSourceEvents ? '' : buildStoryStructureGuidance({ punchlineType, scenarioMode, phase: 'repair' })}
 ${SCENARIO_BALLOON_LAYOUT_RULES}
 ${getEndingModePolicy(punchlineType).guidance ? `選択した結末の意味を保つ: ${getEndingModePolicy(punchlineType).guidance}` : ''}
 ${getEndingModePolicy(punchlineType).actionDirection || ''}
@@ -512,7 +532,7 @@ ${mosaicReviewRule(mosaicCopyrightedCharacters)}
 ${stagingOnly || identityRepair ? '' : '指摘に対応して新しく台詞を書く場合のみ: ' + DRAFT_SPOKEN_ENDINGS}
 ${identityRepair ? '- cast_identityの基準設定と台本の根拠を照合し、指摘された外見・話者対応の取り違えだけを状況・Camera・BalloonLayoutで修正する。人物名と各台詞の話者・文言・順序は保持する。誤記に合う別人へ話者を変更しない。明示された変装・髪型変更・着脱、画風差は維持し、曖昧な特徴を創作しない。' : ''}
 - visual_feasibilityはmaterial_loss=trueの具体的な欠落だけを直す。既出印字の再掲可読性や補助細部だけのために、引き・アオリ・身体演技を顔中心へ変更しない。必要な情報を初めて読むコマと、身体演技を見せるコマを分け、内容に応じたコマ高と前後配置で解決する。ユーザーが明示した可読文字・カメラ・動作は保持する。
-${readBookPageMode(scenarioMode) ? bookPageStoryGuidance(scenarioMode) : stagingOnly ? '- 成立しているフリ・予測・帰結はそのまま保持する。新しい種や別のオチを追加しない。' : surrealMode
+${preserveSourceEvents ? '- ユーザー原文の出来事、台詞、終幕を維持する。原文にない出来事を取り除く。動作・反応が読めない箇所だけ、元のカメラ指定を守りながら見せ方と表情で修正する。監査結果が別の事件や超常現象を提案していても採用しない。' : readBookPageMode(scenarioMode) ? bookPageStoryGuidance(scenarioMode) : stagingOnly ? '- 成立しているフリ・予測・帰結はそのまま保持する。新しい種や別のオチを追加しない。' : surrealMode
     ? '- 静寂型（シュール）では論理的な種、自然な予測、因果の回収を追加しない。物・設備・舞台の大破壊、因果の飛躍、支離滅裂、不条理を、真顔・沈黙・奇妙な間で目に見える笑いへ強める。辻褄合わせや後付け説明で合理化しない。'
     : policy.documentary || policy.endingTone === 'serious'
       ? '- 前の出来事・選択・手掛かりと最後の応答を結び、選択された結末の帰結や意味を絵で読めるようにする。意外な増幅や反転を必須にせず、事実・指定された結末・静かな余韻を保持する。'
@@ -525,7 +545,7 @@ ${readBookPageMode(scenarioMode) ? bookPageStoryGuidance(scenarioMode) : staging
 - 連続動作と小道具の持ち主を保ち、場面内の隣接・向かい・席位置や物の側・端は、最後に明示された人物・物の相対関係を接写・遮蔽・画面外の後も引き継ぐ。人物の移動・物の回転・場面転換に台本の根拠がある時は更新し、未指定・曖昧な関係を補って修正しない。正面から背面へ回るカメラの投影による画面左右の反転を人物の移動や入れ替えとして扱わない。働きかける人物と受け手の反応を前後関係・視線・身体の向き・重心で描き分ける。監査で指摘された横並びと同一反応を、元の出来事・台詞・意図的な静止や一斉動作を保ちながら直す。全員に余計な動作を増やさない。
 - カメラ反復の指摘は、各コマの役割に合わせて撮影位置・仰俯角・距離・レンズ・ロール・配置を組み直す。全${panelCount}コマの見える投影を比較し、名称だけの変更、固定の角度巡回、全コマのアオリ化を避ける。ユーザーの固定指定、意味のある反復、連続した人物関係と読みやすい吹き出しの順・尾を保持し、画質・演技・光・勢いを弱めない。
 - ${panelCount}コマ目を標語、教訓、解説だけで終わらせない。
-- ${panelCount}コマ目で誰に何が起き、何が変わったのかを、前の手掛かりと最後の行動・受け手の反応で見せる。唐突な別場面や設定の後出しで出来事を帳消しにする逃げを避ける。夢・ループ・メタなどの明示指定は保ち、その型に必要な種と見て分かる落差を補う。シュールは因果説明で弱めず、視覚的な食い違いを明瞭にする。成立している睡眠・沈黙・余韻は変更しない。
+- ${panelCount}コマ目で誰に何が起き、何が変わったのかを、前の手掛かりと最後の行動・受け手の反応で見せる。${preserveSourceEvents ? '明示された出来事と静かな結末を守る。' : '唐突な別場面や設定の後出しで出来事を帳消しにする逃げを避ける。夢・ループ・メタなどの明示指定は保ち、その型に必要な種と見て分かる落差を補う。シュールは因果説明で弱めず、視覚的な食い違いを明瞭にする。成立している睡眠・沈黙・余韻は変更しない。'}
 - 出力は${compositionLine
     ? `元のタイトル・メタデータ行を保持し、次のPageCompositionの1行を最初のコマより前に逐語保持する。JSONを説明文へ変換せず、コマ内へ移動しない。その後に[1コマ目: 起]から[${panelCount}コマ目: 結]までの修正本文を出力する。\n${compositionLine}`
     : `${stagingOnly ? '元のタイトル・メタデータ行を保持し、' : ''} [1コマ目: 起] から [${panelCount}コマ目: 結] までのシナリオ本文だけにする。`}
@@ -669,6 +689,9 @@ export const runScenarioPayoffGate = async ({
         scenarioMode,
       })), { scenarioMode, panelCount, punchlineType });
       const evaluation = evaluateScenarioPayoffReview(review, { punchlineType, recentScenarios, scenarioMode, panelCount, scenario:repaired, userTopic });
+      if (evaluation.reasonCodes.includes(SOURCE_EVENT_VIOLATION)) {
+        throw Object.assign(new Error('修正案に原文で指定されていない出来事が含まれています。'), { code: 'USER_REQUIREMENT_MISMATCH' });
+      }
       onProgress(evaluation.ok
         ? `改善案の再検査結果 ${attempt}/${maxRepairs}: 合格。構成と画像化可能な配置を確認しました。`
         : `改善案の再検査結果 ${attempt}/${maxRepairs}: ${formatPayoffReviewReasons(evaluation, review)}。`);
@@ -694,6 +717,9 @@ export const runScenarioPayoffGate = async ({
       current = best;
       onProgress(`改善案は採用せず、最良候補から再試行します（${attempt}/${maxRepairs}）。理由: ${error.message}`);
     }
+  }
+  if (best.evaluation.reasonCodes.includes(SOURCE_EVENT_VIOLATION)) {
+    throw Object.assign(new Error('原文で指定されていない出来事を除去した台本を確認できませんでした。'), { code: 'USER_REQUIREMENT_MISMATCH' });
   }
   const renderabilityWarning = best.evaluation.reasonCodes.some(code => code.startsWith('unrenderable_panel_'));
   const warning = `修正試行${repairAttempts}回・再監査${rechecks}回で、最良の監査済み候補を警告付きで採用します（${best.evaluation.reasonCodes.join(', ')}${lastError ? `; ${lastError}` : ''}）。`;

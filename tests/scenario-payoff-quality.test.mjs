@@ -81,6 +81,47 @@ const STRONG_GAG_REVIEW = {
   reason_codes: [],
 };
 
+test('an explicit restriction on new events preserves the scripted quiet result through the payoff gate', async () => {
+  const scenario = '[4コマ目: 結]\n状況: 手紙を読み終えた二人の肩が下がる。\nA「間に合った。」';
+  const review = { ...STRONG_GAG_REVIEW, pass: false, shift_kind: 'none', visual_payoff: false,
+    panel4_outcome: '読み終えた二人の肩が下がり、安堵が見える。',
+    payoff_clarity: { material_failure: true, evidence: '予定どおり終わり、意外な変化がない。', correction: '手紙が独りでに飛び立つ。' },
+    reason_codes: ['no_visual_payoff', 'unclear_payoff'],
+  };
+  const published = '手紙が独りでに飛び立つ。';
+  const userTopic = '二人が読み終えた手紙を片づける話。別の人物や出来事は加えない。';
+  for (const [input, expected] of [[userTopic, scenario], ['手紙を読む場面から面白いオチを作る。', published],
+    ['Aが「別の出来事は加えない」と読み上げる。', published]]) {
+    let requestCount = 0;
+    const result = await runScenarioPayoffGate({ scenario, punchlineType: 'Surreal', userTopic: input,
+      requestReview: async () => JSON.stringify(requestCount++ ? STRONG_GAG_REVIEW : review),
+      requestRepair: async () => published,
+    });
+    assert.equal(result.scenario, expected);
+    assert.equal(requestCount, expected === scenario ? 1 : 2);
+  }
+});
+
+test('the no-new-events instruction rejects invented events and keeps genuine clarity checks', async () => {
+  const options = { userTopic: '原文にない展開を追加しないでください。', punchlineType: 'Surreal' };
+  const invented = { ...STRONG_GAG_REVIEW, unseeded_fact: true };
+  const unclear = { ...STRONG_GAG_REVIEW,
+    payoff_clarity: { material_failure: true, evidence: '手紙を受け取った相手が読めない。', correction: '同じ動作の画角で手紙と受け手を見せる。' },
+    reason_codes: ['unclear_payoff'],
+  };
+  assert.equal(evaluateScenarioPayoffReview(invented, options).ok, false);
+  assert.equal(evaluateScenarioPayoffReview(unclear, options).ok, false);
+  const repair = buildScenarioPayoffRepairPrompt({ ...options, scenario: '台本', review: invented });
+  assert.match(repair, /原文にない出来事を取り除く/);
+  assert.doesNotMatch(repair, /支離滅裂、不条理を、真顔/);
+  const audit = buildScenarioPayoffReviewPrompt({ ...options, scenario: '台本' });
+  assert.match(audit, /前のコマで伏線を置いていても、追加した出来事は true/);
+  await assert.rejects(runScenarioPayoffGate({ ...options, scenario: '存在しない差出人が突然現れる。',
+    requestReview: async () => JSON.stringify(invented),
+    requestRepair: async () => '同じように別人が突然現れる。',
+  }), { code: 'USER_REQUIREMENT_MISMATCH' });
+});
+
 test('serious and factual repairs preserve consequences without requiring a surprise escalation', () => {
   for (const punchlineType of ['QuietAftermath', 'OpenQuestion', 'SeriousDocumentary', 'Documentary']) {
     const prompt = buildScenarioPayoffRepairPrompt({

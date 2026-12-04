@@ -312,6 +312,8 @@ STEP2 creates the required panels from the start; STEP3 preserves their count, o
 
 When the location changes, STEP2 can use a recognizable feature of the new setting before the next action. It can also frame a prop or the environment by itself when a pause serves the story. These choices use the existing panel count, dialogue and acting, and also apply when the app drafts a book page via MCP. / STEP2では、場面が切り替わったことが分かるよう、次の行動までに移動先の目印を画面に入れられます。返答の前や動作のあとに間を置きたいときは、人物を入れずに小道具や周囲の変化を見せる構図も選べます。コマ数・台詞・必要な演技は維持します。アプリがMCP経由で本文ページの台本を書く場合にも適用します。
 
+If you want a story to stay within the supplied events, say so in the STEP2 free-input field. The scenario review uses the events you supplied as its boundary and accepts a quiet ending when the characters’ reactions make the outcome clear. / 元の出来事だけで台本を作りたいときは、STEP2の自由入力にその条件を書いてください。構成監査では、指定の出来事を守ったうえで、人物の表情や反応から静かな結末が読み取れるかを確認します。
+
 Use the most effective visual moment to organize the page. Large and small panels, foreground/background contrast and intentional overlap should serve the action and reading order. Natural boundary adjustments and small proportional differences do not alone require regeneration. A foreground figure must be grounded in the source scene; a person shown inside a picture is distinct from a person physically present. / 最も効果的な見せ場を中心に、大コマと小コマ、前後の距離、意図した重なりを組みます。動作と読順が成立する自然な境界調整や小さな比率差だけで再生成しません。前景人物は元の場面に登場する人物とし、写真や画面の中の人物と、その場にいる人物を区別します。
 
 A silent character can serve as the dominant foreground figure when the scenario shows them climbing or descending stairs, a ramp, or a ladder. / 階段やスロープ、はしごを上り下りする動作が台本に描かれていれば、無言の人物もページの主役となる前景に指定できます。
