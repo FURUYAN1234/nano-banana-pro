@@ -53,6 +53,12 @@ export class JobQueue {
       const project = await this.store.get(projectId);
       if (project.revision !== expectedRevision) throw new MangaControlError('REVISION_CONFLICT', `Read current project revision ${project.revision} before dispatch.`);
       if (pageId && !project.pages.some(p => p.id === pageId)) throw new MangaControlError('PAGE_NOT_FOUND', 'Page does not belong to this project.');
+      if (operation==='review_saved_pages') {
+        const ids = input.pageIds, known = new Set(project.pages.map(page => page.id));
+        if (pageId || !Array.isArray(ids) || !ids.length || ids.length !== new Set(ids).size || ids.some(id => !known.has(id))) {
+          throw new MangaControlError('INVALID_REVIEW_PAGE_SELECTION','Set input.pageIds to unique saved pages belonging to the book.');
+        }
+      }
       const now = new Date().toISOString(), job = { id: randomUUID(), projectId, pageId, operation, input,
         expectedRevision, keyHash, requestHash, state: this.client ? 'queued' : 'waiting_for_connection', createdAt: now, updatedAt: now };
       await this.save(job); this.jobs.set(job.id, job); return this.summary(job);
@@ -99,7 +105,7 @@ export class JobQueue {
         job.state = 'failed'; job.error = { code: 'REVISION_CONFLICT', message: 'Project changed before dispatch; no API was called.' }; await this.save(job); return { job: null };
       }
       const paidPanelInspection=job.operation==='edit_state' && job.input.action==='panel_inspect' && job.input.inspectMethod==='vision';
-      if (paidPanelInspection || ['image', 'image_edit', 'generate_assets', 'render_book'].includes(job.operation)||job.operation==='edit_state'&&['panel_generate','panel_adopt'].includes(job.input.action)) {
+      if (paidPanelInspection || ['image', 'image_edit', 'generate_assets', 'render_book', 'review_saved_pages'].includes(job.operation)||job.operation==='edit_state'&&['panel_generate','panel_adopt'].includes(job.input.action)) {
         try { await this.store.assertApproved(job.projectId); }
         catch (error) { job.state = 'failed'; job.error = { code: error.code, message: error.message }; await this.save(job); return { job: null }; }
       }
@@ -251,14 +257,23 @@ export class JobQueue {
   async browserPage(clientId,{jobId,attemptId,pageId}) {
     return this.exclusive(async()=>{
       const job=this.get(jobId);
-      if(job.clientId!==clientId||job.attemptId!==attemptId||job.state!=='running'||job.operation!=='render_book')throw new MangaControlError('STALE_RESULT','Only the active ordered-book attempt may load its next page.');
+      if(job.clientId!==clientId||job.attemptId!==attemptId||job.state!=='running'||!['render_book','review_saved_pages'].includes(job.operation))throw new MangaControlError('STALE_RESULT','Only the active book attempt may load its requested pages.');
+      if(job.operation==='review_saved_pages'&&(!Array.isArray(job.input.pageIds)||!job.input.pageIds.includes(pageId)))throw new MangaControlError('INVALID_REVIEW_PAGE_SELECTION','Only the selected saved pages can be loaded.');
       const project=await this.store.assertApproved(job.projectId);
       if(project.revision!==job.expectedRevision||project.approval.hash!==job.approvedPlanHash)throw new MangaControlError('REVISION_CONFLICT','The approved project changed. Stop and inspect retained completed pages.');
       const page=project.pages.find(item=>item.id===pageId);if(!page)throw new MangaControlError('PAGE_NOT_FOUND','Unknown book page.');
-      const previous=project.pages.find(item=>item.index===page.index-1);
+      const previous=job.operation==='render_book'?project.pages.find(item=>item.index===page.index-1):undefined;
       if(previous&&!previous.snapshot?.accepted)throw new MangaControlError('PREVIOUS_PAGE_INCOMPLETE','Render pages in order; the prior page has not completed.');
       const bindings=Object.entries(resolvePageAssetBindings(project,page));
-      const compact=compactPageTransport(project,page,bindings.map(([slotId,binding])=>`${slotId}:${binding.asset.id}:${binding.role}`).sort());
+      let compact;
+      if(job.operation==='review_saved_pages'){
+        if(!page.snapshot?.accepted||!page.export?.attemptId)throw new MangaControlError('BOOK_FINAL_REVIEW_SOURCE_MISSING','This page has no accepted saved PNG.');
+        const version=await readSavedPageVersion(this.store,project,page.id,page.export.attemptId,{downloadsDirectory:this.downloadsDirectory});
+        if(version.image.sha256!==page.export.imageSha256)throw new MangaControlError('EXPORTED_PAGE_CHANGED','The saved PNG does not match the accepted page.');
+        compact={snapshot:{accepted:true,generatedImage:version.image}};
+      } else {
+        compact=compactPageTransport(project,page,bindings.map(([slotId,binding])=>`${slotId}:${binding.asset.id}:${binding.role}`).sort());
+      }
       const transfer=this.client.features?.includes(ASSET_REFS_FEATURE)?new AssetTransfer(job.id,job.attemptId):null;
       const hydrate=value=>transfer?transfer.encode(value):this.store.assets.hydrate(value);
       if(!transfer)assertPageTransportBudget({snapshot:compact.snapshot,recognition:compact.recognition,assets:bindings.map(([,binding])=>binding.asset),previous:previous?.snapshot?.generatedImage});

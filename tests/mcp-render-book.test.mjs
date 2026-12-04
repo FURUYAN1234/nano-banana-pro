@@ -1,7 +1,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBookFinalReviewPrompt, parseBookFinalReview, confirmRoomObservationIdentities, renderBookInOrder } from '../src/lib/mcp/render-book.js';
+import { buildBookFinalReviewPrompt, parseBookFinalReview, confirmRoomObservationIdentities, renderBookInOrder, reviewSavedPages } from '../src/lib/mcp/render-book.js';
 
 test('a positive checkbox cannot contradict what the observer actually described', async () => {
   const seen = {panel:2,landmark:'wall sign',status:'seen',evidence:'A brass kettle has a spout and handle.'};
@@ -94,6 +94,31 @@ test('final defects preserve saved pages and do not prevent reviewing subsequent
   assert.equal(result.result.complete, false);
   assert.equal(result.result.finalReview.status, 'needs_review');
   assert.deepEqual(result.result.finalReview.pages.map(page => page.status), ['pass', 'defect', 'pass']);
+});
+
+test('saved-page review touches only the selected originals, in book order, with no image generation', async () => {
+  const pages = [{id:'a',index:1},{id:'b',index:2},{id:'c',index:3}];
+  const calls = [];
+  const context = {throwIfCancelled(){},invoke(){throw new Error('No image operation is allowed');},
+    async loadPage(id) {calls.push(`load:${id}`);return {snapshot:{accepted:id!=='b',generatedImage:`saved:${id}`}};}};
+  const reviewPage = async ({snapshot}, previous) => {
+    assert.equal(previous,null);
+    calls.push(snapshot.generatedImage);
+    return {status:'pass',imageSha256:snapshot.generatedImage};
+  };
+  const run = pageIds => reviewSavedPages({job:{project:{pages},input:{pageIds}},context,reviewPage});
+  const selected = await run(['c','a']);
+  assert.equal(selected.success,true);
+  assert.equal(selected.result.finalReview.scope,'selected_pages');
+  assert.deepEqual(calls,['load:a','saved:a','load:c','saved:c']);
+  await assert.rejects(run(['a','a']),{code:'INVALID_REVIEW_PAGE_SELECTION'});
+  await assert.rejects(run(['absent']),{code:'INVALID_REVIEW_PAGE_SELECTION'});
+  await assert.rejects(run({includes:true}),{code:'INVALID_REVIEW_PAGE_SELECTION'});
+  const missing = await run(['b','c']);
+  assert.equal(missing.error.code,'BOOK_FINAL_REVIEW_INCOMPLETE');
+  assert.deepEqual(missing.result.finalReview.pages.map(({pageId,status,code})=>[pageId,status,code]),
+    [['b','unverified','BOOK_FINAL_REVIEW_SOURCE_MISSING'],['c','pass',undefined]]);
+  assert.deepEqual(calls,['load:a','saved:a','load:c','saved:c','load:b','load:c','saved:c']);
 });
 
 test('a missing saved page and an explicit cancellation cannot give a completed review', async () => {

@@ -100,5 +100,5 @@ export const MCP_OPERATION_COVERAGE = Object.freeze({
   project: 'available', page_settings: 'available', snapshot: 'available', plan_approval: 'available',
   recognition: 'available', scenario: 'available', enhance: 'available', prompt: 'available',
   image: 'available', image_edit: 'available', history: 'available', assets: 'available',
-  create_manga: 'available', exports: 'page_png_json_available', advanced_edits:'available',
+  create_manga: 'available', exports: 'page_png_json_available', advanced_edits:'available', review_saved_pages:'available',
 });

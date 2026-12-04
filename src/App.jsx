@@ -37,7 +37,7 @@ import GenerationHistory from './components/GenerationHistory';
 import McpAssetGallery from './components/McpAssetGallery.jsx';
 import McpControlPanel from './components/McpControlPanel.jsx';
 import { assertAppliedMcpPage } from './lib/mcp/contract.js';
-import { renderBookInOrder } from './lib/mcp/render-book.js';
+import { renderBookInOrder, reviewSavedPages } from './lib/mcp/render-book.js';
 
 function App() {
   const [mcpControlState,setMcpControlState]=useState(null);
@@ -259,8 +259,9 @@ function App() {
     if(isApiProcessing&&job.operation!=='read_state')throw Object.assign(new Error('Wait for the current manual/application API operation to finish.'),{code:'APP_BUSY'});
     if (job.operation === 'review_saved_book_page') return workflow.reviewMcpBookPage(job, job.previousPage);
     context.reportProgress?.({operation:job.operation,pageIndex:job.project.pages.find(page=>page.id===job.pageId)?.index});
-    if (job.operation === 'render_book') {
-      return renderBookInOrder({ job, context, reviewPage: (loaded, previousPage) =>
+    if (job.operation === 'render_book' || job.operation === 'review_saved_pages') {
+      const run = job.operation === 'render_book' ? renderBookInOrder : reviewSavedPages;
+      return run({ job, context, reviewPage: (loaded, previousPage) =>
         context.invoke({ ...job, ...loaded, operation: 'review_saved_book_page', previousPage }) });
     }
     if (job.operation === 'plan_story') return { result: await workflow.runMcpPlan(job.project, job.input) };
@@ -546,7 +547,7 @@ function App() {
         className="relative z-10 max-w-5xl mx-auto px-4 pb-4 space-y-8 md:px-10 md:pb-10"
       >
         <AutoSaveSettingsButton autoSaveVerified={autoSaveVerified} onVerified={() => setAutoSaveCheckStatus('passed')} />
-        <McpControlPanel manualSaveActive={Boolean(savingFormat)} execute={executeMcpOperation} cancel={stopApiProcessing} capture={workflow.captureMcpUiBackup} restore={workflow.restoreMcpState} onConnectionChange={setMcpControlState} operations={['read_state', 'apply_page', 'plan_story','generate_assets','recognition','scenario','enhance','prompt','image','image_edit','render_book','edit_state']} />
+        <McpControlPanel manualSaveActive={Boolean(savingFormat)} execute={executeMcpOperation} cancel={stopApiProcessing} capture={workflow.captureMcpUiBackup} restore={workflow.restoreMcpState} onConnectionChange={setMcpControlState} operations={['read_state', 'apply_page', 'plan_story','generate_assets','recognition','scenario','enhance','prompt','image','image_edit','render_book','review_saved_pages','edit_state']} />
         {mcpControlState?.claimed&&<p className="mcp-manual-lock-notice" role="status">AI操作中・手動操作は停止中（スクロールと結果の確認はできます）</p>}
         {mcpControlState?.claimed&&<McpAssetGallery assets={workflow.mcpGeneratedAssets} />}
         <main inert={mcpControlState?.claimed||undefined} className={mcpControlState?.claimed?'mcp-manual-locked':''} style={{ filter: isMainLocked ? 'blur(10px)' : 'none', pointerEvents: isMainLocked ? 'none' : 'auto', transition: 'filter 0.5s ease' }}>

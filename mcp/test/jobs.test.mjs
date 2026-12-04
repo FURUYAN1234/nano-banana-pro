@@ -11,6 +11,47 @@ async function fixture() {
   const project = await store.create({ name: 'Queue' }, 'create'); await fs.mkdir(path.join(store.root,'downloads'),{recursive:true}); const jobs = await new JobQueue(store,{downloadsDirectory:path.join(store.root,'downloads')}).init();
   await jobs.connect('browser-one', ['read_state']); return { store, project, jobs };
 }
+test('selected review reads the committed PNG, cannot load other pages or checkpoint art, and rejects a changed PNG', async t => {
+  const {store,jobs} = await fixture();
+  t.after(() => fs.rm(store.root,{recursive:true,force:true}));
+  let project = await store.create({name:'Saved review',totalPages:2},'review-book');
+  const [other,page] = project.pages;
+  const scenario = 'Approved scene';
+  await store.setPlan({projectId:project.id,expectedRevision:project.revision,idempotencyKey:'review-plan',
+    outline:'Fixture',detail:{pages:project.pages.map(p=>({pageId:p.id,scenario}))}});
+  project = await store.get(project.id);
+  await store.requestApproval({projectId:project.id,expectedRevision:project.revision,idempotencyKey:'review-approved',
+    action:'record_user_response',decision:'approve',userResponse:'Fixture approval',
+    planHash:approvalHash(project),planRevision:project.plan.revision});
+  project = await store.get(project.id);
+  jobs.client.operations = ['image','review_saved_pages'];
+  const queue = args => jobs.submit({projectId:project.id,expectedRevision:project.revision,...args});
+  const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6tZkAAAAASUVORK5CYII=';
+  await queue({pageId:page.id,operation:'image',idempotencyKey:'review-original'});
+  const writing = (await jobs.next('browser-one')).job;
+  const payload = {jobId:writing.id,attemptId:writing.attemptId,pageId:page.id,dataUrl:image,metadata:{},snapshot:{scenario,accepted:true,generatedImage:image}};
+  await jobs.start('browser-one',payload);
+  await jobs.checkpointPage('browser-one',payload);
+  await jobs.complete('browser-one',{jobId:writing.id,attemptId:writing.attemptId,success:true});
+  project = await store.get(project.id);
+  const request = {operation:'review_saved_pages',idempotencyKey:'review-selected'};
+  await assert.rejects(queue({...request,input:{pageIds:[page.id,page.id]}}),{code:'INVALID_REVIEW_PAGE_SELECTION'});
+  await queue({...request,input:{pageIds:[page.id]}});
+  const review = (await jobs.next('browser-one')).job;
+  const key = {jobId:review.id,attemptId:review.attemptId,pageId:page.id};
+  await jobs.start('browser-one',key);
+  await assert.rejects(jobs.browserPage('browser-one',{...key,pageId:other.id}),{code:'INVALID_REVIEW_PAGE_SELECTION'});
+  await assert.rejects(jobs.checkpointPage('browser-one',{...payload,...key}),{code:'STALE_RESULT'});
+  const loaded = await jobs.browserPage('browser-one',key);
+  assert.deepEqual(loaded.continuityReferences,[]);
+  assert.deepEqual(loaded.snapshot,{accepted:true,generatedImage:image});
+  const receipt = jobs.get(writing.id).result.exports[0];
+  assert.equal(loaded.page.export.imageSha256,receipt.image.sha256);
+  await fs.appendFile(receipt.pngPath,'modified');
+  await assert.rejects(jobs.browserPage('browser-one',key),{code:'EXPORTED_PAGE_CHANGED'});
+  await jobs.complete('browser-one',{...key,success:false,error:{code:'EXPORTED_PAGE_CHANGED',message:'Fixture changed'}});
+  assert.deepEqual(await store.get(project.id),project);
+});
 test('apply_page cannot report completed or overwrite snapshots without a committed matching application token',async()=>{
  const {store,project,jobs}=await fixture();jobs.client.operations=['apply_page'];const pageId=project.pages[0].id;
  const job=await jobs.submit({projectId:project.id,pageId,expectedRevision:1,idempotencyKey:'apply-uncommitted',operation:'apply_page'});
