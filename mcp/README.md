@@ -200,6 +200,8 @@ PNG and JSON share a basename such as `作品タイトル_001ページ_20261116_
 
 When the connected app advertises it, `manga_run` with `operation: "review_saved_pages"` and `input: {pageIds: [...]}` uses the configured vision API to review the selected saved pages. It does not draw, edit, or save art. The result is scoped to the selected pages; use `render_book` for a book-wide review. / 接続中のアプリが対応している場合、`review_saved_pages` に `input.pageIds` を指定すると、設定済みの画像認識APIで指定ページだけを査読します。作画・編集・保存は行いません。全体の通読査読は `render_book` を使います。
 
+Three manual checks complement these automated results: compare lettering and reading order, compare the art with the approved script, and read all final images in the delivery location. / 自動査読の後は、文字と読順、作画と承認済み台本、納品先の最終画像の順に、全ページを確認します。
+
 Use the capability contract and current tool schemas; tool registration alone does not establish a working generation connection. / `manga_capabilities`の `contractVersion`、対応状況、設定一覧と、クライアントの最新ツールスキーマを使います。ツールが存在することだけで生成が可能とは限りません。
 
 | Tool / 操作 | Purpose / 用途 |
