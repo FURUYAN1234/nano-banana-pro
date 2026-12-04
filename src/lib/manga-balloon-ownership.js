@@ -21,7 +21,8 @@ function geometricTailBody(target,bodies) {
     if(!contains(body.bounds,[x,y],.03)||!contains(body.bounds,[x+w,y+h],.03))return null;
     heads.push({body,box:[Math.max(0,x-.015),Math.max(0,y-.015),w+.03,h+.03]});
   }
-  if(heads.some(({box})=>contains(box,target.root)))return null;
+  // The ray can start within the search margin, but not inside an observed head.
+  if(heads.some(({body})=>contains(body.head_bounds,target.root)))return null;
   const touching=heads.filter(({box})=>contains(box,target.tip));
   if(touching.length>1)return null;
   const hits=heads.flatMap(({body,box})=>{

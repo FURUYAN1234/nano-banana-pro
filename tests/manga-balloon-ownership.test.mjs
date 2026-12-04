@@ -77,3 +77,15 @@ test('a tail passing through a competing head cannot silently pass ownership',()
   input.regions[0].tail_targets=[{root:[.7,.05],tip:[.7,.7],region:'head',evidence:'長い尾の途中に別の頭が重なり、先端は下の頭へ続く。'}];
   assert.equal(inspectBalloonOwnership(input)[0].type,'unverified');
 });
+
+test('a tail may start just outside a head and point into that same head',()=>{
+  const input=fixture();input.expected.pop();input.regions.pop();
+  input.bodies[0].head_bounds=[.6,.2,.2,.3];
+  input.bodies[1].head_bounds=[.1,.2,.2,.3];
+  const tail={root:[.81,.35],tip:[.75,.45],region:'head',
+    evidence:'吹き出しの外縁から伸びる尾は右人物の頭の輪郭を指す。'};
+  input.regions[0].tail_targets=[tail];
+  assert.deepEqual(inspectBalloonOwnership(input),[]);
+  tail.root=[.79,.35];
+  assert.equal(inspectBalloonOwnership(input)[0].type,'unverified');
+});

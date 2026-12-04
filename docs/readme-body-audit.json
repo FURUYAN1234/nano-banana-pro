@@ -16,9 +16,9 @@
       "sha256": "85a018b2dde63094f3000e89caa7193ddfe7ffd09424e507f19b3d75e0377a2c"
     }
   ],
-  "readmeSha256": "1a3a94273a4e91038f1e31b018cf1f21e8cca2d37bf530895ffd84d29e552f9f",
+  "readmeSha256": "8c829290d2d34d0498fc70264102d9b7c0f358e4bdb61f7badc232b373869928",
   "readmeLanguageGaps": [],
-  "sourceTree": "ee5dd036fe961c81f4652902a209662d22875da4",
+  "sourceTree": "b8a68654211f0edb511c1128aef2bc3a80a95140",
   "publicTree": "b40e0ad701ef023e0302da98deb9d924cd19f8ef",
   "packageSha256": "38c5665cd8381c3d986abf2ad760cf5bef7201a4bd8668066f7a7bf45947b796",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -46,7 +46,7 @@
     "CLIP Drop / 習作・ベータ版"
   ],
   "manualFindings": "Rebuilt and compared all 87 pages in the three guides. Extracted text is unchanged apart from version labels and the new explanation on page 13 of the full manual, which adds text without removing prior instructions. Compared all page renders against v8.4.5, then visually inspected the three pages with differences outside the footer. On the revised candidate, the 56-page operation manual was compared with the prior candidate. Only page 13 changed in extracted text and page render, all 29 links were preserved, and the changed page was visually checked. Both API guides are byte-identical.",
-  "findings": "Compared the source and all README sections with the v8.4.5 audit. The scene-entry and quiet-beat explanation matches the shared STEP2 instructions for regular, variable-panel, and MCP-authored book pages. Documented the lockfile fix in the changelog and preserved the other explanations, manual links and media references. The revised STEP2 section explains that an explicit source-event restriction applies to automated review and repair. The existing manual and media links were retained. The final changelog now records the STEP3 prop lettering correction. Compared the changed dialogue extractor with the existing prompt documentation. The final prompt keeps prop lettering with the action, and the existing dialogue and review descriptions still apply.",
+  "findings": "Compared the source and all README sections with the v8.4.5 audit. The scene-entry and quiet-beat explanation matches the shared STEP2 instructions for regular, variable-panel, and MCP-authored book pages. Documented the lockfile fix in the changelog and preserved the other explanations, manual links and media references. The revised STEP2 section explains that an explicit source-event restriction applies to automated review and repair. The existing manual and media links were retained. The final changelog now records the STEP3 prop lettering correction. Compared the changed dialogue extractor with the existing prompt documentation. The final prompt keeps prop lettering with the action, and the existing dialogue and review descriptions still apply. The STEP4 speaker check accepts a visible tail that begins just outside a single observed head and ends at it. The user-facing instructions to check the actual drawing and inspect ambiguous cases still apply.",
   "pricingReview": {
     "version": "8.4.6",
     "checkedAt": "2026-12-04T12:37:26.398Z",
