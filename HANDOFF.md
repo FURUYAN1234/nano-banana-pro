@@ -1,3 +1,9 @@
+# v8.4.6 release candidate
+
+STEP2 considers an identifiable feature of a new setting and can use an unoccupied panel when a pause supports the story. Regular scripts, variable panels, and book pages drafted through MCP share the guidance. The development source lockfile now points to the available eslint-scope release.
+
+The release follows the documented clean-install and live API checks. See the candidate [release notes](docs/releases/v8.4.6.md).
+
 # v8.4.5 release candidate
 
 The one-page and five-app production skills now describe when a panel can use a different drawing style for the story and how to verify the style through the app. Publication includes the expressive staging carried from v8.4.4.

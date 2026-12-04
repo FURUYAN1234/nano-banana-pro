@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.4.5** / 現在のソース版: **v8.4.5**
+> Current source version: **v8.4.6** / 現在のソース版: **v8.4.6**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -309,6 +309,8 @@ STEP2 creates the required panels from the start; STEP3 preserves their count, o
 | Color-only change / 色だけを変更 | Rebuild STEP3 while retaining the accepted free layout. / 採用済みの自由配置を保ってSTEP3を再構築します。 |
 
 ### Story-led composition / 物語に合わせて配置する
+
+When the location changes, STEP2 can use a recognizable feature of the new setting before the next action. It can also frame a prop or the environment by itself when a pause serves the story. These choices use the existing panel count, dialogue and acting, and also apply when the app drafts a book page via MCP. / STEP2では、場面が切り替わったことが分かるよう、次の行動までに移動先の目印を画面に入れられます。返答の前や動作のあとに間を置きたいときは、人物を入れずに小道具や周囲の変化を見せる構図も選べます。コマ数・台詞・必要な演技は維持します。アプリがMCP経由で本文ページの台本を書く場合にも適用します。
 
 Use the most effective visual moment to organize the page. Large and small panels, foreground/background contrast and intentional overlap should serve the action and reading order. Natural boundary adjustments and small proportional differences do not alone require regeneration. A foreground figure must be grounded in the source scene; a person shown inside a picture is distinct from a person physically present. / 最も効果的な見せ場を中心に、大コマと小コマ、前後の距離、意図した重なりを組みます。動作と読順が成立する自然な境界調整や小さな比率差だけで再生成しません。前景人物は元の場面に登場する人物とし、写真や画面の中の人物と、その場にいる人物を区別します。
 
@@ -1152,6 +1154,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.4.6 (2026-12-04)
+- **[Fix & UX]** Plan scene transitions and silent beats in scripts and restore clean installations / 場所の切り替えと無言の間を台本で設計し、新規インストールを修復
 
 ### v8.4.5 (2026-12-04)
 - **[Fix & UX]** The standalone and five-app production skills can choose and verify panel-specific drawing styles when they serve the story. / 単体と5アプリ連携の制作スキルに、物語に合わせたコマごとの絵柄指定と点検を追加。
