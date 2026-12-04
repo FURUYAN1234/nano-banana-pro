@@ -1,60 +1,37 @@
 {
   "format": 1,
-  "version": "8.4.5",
+  "version": "8.4.6",
   "skillSha256": "30a7e68e80a8d5179d97dd7ff3b5361a8a3a8c7f27f61546dd15aa9ba3624441",
-  "reviewedAt": "2026-12-04T09:44:05.633Z",
-  "reviewedSince": "2026-12-04T05:30:53.253Z",
+  "reviewedAt": "2026-12-04T12:37:26.398Z",
+  "reviewedSince": "2026-12-04T09:44:05.633Z",
   "sources": [
-    "Accepted monochrome four-panel staging comparison, 4 December 2026 (JST).",
-    "Production feedback on motion blur and visible person-to-person contact.",
-    "Follow-up feedback about style changes within one page and the existing per-panel style regression suite."
+    "Production request on scene changes and unoccupied beats after v8.4.5.",
+    "Bundled skill review of storyboard responsibilities, environment continuity, and app-authored MCP pages."
   ],
   "findings": [
     {
-      "disposition": "updated",
-      "observation": "General motion blur could read as decorative marks or be lost when composition changed.",
-      "rule": "Describe where nearby blur follows moving contours and which features remain sharp.",
-      "reason": "Localizes the blur and preserves features needed to read the action."
-    },
-    {
-      "disposition": "updated",
-      "observation": "An off-center subject and a smaller foreground cue gave the opening panel a clearer path for the eye.",
-      "rule": "Use space and secondary visual weight when they help the reader find the action.",
-      "reason": "Applies to scenes where the arrangement clarifies reading order."
+      "disposition": "already_covered",
+      "observation": "Scene landmarks and intentional quiet moments are established storyboard choices in the installed skill.",
+      "rule": "Use the authored scene and carry its visual landmarks across related panels; preserve approved dialogue and attention.",
+      "reason": "The new shared STEP2 guidance also reaches book-page authoring through the existing MCP contract. Repeating the wording in the tool description would introduce parallel rules."
     },
     {
       "disposition": "not_generalized",
-      "observation": "A second contact detail remained uncertain during visual review.",
-      "rule": "Check the visible reach, overlap and action when contact affects the story.",
-      "reason": "The trial does not justify universal framing, mandatory blur or automatic failure based on unclear minor details."
-    },
-    {
-      "disposition": "updated",
-      "observation": "Both skill workflows needed a decision rule for changing styles within one page.",
-      "rule": "Use a different panel style when the change clarifies a narrative transition or reaction. Preserve identity, clothing, lettering, and camera and verify the final panel scope.",
-      "reason": "The existing style field can carry the choice without a new setting or a quota."
+      "observation": "A separately authored script can be imported without running the app’s STEP2 draft step.",
+      "rule": "Treat an unoccupied beat as an optional decision by the script author, based on the story and approved script.",
+      "reason": "The imported-script contract still preserves the approved script. It is not a reason to change other apps, add a quota, or silently rewrite imported pages."
     }
   ],
   "checks": [
     {
-      "name": "Real image API staging comparison",
+      "name": "Bundled skill review and public distribution contract",
       "result": "passed",
-      "evidence": "Visually confirmed the intended focal arrangement, contour-local motion blur and sharp foreground contact in the selected image. Automated review left minor gaze and tail details unverified."
+      "evidence": "Five tests passed in manga-skill-review.test.mjs and public-skill-distribution.test.mjs."
     },
     {
-      "name": "Bundled MCP tests",
+      "name": "MCP and normal STEP2 prompt coverage",
       "result": "passed",
-      "evidence": "135 of 135 tests passed."
-    },
-    {
-      "name": "Distribution archive verification",
-      "result": "passed",
-      "evidence": "Strict checks verified all 403 MCP and 16 skill payload files against their manifests. Local-only preference and publication files were absent."
-    },
-    {
-      "name": "Panel style scope and Story Maker handoff",
-      "result": "passed",
-      "evidence": "82 focused OpenAI/Gemini prompt, scope, color and monochrome checks and 50 actual-parser compatibility cases passed. The updated skill entrypoints and five-app archive manifest passed validation."
+      "evidence": "Eight focused post-build cases passed, including MCP pairing and the common scenario prompt regression."
     }
   ]
 }

@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "f1dde76baea2d0ba0734c1eafdf577d47fb5e990c92bd0c405daa360797d940b",
-  "manualVersion": "8.4.5",
-  "manualSourceSha256": "383f0fe26202f65d1d2d8dfc0150469dcbd4dd0fa945bfc3cc6119c56d6abcbe",
+  "manualVersion": "8.4.6",
+  "manualSourceSha256": "6e2e267cd0a23abedc79a1b114b6c3dbaa7f7fad527c80b46546593640bfee5a",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "d41cd7841d167e89b7fd6a2af777da8c4cec86e7b14bd514dc16fdd287618606"
+      "sha256": "97478f274c85816c23c5f82effc7bc372e9b4a6cc19312bfcabbf043b362998c"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "ac90e98d4642787d459ead3b0fb59303aca798b5de9b07b1ae6fc281d6d1377b"
+      "sha256": "952d849d96eac21a8191bf0532df51c15f4398177548c06e7beac4a531184186"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "651b8f5bfb403e6fdf7cbf250143cbe167a349f6735dfdbbbae046030bfa3fbd"
+      "sha256": "8071213d00a30e4d600cd934d00a25c9467aded6aedf8a5322c3770e0befb0d6"
     }
   ],
-  "readmeSha256": "8f836348ad26306ef13567e5d1bb4279ce2448f802af86e1a53898a1329e60b4",
+  "readmeSha256": "58fd722753c87a0a8adab20b767747e0c52e7a2444e7bc7d0a000eb563f1cafc",
   "readmeLanguageGaps": [],
-  "sourceTree": "f76ed1faf7d7325a7a39d0dd53c259eabe1bc23f",
-  "publicTree": "b8158fdddd64a05b1e4c48332d2676a4cd5b0e58",
-  "packageSha256": "574fd868a01a0b8120998f463d9fc5ea99392b6a874243b5cece9ecee97e1337",
+  "sourceTree": "abf02b54f314ca64543de724e74bf6ff177e083b",
+  "publicTree": "fb1c39b7a6452d1f720a939862b6ebb9bc23a725",
+  "packageSha256": "38c5665cd8381c3d986abf2ad760cf5bef7201a4bd8668066f7a7bf45947b796",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -45,11 +45,11 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Verified all 12 Gemini, 19 OpenAI and 56 system manual pages for version, A4 geometry, text bounds and preserved link destinations. Compared extracted text of every page with v8.4.4 after version normalization. The full manual page 18 alone changed and was visually checked, including the panel style instructions and existing table.",
-  "findings": "Reviewed all changed bilingual README sections against the STEP2 and STEP4 instructions, the bundled MCP guide and the selected real API sample. The sample shows an off-center focal arrangement, motion blur on the moving subject, and a readable ground-contact panel. Automatic staging is context-dependent, with optional manual directions. Existing document sections are retained. This candidate adds scenario-driven panel style guidance in both production skill variants. The README style section, manual, actual Story Maker parser and provider drawing instructions were checked against the existing style fields.",
+  "manualFindings": "Rebuilt and compared all 87 pages in the three guides. Extracted text is unchanged apart from version labels and the new explanation on page 13 of the full manual, which adds text without removing prior instructions. Compared all page renders against v8.4.5, then visually inspected the three pages with differences outside the footer.",
+  "findings": "Compared the source and all README sections with the v8.4.5 audit. The scene-entry and quiet-beat explanation matches the shared STEP2 instructions for regular, variable-panel, and MCP-authored book pages. Documented the lockfile fix in the changelog and preserved the other explanations, manual links and media references.",
   "pricingReview": {
-    "version": "8.4.5",
-    "checkedAt": "2026-12-04T09:29:35.961Z",
+    "version": "8.4.6",
+    "checkedAt": "2026-12-04T12:37:26.398Z",
     "sourceSha256": "f1dde76baea2d0ba0734c1eafdf577d47fb5e990c92bd0c405daa360797d940b",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
@@ -57,6 +57,6 @@
       "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "The official Standard rates for the configured OpenAI and Google image and text routes match the application rates, including the December Gemini Flash introductory rate. Batch and service-tier discounts are separate."
+    "findings": "Rechecked the unchanged rate definitions against official Standard pricing. The text route uses the current GPT-6 Luna and Gemini 3.8 Flash Standard rates, including the December Gemini rates. The default image routes use the listed GPT Image 2.6 Sunburst and Nano Banana 2.1 prices. Batch rates are separate from the Standard rates displayed by the app."
   }
 }
