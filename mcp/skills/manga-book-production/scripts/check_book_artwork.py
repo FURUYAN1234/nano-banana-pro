@@ -6,6 +6,7 @@ import re
 import subprocess
 import unicodedata
 from pathlib import Path
+from urllib.parse import quote
 
 
 def read_json(file):
@@ -35,12 +36,31 @@ def saved_file(root, name, extension):
     return path
 
 
+def check_planned_page_numbers(project, pages, targets):
+    if "pageNumbers" not in targets:
+        return
+    expected = targets["pageNumbers"]
+    require(isinstance(expected, list) and len(expected) == len(pages)
+            and all(number is None or type(number) is int for number in expected),
+            "全ページ分のノンブルを読順で指定してください")
+    number = 1
+    default = project.get("settings", {}).get("pageNumber", False)
+    for page, specified in zip(pages, expected):
+        current = None
+        if page.get("settings", {}).get("pageNumber", default):
+            current = page.get("presentation", {}).get("pageNumberStart", number)
+            number = current + 1
+        require(current == specified, f"{page['index']}ページの作画設定のノンブルが指定と一致しません")
+
+
 def verify(manifest, targets, observed=None):
     source = read_json(manifest)
-    pages = source.get("project", source)["pages"]
+    project = source.get("project", source)
+    pages = project["pages"]
     count = targets["pageCount"]
     require(type(count) is int and count > 0 and [p["index"] for p in pages] == list(range(1, count + 1)),
             "表紙を含む指定ページ数・保存順が一致しません")
+    check_planned_page_numbers(project, pages, targets)
     ending = targets["ending"]
     literal = ending["text"]
     require(present(literal) or (literal is None and present(ending.get("omitReason"))),
@@ -151,19 +171,58 @@ def verify(manifest, targets, observed=None):
                     for edit in edits), "訂正した終了表記に対応する最終コマの編集履歴がありません")
 
 
+def delivery_markdown(manifest, targets, observed):
+    """Generate the in-chat manuscript only after the delivery evidence matches."""
+    book = read_json(manifest)
+    pages = book.get("project", book)["pages"]
+    readings = observed["pages"]
+    numbering = targets["pageNumbers"]
+    require(isinstance(numbering, list) and len(numbering) == len(pages)
+            and all(value is None or type(value) is int and value >= 0 for value in numbering),
+            "番号を表示しないページも含め、全ページのノンブル指定を記録してください")
+    require(len(readings) == len(pages), "全ページを読順で観察してください")
+    root = manifest.resolve().parent
+    markdown = []
+    for page, reading, number in zip(pages, readings, numbering):
+        index = page["index"]
+        export = page["export"]
+        png = saved_file(root, export["pngRelativePath"], ".png")
+        sidecar = saved_file(root, export["jsonRelativePath"], ".json")
+        saved = read_json(sidecar)
+        require(sidecar.stem == png.stem and saved.get("pageId") == page["id"]
+                and saved.get("image", {}).get("sha256") == export["imageSha256"],
+                f"{index}ページのPNGと同名JSONの対応が確認できません")
+        observed_number = reading.get("printedPageNumber")
+        require("printedPageNumber" in reading and type(observed_number) is type(number) and observed_number == number,
+                f"{index}ページの実画像から読んだノンブルが指定と一致しません")
+        for label, key in (("個別自動査読", "pageReview"), ("保存原稿の最終自動査読", "finalReview")):
+            review = reading.get(key) or {}
+            require(review.get("status") == "pass" and present(review.get("jobId"))
+                    and review.get("pngSha256") == export["imageSha256"],
+                    f"{index}ページの{label}に現行PNGの合格記録がありません")
+        title = "表紙" if page.get("kind") == "illustration" else f"{index}ページ目"
+        label = f"{title}（ノンブル {number}）" if number is not None else title
+        image_path = ('/' if png.drive.endswith(':') else '') + png.as_posix()
+        markdown.append(f"### {label}\n\n![{label}]({quote(image_path, safe='/:')})\n")
+    return "\n".join(markdown)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("plan", "final"))
+    parser.add_argument("stage", choices=("plan", "final", "delivery"))
     parser.add_argument("manifest", type=Path, help="作画前のMCPプロジェクトJSON、または保存した作品全体.json")
     parser.add_argument("targets", type=Path, help="読順・終了表記・手の動作を記した対象表")
     parser.add_argument("observations", nargs="?", type=Path, help="保存PNGを実際に見て記録した観察")
     parser.add_argument("--app-root", type=Path, help="使用中の信頼済みMCPアプリ。実パーサーで全発話を照合する")
+    parser.add_argument("--markdown-out", type=Path, help="delivery合格後に、全画像を埋め込んだチャット本文を作る")
     args = parser.parse_args()
-    if (args.stage == "final") != (args.observations is not None):
-        parser.error("final は観察JSONが必要です。plan は対象表までを指定します")
+    if (args.stage != "plan") != (args.observations is not None):
+        parser.error("final と delivery は観察JSONが必要です。plan は対象表までを指定します")
+    if (args.stage == "delivery") != (args.markdown_out is not None):
+        parser.error("delivery にだけ --markdown-out が必要です")
     try:
         observed = read_json(args.observations) if args.observations else None
-        if args.stage == "final":
+        if args.stage != "plan":
             require(isinstance(observed, dict), "保存PNGを見て記入した観察がありません")
         targets = read_json(args.targets)
         if args.app_root:
@@ -174,6 +233,10 @@ def main():
             native = json.loads(result.stdout)
             require(targets["dialogue"] == native, "対象表の全発話とアプリが読み取った台本の発話が一致しません")
         verify(args.manifest, targets, observed)
+        if args.stage == "delivery":
+            markdown = delivery_markdown(args.manifest, targets, observed)
+            with args.markdown_out.open("x", encoding="utf-8") as output:
+                output.write(markdown)
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         parser.exit(1, f"要確認: {error}\n")
     print("作画前の指定が一致しました" if args.stage == "plan" else "保存原稿・版・観察記録が一致しました")
