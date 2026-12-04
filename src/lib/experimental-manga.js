@@ -1575,6 +1575,13 @@ export function validateExperimentalReview(review, plan) {
         if(invalidBodies) issues.push(`${i+1}コマ: 身体観察が不完全なため、除外された人物の視線は未確認です。`);
         review.issues=[...new Set([...(Array.isArray(review.issues)?review.issues:[]),...issues])];
       }
+      // A null identity list can mean there was nobody to identify. Require
+      // both independent censuses to be empty and no physical cast expected.
+      if(observed[0].cast_instances===null&&!invalidBodies&&!trustedBodies.length
+        &&Array.isArray(observed[0].head_inventory)&&!observed[0].head_inventory.length
+        &&Array.isArray(plan.expectedCast)&&!plan.expectedCast.some(entry=>entry.panel===i+1&&entry.names.length)) {
+        observed[0].cast_instances=[];
+      }
       const cast=observed[0].cast_instances,actors=Array.isArray(cast)?cast:[];
       const bindings=actors.flatMap(actor=>Array.isArray(actor?.instances)?actor.instances:[]);
       const trustedCast=actors.filter(actor=>typeof actor?.name==='string'&&actor.name.trim()

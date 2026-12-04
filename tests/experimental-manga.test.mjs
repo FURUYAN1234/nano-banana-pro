@@ -704,6 +704,24 @@ try {
     assert.equal(checked.anatomy,'uncertain');
     assert.ok(checked.validationErrors.some(error=>error.includes('head_body_count_mismatch')));
   });
+  test('empty body and head inventories establish that an unoccupied panel has no cast identities',()=>{
+    const {plan,review}=censusComparisonCase();
+    const panel=review.evidence[1];
+    panel.physical_bodies=[];
+    panel.head_inventory=[];
+    panel.cast_instances=null;
+    const checked=m.validateExperimentalReview(review,plan);
+    assert.equal(checked.status,'pass');
+    assert.deepEqual(checked.evidence[1].cast_instances,[]);
+    assert.equal(m.validateExperimentalReview({
+      ...review,evidence:review.evidence.map(e=>e===panel?{...panel,head_inventory:null}:e),
+    },plan).status,'unverified');
+    assert.equal(m.validateExperimentalReview({
+      ...review,evidence:review.evidence.map(e=>e===panel?{...panel,physical_bodies:null}:e),
+    },plan).status,'unverified');
+    const expected={...plan,expectedCast:[...plan.expectedCast,{panel:2,names:['甲']}]};
+    assert.notEqual(m.validateExperimentalReview(review,expected).status,'pass');
+  });
   test('census quarantine permits comparison with intact independent reading without certifying anatomy',async()=>{
     for(const damage of [
       e=>e.physical_bodies.push({id:'outside',bounds:[.2,.55,.4,.72],features:['短い髪','青い服']}),
