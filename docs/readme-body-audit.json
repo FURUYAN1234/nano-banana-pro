@@ -1,28 +1,29 @@
 {
   "pricingSourceSha256": "f1dde76baea2d0ba0734c1eafdf577d47fb5e990c92bd0c405daa360797d940b",
-  "manualVersion": "8.4.3",
-  "manualSourceSha256": "1c980dc8dd0e4525da2cd5a16cc4ddfc226b92dabe1e723fc7d2598e28f82c1a",
+  "manualVersion": "8.4.4",
+  "manualSourceSha256": "b8db1a7b146264e9c54b20cd2ca3bf8e4f013e2921a92070e8157441637ec2ed",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "97e453701dcc6ae2946194d1c1b9c21716c66e480f7923857496ef31540e612c"
+      "sha256": "6363987fa302368704daa76eb1709cbac9e00fe2c1902a47c441fce898ad0053"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "626b0d671b5500b344335cefa7d60cc948f036ed17f56e3fccff06d16636148d"
+      "sha256": "62423ff00b896490f6a66c7911ec2909fe61689c0de362159f1d986573c74781"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "db6b3975b438f43ef9372337819f8efa996dba19a106c2a3bd54989809ffa852"
+      "sha256": "c106a4f2edf58de5e254d8c229d35998375e56b12b6dabfe660fc31432439315"
     }
   ],
-  "readmeSha256": "bb793d466591ba880fd7c57f2af018ba0b6da8b2f9ee3925231da1b8d1c977fd",
+  "readmeSha256": "7732019b7d640c180f67104a95600033ac5a0fdc44ca2c84e7b6ddfed5666ac1",
   "readmeLanguageGaps": [],
-  "sourceTree": "119dfe323d629e525ceeaff6d21e83eac9409d11",
-  "publicTree": "6f4f53cb2c3b5f2b27f6c38e3ee81bc9b5e8334c",
-  "packageSha256": "9e3ba0e77aa67cee0bad96876ee5dc42afa6837fdbb46d52023b3d2145e1b58e",
+  "sourceTree": "f7b305ae8d14fdaf58daeec111ce32f94281e316",
+  "publicTree": "0249e49118160156fc8e61ac5b237d1a90f4a586",
+  "packageSha256": "e0165acbeb04c37d6af358256a9fbbf48dd2b005afdce2288eefd8eaa6014e0b",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
+    "Panel staging example / コマ演出の作例",
     "Introduction video / 紹介動画",
     "Application screen and output / 操作画面と生成例",
     "Multipage production through MCP / MCPで複数ページを制作",
@@ -44,11 +45,11 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "The operation manual has a dedicated review and delivery page. All 55 existing pages retain their text. The 56-page PDF was checked for A4 size, text bounds and link destinations, and the added page was inspected at full-page size. The existing version-matched OpenAI and Gemini API guides retain their reviewed layouts.",
-  "findings": "Compared the entire README diff and the existing bilingual section inventory with the reviewed v8.4.2 source. Checked the three revised locations against the candidate, preserving all other sections. The edited final STEP4 prompt, independent OCR and local matching agree about tail-less monologue captions, punctuation, position and speech tails in the mixed live example. The lettering check passed and did not start a repair. The app UI and PDF describe these conditions. Also checked the official current Standard prices for the default images and text routes and updated the confirmation date on the app cards and in the user documentation. Recheck again if this candidate is released beyond the 24-hour review window. Compared the added section in the main README and MCP guide with the saved-page tool schema and the published skill. The dedicated manual page covers the three manual checks and shows how to specify saved page IDs.",
+  "manualFindings": "Checked all three A4 version-matched PDFs for text bounds, links and version. Compared interior pages with the previous manual set and visually checked the changed full-manual pages, including the treatment of automatic staging and optional manual directions.",
+  "findings": "Reviewed all changed bilingual README sections against the STEP2 and STEP4 instructions, the bundled MCP guide and the selected real API sample. The sample shows an off-center focal arrangement, motion blur on the moving subject, and a readable ground-contact panel. Automatic staging is context-dependent, with optional manual directions. Existing document sections are retained.",
   "pricingReview": {
-    "version": "8.4.3",
-    "checkedAt": "2026-12-04T05:30:53.253Z",
+    "version": "8.4.4",
+    "checkedAt": "2026-12-04T09:29:35.961Z",
     "sourceSha256": "f1dde76baea2d0ba0734c1eafdf577d47fb5e990c92bd0c405daa360797d940b",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
@@ -56,6 +57,6 @@
       "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Compared the official Standard rates for GPT Image 2.6 Sunburst, GPT-6 Luna, Gemini 3.8 Flash and Gemini Nano Banana 2.1 to the application and documentation. December Gemini Flash introductory rates and Standard image rates match. Batch discounts are separate."
+    "findings": "The official Standard rates for the configured OpenAI and Google image and text routes match the application rates, including the December Gemini Flash introductory rate. Batch and service-tier discounts are separate."
   }
 }

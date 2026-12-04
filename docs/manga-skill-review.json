@@ -1,54 +1,48 @@
 {
   "format": 1,
-  "version": "8.4.3",
-  "skillSha256": "3312231913fbe9c475671747703cab6baa0585416fea55fc38cc6adf9348de97",
-  "reviewedAt": "2026-12-04T05:30:53.253Z",
-  "reviewedSince": "2026-12-03T08:27:05.248Z",
+  "version": "8.4.4",
+  "skillSha256": "4d2863ed584c3f838ebfbd25302dc1b61c3ed4ac4c1373a94641f1f00415dedb",
+  "reviewedAt": "2026-12-04T09:29:35.961Z",
+  "reviewedSince": "2026-12-04T05:30:53.253Z",
   "sources": [
-    "Multipage production feedback on missing folios, broken lines of text and incomplete verification.",
-    "STEP4 mixed-lettering verification and bundled MCP production skill validation."
+    "Accepted monochrome four-panel staging comparison, 4 December 2026 (JST).",
+    "Production feedback on motion blur and visible person-to-person contact."
   ],
   "findings": [
     {
-      "disposition": "already_covered",
-      "observation": "Correct text in a tail-less monologue caption was counted as missing spoken dialogue by image QA.",
-      "rule": "Distinguish spoken dialogue, inner monologue, narration and on-page text, with the actual finished page as the reference.",
-      "reason": "The bundled skill already requires that distinction and verification. This patch changes app classification and records the syntax in the app manual."
-    },
-    {
-      "disposition": "not_generalized",
-      "observation": "The completed story uses tail-less captions across five monochrome pages.",
-      "rule": "Continue using the author-approved lettering per page.",
-      "reason": "A single work’s artistic format should not force a caption shape, title convention or narrative style on other works."
+      "disposition": "updated",
+      "observation": "General motion blur could read as decorative marks or be lost when composition changed.",
+      "rule": "Describe where nearby blur follows moving contours and which features remain sharp.",
+      "reason": "Localizes the blur and preserves features needed to read the action."
     },
     {
       "disposition": "updated",
-      "observation": "Saved page delivery lacked evidence of a complete visual proofread, allowing an awkward word break and missing folios to survive earlier checks.",
-      "rule": "Require a preflight, automatic review for generated pages and for the saved book, plus three documented manual passes for lettering and order, art against the approved script, and delivery files.",
-      "reason": "The three checks address distinct failures and validate the actual delivery images."
+      "observation": "An off-center subject and a smaller foreground cue gave the opening panel a clearer path for the eye.",
+      "rule": "Use space and secondary visual weight when they help the reader find the action.",
+      "reason": "Applies to scenes where the arrangement clarifies reading order."
     },
     {
       "disposition": "not_generalized",
-      "observation": "Publication instructions were specific to the creator’s accounts and chosen distribution channels.",
-      "rule": "Present the accepted book and ask whether to post it.",
-      "reason": "Creator-specific publication is outside the reusable workflow."
+      "observation": "A second contact detail remained uncertain during visual review.",
+      "rule": "Check the visible reach, overlap and action when contact affects the story.",
+      "reason": "The trial does not justify universal framing, mandatory blur or automatic failure based on unclear minor details."
     }
   ],
   "checks": [
     {
-      "name": "Real mixed-lettering STEP4 check",
+      "name": "Real image API staging comparison",
       "result": "passed",
-      "evidence": "GPT-6 Luna transcribed two captions and one speech balloon with the approved wording. The readingOrder check passed and no replacement image was generated. Gaze and style were marked unverified independently."
+      "evidence": "Visually confirmed the intended focal arrangement, contour-local motion blur and sharp foreground contact in the selected image. Automated review left minor gaze and tail details unverified."
     },
     {
-      "name": "Multipart artwork evidence validator",
+      "name": "Bundled MCP tests",
       "result": "passed",
-      "evidence": "The accepted form and invalid folio, column-break, missing round and failed round examples were checked in the bundled and installed copies."
+      "evidence": "135 of 135 tests passed."
     },
     {
-      "name": "MCP and cross-application contracts",
+      "name": "Distribution archive verification",
       "result": "passed",
-      "evidence": "135 MCP tests and 49 Story Maker compatibility cases passed with the release candidate."
+      "evidence": "Strict checks verified all 403 MCP and 16 skill payload files against their manifests. Local-only preference and publication files were absent."
     }
   ]
 }
