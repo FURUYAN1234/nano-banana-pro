@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.4.4** / 現在のソース版: **v8.4.4**
+> Current source version: **v8.4.5** / 現在のソース版: **v8.4.5**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -333,6 +333,8 @@ Automatic style selection first considers composition, distance and depth, light
 The overall `Outfit` and clothing stated in scene/action directions take priority. Carry each person's clothing through the same scene even when later panels omit its description, while retaining explicit costume changes and panel-specific overrides. API and Web-copy routes share these instructions. Wardrobe continuity does not require freezing the camera, action, expression or per-panel style. It is an instruction rather than a guarantee of matching generated clothes; inspect the final image. / 衣装は、全体の `Outfit` と状況・動作に書かれた指定を優先します。同じ場面で後のコマに衣装の説明がなくても、その人物の衣装を引き継ぐよう指示します。明示された着替えやコマ限定の指定は保ちます。API用とWeb貼り付け用で共通の指示を使い、衣装の継続のためにカメラ、動作、表情、コマごとの絵柄を固定することは求めません。生成画像での衣装の一貫性を保証するものではないため、最終画像を確認してください。
 
 In free input, write directions such as 'Panel 1 NORMAL, panel 2 POP, panel 3 watercolor, panel 4 GEKIGA.' Apply the same notation to the panels in four- to eight-panel mode. Numbers identify story panels, not style-menu choices. English style names also work. Each panel's `[EMOTION: ...]` records its style, so you can check or edit it before STEP3. / 自由入力に「1コマ目は通常、2コマ目はPOP、3コマ目は水彩、4コマ目は劇画」のように書けます。4〜8コマモードでも、作成するコマに合わせて同じ書き方を使います。数字は選択肢の番号ではなく、物語のコマ番号です。英語名でも指定できます。台本では各コマの `[EMOTION: ...]` に画風が記載されるので、STEP3へ進む前に確認・編集できます。
+
+The standalone and five-app production skills may select a different drawing style for a story beat, such as watercolor for a memory or chibi for a comic reaction. The handoff preserves the selected panel style while retaining the same characters, wardrobe and dialogue. / 単体と5アプリ連携の制作スキルでは、回想に水彩、ギャグの反応にちび絵柄など、物語に意味があるコマだけ描法を変えられます。人物・衣装・台詞を引き継ぎながら、台本から作画へコマ別の指定を渡します。
 
 Monochrome NORMAL panels request fewer redundant hair strands, incidental fabric wrinkles and background micro-textures. Existing deep shadows are grouped into coherent black shapes, with white gaps around faces, hands and focal silhouettes. GEKIGA keeps its directional crosshatching; character identity, skin/material tone assignments, dialogue, camera and acting remain part of the same instruction. The finalized document is shared by API generation, Web copy and TXT export. Targeted repairs keep their local scope. / 白黒の通常コマでは、不要な髪の細線、服のしわ、背景の微細模様を整理する指示を加えています。深い影はまとまった黒ベタへ寄せ、顔や手、主役の輪郭の周囲に白い隙間を残します。劇画の方向性のあるカケアミ、人物の特徴、肌・素材のトーン、台詞、カメラ、演技は同じ指示文で保持します。確定した全文をAPI生成・Webコピー・TXT保存へ共通で渡し、部分修正は指定箇所の範囲を保ちます。
 
@@ -1150,6 +1152,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.4.5 (2026-12-04)
+- **[Fix & UX]** The standalone and five-app production skills can choose and verify panel-specific drawing styles when they serve the story. / 単体と5アプリ連携の制作スキルに、物語に合わせたコマごとの絵柄指定と点検を追加。
 
 ### v8.4.4 (2026-12-04)
 - **[Fix & UX]** Guide the eye through off-center composition and preserve motion blur on the moving contour / 主役から手掛かりへ誘導する非対称構図と、動く輪郭だけに入れる局所ブラーを強化

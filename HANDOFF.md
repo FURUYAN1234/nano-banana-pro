@@ -1,3 +1,7 @@
+# v8.4.5 release candidate
+
+The one-page and five-app production skills now describe when a panel can use a different drawing style for the story and how to verify the style through the app. Publication includes the expressive staging carried from v8.4.4.
+
 # v8.4.4 release candidate
 
 STEP2 and STEP4 now carry a story-driven focal arrangement, visible character details, and localized motion blur into the drawing directions. Automatic script creation can use these choices when the scene warrants them. Manual directions remain optional. See the [v8.4.4 release notes](docs/releases/v8.4.4.md).
