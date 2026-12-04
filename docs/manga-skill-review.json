@@ -1,44 +1,37 @@
 {
   "format": 1,
-  "version": "8.4.2",
+  "version": "8.4.3",
   "skillSha256": "ac2e18d52cab560907206951ef70997aab7f24d46cce36cc1c6b7bd2ad616c1d",
-  "reviewedAt": "2026-12-03T08:27:05.248Z",
-  "reviewedSince": "2026-12-03T04:04:49.709Z",
+  "reviewedAt": "2026-12-04T03:28:56.219Z",
+  "reviewedSince": "2026-12-03T08:27:05.248Z",
   "sources": [
-    "The 3 December 2026 correction of the full-auto selector location and the approved single-row STEP2 design.",
-    "Three live v8.4.2 STEP2 runs at four, six, and eight panels, including a layout-retry case and the eight-panel STEP3 readback.",
-    "The bundled manga production SKILL.md and its existing script, camera, reading-order and output readback guidance."
+    "Five-page MCP production on 2026-12-04, including verified caption lettering and the final saved-page review.",
+    "v8.4.3 local STEP4 OpenAI run e463401a-4767-4ab8-882c-4bdc2b69d9e0 and the bundled production skill references."
   ],
   "findings": [
     {
       "disposition": "already_covered",
-      "observation": "The selected total must survive initial drafting, layout retry, and transition to a drawing prompt.",
-      "rule": "Keep explicit counts, approved scripts and reading order through preflight and final page readback.",
-      "reason": "The bundled workflow already covers those production checks. The new control location and run behavior belong in the operating manual."
-    },
-    {
-      "disposition": "already_covered",
-      "observation": "A live six-panel draft was rejected because of frame reading order and repaired without changing the count.",
-      "rule": "Validate panel numbering and reading order before drawing and check them again on the saved page.",
-      "reason": "The production workflow already checks these conditions. The automatic retry is part of the application runtime."
+      "observation": "Correct text in a tail-less monologue caption was counted as missing spoken dialogue by image QA.",
+      "rule": "Distinguish spoken dialogue, inner monologue, narration and on-page text, with the actual finished page as the reference.",
+      "reason": "The bundled skill already requires that distinction and verification. This patch changes app classification and records the syntax in the app manual."
     },
     {
       "disposition": "not_generalized",
-      "observation": "The eight-panel subject and camera sequence were selected during a live test.",
-      "rule": "Keep validation examples separate from production defaults.",
-      "reason": "The subject, camera directions and panel count are evidence for one run. They should not constrain other works."
+      "observation": "The completed story uses tail-less captions across five monochrome pages.",
+      "rule": "Continue using the author-approved lettering per page.",
+      "reason": "A single work’s artistic format should not force a caption shape, title convention or narrative style on other works."
     }
   ],
   "checks": [
     {
-      "name": "Live fixed-count scenarios",
+      "name": "Saved five-page MCP work",
       "result": "passed",
-      "evidence": "Accepted scripts had 4, 6 and 8 numbered panels, matched their layout sizes, and passed STEP2 review under gpt-6-luna. The six-panel retry used the same model."
+      "evidence": "Five original-size PNG and JSON pairs were read back and the lettering, reading order and author credit were checked visually."
     },
     {
-      "name": "Live eight-panel prompt assembly",
+      "name": "Real mixed-lettering STEP4 check",
       "result": "passed",
-      "evidence": "The gpt-6-luna STEP3 response preserved the eight camera directions verbatim and retained the accepted script."
+      "evidence": "GPT-6 Luna transcribed two captions and one speech balloon with the approved wording. The readingOrder check passed and no replacement image was generated. Gaze and style were marked unverified independently."
     }
   ]
 }

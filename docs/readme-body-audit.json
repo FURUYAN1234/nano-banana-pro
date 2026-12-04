@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "6637edc5daf91df39b9cae0ddf92b22acfb5455d3a96553d4dfb8a39d8da2ab4",
-  "manualVersion": "8.4.2",
-  "manualSourceSha256": "f33816024c7753f55b2c9a36386db203fc3f14d3c7df8e3fe70e5993ee3c3b4a",
+  "manualVersion": "8.4.3",
+  "manualSourceSha256": "7960e4ebd1c286aa16fcfae3e84a7451fa8d4e3235cd937896a6c60a3bbbd07e",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "7e44d3bc0ad3f29e751cf4802ec466d96c31661a5e7ccc41779c8e006fa4d2bf"
+      "sha256": "97e453701dcc6ae2946194d1c1b9c21716c66e480f7923857496ef31540e612c"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "6c7b18b2a90e6cb70a5d4d4d603bd1823ffd1cee3b197ede235ac8be5b69989d"
+      "sha256": "626b0d671b5500b344335cefa7d60cc948f036ed17f56e3fccff06d16636148d"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "22bbd709a901231cab2ce88a44d3ddcac718fda00844764838b02236464d5080"
+      "sha256": "ebffd6228ac2eca3afb81705317cc45f64cbee99ba64fd79c3553268c241b525"
     }
   ],
-  "readmeSha256": "09a99c8890451a1fb313d8d8185fff9cb91651436d66faffad8aa789ff3b7ca3",
+  "readmeSha256": "9526359315087a5d5eaff04e7d04918bb7d39af29f49608db341b66bb1bf42b5",
   "readmeLanguageGaps": [],
-  "sourceTree": "68a210bd3452d3d5f50a78f8ce36b66149784dc7",
-  "publicTree": "55ec5aa4473057992271e2105b4743e892ce1792",
-  "packageSha256": "1c9a32489c3b42a0d1efa65d0d171f13145a3d9a2cb41665918db78e1963a4d6",
+  "sourceTree": "1303efe9068de75af9987101178eba55ea390e3e",
+  "publicTree": "d81cac81ec8a9892406fdf434d541b5db4ae9184",
+  "packageSha256": "9e3ba0e77aa67cee0bad96876ee5dc42afa6837fdbb46d52023b3d2145e1b58e",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Introduction video / 紹介動画",
@@ -44,8 +44,8 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Preserved the earlier comparison of the browser-save instructions on pages 45 and 46 and the provider setup guides. The rebuilt v8.4.2 system manual has 55 A4 pages. Normalized text and link comparison found the STEP2 instruction changes on page 29 only. Read the rendered page at full size and checked the control name, restart instruction, margins, and version footer.",
-  "findings": "Retained the prior bilingual section review for sections unaffected by this patch. Rechecked the STEP2 placement, Auto default, fixed first-draft count, restart behavior, and free-layout retry against the application and the live four-, six-, and eight-panel run records. The actual accepted scripts matched the three selected counts. The 320px single-line selector was verified on this application source before the documentation-only change. The authenticated API test reused the accepted eight-panel script and retained all eight camera lines in STEP3. The full guide preserves all 21 chapters and adds the current STEP2 screen and two new cues. The FourPanel latest-release link redirected to the existing published asset, which had the same SHA-256 as the candidate asset. Verified the public 21-chapter v8.4.2 guide and four chapter links. The updated narration distinguishes verified Windows launcher writes from confirming a browser download. The previous 30-chapter guide and its links remain available.",
+  "manualFindings": "Compared all 86 A4 pages with the preceding PDFs for exact page sizes, link destinations, normalized text and rendered layout. Only page 25 of the full manual has different instructions. Visually checked the caption example and remaining page content at full-page size. The two API guides retain their instructions and figures and show the new version and date.",
+  "findings": "Compared the entire README diff and the existing bilingual section inventory with the reviewed v8.4.2 source. Checked the three revised locations against the candidate, preserving all other sections. The edited final STEP4 prompt, independent OCR and local matching agree about tail-less monologue captions, punctuation, position and speech tails in the mixed live example. The lettering check passed and did not start a repair. The app UI and PDF describe these conditions. The older price check is retained as historical evidence for a fresh deployment-day review.",
   "pricingReview": {
     "version": "8.4.2",
     "checkedAt": "2026-12-03T08:27:05.248Z",
