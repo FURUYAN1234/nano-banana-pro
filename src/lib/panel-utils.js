@@ -393,7 +393,7 @@ export const isLikelyPerson = (name, validCharacters = []) => {
 const ACOUSTIC_QUOTE_POST_RE = /^\s*(?:という[^\n「」]{0,12}音|っていう[^\n「」]{0,12}音|と[^\n「」]{0,20}(?:音(?:が|を|で|。|、|$)|異音|金属音|爆音|轟音|衝撃音))/;
 const SPOKEN_QUOTE_POST_RE = /^\s*(?:と|って)\s*(?:[^「」。！？!?\n]{0,32})?(?:言[いうっわえお]|いう|叫[びぶんべぼ]|呼[びぶんべぼ]|呟[きくいけこ]|つぶや[きくいけこ]|囁[きくいけこ]|ささや[きくいけこ]|読み(?:上げ|あげ)|発表(?:し|する)|告げ|答[えう]|返[しすせそ]|話[しすせそ]|語[りるっれろ]|宣言(?:し|する)|絶叫|嘆[きくいけこ]|漏ら[しす]|口に(?:し|する|出)|述べ|怒鳴[りるっれろ]|呻[きくいけこ]|うめ[きくいけこ]|唸[りるっれろ]|ツッコ[みむん]|つっこ[みむん]|突っ込[みむん]|問[いうえお]|尋ね)/;
 // 引用直後が印字・表示や文書の名称なら、「という」を発話とせず面文字を保持する。
-const SURFACE_QUOTE_POST_RE = /^\s*(?:(?:という|っていう|との)(?:記述|文章|文面|記載|一節|一文)(?=を|に|が|は|の|で|と|、|。|$)|(?:と|って)(?:だけ)?[^「」。！？!?\n、]{0,12}?(?:書[かきくいけ]|記[さしす載]|印字|印刷|刻[まみむ印]|表示|掲示|貼[らりるっ]|刺繍)|(?:という|っていう|の)?(?:(?:(?:記事|新聞|ニュース|資料|投稿|画面)の?)?(?:文字|文言|表示|案内|内容|項目|メニュー|ラベル|札|名札|看板|見出し|タイトル|題名|表題)|記事|新聞|ニュース|資料|投稿)(?:を|に|が|は|の|と|で|、|。|$))/;
+const SURFACE_QUOTE_POST_RE = /^\s*(?:(?:という|っていう|との)(?:記述|文章|文面|記載|一節|一文)(?=を|に|が|は|の|で|と|、|。|$)|(?:と|って)\s*(?:読め[るた]|読み取れ[るた]|判読でき[るた])|(?:と|って)(?:だけ)?[^「」。！？!?\n、]{0,12}?(?:書[かきくいけ]|記[さしす載]|印字|印刷|刻[まみむ印]|表示|掲示|貼[らりるっ]|刺繍)|(?:という|っていう|の)?(?:(?:(?:記事|新聞|ニュース|資料|投稿|画面)の?)?(?:文字|文言|表示|案内|内容|項目|メニュー|ラベル|札|名札|看板|見出し|タイトル|題名|表題)|記事|新聞|ニュース|資料|投稿)(?:を|に|が|は|の|と|で|、|。|$))/;
 const REPORTED_SOURCE_QUOTE_POST_RE = /^\s*(?:という|っていう|との)[^「」。！？!?\n]{1,24}の(?:言葉|発言|コメント|声明|引用|記述)(?=で|を|に|が|は|、|。|$)/u;
 const STRUCTURAL_LINE_PREFIX_PATTERN = String.raw`(?:[-*+>・●▪◦]\s*)?[【\[（(]?\s*`;
 const STAGING_GAG_LABEL_PATTERN = String.raw`(?:演出(?:\s*[・･／/]?\s*ギャグ)?|ギャグ(?:\s*[・･／/]?\s*演出))`;
@@ -1097,10 +1097,11 @@ export const extractDialogueOnly = (fullPanelText, castList, options = {}) => {
     }
 
     if (isDialogue) {
+      const firstQuote = collectDialogueQuotes(clean)[0];
+      if (firstQuote && SURFACE_QUOTE_POST_RE.test(clean.slice(firstQuote.end))) return;
       // 閉じ括弧欠落をコロン形式へフォールバックさせると、話者名ごと印字本文へ漏れる。
       assertDialogueQuoteBalance(line, detectedSpeaker);
       // [v4.5.13] 「セリフ」（キャラ）の形式の場合、前処理で正確に中身だけを抽出
-      const firstQuote = collectDialogueQuotes(clean)[0];
       if (firstQuote && clean.trim().startsWith('「')) {
         const trailingSpeaker = clean.slice(firstQuote.end).match(/^\s*[（(]([^）)]+)[）)]\s*$/)?.[1];
         if (trailingSpeaker) detectedSpeaker = getExplicitSameLineSpeakerName(trailingSpeaker, validCharacters);
@@ -1149,7 +1150,7 @@ export const extractDialogueOnly = (fullPanelText, castList, options = {}) => {
       const sameLinePostText = fullPanelText.slice(quote.end, quoteLineEnd);
       const postText = fullPanelText.substring(quote.end, quote.end + 40);
       const isSpokenQuoteByPostText = hasSpokenQuotePostContext(sameLinePostText || postText);
-      if (REPORTED_SOURCE_QUOTE_POST_RE.test(sameLinePostText)
+      if (SURFACE_QUOTE_POST_RE.test(sameLinePostText) || REPORTED_SOURCE_QUOTE_POST_RE.test(sameLinePostText)
         || (REPORTED_SOURCE_QUOTE_PRE_RE.test(sameLinePrevText) && !isSpokenQuoteByPostText)) continue;
       const immediateInlineSpeaker = getImmediateInlineSpeakerName(sameLinePrevText, validCharacters, ACTION_NARRATION_LINE_RE.test(quoteLine));
       // 状況の後ろへ同じ行で続く「話者＋引用」は、改行した台詞と同じ所有者を持つ。
@@ -1745,6 +1746,11 @@ export const extractActionOnly = (fullPanelText, castList, placementRule = "") =
       if (hasNoQuotes && restOfLine.trim().length > 15) {
         isDialogue = false;
       }
+    }
+
+    if (isDialogue) {
+      const firstQuote = collectDialogueQuotes(line)[0];
+      if (firstQuote && SURFACE_QUOTE_POST_RE.test(line.slice(firstQuote.end))) isDialogue = false;
     }
 
     const isHeader = line.match(/^\[\d+コマ目/);

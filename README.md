@@ -1159,6 +1159,7 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 
 ### v8.4.6 (2026-12-04)
 - **[Fix & UX]** Plan scene transitions and silent beats in scripts and restore clean installations / 場所の切り替えと無言の間を台本で設計し、新規インストールを修復
+- **[Fix]** Keep readable prop labels in the scene during STEP3 prompt assembly. / STEP3で箱や看板の文字を場面内の印字として保持し、誤って台詞や話者を追加する問題を修正。
 
 ### v8.4.5 (2026-12-04)
 - **[Fix & UX]** The standalone and five-app production skills can choose and verify panel-specific drawing styles when they serve the story. / 単体と5アプリ連携の制作スキルに、物語に合わせたコマごとの絵柄指定と点検を追加。

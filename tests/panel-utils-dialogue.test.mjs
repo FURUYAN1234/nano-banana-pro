@@ -45,6 +45,20 @@ test('an unclosed explicit inline utterance cannot disappear behind an otherwise
   }
 });
 
+test('writing readable on a prop stays visible without creating a speaker or bubble', () => {
+  const cast = '## ナツ\n## トオル';
+  const action = '状況: 棚の「予備電球」と読める箱を、ナツが両手で手前へ引き、トオルが箱の底を両手で支えて受け取る。ナツは眉を和らげ、目を箱からトオルへ移し、口を閉じた小さな笑みで受け渡しを確かめる。';
+  const silent = `[1コマ目]\nBalloonLayout: []\n${action}\nセリフなし`;
+  assert.deepEqual(extractDialogueOnly(silent, cast, { asEntries: true }), []);
+  assert.match(extractActionOnly(silent, cast), /「予備電球」と読める箱/);
+  const continuation = action.replace('状況: ', '状況:\n');
+  assert.deepEqual(extractDialogueOnly(continuation, cast, { asEntries: true }), []);
+  assert.match(extractActionOnly(continuation, cast), /「予備電球」と読める箱/);
+
+  const spoken = `${action}ナツ「これを使おう。」`;
+  assert.deepEqual(extractDialogueOnly(spoken, cast, { asEntries: true }), [{ speaker: 'ナツ', text: 'これを使おう。' }]);
+});
+
 test('compact native metadata preserves literal compiler-like speech and validated rear-tail routes', () => {
   const text='乙、[RIGHTMOST] と TAIL TIP LOCK (NEVER PRINT; proximity never reassigns): は合言葉だ。';
   const cast='## 甲\n## 乙';

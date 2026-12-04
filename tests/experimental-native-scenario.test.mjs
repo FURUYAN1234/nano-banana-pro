@@ -14,6 +14,22 @@ try {
   const inputFor=count=>({enabled:true,scenarioMode:'experimental-manga',castList:'## ユウ',colorMode:'color',scenario:Array.from({length:count},(_,i)=>`[${i+1}コマ目]\n[Camera: 高い位置から俯瞰]\n[EMOTION: NORMAL]\n状況: ユウが道具を順に確かめる。\n${i===2?'セリフなし':`ユウ「確認${i+1}」`}`).join('\n')});
   const planFor=source=>({count:source.panels.length,layout:'two_columns',reason:'動作順を保ち、隣り合う場面を対比する',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',camera:p.camera,action:'ユウが指定の道具を確かめる。',dialogueIds:p.dialogueIds,breakout:null}))});
 
+  test('a silent scene with readable prop text has no extra actor or balloon in the drawing prompt', () => {
+    const input = inputFor(5);
+    const action = '棚の「返却用」と読める箱をユウが両手で引き出す。';
+    input.scenario = input.scenario.replace('状況: ユウが道具を順に確かめる。\nセリフなし',
+      `BalloonLayout: []\n状況: ${action}\nセリフなし`);
+    const source = m.readExperimentalSource(input);
+    assert.deepEqual(source.panels[2].dialogueIds, []);
+    const plan = planFor(source);
+    plan.panels[2].action = action;
+    const prompt = m.buildExperimentalImagePrompt(plan, source, input);
+    const frame = prompt.split('[PAGE FRAME P3 ')[1].split('[END PAGE FRAME P3]')[0];
+    assert.match(frame, /「返却用」と読める箱/);
+    assert.match(frame, /Dialogue: SILENT/);
+    assert.doesNotMatch(frame, /\[棚の\]|B\d+="返却用"/);
+  });
+
   test('authored narration and end lettering are retained outside the speech balloons', () => {
     const input = inputFor(5);
     input.scenario += '\nBalloonLayout: [{"speaker":"ユウ","x":0.7,"anchor":"ユウの頭","route":"上の余白"}]\n地の文:「明け方の駅だった。」\n終了表記:「つづく」';
