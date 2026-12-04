@@ -195,11 +195,27 @@ def delivery_markdown(manifest, targets, observed):
         observed_number = reading.get("printedPageNumber")
         require("printedPageNumber" in reading and type(observed_number) is type(number) and observed_number == number,
                 f"{index}ページの実画像から読んだノンブルが指定と一致しません")
+        for bubble in reading["dialogue"]:
+            lines = bubble.get("printedLines")
+            require(isinstance(lines, list) and lines and all(present(line) for line in lines)
+                    and printed("".join(lines)) == printed(bubble["text"]) and present(bubble.get("flowNote")),
+                    f"{index}ページ{bubble['panel']}コマの列・行の転記か文節の確認が不足しています")
         for label, key in (("個別自動査読", "pageReview"), ("保存原稿の最終自動査読", "finalReview")):
             review = reading.get(key) or {}
             require(review.get("status") == "pass" and present(review.get("jobId"))
                     and review.get("pngSha256") == export["imageSha256"],
                     f"{index}ページの{label}に現行PNGの合格記録がありません")
+        rounds = reading.get("reviewRounds")
+        phases = ("lettering", "artwork", "delivery")
+        require(isinstance(rounds, list) and len(rounds) == len(phases), f"{index}ページの三周査読がそろっていません")
+        evidence = set()
+        for phase, result in zip(phases, rounds):
+            require(isinstance(result, dict) and result.get("phase") == phase and result.get("status") == "pass"
+                    and result.get("pngSha256") == export["imageSha256"] and present(result.get("evidence")),
+                    f"{index}ページの{phase}査読に現行PNGの合格記録がありません")
+            observation = result["evidence"].strip()
+            require(observation not in evidence, f"{index}ページで同じ観察が複数の周に記録されています")
+            evidence.add(observation)
         title = "表紙" if page.get("kind") == "illustration" else f"{index}ページ目"
         label = f"{title}（ノンブル {number}）" if number is not None else title
         image_path = ('/' if png.drive.endswith(':') else '') + png.as_posix()
