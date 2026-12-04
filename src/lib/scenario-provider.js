@@ -325,6 +325,16 @@ export const parseScenarioResponse = (result, {
 /**
  * ニュースカテゴリまたは手動トピックから4コマ漫画のシナリオを生成する
  */
+const SCENARIO_SCENE_TRANSITION_RULES = `【場所の切り替えと無言の間】
+- 場所が初めて出るか切り替わるときは、読者が移動先を見失いそうなら、その場所に固有の形・光・道具などを、次の行動が始まる時点までに画面に入れる。人物の演技と同じコマで伝えてよい。同じ場所の続きでは導入を繰り返さない。指定のロケーションや資料の事実は変更しない。
+- 返答を待つ時間、動作の余韻、場面のつながりを物や環境の変化だけで読ませられるときは、人物を画面に出さない選択肢も考える。採用するコマはCameraの向きと注視対象、状況の「人物の映り込みなし」、セリフなし、BalloonLayout: []を揃える。無人のコマを入れるために新しい出来事を作らず、コマ数・台詞・必要な人物の演技を維持する。`;
+// Keep the shared scenario template stable for Story Maker callers. The app
+// adds its own directing guidance only when it requests a new draft.
+export const buildScenarioDraftPrompt = options =>
+  `${getScenarioPrompt(options)}
+
+${SCENARIO_SCENE_TRANSITION_RULES}`;
+
 export async function generateScenario({
   bookOutlineExpansion = false,
   scenarioMode = 'four-panel',
@@ -476,7 +486,7 @@ export async function generateScenario({
     manualTopic,
     extractedArticleText
   });
-  const scenarioPrompt = getScenarioPrompt({
+  const scenarioPrompt = buildScenarioDraftPrompt({
     bookOutlineExpansion,
     documentarySourceText,
     scenarioMode,
