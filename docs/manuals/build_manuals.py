@@ -269,6 +269,7 @@ page('STEP4  APIで画像を生成する',
  ('body','制作情報の説明は画像生成ボタンの上にあります。進捗・画像欄は生成やポリシー対応の開始後に開き、ログ・エラー・取得済み画像を保持します。OpenAIのサイズ既定はA4大で、選択は再読み込みまで保持します。Geminiはgemini-nano-banana-2.1のInteractions APIへ1K／3:4で送信し、ページ全体をA4へ正規化します。独立した品質・サイズ選択はありません。生成・追加修正後は比率がずれた画像だけを補正します。実寸表示を確認してください。'),
  ('small','公式通常料金（2026/11/28時点・USD）：Gemini画像1Kは$0.0336／枚、入力$1.50・文字／思考出力$7.50／100万トークン。GPT Image 2.6 Sunburstの参考単価（2026/11/28時点）は画像入力$8（キャッシュ$2）・出力$30、文字入力$5（キャッシュ$1.25）／100万トークン。検査・修正は別途課金。Batch料金とは異なります。')),
 page('画像検査と自動修正',
+ ('small','独白を尾のない枠で描く場合は、台詞に対応する BalloonLayout の route に「心内語。枠に尾を付けない。」と指定します。可変コマとMCP本文ページの検査では、枠の文・文末記号・読順を照合します。尾の検査は吹き出しに適用します。'),
  ('body','生成画像の文字は画像APIの出力を保持し、別のフォントで上書きしません。確認できた文字の不具合は、最大1回の画像修正で、元の書体・太さ・大きさ・密度を保ちながら直します。文節の区切りを使い、台詞全文を保持します。正しい吹き出しは変更せず、元画像とAPI修正画像を履歴へ残します。'),
  ('body','自動修正ONでは、コマ数・読順、人物重複、手足の接続・向き、視線、台詞・話者、物語に必要な動作や小道具などを1回で総合検査します。4～8コマでは全体と各コマを観察し、期待する台詞本文を渡さずに転記した文字をアプリが照合します。Geminiの通常4コマでも、実画像の転記と最終プロンプトの台詞を比較します。カメラの上下角と吹き出しの尾は、画像で確認できる根拠を使って判定します。漫画制作スキルでは、吹き出しが指す話者と、話者の目や顔が向く相手を別々に確認します。小道具の受け渡しやコマをまたぐ変化は、前後のコマを通して確認します。'),
  ('body','通常4コマと4～8コマとも、重大な破綻が見つかった場合だけ、指摘をまとめて最大1回修正します。修正後の再検査・追加の自動修正・候補比較はしません。自然な表情やポーズ、細かな陰影、整合する見切れだけでは再生成しません。検査回答の欠落や根拠不足は未確認を維持し、回答修復のAPIも追加しません。構図の差は、人物・動作・台詞・物語への実害を観察できた場合だけ修正します。画面内の人物は現場の人数と分け、描像の欠落を確認します。長い修正指示は共通部分をまとめ、元の仕様全文と全修正内容を保持します。'),
@@ -503,7 +504,7 @@ SYSTEM.append(page('入稿前に絵と文字を照合する',
 class Book:
  def __init__(self,path,title,pages):
   self.path=path; self.pages=pages; self.c=canvas.Canvas(str(path),pagesize=A4,pageCompression=1)
-  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-03')
+  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-04')
   self.y=0;self.number=0;self.layout=[]
  def para(self,text,style='body',gap=10):
   p=Paragraph(text,STYLES[style]);_,h=p.wrap(CW,1000)
@@ -555,7 +556,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月3日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月4日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -598,7 +599,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月3日更新' in p.extract_text() for p in r.pages)
+ assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月4日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:

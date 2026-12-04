@@ -44,6 +44,17 @@ try {
   const scenario = scenarioFor(6);
   const input = { enabled: true, scenario, castList: '人物A', colorMode: 'monochrome', images: [] };
   const source = m.readExperimentalSource(input);
+  test('only a scripted tail-less monologue uses caption lettering', () => {
+    const withLine = route => scenario.replace('セリフなし',
+      `BalloonLayout: [{"speaker":"人物A","x":0.81,"anchor":"人物Aの頭","route":"${route}"}]\n人物A:「牛乳は、まだあったと思う。」`);
+    for (const [route, kind] of [
+      ['心内語。右上の余白に縦書き。枠に尾を付けない。', 'caption'],
+      ['心内語。雲形の吹き出しの点線を頭へ。', undefined],
+      ['口元へ尾を伸ばす。', undefined],
+    ]) {
+      assert.equal(m.readExperimentalSource({ ...input, scenario:withLine(route) }).dialogue[0].letteringKind, kind);
+    }
+  });
   test('native page media use the same emotion interpretation as four-panel rendering without changing the scenario',()=>{
     for(const [tag,medium] of [['SURPRISE','NORMAL'],['TENSION','NORMAL'],['GEKIGA / DETERMINATION','GEKIGA']]){
       const authored=scenario.replaceAll('[EMOTION: NORMAL]',`[EMOTION: ${tag}]`);

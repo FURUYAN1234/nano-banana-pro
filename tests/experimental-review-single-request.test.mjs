@@ -230,6 +230,41 @@ try {
     assert.deepEqual(m.experimentalRepairIssues(stale,plan),[],'legacy mismatched transcription arrays stay unverified');
   });
 
+  test('tail-less monologue evidence verifies the wording and container without demanding a speech tail',async()=>{
+    const expected = '牛乳は、まだあったと思う。';
+    const layout = 'mixed_rows';
+    const plan = {count:6,layout,panels:Array.from({length:6},(_,i)=>({camera:'強い俯瞰',dialogueIds:i?[]:[0]})),
+      expectedDialogue:[{id:0,text:expected,speaker:'探査者',letteringKind:'caption'}]};
+    const frames=m.experimentalLayout(6,layout).map(r=>({bounds:[.01+.98*r.x,.05+.9*r.y,.98*r.w,.88*r.h]}));
+    const region = (region_kind,text,center_x=null) => ({region_kind,text,center_x,reading_units:null,
+      container_evidence:'コマ右上の白い領域に文字が見える。',tail_targets:null});
+    const inspect = async regions => m.validateExperimentalReview((await m.reviewExperimentalImage({image:{mimeType:'image/png',base64Img:'fixture'},plan,prompt:'Blind source'},
+      async prompt=>{assert.match(prompt,/provide each caption center_x/);return {text:JSON.stringify({status:'pass',observedCount:6,readingOrder:'pass',camera:'pass',style:'pass',story:'pass',anatomy:'pass',
+        pageText:'pass',pageEvidence:'上部に題字が表示されている。',breakout:'not_requested',issues:[],evidence:frames.map((_,i)=>({panel:i+1,
+          physical_bodies:[],cast_instances:[],body_dispositions:[],text_regions:i?[]:regions,view:{elevation:'high',gaze:'uncertain',evidence:'肩の上面と床が見えている。'}}))})};},
+      {detect:async()=>frames,inspect:async()=>({width:2240,height:3168}),crop:async()=>({dataUrl:'fixture'})})).review,plan);
+    const match = await inspect([region('caption',expected),region('printed_object','MILK')]);
+    assert.deepEqual(match.evidence[0].dialogue,[expected]);
+    assert.equal(match.readingOrder,'pass');
+    assert.deepEqual(m.experimentalRepairIssues(match,plan),[]);
+    const mistakenModel = {readingOrder:'fail',evidence:[{panel:1,dialogue:[],text_regions:[region('caption',expected)]}],corrections:[{
+      type:'bubble_text',panel:1,subject:'台詞',observed:'吹き出しなし',expected:'台詞がある',correction:'吹き出しを加える',
+      materialImpact:'material',impactReason:'欠落だと査読モデルが報告した。',
+    }]};
+    assert.deepEqual(m.experimentalRepairIssues(mistakenModel,plan),[],'a correct caption must not be converted into a speech balloon');
+    for (const regions of [[region('caption','牛乳は、なかったと思う。')],[],[region('printed_object',expected)],
+      [{...region('speech_balloon',expected,.8),reading_units:[expected]}]]) {
+      const mismatch = await inspect(regions);
+      assert.equal(mismatch.readingOrder,'fail');
+      const repairs = m.experimentalRepairIssues({readingOrder:'fail',corrections:[],evidence:[{panel:1,text_regions:regions.map(item=>
+        item.region_kind==='speech_balloon'?{...item,text:expected}:item)}]},plan);
+      assert.equal(repairs.length,1);
+      assert.equal(repairs[0].letteringTargets[0].letteringKind,'caption');
+      assert.match(repairs[0].correction,/captionは尾のない独白キャプション/);
+    }
+    assert.equal((await inspect([region('caption',null)])).status,'unverified');
+  });
+
   test('speech is assembled from visible reading units without correcting malformed lettering',async()=>{
     const plan={count:6,layout:'mixed_rows',panels:Array.from({length:6},()=>({camera:'俯瞰',dialogueIds:[]}))};
     const frames=m.experimentalLayout(6,plan.layout).map(r=>({bounds:[.01+.98*r.x,.05+.9*r.y,.98*r.w,.88*r.h]}));

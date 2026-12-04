@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.4.2** / 現在のソース版: **v8.4.2**
+> Current source version: **v8.4.3** / 現在のソース版: **v8.4.3**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -311,6 +311,8 @@ Full-auto chooses the necessary count during STEP2 and passes it through to STEP
 ### Review and editing / 確認と編集
 
 Scenario enhancement retains the source panel count. Rebuild STEP3 after changing the scenario, references or shared conditions. Printable dialogue remains separate from speaker names, balloon-tail directions and placement metadata; names actually spoken in dialogue remain part of that dialogue. / シナリオ強化は元のコマ数を保ちます。台本・資料・共通条件を変えたらSTEP3を再構築します。吹き出しへ印字する台詞と、話者・尾・配置の指定は分けますが、台詞として呼びかけた名前は本文に残します。
+
+In variable-panel and MCP body pages, specify an inner monologue and a tail-less caption in the line’s `BalloonLayout` route, for example `心内語。右上に縦書き。枠に尾を付けない。`. Image QA checks the visible caption against the script for wording, punctuation and order. It checks balloon tails only for speech balloons. Signs and sound effects cannot satisfy an expected line. / 可変コマとMCP本文ページでは、対応する台詞の `BalloonLayout` の `route` に `心内語。右上に縦書き。枠に尾を付けない。` のように指定できます。画像検査では、枠に入った独白の文字・句読点・順序を台本と照合し、尾の向きは吹き出しだけを確認します。看板や効果音の文字が台本と同じでも、その台詞が描かれたとは判定しません。
 
 Save ordinary browser-session work before reloading. MCP project persistence and per-page PNG/JSON export are described separately in the [MCP guide](mcp/README.md). / 通常画面の作業は再読み込み前に保存してください。MCP作品の保存状態とページごとのPNG・JSON出力はMCPガイドで説明します。
 
@@ -1138,6 +1140,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.4.3 (2026-12-04)
+- **[Fix & UX]** Check tail-less monologue captions in the intended reading order and retain correctly lettered captions. / 尾のない独白枠の文字と順序を正しく査読し、台本どおりの独白を再修正しない。
 
 ### v8.4.2 (2026-12-03)
 - **[Fix & UX]** Show the normal save path and provide Chrome, Edge and Codex browser guidance in the initial save check. Document standalone creation and optional integrations. / 初回確認で現在の保存方法を示し、Chrome・Edge・Codex内蔵ブラウザーの手順を案内。単体制作と任意の連携手順を説明

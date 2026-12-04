@@ -30,6 +30,7 @@ import { buildCastRepairConservation } from './manga-cast-repair.js';
 import { inspectDepictedFigures } from './manga-depicted-figures.js';
 import { allowsPanelSpeedLines, buildMangaSfxLettering } from './manga-sfx.js';
 import { REDRAW_SCRIPT_START, REDRAW_SCRIPT_END } from './final-prompt-review-contract.js';
+import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
 
 const fail = message => { throw new Error(`実験的コマ割り: ${message}`); };
 const cancelled = signal => { if (signal?.aborted) throw new DOMException('実験を停止しました。', 'AbortError'); };
@@ -60,6 +61,15 @@ function readingFlowDirection(source) {
   return READING_FLOW_DIRECTION.replace('{cameraRule}',cameraRule);
 }
 
+function readCaptionRoutes(panelText, count) {
+  const lines = [...panelText.matchAll(/^[ \t]*BalloonLayout[ \t]*[:：][ \t]*(.+)$/gim)];
+  if (lines.length !== 1) return [];
+  let layout;
+  try { layout = JSON.parse(lines[0][1]); } catch { return []; }
+  if (!Array.isArray(layout) || layout.length !== count) return [];
+  return layout.map(item => isMonologueCaptionRoute(item?.route ?? item?.tail));
+}
+
 export function readExperimentalSource({ scenario, bookMetadata, castList, colorMode, userDirection='', allowScenarioQualityWarning=false, scenarioMode='experimental-manga' }) {
   const composition=readPageComposition(scenario,getScenarioPanelBlocks(scenario).length);
   const valid = validateMangaScenario(scenario, castList, {scenarioMode});
@@ -80,9 +90,12 @@ export function readExperimentalSource({ scenario, bookMetadata, castList, color
   const dialogue = [];
   const panels = sourcePanels.map(panel => {
     const {camera} = panel;
-    const dialogueIds = extractDialogueOnly(panel.text, castList, { forImagePrompt: true, asEntries: true }).map(entry => {
+    const entries = extractDialogueOnly(panel.text, castList, { forImagePrompt: true, asEntries: true });
+    const captionRoutes = readCaptionRoutes(panel.text, entries.length);
+    const dialogueIds = entries.map((entry, index) => {
       const id = dialogue.length;
-      dialogue.push({ id, sourcePanel: panel.num, speaker: entry.speaker, text: entry.text });
+      dialogue.push({ id, sourcePanel: panel.num, speaker: entry.speaker, text: entry.text,
+        ...(captionRoutes[index] ? { letteringKind:'caption' } : {}) });
       return id;
     });
     // Match the shared four-panel interpretation; keep authored emotion/acting in text.
@@ -329,7 +342,14 @@ export function validateExperimentalPlan(plan, source) {
     const cast=expectedCast.find(p=>p.panel===f.panel);
     if(![...(cast?.names||[]),...(cast?.depictedNames||[])].some(name=>sameOwner(f.character,name)))fail('ページ大の前景には、その大コマに実際に登場する可視人物の正式名を指定してください。');
   }
-  return {...plan,expectedDialogue,expectedCast};
+  const panels = plan.panels.map((panel, index) => {
+    const original = source.panels[index];
+    if (!expectedDialogue.some(line => line.letteringKind === 'caption' && panel.dialogueIds.includes(line.id))) return panel;
+    const prose = [...original.text.matchAll(authoredLetteringLine)]
+      .filter(([, kind]) => kind === '地の文').map(([, , text]) => text);
+    return prose.length ? { ...panel, separateNarration:prose } : panel;
+  });
+  return {...plan,panels,expectedDialogue,expectedCast};
 }
 
 export function buildExperimentalPageContract(plan,source) {
@@ -384,7 +404,10 @@ function observedSpanningLayoutIssue(frames,plan) {
 
 export function buildExperimentalReadingReviewContract(plan) {
   const rects=pageCompositionRects(plan);
-  return `PHYSICAL INVENTORY: Observe the actual drawn frames. The supplied native crops use independently observed frame bounds and physical reading order, not planned proportions. Number actual panels RIGHT before LEFT within each row, then downward. A spanning right panel is read before the stacked left panels. NEVER move observations to match expected story events. Each evidence item includes dialogue: complete balloon STRINGS ordered by balloon position RIGHTMOST FIRST, then downward; read vertical columns right-to-left within each balloon. Preserve punctuation and heart symbols exactly; never paraphrase. Use the native frame crop, [] for silence, null if unreadable. Never copy expected text as observations. pageEvidence must be one STRING transcribing observed title/footer, marking missing/unreadable text. Planned slots are comparison targets only, NEVER observed geometry: ${JSON.stringify(rects.map((rect,i)=>({panel:i+1,position:physicalPanelPosition(rect,plan.layout==='free'?rects:null)})))}.`;
+  const lettering=expectsCaption(plan.expectedDialogue||[])
+    ? 'Inventory each observed speech balloon and tail-less caption in text_regions with its physical center and verbatim lettering. The program checks the type, text and order independently; report readingOrder based on the visible sequence of frames.'
+    : 'Each evidence item includes dialogue: complete balloon STRINGS ordered by balloon position RIGHTMOST FIRST, then downward; read vertical columns right-to-left within each balloon.';
+  return `PHYSICAL INVENTORY: Observe the actual drawn frames. The supplied native crops use independently observed frame bounds and physical reading order, not planned proportions. Number actual panels RIGHT before LEFT within each row, then downward. A spanning right panel is read before the stacked left panels. NEVER move observations to match expected story events. ${lettering} Preserve punctuation and heart symbols exactly; never paraphrase. Use the native frame crop, [] for silence, null if unreadable. Never copy expected text as observations. pageEvidence must be one STRING transcribing observed title/footer, marking missing/unreadable text. Planned slots are comparison targets only, NEVER observed geometry: ${JSON.stringify(rects.map((rect,i)=>({panel:i+1,position:physicalPanelPosition(rect,plan.layout==='free'?rects:null)})))}.`;
 }
 
 export function orderObservedFrames(observations,count,{structured=false}={}) {
@@ -446,12 +469,40 @@ export async function prepareExperimentalReviewImages(image,plan,signal,{inspect
   return {images,instruction:`ATTACHED SPATIAL EVIDENCE: Image 1 is the intact full page for count, actual layout, title and overall continuity. Images 2..${frames.length+1} are native-pixel crops of the frame bounds detected from the actual image pixels, sorted right-to-left then downward, not cuts at planned proportions. ${labels.join('; ')}. Images ${frames.length+2}/${frames.length+3} are left/right footer crops; they are NOT story panels. For evidence Pn, inspect its assigned crop and the intact page. Never renumber crops from story events. If a measured crop straddles actual frames or clips required evidence, report uncertainty; never treat neighboring or clipped text as that panel's speech. The intact page is authoritative. Return ALL top-level keys: status, observedCount, readingOrder, camera, style, story, anatomy, pageText, breakout, issues, pageEvidence (one STRING), evidence (exactly ${plan.count} panel objects with panel, physical_bodies, text_regions, camera, style, story, anatomy, cast_instances; exclude footer crops).`};
 }
 
-function readObservedBalloons(evidence) {
+function expectedPanelLettering(plan, panel) {
+  return (panel?.dialogueIds || []).map(id => plan.expectedDialogue?.find(line => line.id === id));
+}
+
+const expectsCaption = lines => lines.some(line => line?.letteringKind === 'caption');
+const letteringKind = line => line?.letteringKind || 'speech_balloon';
+const validLettering = line => typeof line?.text === 'string' && Boolean(line.text.trim());
+const usableCenter = region => Number.isFinite(region.center_x) && region.center_x >= 0 && region.center_x <= 1;
+const sameLettering = (observed, expected) => observed?.region_kind === letteringKind(expected)
+  && spokenLetteringKey(observed.text) === spokenLetteringKey(expected.text);
+
+function readObservedLettering(evidence, expected, panel) {
   const regions=evidence?.text_regions;
   if(!Array.isArray(regions)||regions.some(r=>!r||!['speech_balloon','printed_object','caption','sound_effect'].includes(r.region_kind))) return null;
-  const speech=regions.filter(r=>r.region_kind==='speech_balloon');
-  if(speech.some(r=>typeof r.text!=='string'||!r.text.trim()||!Number.isFinite(r.center_x)||r.center_x<0||r.center_x>1)) return null;
-  return [...speech].sort((a,b)=>b.center_x-a.center_x).map(r=>r.text);
+  const includeCaptions = expectsCaption(expected);
+  const selected = regions.filter(region => region.region_kind === 'speech_balloon'
+    || (includeCaptions && region.region_kind === 'caption'));
+  for (const text of panel?.separateNarration || []) {
+    const matches = selected.filter(region => region.region_kind === 'caption' && validLettering(region)
+      && spokenLetteringKey(region.text) === spokenLetteringKey(text));
+    // An unbound narration box could be mistaken for a defective monologue.
+    if (matches.length !== 1 || expected.some(line => line?.letteringKind === 'caption'
+      && spokenLetteringKey(line.text) === spokenLetteringKey(text))) return null;
+    selected.splice(selected.indexOf(matches[0]), 1);
+  }
+  if (selected.some(region => !validLettering(region) || (!usableCenter(region)
+    && (region.region_kind === 'speech_balloon' || selected.length > 1 || region.center_x != null)))) return null;
+  if (includeCaptions && new Set(selected.map(region => region.center_x)).size !== selected.length) return null;
+  return selected.sort((a,b)=>b.center_x-a.center_x);
+}
+
+function matchesExpectedLettering(observed, expected) {
+  return expected.every(validLettering) && observed.length === expected.length
+    && expected.every((line, index) => sameLettering(observed[index], line));
 }
 
 // These schemas constrain structure only. Null/uncertain is always available
@@ -665,12 +716,14 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
   const responseInstructions=useStructuredOutput
     ? "Use the supplied strict JSON schema; do not repeat its template or field definitions. Root checks are verdicts. Panel view.evidence, style_observation.evidence, story and anatomy are concise Japanese pixel observations (at least 8 characters), not verdict labels. Observe first, derive verdicts second. Before returning, match evidence IDs one-to-one with the independently observed physical frames, including P1; retain an entry with null/uncertain fields for an unreadable frame, never omit it or repeat another panel ID. Missing evidence stays null/uncertain."
     : '\nROOT VERDICTS ONLY: the top-level camera/style/story/anatomy fields are pass/fail/uncertain. PANEL OBSERVATIONS ARE PROSE: view.evidence, style_observation.evidence, story and anatomy describe actual visible evidence in concise Japanese (at least 8 characters), never verdict labels. Angular enums belong only to evidence[].view.elevation. Each evidence object has this shape, filling all prose from the pixels, not copying this template: {"panel":1,"story":"<visible action and prop evidence>","anatomy":"<visible body continuity and duplication evidence>","view":{"elevation":"uncertain","gaze":"uncertain","evidence":"<visible projection and gaze targets>"},"style_observation":{"medium":"<observed medium>","status":"<pass|fail|uncertain>","evidence":"<visible setting and clothing medium>","actors":[{"body_id":"<independent inventory id>","medium":"<observed medium>","status":"<pass|fail|uncertain>","face_visibility":"<visible|hidden|too_small|uncertain>","face":"<visible facial construction or reason it cannot be inspected>","shading":"<visible shading marks or reason they cannot be inspected>"}]},"body_dispositions":[],"cast_instances":[{"name":"<required cast name>","status":"<ok|defect|uncertain>","instances":[{"body_id":"<independent inventory id>","location":"<distinct visible body location>","feature_indices":[0,1]}]}],"text_regions":[]}. Never compress observations into verdict labels.\nREQUIRED ASSESSMENT FIELDS (types and choices, not prefilled answers): observedCount: integer counted from the full page; null only when actual panel boundaries cannot be resolved, with the visual ambiguity stated in issues. Do not substitute the requested count or the number of supplied crops. Assess each required check independently: readingOrder, camera, style, story, anatomy, pageText each take exactly one of pass/fail/uncertain from the actual observations. Use pass for supported compliance, fail for a concrete material violation, uncertain only for an unresolved observation; name that unresolved observation in issues. An uncertain check must not erase a confirmed failure or make unrelated checks uncertain. status: warning when a concrete failure is present; otherwise unverified if any required check is unresolved; otherwise pass. breakout: pass/fail/uncertain when requested, not_requested otherwise. issues: array of concrete Japanese problems or unresolved observations, empty only when none. pageEvidence: one string transcribing observed lettering. evidence: array containing every panel observation. Complete observations first and derive every root verdict from them before returning JSON. These fields have no default verdict. Never use a boolean, sentence or object for a root verdict. Supply every panel observation in evidence. Each evidence item MUST include text_regions: an array of observed regions with region_kind (speech_balloon|printed_object|caption|sound_effect|uncertain), text (verbatim or null), container_evidence, and center_x for speech balloons (0 left, 1 right within its native crop, body center excluding tail). A free-floating rounded/thought balloon is speech_balloon; lettering on camera screens, signs or props is printed_object. Standalone action/noise lettering is sound_effect, NEVER speech. Include text_regions:[] in a visibly silent frame without lettering. Do not write silence descriptions as speech. Never guess uncertain text. The program filters speech_balloon regions and sorts their coordinates; your JSON order is not the reading order.';
-  const response=await phaseRequest(structured?'structured_page':wholePage?'whole_page':'assessment',[inventoryPrompt,prompt,spatial.instruction,
+  const captionInventory=expectsCaption(plan.expectedDialogue||[])
+    ? 'For this page also inventory tail-less rectangular narrative captions as caption. Transcribe their verbatim text and visible punctuation, and provide each caption center_x in its observed panel. Keep rounded thought balloons as speech_balloon, and never count sign or prop text as a caption. Assess the physical reading order independently of whether narration has tails; the program compares exact lettering and its container to the authored types.' : '';
+  const response=await phaseRequest(structured?'structured_page':wholePage?'whole_page':'assessment',[inventoryPrompt,captionInventory,prompt,spatial.instruction,
     'For each clearly featured open palm, pointing arm or crossing limb, add a gesture_observations record for the physical panel where it is visible. Identify subject and location. For ordinary_human_hand count visible fingertips from actual distinct outlines including the thumb, even if there are six. A fully_open palm shows all digits; folded, overlapping or cropped fingers can be partly_hidden. Use null for unreadable counts. Trace the pointing arm back to its own shoulder, including within one panel. Inspect where the shoulder/sleeve and forearm disappear and reappear on either side of a balloon. Put those two actual landmarks in shoulder_landmark and arm_landmark. Use visibly_displaced only if their visible origins/directions make a plausible joint path impossible. Set attachment_basis to visible_mismatch only for two visibly incompatible landmarks, compatible_path for a plausible continuation, occlusion_only for a hidden joint, or uncertain. A hidden root alone is uncertain. Use [] when there is no prominent gesture.',
     'HEAD LANDMARKS BEFORE BODY DESCRIPTION: First fill head_inventory for each panel with ONLY distinct visible head/hair rectangles and neutral body_id values. Sweep top-to-bottom across the ENTIRE frame, including below/alongside balloons and behind the foreground actor. Do not identify names, clothing, gestures or expected cast size during this first enumeration. Two spatially separate heads with the same hair are two entries, even if they depict the same person. Then create one physical_bodies entry per landmark, using its exact body_id and copying its rectangle into head_bounds; attach only the body actually connected to that head. Never combine an upper head with the hands/torso beneath a different lower head. A headless visible partial body may have head_bounds=null and no landmark. Reflections or printed depictions are excluded. Compare the two inventories before deriving identities and corrections. Missing or inconsistent coverage remains uncertain, not pass.',
     'GLYPH TRANSCRIPTION, NOT LANGUAGE REPAIR: For each speech_balloon, reading_units is an array with ONE verbatim visible vertical column per string, columns RIGHT TO LEFT and characters TOP TO BOTTOM. For horizontally written speech use one visible row per string, rows top to bottom. Trace every printed glyph; keep repeated words, extra columns, broken grammar and malformed but recognizable lettering exactly as drawn. Never silently correct, complete, deduplicate, paraphrase or infer a natural sentence. Revisit the final column and repeated-looking columns before returning. A genuinely unreadable unit is null, never guessed. Set speech text=null; the program joins reading_units and compares them against withheld expected speech. Non-speech regions use reading_units=null and their verbatim text. Do not omit a visible column to make the sentence sensible.',
     'Return physical_bodies and text_regions once per panel; derive no dialogue array. SPATIAL CENSUS BEFORE IDENTITY: sweep the complete frame from top to bottom and left to right, registering every distinct head with its connected body or visible partial body. Assign neutral spatial IDs (body_1, body_2, ...), never cast names. Similar hair, glasses and clothes at two different positions are TWO body records; never collapse them into one character record or stop at the expected cast size. Only then bind cast and style to those body IDs, retaining every duplicate instance. Never invent hidden bodies. Store projection once in view.evidence, medium once in style_observation.evidence, and pupil/lid observations once in gaze.eye_evidence; omit panel camera/style and gaze.pupil_placement. Cast and body dispositions use feature_indices into their same-panel body features, not copied feature strings. Only per-character counts are derived from instances. Root observedCount is the number of physical comic FRAMES, never a sum of bodies or appearances. Keep the shortest sufficient observation; use null only where unobservable.',
-    "MATERIAL DEFECTS FIRST: inspect duplicate/missing identities, connected limbs and joint directions, actual gaze targets and scripted gaze changes, physical panel chronology, dialogue/speaker ownership, and missing story-critical actions or props. Inspect every panel once. A harmless coherent pose/expression, natural foreshortening, occlusion, subtle shading or finish variation is not a defect. Check the requested medium, not an ideal amount of detail. Use the shortest sufficient observation per field; expand only a concrete material defect with an actionable correction. Do not repeat the source or narrate the inspection. Uncertainty never authorizes repair.",responseInstructions].join('\n'),spatial.images,signal,{responseFormat:'json_object'});
+    "MATERIAL DEFECTS FIRST: inspect duplicate/missing identities, connected limbs and joint directions, actual gaze targets and scripted gaze changes, physical panel chronology, dialogue/speaker ownership, and missing story-critical actions or props. Inspect every panel once. A harmless coherent pose/expression, natural foreshortening, occlusion, subtle shading or finish variation is not a defect. Check the requested medium, not an ideal amount of detail. Use the shortest sufficient observation per field; expand only a concrete material defect with an actionable correction. Do not repeat the source or narrate the inspection. Uncertainty never authorizes repair.",responseInstructions].filter(Boolean).join('\n'),spatial.images,signal,{responseFormat:'json_object'});
   cancelled(signal);
   const assessed=parseExperimentalReview(response.text,{...response,stage:'assessment'});
   const pageContent=normalizePageContent(assessed.pageContent);
@@ -694,7 +747,8 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
     const transcription=transcriptions.length===1?transcriptions[0]:null;
     const [x,y,w,h]=frame.bounds;
     return {...(findings.length===1?findings[0]:{}),panel:i+1,center:[x+w/2,y+h/2],bounds:frame.bounds,
-      physical_bodies:transcription?.physical_bodies??null,text_regions:transcription?.text_regions??null,dialogue:transcription?readObservedBalloons(transcription):null};
+      physical_bodies:transcription?.physical_bodies??null,text_regions:transcription?.text_regions??null,
+      dialogue:readObservedLettering(transcription,expectedPanelLettering(plan,plan.panels[i]),plan.panels[i])?.map(region=>region.text)??null};
   });
   // Read only the compiler's explicit page-text contract, never model-supplied expectations.
   let expectedPageText=null,pageTextOptional=false;
@@ -1259,22 +1313,32 @@ export function experimentalRepairIssues(review, plan) {
     ?(plan.panels||[]).flatMap((panel,index)=>{
       const records=review.evidence?.filter(entry=>entry.panel===index+1)||[];
       if(records.length!==1)return [];
-      const observed=readObservedBalloons(records[0]);
-      if(!observed||JSON.stringify(observed)!==JSON.stringify(records[0].dialogue)||!Array.isArray(panel.dialogueIds))return [];
-      const expected=panel.dialogueIds.map(id=>plan.expectedDialogue.find(line=>line.id===id));
-      if(expected.some(line=>typeof line?.text!=='string'||!line.text.trim()))return [];
-      if(JSON.stringify(observed.map(spokenLetteringKey))===JSON.stringify(expected.map(line=>spokenLetteringKey(line.text))))return [];
-      const letteringTargets=expected.flatMap(({speaker,text},balloonIndex)=>observed.length===expected.length
-        &&spokenLetteringKey(observed[balloonIndex])===spokenLetteringKey(text)?[]:[{
-          balloon:balloonIndex+1,speaker,text,glyphCount:Array.from(text).length,
+      const expected=expectedPanelLettering(plan,panel);
+      const regions=readObservedLettering(records[0],expected,panel);
+      const observed=regions?.map(region=>region.text);
+      if(!observed||!Array.isArray(panel.dialogueIds)||!expected.every(validLettering))return [];
+      const hasCaption=expectsCaption(expected);
+      if(!hasCaption&&JSON.stringify(observed)!==JSON.stringify(records[0].dialogue))return [];
+      if(matchesExpectedLettering(regions,expected))return [];
+      const letteringTargets=expected.flatMap((line,balloonIndex)=>{
+        if (observed.length===expected.length&&sameLettering(regions[balloonIndex],line)) return [];
+        const {speaker,text}=line;
+        return [{balloon:balloonIndex+1,speaker,text,glyphCount:Array.from(text).length,
+          ...(hasCaption ? { letteringKind:letteringKind(line) } : {}),
           columnsRightToLeft:buildVerticalLetteringColumns(text),
-        }]);
-      return [{type:'bubble_text',panel:index+1,subject:'吹き出しの台詞',materialImpact:'material',
+        }];
+      });
+      const approvedSpeech=expected.map(line=>({speaker:line.speaker,text:line.text,
+        ...(hasCaption ? { letteringKind:letteringKind(line) } : {})}));
+      const preserveOtherBalloons=observed.length===expected.length;
+      const rules=hasCaption?MANGA_LETTERING_REPAIR_RULES.replace('尾は指定話者へ。',
+        'letteringKind=captionは尾のない独白キャプション、speech_balloonの尾は指定話者へ。看板・効果音・別指定の地の文は保持。'):MANGA_LETTERING_REPAIR_RULES;
+      return [{type:'bubble_text',panel:index+1,subject:hasCaption?'吹き出しと独白の文字':'吹き出しの台詞',materialImpact:'material',
         impactReason:'独立転記した台詞が元台本の完全な台詞と一致しない。',
         letteringTargets,
         reason:`Observed speech in physical right-to-left order: ${JSON.stringify(observed)}.`,
-        letteringRepair:'exact_v1',approvedSpeech:expected.map(({speaker,text})=>({speaker,text})),preserveOtherBalloons:observed.length===expected.length,
-        correction:`${MANGA_LETTERING_REPAIR_RULES} Targets: ${JSON.stringify(letteringTargets)}. approvedSpeech: ${JSON.stringify(expected.map(({speaker,text})=>({speaker,text})))}. preserveOtherBalloons: ${observed.length===expected.length}.`}];
+        ...(hasCaption?{}:{letteringRepair:'exact_v1'}),approvedSpeech,preserveOtherBalloons,
+        correction:`${rules} Targets: ${JSON.stringify(letteringTargets)}. approvedSpeech: ${JSON.stringify(approvedSpeech)}. preserveOtherBalloons: ${preserveOtherBalloons}.`}];
     }):[];
   const category={page_composition:'pageComposition',panel_layout:'readingOrder',cast_count:'anatomy',anatomy:'anatomy',object_geometry:'anatomy',
     prop_ownership:'story',camera_geometry:'camera',bubble_text:'readingOrder',bubble_order:'readingOrder',
@@ -1284,6 +1348,8 @@ export function experimentalRepairIssues(review, plan) {
     &&['subject','observed','expected','correction','impactReason'].every(key=>typeof issue[key]==='string'&&issue[key].trim())
     &&issue.observed.trim()!==issue.expected.trim()
   ).flatMap(issue=>{
+    if (['bubble_text','bubble_order'].includes(issue.type)
+      && expectsCaption(expectedPanelLettering(plan,plan.panels?.[issue.panel-1]))) return [];
     if(issue.type==='page_composition'&&!inspectCompositionChecks(review,plan).checks.some(c=>c.panel===issue.panel&&c.status==='fail'&&c.materialImpact==='material'&&typeof c.impactReason==='string'&&c.impactReason.trim().length>=8))return [];
     const result={type:issue.type,panel:issue.panel,subject:issue.subject,materialImpact:issue.materialImpact,
       impactReason:issue.impactReason,reason:`Observed: ${issue.observed}; expected: ${issue.expected}.`,correction:issue.correction};
@@ -1400,7 +1466,7 @@ export function validateExperimentalReview(review, plan) {
   const canRecheckCensus=review?.inspectionVersion>=3&&(!Array.isArray(plan.expectedDialogue)
     ||Array.isArray(review.observedFrames)&&Array.isArray(review.evidence)&&review.evidence.every(e=>
       Array.isArray(e?.bounds)&&Array.isArray(e?.dialogue)&&Array.isArray(e?.text_regions)
-      &&JSON.stringify(readObservedBalloons(e))===JSON.stringify(e.dialogue)));
+      &&JSON.stringify(readObservedLettering(e,expectedPanelLettering(plan,plan.panels[e.panel-1]),plan.panels[e.panel-1])?.map(region=>region.text)??null)===JSON.stringify(e.dialogue)));
   const legacyCensusPanels=new Set();
   const validationErrors=(Array.isArray(review?.validationErrors)?review.validationErrors:[]).filter(error=>{
     if(typeof error!=='string') return false;
@@ -1622,15 +1688,19 @@ export function validateExperimentalReview(review, plan) {
     for(const k of ['camera','style','story','anatomy']) if(!text(observed[0][k])) validationErrors.push(`evidence[${i+1}].${k}: missing or too short`);
     if(typeof observed[0].camera==='string'&&observed[0].camera.trim()===p.camera.trim()) validationErrors.push(`evidence[${i+1}].camera: source echoed`);
     if(Array.isArray(plan.expectedDialogue)) {
-      const spoken=observed[0].dialogue;
+      const lines=expectedPanelLettering(plan,p);
+      const hasCaption=expectsCaption(lines);
+      const regions=hasCaption?readObservedLettering(observed[0],lines,p):null;
+      const spoken=hasCaption?regions?.map(region=>region.text):observed[0].dialogue;
       if(!Array.isArray(spoken)||spoken.some(s=>typeof s!=='string'||!s.trim())) validationErrors.push(`evidence[${i+1}].dialogue: missing or unreadable physical-slot transcription`);
       else {
-        const expected=p.dialogueIds.map(id=>plan.expectedDialogue.find(d=>d.id===id)?.text);
-        if(expected.some(s=>typeof s!=='string')||JSON.stringify(spoken.map(spokenLetteringKey))!==JSON.stringify(expected.map(s=>spokenLetteringKey(s||'')))) readingIssues.push(`実画像の読順${i+1}コマ目の台詞が予定した位置と一致しません。`);
+        const same=hasCaption?matchesExpectedLettering(regions,lines):lines.every(validLettering)
+          &&JSON.stringify(spoken.map(spokenLetteringKey))===JSON.stringify(lines.map(line=>spokenLetteringKey(line.text)));
+        if(!same) readingIssues.push(`実画像の読順${i+1}コマ目の${hasCaption?'独白・台詞の文字または枠':'台詞'}が予定した位置と一致しません。`);
       }
       if(review.inspectionVersion>=11) {
         const names=(plan.expectedCast||[]).filter(entry=>entry.panel===i+1).flatMap(entry=>entry.names);
-        const expected=p.dialogueIds.map(id=>plan.expectedDialogue.find(line=>line.id===id)).map(line=>{
+        const expected=lines.filter(line=>letteringKind(line)==='speech_balloon').map(line=>{
           const group=parseCollectiveSpeaker(line?.speaker,names);
           return {text:line?.text,owners:group?(group.members?collectiveMemberKeys(group.members,names):names):[line?.speaker]};
         });
@@ -1757,15 +1827,19 @@ function comparisonReadingEvidence(review, plan) {
   if (!Array.isArray(plan.expectedDialogue)) return null;
   return plan.panels.map((panel, index) => {
     const observed = review.evidence?.find(item => item.panel === index + 1);
-    const expected = panel.dialogueIds.map(id => plan.expectedDialogue.find(line => line.id === id)?.text);
-    const dialogue = observed?.dialogue;
+    const expected = expectedPanelLettering(plan,panel);
+    const hasCaption = expectsCaption(expected);
+    const regions = hasCaption ? readObservedLettering(observed,expected,panel) : null;
+    const dialogue = hasCaption ? regions?.map(region=>region.text) : observed?.dialogue;
     const readable = Array.isArray(dialogue) && dialogue.every(line => typeof line === 'string')
-      && expected.every(line => typeof line === 'string');
+      && expected.every(validLettering);
+    const same = readable && (hasCaption ? matchesExpectedLettering(regions,expected)
+      : JSON.stringify(dialogue.map(spokenLetteringKey)) === JSON.stringify(expected.map(line=>spokenLetteringKey(line.text))));
     return { panel: index + 1,
-      status: !readable ? 'uncertain' : JSON.stringify(dialogue.map(spokenLetteringKey)) === JSON.stringify(expected.map(spokenLetteringKey)) ? 'pass' : 'fail',
+      status: !readable ? 'uncertain' : same ? 'pass' : 'fail',
       dialogue: readable ? dialogue : null,
-      balloons: (observed?.text_regions || []).filter(region => region.region_kind === 'speech_balloon')
-        .map(({text, center_x}) => ({text, center_x})) };
+      balloons: (hasCaption ? regions || [] : (observed?.text_regions || []).filter(region => region.region_kind === 'speech_balloon'))
+        .map(({text, center_x, region_kind}) => ({text, center_x,...(hasCaption?{region_kind}:{})})) };
   });
 }
 

@@ -2,6 +2,7 @@ import { extractBubbleContracts, extractPanelCastContracts } from './image-quali
 import { isMonochromePrompt } from './manga-render-mode.js';
 import { getScenarioPanelBlocks } from './scenario-validation.js';
 import { extractActionOnly, extractCastLimitRule, extractDialogueOnly, extractEmotionStyle } from './panel-utils.js';
+import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
 
 export const REDRAW_SCRIPT_START = '各コマは次の台本の一瞬を絵にする。台詞・指定された作中の文字だけを印字し、話者・演出指示は印字しない。';
 export const REDRAW_SCRIPT_END = '[END SOURCE SCRIPT]';
@@ -29,8 +30,25 @@ function readRedrawFrames(prompt, prepared) {
     const body=[`Camera: ${camera}; Style: ${style}; Action: ${extractActionOnly(panel.text,cast).replace(/\s*\n\s*/g,' ')}`,
       extractCastLimitRule(panel.text,cast,{compact:true,effectiveStyle:style,overlayCast}),
       `Dialogue: ${hasSpeech?dialogue:'SILENT'}`].join('\n');
-    return {number:panel.num,body,index:startOfScript};
+    return {number:panel.num,body,index:startOfScript,rawScript:panel.text};
   });
+}
+
+function readCaptionIds(body) {
+  const ids = [];
+  for (const [, layout] of body.matchAll(/\bBALLOON LAYOUT(?: \([^\n]*?\))?:\s*(B\d+\s+x=[^\n]*)/g)) {
+    for (const [, id, entry] of layout.matchAll(/\b(B\d+)\s+x=([\s\S]*?)(?=;\s*B\d+\s+x=|$)/g)) {
+      const route = entry.match(/,\s*tail=(.*)$/)?.[1];
+      if (isMonologueCaptionRoute(route)) ids.push(id);
+    }
+  }
+  return new Set(ids);
+}
+
+function readSeparateNarration(body, rawScript) {
+  if (rawScript) return [...rawScript.matchAll(/^[ \t]*地の文[ \t]*[:：][ \t]*「([^\r\n]+)」/gm)].map(([,value])=>value);
+  return [...body.matchAll(/^Print this narration caption once outside speech balloons: ("(?:\\.|[^"\\])*")\./gm)]
+    .map(([,value])=>JSON.parse(value));
 }
 
 // The editable document sent to the API is authoritative. The STEP3 plan
@@ -46,21 +64,25 @@ export function resolveFinalPromptReviewContract(prepared, prompt) {
   const dialogue = [];
   const source = { ...prepared.source, scenario: prompt,
     context: prompt.slice(0, frames[0].index), colorMode: isMonochromePrompt(prompt) ? 'monochrome' : 'color' };
-  const panels = frames.map(({number, body}, i) => {
+  const panels = frames.map(({number, body, rawScript}, i) => {
     const fields = body.match(/(?:Inside this frame — )?Camera: ([^\n]*?); Style: ([^\n]*?); Action: ([^\n]*)/);
     if (!fields) throw new Error(`${number}コマ目の編集後の構図・画風・動作を読み取れません。画像を保持して検査を未確認にします。`);
     const sharedRules = shared.filter(([, ids]) => ids.split(', ').includes(`P${number}`)).map(([, , rule]) => rule).join('\n');
     const contractText = `## Panel ${number}\n${body}\n${sharedRules}`;
     const bubbles = extractBubbleContracts(contractText)[0]?.bubbles || [];
+    const captionIds = readCaptionIds(contractText);
     if (!bubbles.length && !/^Dialogue:\s*SILENT\s*$/m.test(body)) {
       throw new Error(`${number}コマ目の編集後の台詞を読み取れません。編集前の台詞で代用せず、画像を保持して検査を未確認にします。`);
     }
     const dialogueIds = bubbles.map(bubble => {
       const id = dialogue.length;
-      dialogue.push({ id, sourcePanel: i + 1, speaker: bubble.speaker, text: bubble.text });
+      dialogue.push({ id, sourcePanel: i + 1, speaker: bubble.speaker, text: bubble.text,
+        ...(captionIds.has(bubble.bubble) ? { letteringKind:'caption' } : {}) });
       return id;
     });
-    return { ...prepared.plan.panels[i], camera: fields[1], action: fields[3], dialogueIds,
+    const { separateNarration: _oldNarration, ...preparedPanel } = prepared.plan.panels[i];
+    const separateNarration = captionIds.size ? readSeparateNarration(body,rawScript) : [];
+    return { ...preparedPanel, ...(separateNarration.length ? {separateNarration} : {}),camera: fields[1], action: fields[3], dialogueIds,
       reviewText: contractText, reviewStyle: fields[2] };
   });
   source.dialogue = dialogue;

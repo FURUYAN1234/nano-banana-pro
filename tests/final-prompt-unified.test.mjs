@@ -128,3 +128,24 @@ test('five-panel QA derives dialogue, cast and action from the edited final docu
   assert.equal(prepared.source.dialogue[0].text,'確認1','editing never mutates STEP2 history');
   assert.throws(()=>resolveFinalPromptReviewContract(prepared,'ユーザーが構造ごと置き換えた文章'),/未確認/);
 });
+
+test('the normal STEP4 review contract reads the monologue container from the actual submitted prompt', async () => {
+  const route='心内語。枠に尾を付けない。';
+  const line='牛乳は、まだあったと思う。';
+  const scenario = Array.from({length:5},(_,i)=>`[${i+1}コマ目]\n[Camera: 強い俯瞰]\n[EMOTION: NORMAL]\n状況: ユウが出口へ歩く。\n${i?'セリフなし':
+    `BalloonLayout: [{"speaker":"ユウ","x":0.81,"anchor":"頭","route":"${route}"}]\nユウ「${line}」\n地の文:「翌朝」`}`).join('\n');
+  const input={enabled:true,scenario,castList:'## ユウ',colorMode:'monochrome',showWatermarks:false};
+  const source=experimental.readExperimentalSource(input);
+  const prepared=await experimental.prepareExperimentalManga(input,async()=>JSON.stringify({count:5,layout:'hero_bottom',reason:'読順を保つ',
+    panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',camera:p.camera,action:'ユウが出口へ歩く。',dialogueIds:p.dialogueIds,breakout:null}))}));
+  const original=resolveFinalPromptReviewContract(prepared,prepared.prompt);
+  assert.equal(original.plan.expectedDialogue[0].letteringKind,'caption');
+  assert.deepEqual(original.plan.panels[0].separateNarration,['翌朝']);
+  const edited=prepared.prompt.replace(line,'牛乳は、きのう買った。').replace(route,'頭へ尾を伸ばす。').replace('翌朝','その夕方');
+  const newContract=resolveFinalPromptReviewContract(prepared,edited);
+  assert.equal(newContract.plan.expectedDialogue[0].text,'牛乳は、きのう買った。');
+  assert.equal(newContract.plan.expectedDialogue[0].letteringKind,undefined);
+  assert.equal(newContract.plan.panels[0].separateNarration,undefined);
+  const redraw=experimental.buildScriptRedrawPrompt({scenario,castList:input.castList,finalPrompt:prepared.prompt,colorMode:'monochrome'});
+  assert.equal(resolveFinalPromptReviewContract(prepared,redraw).plan.expectedDialogue[0].letteringKind,'caption');
+});
