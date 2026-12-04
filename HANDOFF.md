@@ -2,7 +2,7 @@
 
 Variable-panel STEP4 checks explicitly scripted tail-less monologues as captions. The final submitted prompt supplies the intended container and text. The regular speech-balloon tail check still applies to speech. [Candidate release notes](docs/releases/v8.4.3.md)
 
-Local OpenAI run `e463401a-4767-4ab8-882c-4bdc2b69d9e0` used GPT Image 2.6 Sunburst / max at 2240 × 3168 with automatic repair on. GPT-6 Luna transcribed both captions and the regular speech balloon. Reading order passed, the image was retained, and the app sent no repair. The complete image review marked the first panel’s gaze and art-style evidence unresolved. The separate five-page production kept all five PNG and JSON pairs. The saved-page review passed three pages and flagged two nonessential framing details that were visually reviewed and accepted.
+The OpenAI STEP4 validation used GPT Image 2.6 Sunburst at max quality with automatic repair on. GPT-6 Luna transcribed both captions and the regular speech balloon. The reading-order check passed and did not request a replacement image. The review of gaze direction and drawing style remained inconclusive. The saved-page review path was checked against the MCP job queue with both intact and modified saved files.
 
 The candidate is for local validation and later release. Refresh the dated pricing and production-skill checks if the release falls outside the current review window.
 
