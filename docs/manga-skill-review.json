@@ -1,12 +1,12 @@
 {
   "format": 1,
   "version": "8.4.3",
-  "skillSha256": "ac2e18d52cab560907206951ef70997aab7f24d46cce36cc1c6b7bd2ad616c1d",
-  "reviewedAt": "2026-12-04T03:28:56.219Z",
+  "skillSha256": "3312231913fbe9c475671747703cab6baa0585416fea55fc38cc6adf9348de97",
+  "reviewedAt": "2026-12-04T05:30:53.253Z",
   "reviewedSince": "2026-12-03T08:27:05.248Z",
   "sources": [
-    "Five-page MCP production on 2026-12-04, including verified caption lettering and the final saved-page review.",
-    "v8.4.3 local STEP4 OpenAI run e463401a-4767-4ab8-882c-4bdc2b69d9e0 and the bundled production skill references."
+    "Multipage production feedback on missing folios, broken lines of text and incomplete verification.",
+    "STEP4 mixed-lettering verification and bundled MCP production skill validation."
   ],
   "findings": [
     {
@@ -20,18 +20,35 @@
       "observation": "The completed story uses tail-less captions across five monochrome pages.",
       "rule": "Continue using the author-approved lettering per page.",
       "reason": "A single work’s artistic format should not force a caption shape, title convention or narrative style on other works."
+    },
+    {
+      "disposition": "updated",
+      "observation": "Saved page delivery lacked evidence of a complete visual proofread, allowing an awkward word break and missing folios to survive earlier checks.",
+      "rule": "Require a preflight, automatic review for generated pages and for the saved book, plus three documented manual passes for lettering and order, art against the approved script, and delivery files.",
+      "reason": "The three checks address distinct failures and validate the actual delivery images."
+    },
+    {
+      "disposition": "not_generalized",
+      "observation": "Publication instructions were specific to the creator’s accounts and chosen distribution channels.",
+      "rule": "Present the accepted book and ask whether to post it.",
+      "reason": "Creator-specific publication is outside the reusable workflow."
     }
   ],
   "checks": [
     {
-      "name": "Saved five-page MCP work",
-      "result": "passed",
-      "evidence": "Five original-size PNG and JSON pairs were read back and the lettering, reading order and author credit were checked visually."
-    },
-    {
       "name": "Real mixed-lettering STEP4 check",
       "result": "passed",
       "evidence": "GPT-6 Luna transcribed two captions and one speech balloon with the approved wording. The readingOrder check passed and no replacement image was generated. Gaze and style were marked unverified independently."
+    },
+    {
+      "name": "Multipart artwork evidence validator",
+      "result": "passed",
+      "evidence": "The accepted form and invalid folio, column-break, missing round and failed round examples were checked in the bundled and installed copies."
+    },
+    {
+      "name": "MCP and cross-application contracts",
+      "result": "passed",
+      "evidence": "135 MCP tests and 49 Story Maker compatibility cases passed with the release candidate."
     }
   ]
 }

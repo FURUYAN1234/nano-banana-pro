@@ -1,7 +1,7 @@
 {
   "pricingSourceSha256": "f1dde76baea2d0ba0734c1eafdf577d47fb5e990c92bd0c405daa360797d940b",
   "manualVersion": "8.4.3",
-  "manualSourceSha256": "55ad5fc9851fbea19021027059f83586aaacce24f4bb1b147b64b0072cf29ee6",
+  "manualSourceSha256": "1c980dc8dd0e4525da2cd5a16cc4ddfc226b92dabe1e723fc7d2598e28f82c1a",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -13,13 +13,13 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "49f4113244fc89a0b9e1217df5351f1557cac1fa91dcfd04ccfe90b57b355bcf"
+      "sha256": "db6b3975b438f43ef9372337819f8efa996dba19a106c2a3bd54989809ffa852"
     }
   ],
-  "readmeSha256": "d648eeae5004f580df42266ce4d39bbeeb5c99ec37aee49c91cbd2363698ece6",
+  "readmeSha256": "bb793d466591ba880fd7c57f2af018ba0b6da8b2f9ee3925231da1b8d1c977fd",
   "readmeLanguageGaps": [],
-  "sourceTree": "5ced5adb1914cc110e363758ffcf13db5b90acf5",
-  "publicTree": "df551fd2716848ae5396341cb2e4aa7485509c63",
+  "sourceTree": "119dfe323d629e525ceeaff6d21e83eac9409d11",
+  "publicTree": "6f4f53cb2c3b5f2b27f6c38e3ee81bc9b5e8334c",
   "packageSha256": "9e3ba0e77aa67cee0bad96876ee5dc42afa6837fdbb46d52023b3d2145e1b58e",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
@@ -44,11 +44,11 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Compared all 86 A4 pages with the preceding PDFs for page sizes, link destinations, normalized text and rendered layout. Visually checked pages 24 and 25 of the full manual at full-page size for the updated rate confirmation date and caption instructions. The API guides retain their instructions, figures and links and show the candidate release version and date.",
-  "findings": "Compared the entire README diff and the existing bilingual section inventory with the reviewed v8.4.2 source. Checked the three revised locations against the candidate, preserving all other sections. The edited final STEP4 prompt, independent OCR and local matching agree about tail-less monologue captions, punctuation, position and speech tails in the mixed live example. The lettering check passed and did not start a repair. The app UI and PDF describe these conditions. Also checked the official current Standard prices for the default images and text routes and updated the confirmation date on the app cards and in the user documentation. Recheck again if this candidate is released beyond the 24-hour review window.",
+  "manualFindings": "The operation manual has a dedicated review and delivery page. All 55 existing pages retain their text. The 56-page PDF was checked for A4 size, text bounds and link destinations, and the added page was inspected at full-page size. The existing version-matched OpenAI and Gemini API guides retain their reviewed layouts.",
+  "findings": "Compared the entire README diff and the existing bilingual section inventory with the reviewed v8.4.2 source. Checked the three revised locations against the candidate, preserving all other sections. The edited final STEP4 prompt, independent OCR and local matching agree about tail-less monologue captions, punctuation, position and speech tails in the mixed live example. The lettering check passed and did not start a repair. The app UI and PDF describe these conditions. Also checked the official current Standard prices for the default images and text routes and updated the confirmation date on the app cards and in the user documentation. Recheck again if this candidate is released beyond the 24-hour review window. Compared the added section in the main README and MCP guide with the saved-page tool schema and the published skill. The dedicated manual page covers the three manual checks and shows how to specify saved page IDs.",
   "pricingReview": {
     "version": "8.4.3",
-    "checkedAt": "2026-12-04T03:32:04.510Z",
+    "checkedAt": "2026-12-04T05:30:53.253Z",
     "sourceSha256": "f1dde76baea2d0ba0734c1eafdf577d47fb5e990c92bd0c405daa360797d940b",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
