@@ -1,3 +1,9 @@
+# v8.4.4 release candidate
+
+STEP2 and STEP4 now carry a story-driven focal arrangement, visible character details, and localized motion blur into the drawing directions. Automatic script creation can use these choices when the scene warrants them. Manual directions remain optional. See the [v8.4.4 release notes](docs/releases/v8.4.4.md).
+
+The accepted real OpenAI STEP4 sample was visually inspected across four panels. The focal arrangement and moving-contour blur were visible. The automated check left minor gaze and balloon-tail details unverified. The bundled MCP tests and both release package manifests passed.
+
 # v8.4.3 release candidate
 
 Variable-panel STEP4 checks explicitly scripted tail-less monologues as captions. The final submitted prompt supplies the intended container and text. The regular speech-balloon tail check still applies to speech. [Candidate release notes](docs/releases/v8.4.3.md)
