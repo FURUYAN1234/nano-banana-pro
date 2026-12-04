@@ -1,7 +1,7 @@
 {
-  "pricingSourceSha256": "6637edc5daf91df39b9cae0ddf92b22acfb5455d3a96553d4dfb8a39d8da2ab4",
+  "pricingSourceSha256": "f1dde76baea2d0ba0734c1eafdf577d47fb5e990c92bd0c405daa360797d940b",
   "manualVersion": "8.4.3",
-  "manualSourceSha256": "7960e4ebd1c286aa16fcfae3e84a7451fa8d4e3235cd937896a6c60a3bbbd07e",
+  "manualSourceSha256": "55ad5fc9851fbea19021027059f83586aaacce24f4bb1b147b64b0072cf29ee6",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -13,13 +13,13 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "ebffd6228ac2eca3afb81705317cc45f64cbee99ba64fd79c3553268c241b525"
+      "sha256": "49f4113244fc89a0b9e1217df5351f1557cac1fa91dcfd04ccfe90b57b355bcf"
     }
   ],
-  "readmeSha256": "9526359315087a5d5eaff04e7d04918bb7d39af29f49608db341b66bb1bf42b5",
+  "readmeSha256": "d648eeae5004f580df42266ce4d39bbeeb5c99ec37aee49c91cbd2363698ece6",
   "readmeLanguageGaps": [],
-  "sourceTree": "1303efe9068de75af9987101178eba55ea390e3e",
-  "publicTree": "d81cac81ec8a9892406fdf434d541b5db4ae9184",
+  "sourceTree": "5ced5adb1914cc110e363758ffcf13db5b90acf5",
+  "publicTree": "df551fd2716848ae5396341cb2e4aa7485509c63",
   "packageSha256": "9e3ba0e77aa67cee0bad96876ee5dc42afa6837fdbb46d52023b3d2145e1b58e",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
@@ -44,18 +44,18 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Compared all 86 A4 pages with the preceding PDFs for exact page sizes, link destinations, normalized text and rendered layout. Only page 25 of the full manual has different instructions. Visually checked the caption example and remaining page content at full-page size. The two API guides retain their instructions and figures and show the new version and date.",
-  "findings": "Compared the entire README diff and the existing bilingual section inventory with the reviewed v8.4.2 source. Checked the three revised locations against the candidate, preserving all other sections. The edited final STEP4 prompt, independent OCR and local matching agree about tail-less monologue captions, punctuation, position and speech tails in the mixed live example. The lettering check passed and did not start a repair. The app UI and PDF describe these conditions. The older price check is retained as historical evidence for a fresh deployment-day review.",
+  "manualFindings": "Compared all 86 A4 pages with the preceding PDFs for page sizes, link destinations, normalized text and rendered layout. Visually checked pages 24 and 25 of the full manual at full-page size for the updated rate confirmation date and caption instructions. The API guides retain their instructions, figures and links and show the candidate release version and date.",
+  "findings": "Compared the entire README diff and the existing bilingual section inventory with the reviewed v8.4.2 source. Checked the three revised locations against the candidate, preserving all other sections. The edited final STEP4 prompt, independent OCR and local matching agree about tail-less monologue captions, punctuation, position and speech tails in the mixed live example. The lettering check passed and did not start a repair. The app UI and PDF describe these conditions. Also checked the official current Standard prices for the default images and text routes and updated the confirmation date on the app cards and in the user documentation. Recheck again if this candidate is released beyond the 24-hour review window.",
   "pricingReview": {
-    "version": "8.4.2",
-    "checkedAt": "2026-12-03T08:27:05.248Z",
-    "sourceSha256": "6637edc5daf91df39b9cae0ddf92b22acfb5455d3a96553d4dfb8a39d8da2ab4",
+    "version": "8.4.3",
+    "checkedAt": "2026-12-04T03:32:04.510Z",
+    "sourceSha256": "f1dde76baea2d0ba0734c1eafdf577d47fb5e990c92bd0c405daa360797d940b",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://developers.openai.com/api/docs/models/gpt-6-luna",
       "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Rechecked the primary Standard rates for GPT-6 Luna, GPT Image 2.6 Sunburst, Gemini 3.8 Flash and Gemini Nano Banana 2.1 against the unchanged pricing-source snapshot. The model pages distinguish short-context and cached text rates from long-context fees. Gemini Flash pricing used the December 2026 period. Standard rate cards did not use the Batch discounts."
+    "findings": "Compared the official Standard rates for GPT Image 2.6 Sunburst, GPT-6 Luna, Gemini 3.8 Flash and Gemini Nano Banana 2.1 to the application and documentation. December Gemini Flash introductory rates and Standard image rates match. Batch discounts are separate."
   }
 }
