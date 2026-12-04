@@ -1,3 +1,11 @@
+# v8.4.3 release candidate
+
+Variable-panel STEP4 checks explicitly scripted tail-less monologues as captions. The final submitted prompt supplies the intended container and text. The regular speech-balloon tail check still applies to speech. [Candidate release notes](docs/releases/v8.4.3.md)
+
+Local OpenAI run `e463401a-4767-4ab8-882c-4bdc2b69d9e0` used GPT Image 2.6 Sunburst / max at 2240 × 3168 with automatic repair on. GPT-6 Luna transcribed both captions and the regular speech balloon. Reading order passed, the image was retained, and the app sent no repair. The complete image review marked the first panel’s gaze and art-style evidence unresolved. The separate five-page production kept all five PNG and JSON pairs. The saved-page review passed three pages and flagged two nonessential framing details that were visually reviewed and accepted.
+
+The candidate is for local validation and later release. Refresh the dated pricing and production-skill checks if the release falls outside the current review window.
+
 # v8.4.2 release candidate
 
 The fixed panel count is set in STEP2 and applied to the first OpenAI full-auto draft. Live GPT-6 Luna runs accepted four, six, and eight panels with matching frame counts. The six-panel draft passed after one same-model reading-order retry. STEP3 preserved all eight camera directions from the accepted eight-panel script. See the [v8.4.2 release notes](docs/releases/v8.4.2.md).
