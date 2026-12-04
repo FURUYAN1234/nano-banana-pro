@@ -16,6 +16,8 @@ export const OBJECT_GEOMETRY_LOCK_COMPACT = 'OBJECT GEOMETRY LOCK: solid volume/
 
 export const LOCAL_MOTION_SHAPE = 'Fast beats only: extend the moving shape’s trailing edge backwards along its projected path in the same ink or pigment, as one continuous tapered shape. Loose speed strokes alone do not create a shape trail. Keep Camera side, height, distance, lens, roll and crop. Keep the leading edge, joints, contact and text legible. Omit in still beats.';
 
+export const DIRECTIONAL_MOTION_BLUR = 'For motion blur, streak the selected shape’s own moving contour along its projected path; keep the underlying form, camera, contact, faces and text readable. Keep still areas sharp; blur the background only if requested.';
+
 const MOTION_EFFECTS = [
   {
     name: 'LOCAL MOTION', japaneseName: '局所の動き',
@@ -26,8 +28,8 @@ const MOTION_EFFECTS = [
   {
     name: 'DIRECTIONAL BLUR', japaneseName: '方向ブラー',
     cue: /(?:モーションブラー|方向ブラー)を(?:使う|添える|加える|入れる|つける|付ける)|\b(?:use|add|apply) (?:a |the )?(?:directional |local )?motion blur\b/iu,
-    rule: 'Blur only the specified moving edge or moving background along its projected path; keep the underlying form, scripted camera, key contact, expressions and lettering readable. Keep stationary areas sharp.',
-    japaneseRule: '指定した動く部分や背景に限り、投影した軌道に沿ってぼかす。元の形、指定Camera、必要な接点・表情・文字は読ませ、止まっている部分の輪郭は保つ。',
+    rule: DIRECTIONAL_MOTION_BLUR,
+    japaneseRule: '指定部位の輪郭そのものを、画面上の移動方向に沿って柔らかく流す。背景は指定されたときだけぼかす。元の形・指定Camera・接点・表情・文字を読ませ、静止部分は鮮明に保つ。',
   },
 ];
 

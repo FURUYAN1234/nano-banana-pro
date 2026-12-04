@@ -1,6 +1,6 @@
 // User-accepted Web append prompt (2026-10-04). Keep the complete copy below 9,500 characters.
 // Shared quality requirements are expressed compactly here; do not append the full four-panel contract.
-import { LOCAL_MOTION_SHAPE } from './shared-image-quality.js';
+import { DIRECTIONAL_MOTION_BLUR, LOCAL_MOTION_SHAPE } from './shared-image-quality.js';
 
 export const buildSingleImageEmotionalPrompt = () => `[ ANTIGRAVITY EMOTIONAL CINEMA ENGINE — SINGLE IMAGE ]
 
@@ -11,6 +11,7 @@ Create ONE expressive illustration from the user's preceding prompt and supplied
 - Convey the requested emotion through coordinated brows, eyelids, mouth, cheeks, gaze, posture, gesture and weight. Use subtle restraint or full-body exaggeration as appropriate; preserve quiet moments. Avoid mannequin poses.
 - Reference-sheet poses identify the character; they are not mandatory actions or personality traits. Preserve requested actions. Allow motivated pointing, reaching, impact, recoil, leaps and strong foreshortening. Make action phase, support or airborne trajectory, center of gravity, hand roles and contact targets coherent. Speed lines cannot replace actual motion or perspective.
 - ${LOCAL_MOTION_SHAPE}
+- ${DIRECTIONAL_MOTION_BLUR}
 
 [ 2. CAMERA, COMPOSITION & DEPTH ]
 - Preserve explicit camera position, side, height, tilt, lens, crop and head turns. Never change them merely to reveal a face, hand, object or text. Show rear-view emotion through head pitch, shoulder tension and weight; do not invent a face on the back of a head.

@@ -228,6 +228,8 @@ Adopting a changed image revises the MCP plan. Before the next paid operation, r
 
 ## Production skill / 制作スキル
 
+For a panel that follows a clue or a quick movement, record the visible subject, movement direction and what should remain sharp in the approved scenario. After STEP3, compare the final drawing instructions with that scenario. After drawing, check the eye path and contact point in the saved PNG. / 手掛かりや素早い動きを見せるコマは、採用台本に見える部位、動く方向、鮮明に残す箇所を記録します。STEP3後に最終指示と台本を照合し、作画後は保存したPNGで視線の流れと接点を読み取れるか確かめます。
+
 For an imported script, read the target page with `manga_snapshot`, then write the script in `scenario` and its character profiles in `castEditorText` using the returned revision. Reopening the page restores the profiles to STEP1 and the script to STEP2. The native `castList` field and the imported `castEditorText` represent the same text. Editing either field after a read updates the cast. An explicit empty string clears it. / 持ち込み台本は、対象ページを `manga_snapshot` で読み、その版に対して `scenario` に台本、`castEditorText` に人物設定を書き込みます。保存ページを開くとSTEP1に人物設定、STEP2に台本が戻ります。読み取った `castList` と `castEditorText` は同じ人物設定を表し、どちらからでも編集できます。空文字での明示的な削除も反映します。
 
 [**Download the production skill (ZIP) / 漫画シナリオ制作スキルをダウンロード（ZIP）**](https://github.com/FURUYAN1234/nano-banana-pro/releases/latest/download/SuperFURU-Manga-Skill.zip)

@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.4.3** / 現在のソース版: **v8.4.3**
+> Current source version: **v8.4.4** / 現在のソース版: **v8.4.4**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -67,6 +67,12 @@ Click an image button to open its PDF. The full manual covers application featur
 Application terms are in [LICENSE](LICENSE). / 利用条件は [LICENSE](LICENSE) をご確認ください。
 
 The API connection dialog shows the usage, OpenAI API and Gemini API manuals in that order below the key-acquisition buttons, with the skill download centered on the next row. Narrow screens use one column. / API接続画面は、キー取得ボタンの下に「使い方・OpenAI API・Gemini API」の3マニュアルを並べ、スキル取得ボタンをその次の段の中央へ配置します。狭い画面ではマニュアルを縦一列にします。
+
+## Panel staging example / コマ演出の作例
+
+The monochrome sample uses open floor to lead the eye from the people to the cable. The moving shoe and jacket hem blur in the next panel, and the grip stays sharp when the action stops. AI-generated scripts can include this staging in the panel action. To specify your own staging, edit the moving part, direction and sharp areas in STEP2, then check the final drawing prompt in STEP3. / 白黒作例『足元注意』では、床の余白で二人からケーブルに視線をつなぎます。次のコマで動く靴と裾の輪郭を流し、動きが止まるコマでは手と袖の接点を鮮明に残します。AIで台本を作ると、コマごとの状況に場面に合う構図や演技が入ります。自分で指定したいときはSTEP2で動く部位と方向、鮮明に残す箇所を追記し、STEP3の最終プロンプトで確認できます。
+
+[View the monochrome sample / 白黒4コマ作例を見る](docs/assets/panel-staging-v8.4.4.png)
 
 ## Introduction video / 紹介動画
 
@@ -138,7 +144,9 @@ The skill shows the script and character sheets for confirmation. It then render
 
 For an outstretched hand, trace the shoulder, sleeve, wrist and base of the thumb in the rendered panel. A bent elbow can disappear behind an object if the rest of the pose makes its path clear. Read each balloon from its tail, including speech split across vertical columns, and compare the spoken line with the approved script. Use the saved PNG at reading size when checking the final lettering. / 差し出した手は、描かれた肩・袖・手首・親指の付け根を順にたどります。肘が物の陰にあっても、腕の経路が読めればそのポーズを生かせます。吹き出しはしっぽで話者を確かめ、縦書きの列をつないで台詞と文末を採用台本と照合します。終了表記は保存したPNGを掲載時の大きさで確認します。
 
-Plan action across several panels. Mark which moment needs a wide or telephoto view, a high or low viewpoint, a tilted horizon, strong perspective or motion blur. Bleed and diagonal panels are available when they lead the eye to the next beat. Place sound effects at their source and leave room for a quiet reaction. / アクションは一連のコマで上下左右・前後の視点、望遠と広角、ダッチアングル、枠越え、強いパース、モーションブラーを割り振ります。動きと読順に合う場面ではタチキリや斜め割りを選べます。擬音は音源に置き、次の反応を無音で見せる間も取ります。
+When a panel reveals a clue, an off-center subject and a smaller existing prop or reaction can lead the eye across open space while preserving the action and reading order. / 手掛かりを見せるコマでは、片側の主役から小さな小道具や反応へ、余白と明暗で視線をつなぎます。動作に必要な位置関係と読順は保ちます。
+
+Plan action across several panels. Mark which moment needs a wide or telephoto view, a high or low viewpoint, a tilted horizon, strong perspective or motion blur. Bleed and diagonal panels are available when they lead the eye to the next beat. For local motion blur, name the moving part and its on-screen direction in the panel action. Keep faces, contact points and lettering readable. Place sound effects at their source and leave room for a quiet reaction. / アクションは一連のコマで上下左右・前後の視点、望遠と広角、ダッチアングル、枠越え、強いパース、モーションブラーを割り振ります。動きと読順に合う場面ではタチキリや斜め割りを選べます。局所ブラーを使うコマでは、状況欄に動く部位と画面上の向きを書きます。顔・接点・文字は読めるように残します。擬音は音源に置き、次の反応を無音で見せる間も取ります。
 
 When publication is requested, compare each destination’s preview with the accepted cover and pages in reading order. Count any requested reference sheets separately, test the work link as a reader, and inspect the final page of each published post. / 投稿を依頼したときは、掲載先ごとに採用原稿とプレビューを扉から最終ページまで照合します。掲載を指定した設定画は別に数えます。共有リンクを読者として開き、公開後も個別の投稿で最終ページまで確認します。
 
@@ -1142,6 +1150,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.4.4 (2026-12-04)
+- **[Fix & UX]** Guide the eye through off-center composition and preserve motion blur on the moving contour / 主役から手掛かりへ誘導する非対称構図と、動く輪郭だけに入れる局所ブラーを強化
 
 ### v8.4.3 (2026-12-04)
 - **[Fix & UX]** Check tail-less monologue captions in the intended reading order and retain correctly lettered captions. / 尾のない独白枠の文字と順序を正しく査読し、台本どおりの独白を再修正しない。

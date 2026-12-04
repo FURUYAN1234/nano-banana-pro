@@ -51,10 +51,12 @@ test('cheek treatment follows narrative cues and medium without banning expressi
 test('single-image copy retains the accepted compact text below the safe paste budget', () => {
   const prompt = buildSingleImageEmotionalPrompt();
   assert.ok(prompt.length <= 9500, `expected no more than 9,500 chars for Web copy, got ${prompt.length}`);
-  const previousCopy = prompt.replace(/^- Fast beats only: .*shape trail.*\n/m, '');
+  const previousCopy = prompt
+    .replace(/^- Fast beats only: .*shape trail.*\n/m, '')
+    .replace(/^- For motion blur, .*moving contour.*\n/m, '');
   assert.notEqual(previousCopy, prompt);
   assert.equal(previousCopy.length, 8911);
-  // Pin the accepted copy outside the one new motion instruction.
+  // Pin the accepted copy outside the two motion instructions.
   assert.equal(createHash('sha256').update(previousCopy).digest('hex'),
     'c9d3b117f0169252f69e576a8cb5f8273a757056ed3069e2222ed36d37fe7b1e');
   assert.doesNotMatch(prompt, /SHARED IMAGE QUALITY CONTRACT|four panels|panel contrast|CINEMATIC_TECHNIQUES/i);

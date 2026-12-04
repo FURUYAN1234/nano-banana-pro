@@ -32,6 +32,8 @@ test('scenario planning and enhancement preserve camera and acting for every med
   for (const prompt of [planning, enhancement]) {
     assert.match(prompt, /どの画風でも、カメラ・動作の支点・表情を保ち/);
     assert.match(prompt, /ユーザーの明示的な頭身・画風指定は保持/);
+    assert.match(prompt, /主役を片側に寄せ.*既存の反応や小道具.*余白/);
+    assert.match(prompt, /動作に必要な距離や位置関係.*対称構図.*読順を保つ/);
   }
 });
 
@@ -48,15 +50,19 @@ test('planning and render prompts allow local shape trails only where motion hel
   const planning = getScenarioPrompt({ inputMode: 'manual', manualTopic: '工房で風に飛んだ紙を受け止める', targetDate: '2026-11-29', punchlineType: 'Auto', customLocation: '', customOutfit: '' });
   assert.match(planning, /撮影位置・レンズ・傾き.*投影.*高速動作/);
   assert.match(planning, /状況.*部位.*軌道/);
+  assert.match(planning, /ブラーを使う場合.*誰のどの部位や物.*画面上でどちらへ動くか/);
   assert.match(planning, /静止.*形を流さない/);
 
   for (const providerFamily of ['chatgpt', 'gemini']) {
     for (const colorMode of ['color', 'monochrome']) {
       const withMotion = scenario.replace(/^(?:状況|Action):[^\n]+/m,'$& 素早く横に動かす袖口に、台の縁へ向かう形の尾を添える。')
-        .replace(/(\[2コマ目:[^\]]*\][\s\S]*?^(?:状況|Action):[^\n]+)/m,'$1 すばやく移る布の端にモーションブラーを使う。');
+        .replace(/(\[2コマ目:[^\]]*\][\s\S]*?^(?:状況|Action):[^\n]+)/m,'$1 袖口が画面左へ跳ねる。袖口だけにモーションブラーを使う。')
+        .replace(/(\[3コマ目:[^\]]*\][\s\S]*?^(?:状況|Action):[^\n]+)/m,'$1 動きが止まる。モーションブラーを入れない。');
       const prompt = buildMangaPrompt({ providerFamily, colorMode, scenario: withMotion, castList, punchlineType: 'Auto' });
       assert.match(prompt, /LOCAL MOTION — P1 only:/);
-      assert.match(prompt, /DIRECTIONAL BLUR — P2 only:.*keep the underlying form/i);
+      assert.match(prompt, /DIRECTIONAL BLUR — P2 only:.*moving contour along its projected path.*keep the underlying form/i);
+      assert.match(prompt, /袖口が画面左へ跳ねる。袖口だけにモーションブラーを使う/);
+      assert.match(prompt, /動きが止まる。モーションブラーを入れない/);
       assert.match(prompt, /same ink or pigment/);
       assert.match(prompt, /(?:shape trail|形の尾|輪郭を流す)/i);
       assert.match(prompt, /(?:projected path|投影した軌道)/i);
@@ -66,7 +72,9 @@ test('planning and render prompts allow local shape trails only where motion hel
       assert.doesNotMatch(buildMangaPrompt({ providerFamily, colorMode, scenario: noMotion, castList, punchlineType: 'Auto' }), /LOCAL MOTION —/);
     }
   }
-  assert.match(singleImagePrompt.buildSingleImageEmotionalPrompt(), /shape trail/i);
+  const single = singleImagePrompt.buildSingleImageEmotionalPrompt();
+  assert.match(single, /shape trail/i);
+  assert.match(single, /motion blur.*moving contour along its projected path/i);
 });
 
 test('both image paths and single-image copy keep visibility subordinate to the scripted view', () => {

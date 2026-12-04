@@ -100,7 +100,7 @@ test('recognized background and prop batches do not acquire character rendering 
 
 test('only initial OpenAI monochrome requests retain the manuscript finish followed by ink economy, even without references', async () => {
   const { MONOCHROME_INK_ECONOMY } = await import('../src/lib/manga-render-mode.js');
-  const finish = '最終仕上げ：漫画雑誌の墨一色原稿として、白地・黒ベタ・網点で描く。白い肌の明部と未指定の紙面は無地の白。グレーの塗り・ぼかし・全体にかかる網点を除き、指定素材・褐色肌・光源に沿う影の網点は保持する。各コマの指定画風、劇画の墨線・ベタ・カケアミを保ち、色は一切残さない。';
+  const finish = '最終仕上げ：漫画雑誌の墨一色原稿として、白地・黒ベタ・網点で描く。白い肌の明部と未指定の紙面は無地の白。面全体の灰色塗りや一様な網点を除く。指定された局所ブラーは動く輪郭に沿う墨線と紙白で描く。指定素材・褐色肌・光源に沿う影の網点は保持する。各コマの指定画風、劇画の墨線・ベタ・カケアミを保ち、色は一切残さない。';
   for (const count of [0, 2, 16]) {
     const characterImages = Array.from({ length: count }, (_, i) => image(`ref ${i}`));
     const plan = buildOpenAIReferencePlan({ characterImages, colorMode: 'monochrome' });
