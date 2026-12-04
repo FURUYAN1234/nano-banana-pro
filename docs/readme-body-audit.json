@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "f1dde76baea2d0ba0734c1eafdf577d47fb5e990c92bd0c405daa360797d940b",
-  "manualVersion": "8.4.4",
-  "manualSourceSha256": "b8db1a7b146264e9c54b20cd2ca3bf8e4f013e2921a92070e8157441637ec2ed",
+  "manualVersion": "8.4.5",
+  "manualSourceSha256": "383f0fe26202f65d1d2d8dfc0150469dcbd4dd0fa945bfc3cc6119c56d6abcbe",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "6363987fa302368704daa76eb1709cbac9e00fe2c1902a47c441fce898ad0053"
+      "sha256": "d41cd7841d167e89b7fd6a2af777da8c4cec86e7b14bd514dc16fdd287618606"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "62423ff00b896490f6a66c7911ec2909fe61689c0de362159f1d986573c74781"
+      "sha256": "ac90e98d4642787d459ead3b0fb59303aca798b5de9b07b1ae6fc281d6d1377b"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "c106a4f2edf58de5e254d8c229d35998375e56b12b6dabfe660fc31432439315"
+      "sha256": "651b8f5bfb403e6fdf7cbf250143cbe167a349f6735dfdbbbae046030bfa3fbd"
     }
   ],
-  "readmeSha256": "7732019b7d640c180f67104a95600033ac5a0fdc44ca2c84e7b6ddfed5666ac1",
+  "readmeSha256": "8f836348ad26306ef13567e5d1bb4279ce2448f802af86e1a53898a1329e60b4",
   "readmeLanguageGaps": [],
-  "sourceTree": "f7b305ae8d14fdaf58daeec111ce32f94281e316",
-  "publicTree": "0249e49118160156fc8e61ac5b237d1a90f4a586",
-  "packageSha256": "e0165acbeb04c37d6af358256a9fbbf48dd2b005afdce2288eefd8eaa6014e0b",
+  "sourceTree": "f76ed1faf7d7325a7a39d0dd53c259eabe1bc23f",
+  "publicTree": "b8158fdddd64a05b1e4c48332d2676a4cd5b0e58",
+  "packageSha256": "574fd868a01a0b8120998f463d9fc5ea99392b6a874243b5cece9ecee97e1337",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -45,10 +45,10 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Checked all three A4 version-matched PDFs for text bounds, links and version. Compared interior pages with the previous manual set and visually checked the changed full-manual pages, including the treatment of automatic staging and optional manual directions.",
-  "findings": "Reviewed all changed bilingual README sections against the STEP2 and STEP4 instructions, the bundled MCP guide and the selected real API sample. The sample shows an off-center focal arrangement, motion blur on the moving subject, and a readable ground-contact panel. Automatic staging is context-dependent, with optional manual directions. Existing document sections are retained.",
+  "manualFindings": "Verified all 12 Gemini, 19 OpenAI and 56 system manual pages for version, A4 geometry, text bounds and preserved link destinations. Compared extracted text of every page with v8.4.4 after version normalization. The full manual page 18 alone changed and was visually checked, including the panel style instructions and existing table.",
+  "findings": "Reviewed all changed bilingual README sections against the STEP2 and STEP4 instructions, the bundled MCP guide and the selected real API sample. The sample shows an off-center focal arrangement, motion blur on the moving subject, and a readable ground-contact panel. Automatic staging is context-dependent, with optional manual directions. Existing document sections are retained. This candidate adds scenario-driven panel style guidance in both production skill variants. The README style section, manual, actual Story Maker parser and provider drawing instructions were checked against the existing style fields.",
   "pricingReview": {
-    "version": "8.4.4",
+    "version": "8.4.5",
     "checkedAt": "2026-12-04T09:29:35.961Z",
     "sourceSha256": "f1dde76baea2d0ba0734c1eafdf577d47fb5e990c92bd0c405daa360797d940b",
     "sources": [
