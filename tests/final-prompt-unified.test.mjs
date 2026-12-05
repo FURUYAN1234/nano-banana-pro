@@ -5,6 +5,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 import * as openaiReferences from '../src/lib/openai-image-references.js';
+import { firstPassContactAttachment } from '../src/lib/contact-layout-reference.js';
 import * as geminiReferences from '../src/lib/gemini-image-references.js';
 import { applyOpenAIImageEngineWatermark } from '../src/lib/openai-image-settings.js';
 import { assertImagePromptBudget } from '../src/lib/image-prompt-budget.js';
@@ -68,6 +69,7 @@ for (const isOpenAIEngine of [true, false]) {
     const characterSheet = 'data:image/png;base64,YQ==';
     const scope = {bookPageContextRef:{current:null},
       prompt:finalText, repair:false, repairSource:null, progressPhase:'', isOpenAIEngine,
+      firstPassContactAttachment, experimentalPrepared:null, showTitle:true,
       ...openaiReferences, ...geminiReferences, applyOpenAIImageEngineWatermark, assertImagePromptBudget,
       images:[characterSheet], referenceAssetsRef:{current:[]}, bg360Image:null, bg360Enabled:false, colorMode:'monochrome',
       generationScenario:'', styleJson:null, punchlineType:'Auto', getBuiltinPanelMediumReference:()=>null,

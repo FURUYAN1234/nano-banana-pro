@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { parse } from '@babel/parser';
 import * as references from '../src/lib/openai-image-references.js';
+import { firstPassContactAttachment } from '../src/lib/contact-layout-reference.js';
 import { applyOpenAIImageEngineWatermark, resolveOpenAIImageOption } from '../src/lib/openai-image-settings.js';
 import { ensureWebPromptTrailingNewline } from '../src/lib/web-prompt-chunks.js';
 import { selectPanelMediumStyles } from '../src/lib/panel-medium-reference.js';
@@ -59,6 +60,7 @@ function setup(overrides = {}) {
   const plans = [];
   const images = [image('first character'), image('second character')];
   const context = {bookPageContextRef:{current:null},project:{settings:{colorMode:'color'}},
+    firstPassContactAttachment, experimentalPrepared:null, showTitle:true,
     ...references, applyOpenAIImageEngineWatermark, resolveOpenAIImageOption, ensureWebPromptTrailingNewline, assertImagePromptBudget, appendRoomViewNotes,
     isExperimentalPage:()=>false, inferImageQualityMode:()=> 'single-image',
     getCurrentPromptProviderFamily:()=> 'chatgpt', PROMPT_PROVIDER_FAMILIES:{CHATGPT:'chatgpt'},
@@ -83,6 +85,29 @@ function setup(overrides = {}) {
   return { context, plans };
 }
 const guideInputs = plan => plan.imageInputs.filter((_, i) => plan.referenceRoles?.[i] === 'style_reference');
+
+test('the first-image API keeps the approved text and sheets and appends one contact drawing only for its original composition',async()=>{
+  const sheet='data:image/png;base64,YQ==';
+  const diagram='data:image/png;base64,Yg==';
+  const frames=[{x:.5,y:0,w:.5,h:1},{x:0,y:0,w:.5,h:1}];
+  const link={panel:1,into:2,timing:'same_action',at:.5,part:'右手',contact:'箱'};
+  const plan={count:2,layout:'free',composition:{layout:'free',frames,breakouts:[link]}};
+  const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},arc(){},fill(){}};
+  const canvas={getContext:()=>ctx,toDataURL:()=>diagram};
+  const h=setup({images:[sheet],getBuiltinPanelMediumReference:()=>null,
+    experimentalPrepared:{plan,source:{panels:[{},{}]},approvedImagePrompt:'approved'},
+    firstPassContactAttachment:opts=>firstPassContactAttachment(opts,()=>canvas)});
+  const captured=[];
+  const halt=new Error('captured initial request');
+  h.context.generateImageWithOpenAI=async(prompt,_status,options)=>{
+    captured.push({prompt,images:[...options.imageInputs].map(ref=>ref.image_url)});
+    throw halt;
+  };
+  for(const text of ['approved','edited']) {
+    await assert.rejects(callback('generateImageCandidate',h.context)(text),err=>err===halt);
+  }
+  assert.deepEqual(captured,[{prompt:'approved',images:[sheet,diagram]},{prompt:'edited',images:[sheet]}]);
+});
 
 test('background coordinates leave the same camera, effects and dialogue in the Web, native and API image prompts',async()=>{
   const layout='RoomLayout: {"id":"stage","anchors":[{"name":"ceiling lamp","center":[0,2,-3]}]}';
