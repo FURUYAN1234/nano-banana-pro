@@ -1,16 +1,17 @@
 {
   "format": 1,
   "version": "8.4.7",
-  "skillSha256": "16f4a329a3509c237006ecc943f341067dd265acc8be56823a7054e41c32f6bc",
-  "reviewedAt": "2026-12-05T14:17:29.959Z",
-  "reviewedSince": "2026-12-05T13:07:14.104Z",
+  "skillSha256": "ead019a0cfdf0c53560a1ffcae8c66ebd417c6841802bdc08824807f09df2504",
+  "reviewedAt": "2026-12-05T14:47:19.116Z",
+  "reviewedSince": "2026-12-05T14:17:29.959Z",
   "sources": [
     "User requested a common directing improvement, including the app-specific skill and the five-app production skill.",
     "Compared existing skill instructions, the public distribution policy, shared user-visible scenario format, and the new directing and review request path.",
     "Reviewed rendered adjacent-panel samples and user feedback concerning a visibly overlong arm and a second limb in the receiving panel.",
     "Compared two original pages against their scripts: the crossing hand and the crossing shoe touched a different object or continued into a separately drawn limb.",
     "Blind first-image reviews on two crossing scenes and one silent clock scene in the candidate workflow.",
-    "Compared the original images, their recorded STEP2 scenes and their sent image instructions. A second receiving hand or ankle appeared despite a single intended contact."
+    "Compared the original images, their recorded STEP2 scenes and their sent image instructions. A second receiving hand or ankle appeared despite a single intended contact.",
+    "Two clean Windows installations stopped during npm transfers, one in the root directory and one in MCP. Both logs report ECONNRESET."
   ],
   "findings": [
     {
@@ -92,6 +93,11 @@
       "name": "Receiving detail and continuous anatomy",
       "result": "passed",
       "evidence": "43 related composition tests passed. The two saved contact scenes produced connected guides in a browser Canvas. The contained scene produced none. The standalone and both five-app skill directories passed quick_validate.py."
+    },
+    {
+      "name": "Windows clean dependency installation retry",
+      "result": "passed",
+      "evidence": "The bundled PowerShell launcher was exercised with the Windows npm exit code −4077, ordinary success, a deterministic failure and repeated resets. The 19 related regression tests passed."
     }
   ]
 }

@@ -20,7 +20,7 @@ $ProgressPreference='SilentlyContinue'
 foreach($module in @('Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management')){Import-Module (Join-Path $PSHOME ('Modules/'+$module+'/'+$module+'.psd1')) -ErrorAction Stop}
 $script:Repository='FURUYAN1234/nano-banana-pro'
 $script:AssetName='SuperFURU-Manga-MCP.zip'
-$script:LauncherRevision=4
+$script:LauncherRevision=5
 function Write-MangaStatus([string]$Message){
  # Keep stdout exclusively for the MCP stdio protocol and function results.
  [Console]::Error.WriteLine(('[{0:HH:mm:ss}] {1}' -f (Get-Date),$Message))
@@ -191,6 +191,17 @@ function Get-NodeExecutable([string]$Root){
  (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash|Set-Content -LiteralPath $nodeReceipt -Encoding ascii
  return $exe
 }
+function Invoke-MangaNpmCi([string]$Node,[string]$Npm,[string]$Scope){
+ # On Windows, npm returns libuv's ECONNRESET exit code when a download is interrupted.
+ for($attempt=1;$attempt -le 3;$attempt++){
+  & $Node $Npm ci --ignore-scripts | ForEach-Object { [Console]::Error.WriteLine($_) }
+  $exitCode=$LASTEXITCODE
+  if($exitCode -eq 0){return}
+  if($exitCode -ne -4077 -or $attempt -eq 3){throw "$Scope clean dependency install failed (npm exit $exitCode)."}
+  Write-MangaStatus ("$Scope の通信が切断されたため再試行します / Connection reset, retrying " + ($attempt+1) + '/3')
+  Start-Sleep -Seconds $attempt
+ }
+}
 function Install-OfficialRelease([string]$Root,[string]$Node){
  $versions=Join-Path $Root 'versions';Assert-PlainPath $versions;New-Item -ItemType Directory -Path $versions -Force|Out-Null
  Write-MangaStatus '最新版を確認中 / Checking for updates'
@@ -220,8 +231,9 @@ function Install-OfficialRelease([string]$Root,[string]$Node){
  Push-Location $stage
  try{
   Write-MangaStatus '必要な部品をインストール中 / Installing dependencies'
-  & $Node $npm ci --ignore-scripts|ForEach-Object{[Console]::Error.WriteLine($_)};if($LASTEXITCODE -ne 0){throw 'Root clean dependency install failed.'}
-  Push-Location (Join-Path $stage 'mcp');try{& $Node $npm ci --ignore-scripts|ForEach-Object{[Console]::Error.WriteLine($_)};if($LASTEXITCODE -ne 0){throw 'MCP clean dependency install failed.'}}finally{Pop-Location}
+  Invoke-MangaNpmCi $Node $npm 'Root'
+  Push-Location (Join-Path $stage 'mcp')
+  try{Invoke-MangaNpmCi $Node $npm 'MCP'}finally{Pop-Location}
   Write-MangaStatus 'アプリの準備状態を確認中 / Checking the application build'
   $verify="import {readRuntimeBuild} from './mcp/src/runtime-build.mjs'; const result=await readRuntimeBuild(process.cwd(),process.cwd()+'/dist'); if(!result.current)process.exitCode=2;"
   & $Node --input-type=module -e $verify

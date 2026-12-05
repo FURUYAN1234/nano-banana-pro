@@ -877,11 +877,13 @@ Supporting actors keep physical scale consistent with depth, overlap and the gro
 
 Git is not required. The source ZIP runs this application locally; it is separate from the ComfyUI custom-node ZIP described below. / Gitのインストールは不要です。アプリのソースZIPを使ってローカル起動できます。後述のComfyUI用カスタムノードZIPとは別のファイルです。
 
-1. Install the LTS version of [Node.js](https://nodejs.org/) for Windows, including npm. / Windows用の[Node.js LTS](https://nodejs.org/)を、npmを含めてインストールします。
+1. The launcher can obtain a compatible Node.js runtime. For local source development, install [Node.js](https://nodejs.org/) with npm. / ランチャーは対応版のNode.jsを取得できます。ソースを使って開発する場合は、npmを含む[Node.js](https://nodejs.org/)を導入します。
 2. Open the [GitHub repository](https://github.com/FURUYAN1234/nano-banana-pro), choose **Code → Download ZIP**, and save the ZIP. For a fixed release, use **Source code (zip)** on its GitHub Release page. / [GitHubリポジトリ](https://github.com/FURUYAN1234/nano-banana-pro)の **Code → Download ZIP** から保存します。版を固定する場合はGitHub Releaseの **Source code (zip)** を使います。
 3. Extract the entire ZIP, then double-click `start_app.bat` in the extracted folder. Do not launch it from inside the ZIP viewer. / ZIP全体を解凍し、展開先フォルダーの `start_app.bat` をダブルクリックします。ZIPを開いた画面の中から直接実行しないでください。
-4. The first launch installs dependencies with `npm install`; internet access is required. The browser then opens the local application. If it does not, open the **Local** URL shown in the launcher window (normally `http://localhost:5173/`). / 初回は `npm install` で必要な部品を取得するため通信が必要です。その後ブラウザーが開きます。開かない場合は起動窓に表示された **Local** のURL（通常 `http://localhost:5173/`）を開きます。
-5. Keep the launcher window open while using the app. Enter your API key in the app; AI generation still needs internet access and incurs the selected provider's API charges. / 使用中は起動窓を開いたままにします。APIキーはアプリに入力します。ローカル起動でもAI生成にはインターネット接続と選択ProviderのAPI料金が必要です。
+4. On first launch, the launcher verifies the official release ZIP and runs `npm ci` for the app and its MCP service. This requires internet access. If a package download reports `ECONNRESET`, it retries the affected install up to twice. After setup, it opens the local app in your browser. / 初回は公式リリースのZIPを検証し、ネット接続でアプリ本体とMCPサービスの依存パッケージを `npm ci` で導入します。取得中に `ECONNRESET` が起きた場合は、該当する導入処理を最大2回再試行します。導入が終わるとブラウザーにアプリが開きます。
+5. Open the Desktop shortcut to return to the running app. Enter your provider API key in the app. AI generation uses the internet and incurs that provider's API charges. / 次回はデスクトップのショートカットでアプリを開けます。APIキーはアプリに入力します。ローカル起動でもAI生成にはインターネット接続と選択したプロバイダーのAPI料金が必要です。
+
+For source development, run `npm ci` in the extracted source folder, followed by `npm run dev`, and open the **Local** URL printed by Vite (normally `http://localhost:5173/`). If npm reports `ECONNRESET`, rerun `npm ci` in the same folder after the connection returns. / ソースを直接起動するときは、展開先で `npm ci`、続いて `npm run dev` を実行し、Viteが表示する **Local** のURL（通常 `http://localhost:5173/`）を開きます。npmで `ECONNRESET` が出た場合は、通信が戻ったあとに同じフォルダーで `npm ci` をもう一度実行してください。
 
 To update, save needed images and text, stop the old launcher, extract a fresh source ZIP into a separate folder, and run its `start_app.bat`. Do not mix old and new source files. / 更新時は必要な画像・文章を保存し、旧版の起動窓を終了してから、新しいソースZIPを別フォルダーへ解凍して起動します。新旧ファイルを混在させません。
 

@@ -1,11 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const bootstrap=fileURLToPath(new URL('../skills/manga-book-production/bootstrap.ps1',import.meta.url));
+test('Windows clean install retries a reset and stops on deterministic or persistent failures',{skip:process.platform!=='win32'},async()=>{
+ const root=await mkdtemp(join(process.env.LOCALAPPDATA,'manga-install-retry-'));
+ try{
+  const npm=join(root,'npm.cjs'),runner=join(root,'invoke.ps1');
+  await writeFile(npm,`const fs=require('node:fs');const f=process.env.MANGA_TEST_ATTEMPTS;
+const calls=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):[];
+calls.push(process.argv.slice(2));fs.writeFileSync(f,JSON.stringify(calls));
+process.exit(JSON.parse(process.env.MANGA_TEST_RESULTS)[calls.length-1] ?? 99);`,'utf8');
+  await writeFile(runner,`param($Bootstrap,$Node,$Npm)
+. $Bootstrap -LibraryOnly
+try { Invoke-MangaNpmCi $Node $Npm 'MCP';exit 0 } catch { [Console]::Error.WriteLine($_.Exception.Message);exit 1 }`,'utf8');
+  for (const [name,codes,expected] of [['ordinary',[0],0],['reset',[-4077,0],0],['bad-lock',[1,0],1],['offline',[-4077,-4077,-4077,0],1]]) {
+   const trace=join(root,name+'.json');
+   const result=spawnSync('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',runner,bootstrap,process.execPath,npm],
+    {encoding:'utf8',windowsHide:true,timeout:30000,env:{...process.env,MANGA_TEST_ATTEMPTS:trace,MANGA_TEST_RESULTS:JSON.stringify(codes)}});
+   assert.equal(result.status,expected,result.stderr);
+   const calls=JSON.parse(await readFile(trace,'utf8'));
+   assert.equal(calls.length,Math.min(name==='bad-lock'?1:codes.length,3));
+   for(const args of calls){assert.equal(args[0],'ci');assert.ok(args.includes('--ignore-scripts'));}
+  }
+ }finally{await rm(root,{recursive:true,force:true});}
+});
 test('launcher reports real file progress on stderr and still rejects changed files',{skip:process.platform!=='win32'},async()=>{
  const root=await mkdtemp(join(process.env.LOCALAPPDATA,'manga-progress-'));
  try{
