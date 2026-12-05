@@ -105,6 +105,30 @@ try {
     return { sourcePanel, kind:'anchor', camera:source.panels[i%source.panels.length].camera, action:'元の出来事の反応', dialogueIds:[], breakout:null };
   }) });
   const six = planFor(6);
+  test('crossing bodies catch distorted proportions, extra limbs and wrong joints from visible landmarks',()=>{
+    const geometry={verdict:'distorted_proportion',
+      landmarks:['暗い上着の右肩に袖の縫い目がある。','罫線直上で袖の肘が軽く曲がる。','第5コマの下寄りで腕が手首へ細くなる。'],
+      evidence:'肘から手首が肩幅を大きく超え、カメラへ強く突き出す奥行きでも説明できない。'};
+    const arm={subject:'ミオの右前腕',location:'第4コマ右下から第5コマ上辺',
+      shoulder_attachment:'plausible',attachment_basis:'compatible_path',body_geometry:geometry};
+    const report=gesture=>({observedCount:6,evidence:[{panel:4,gesture_observations:[gesture]}],
+      validationErrors:['evidence[2].view: incomplete'],corrections:[]});
+    const [issue]=m.experimentalRepairIssues(report(arm),six);
+    assert.equal(issue.type,'anatomy');
+    assert.equal(issue.panel,4);
+    assert.match(issue.reason,/肩幅/);
+    assert.match(issue.correction,/付け根.*接点/);
+    const extraLeg={subject:'ミオの脚',location:'切り返した次のコマの足元',body_geometry:{verdict:'duplicate_part',
+      landmarks:['床の上へ伸びる同じズボンの右脚が一方にある。','別の右靴が同じ向きでその右脇に付く。'],evidence:'同じ右脚が二本あり、踏み込んだ足の接地が読めない。'}};
+    const neck={subject:'ミオの首',location:'上枠と下枠の共有辺',body_geometry:{verdict:'wrong_attachment',
+      landmarks:['上枠では首が袖のある人物の胸の上に付く。','下枠では首の線が横の別人の頭の真下へ続く。'],evidence:'越境した首が別人の頭に接続している。'}};
+    assert.match(m.experimentalRepairIssues(report(extraLeg),six)[0].correction,/重複/);
+    assert.match(m.experimentalRepairIssues(report(neck),six)[0].correction,/正しい身体/);
+    for(const change of [{verdict:'plausible'},{verdict:'uncertain'},{landmarks:[geometry.landmarks[0],geometry.landmarks[2]]},
+      {landmarks:[geometry.landmarks[0],geometry.landmarks[1],geometry.landmarks[1]]},{evidence:null}]) {
+      assert.deepEqual(m.experimentalRepairIssues(report({...arm,body_geometry:{...geometry,...change}}),six),[]);
+    }
+  });
   test('visible excess digits and a misplaced sleeve survive an unrelated uncertain check, while a concealed joint and folded digits are valid',()=>{
     const hand={subject:'男性の片手',location:'手前に開いた大きな掌',ordinary_human_hand:true,palm_visibility:'fully_open',
       visible_digits:6,digit_evidence:'親指のほかに独立した指先を五つ数えられる。',shoulder_attachment:'plausible',attachment_basis:'compatible_path'};

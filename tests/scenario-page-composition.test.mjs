@@ -143,6 +143,9 @@ try {
     const result=await m.prepareExperimentalManga(input,async()=>JSON.stringify(planFor(source)));
     assert.match(result.prompt,/PAGE FOREGROUND F1:.*P3.*P1/);
     assert.match(result.prompt,/ONE physical body.*ONE head/);
+    assert.match(result.prompt,/action endpoint within natural reach near the shared edge/);
+    assert.match(result.prompt,/Show the named part beyond the edge; hide BOTH frame line and gutter/);
+    assert.match(result.prompt,/single crossing body perform the action once/);
     assert.match(result.prompt,/SOURCE MEDIUM: NORMAL/);
     assert.match(result.prompt,/FRAME MEDIUM P1[^\n]*LOCAL ACTORS ONLY/);
     assert.match(result.prompt,/receiving-panel Camera.*do not reproject/);

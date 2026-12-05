@@ -577,6 +577,10 @@ const reviewFormats = {
         shoulder_attachment:{type:'string',enum:['plausible','visibly_displaced','uncertain']},
         attachment_basis:{type:'string',enum:['visible_mismatch','compatible_path','occlusion_only','uncertain']},
         shoulder_landmark:reviewText,arm_landmark:reviewText,
+        body_geometry:reviewObject({
+          verdict:{type:'string',enum:['plausible','distorted_proportion','duplicate_part','wrong_attachment','uncertain']},
+          landmarks:reviewArray({type:'string'}),evidence:reviewText,
+        },true),
       })),
       view:reviewObject({elevation:{type:'string',enum:['high','low','eye_level','uncertain']},
         gaze:{type:'string',enum:['in_scene','at_viewer','no_visible_eyes','uncertain']},evidence:reviewText},true),
@@ -721,6 +725,7 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
     ? 'For this page also inventory tail-less rectangular narrative captions as caption. Transcribe their verbatim text and visible punctuation, and provide each caption center_x in its observed panel. Keep rounded thought balloons as speech_balloon, and never count sign or prop text as a caption. Assess the physical reading order independently of whether narration has tails; the program compares exact lettering and its container to the authored types.' : '';
   const response=await phaseRequest(structured?'structured_page':wholePage?'whole_page':'assessment',[inventoryPrompt,captionInventory,prompt,spatial.instruction,
     'For each clearly featured open palm, pointing arm or crossing limb, add a gesture_observations record for the physical panel where it is visible. Identify subject and location. For ordinary_human_hand count visible fingertips from actual distinct outlines including the thumb, even if there are six. A fully_open palm shows all digits; folded, overlapping or cropped fingers can be partly_hidden. Use null for unreadable counts. Trace the pointing arm back to its own shoulder, including within one panel. Inspect where the shoulder/sleeve and forearm disappear and reappear on either side of a balloon. Put those two actual landmarks in shoulder_landmark and arm_landmark. Use visibly_displaced only if their visible origins/directions make a plausible joint path impossible. Set attachment_basis to visible_mismatch only for two visibly incompatible landmarks, compatible_path for a plausible continuation, occlusion_only for a hidden joint, or uncertain. A hidden root alone is uncertain. Use [] when there is no prominent gesture.',
+    'BODY GEOMETRY: In gesture_observations also record each authored crossing body part and any clearly visible head, neck, torso, arm, hand, leg or foot with suspect geometry, even without a gesture. Trace it on the full page through the actual shared edge. In body_geometry use distorted_proportion only when at least three distinct visible landmarks (root, joint or body transition, and end) support an implausible ratio after accounting for camera depth and pose. Use duplicate_part or wrong_attachment only with at least two distinct landmarks identifying the extra part or incompatible roots. Record the visual comparison or separate attachments and their consequence in evidence. Wide-angle foreshortening, a clear stylized pose, coherent overlap and local motion streaks alone are plausible. Hidden landmarks leave uncertain. Use null body_geometry for unrelated observations. An authored crossing passes only when the named part crosses the edge as one plausible body and the border resumes outside its outline.',
     'HEAD LANDMARKS BEFORE BODY DESCRIPTION: First fill head_inventory for each panel with ONLY distinct visible head/hair rectangles and neutral body_id values. Sweep top-to-bottom across the ENTIRE frame, including below/alongside balloons and behind the foreground actor. Do not identify names, clothing, gestures or expected cast size during this first enumeration. Two spatially separate heads with the same hair are two entries, even if they depict the same person. Then create one physical_bodies entry per landmark, using its exact body_id and copying its rectangle into head_bounds; attach only the body actually connected to that head. Never combine an upper head with the hands/torso beneath a different lower head. A headless visible partial body may have head_bounds=null and no landmark. Reflections or printed depictions are excluded. Compare the two inventories before deriving identities and corrections. Missing or inconsistent coverage remains uncertain, not pass.',
     'GLYPH TRANSCRIPTION, NOT LANGUAGE REPAIR: For each speech_balloon, reading_units is an array with ONE verbatim visible vertical column per string, columns RIGHT TO LEFT and characters TOP TO BOTTOM. For horizontally written speech use one visible row per string, rows top to bottom. Trace every printed glyph; keep repeated words, extra columns, broken grammar and malformed but recognizable lettering exactly as drawn. Never silently correct, complete, deduplicate, paraphrase or infer a natural sentence. Revisit the final column and repeated-looking columns before returning. A genuinely unreadable unit is null, never guessed. Set speech text=null; the program joins reading_units and compares them against withheld expected speech. Non-speech regions use reading_units=null and their verbatim text. Do not omit a visible column to make the sentence sensible.',
     'Return physical_bodies and text_regions once per panel; derive no dialogue array. SPATIAL CENSUS BEFORE IDENTITY: sweep the complete frame from top to bottom and left to right, registering every distinct head with its connected body or visible partial body. Assign neutral spatial IDs (body_1, body_2, ...), never cast names. Similar hair, glasses and clothes at two different positions are TWO body records; never collapse them into one character record or stop at the expected cast size. Only then bind cast and style to those body IDs, retaining every duplicate instance. Never invent hidden bodies. Store projection once in view.evidence, medium once in style_observation.evidence, and pupil/lid observations once in gaze.eye_evidence; omit panel camera/style and gaze.pupil_placement. Cast and body dispositions use feature_indices into their same-panel body features, not copied feature strings. Only per-character counts are derived from instances. Root observedCount is the number of physical comic FRAMES, never a sum of bodies or appearances. Keep the shortest sufficient observation; use null only where unobservable.',
@@ -1268,7 +1273,7 @@ function independentlyObservedCompositionIssues(review,plan) {
     if(check.id.startsWith('hero:')&&(sourceRecords.length!==1||!concrete(sourceRecords[0].story)
       ||validationErrors.some(error=>error.startsWith(`evidence[${check.panel}].`))))return [];
     const borderSide=check.id.startsWith('border:')?check.id.split(':')[2]:null;
-    const expected=b?`P${b.panel}の${b.part}を同じ身体のままP${b.into}へ接続して越境させる。`
+    const expected=b?`P${b.panel}の${b.part}を同じ身体のままP${b.into}へ接続して越境させる。接点を共有辺の近くに置き、元Cameraの奥行きに合う部位の比率と関節を保つ。届く距離へ身体と余白を配置し直す。同じ瞬間の動作は越境した一身体で一度だけ描く。`
       :f?`P${f.panel}の${f.character}を同じ一身体のまま${f.over.map(n=>`P${n}`).join('・')}へ連続して重ねる。${f.placement} ${authoredCrossingRoute(plan,f.panel,f.over)}`
       :check.id.startsWith('inset:')?pageCompositionRendering(plan).split('\n').find(line=>line.startsWith('INSET P'+check.panel+' '))+ ' Keep the inset distinct and preserve both scenes.'
       :check.id.startsWith('slant:')?pageCompositionRendering(plan).split('\n').find(line=>line.startsWith('SLANTED FRAME P'+check.panel+':'))+' Preserve connected figures across the edge.'
@@ -1295,6 +1300,24 @@ export function observedGestureIssues(evidence, count) {
       const described = value=>typeof value==='string' && value.trim().length>=4;
       if (!gesture || !described(gesture.location) || typeof gesture.subject!=='string' || !gesture.subject.trim()) continue;
       const common = {type:'anatomy',panel:panel.panel,subject:gesture.subject,materialImpact:'material'};
+      const geometry = gesture.body_geometry;
+      const landmarks = Array.isArray(geometry?.landmarks) ? [...new Set(geometry.landmarks.filter(described).map(value=>value.trim()))] : [];
+      let geometryIssue;
+      if (geometry?.verdict==='distorted_proportion' && landmarks.length>=3) geometryIssue = {
+        impactReason:'見えている付け根・関節・先端の位置関係が崩れ、元の身体の動作として成立しない。',
+        correction:'付け根から接点まで、関節の位置と部位の長さ・太さを本人の身体と元の画角に合わせる。枠越えがある時は、身体の位置や共有辺の余白を調整して同じ輪郭を通す。',
+      };
+      if (geometry?.verdict==='duplicate_part' && landmarks.length>=2) geometryIssue = {
+        impactReason:'同じ身体の部位が重複し、動作の接点やつながりを判別できない。',
+        correction:'重複した部位だけを取り除き、動作の接点を元の身体から続く一つの部位に戻す。意図された枠越えと元の画角を保持する。',
+      };
+      if (geometry?.verdict==='wrong_attachment' && landmarks.length>=2) geometryIssue = {
+        impactReason:'部位が別の身体や関節につながり、誰の動作か判別できない。',
+        correction:'同じ部位を正しい身体と関節につなぎ直す。意図された枠越えと元の画角を保持する。',
+      };
+      if (geometryIssue && described(geometry.evidence)) {
+        issues.push({...common,...geometryIssue,reason:[gesture.location,...landmarks,geometry.evidence].join(' / ')});
+      }
       const digits = gesture.visible_digits;
       if (gesture.ordinary_human_hand===true && Number.isSafeInteger(digits) && digits>=0 && described(gesture.digit_evidence)
         && (gesture.palm_visibility==='fully_open' && digits!==5 || gesture.palm_visibility==='partly_hidden' && digits>5)) {
@@ -1302,7 +1325,8 @@ export function observedGestureIssues(evidence, count) {
           impactReason:'手の輪郭に見える指の本数が指の形と一致しない。',
           correction:'対象の手を親指1本とほかの4本が自然につく形に直す。元の手の向き、短縮、指の重なりと台詞を保つ。'});
       }
-      if (gesture.shoulder_attachment==='visibly_displaced' && gesture.attachment_basis==='visible_mismatch' && described(gesture.shoulder_landmark)
+      if (!(geometryIssue && geometry.verdict==='wrong_attachment' && described(geometry.evidence))
+        && gesture.shoulder_attachment==='visibly_displaced' && gesture.attachment_basis==='visible_mismatch' && described(gesture.shoulder_landmark)
         && described(gesture.arm_landmark) && gesture.shoulder_landmark.trim()!==gesture.arm_landmark.trim()) {
         issues.push({...common,reason:gesture.location+' / '+gesture.shoulder_landmark+' / '+gesture.arm_landmark,
           impactReason:'肩と腕の見えている位置・向きが合わず、その人物の身振りとしてつながらない。',
