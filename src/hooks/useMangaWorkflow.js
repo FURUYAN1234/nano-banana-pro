@@ -21,6 +21,7 @@ import { createMcpCommitFence } from '../lib/mcp/commit-fence.js';
 import { setApiKey } from '../lib/gemini';
 import { GEMINI_IMAGE_MODEL } from '../lib/gemini-image-settings.js';
 import { generateImageWithImagen } from '../lib/imagen';
+import { firstPassContactAttachment } from '../lib/contact-layout-reference.js';
 import { assertRenderOptions, DEFAULT_SHOW_WATERMARKS, isValidWatermarkText, readRenderOptions, readWatermarkPreference, writeWatermarkPreference, readWatermarkTextPreference, writeWatermarkTextPreference, resolveWatermarkTexts, hasMangaBackgroundSimplification, setMangaBackgroundSimplification } from '../lib/render-options.js';
 import { collectCastNameEntries } from '../lib/panel-utils.js';
 import { buildImageEditRequest } from '../lib/image-edit.js';
@@ -1623,10 +1624,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         if(promptScenarioEpoch!==scenarioRunEpochRef.current||assemblyRun!==promptAssemblyRunRef.current) return null;
         if(prepared.source.scenario!==currentScenario) setScenario(prepared.source.scenario);
         promptAssemblyRunRef.colorLayoutPrepared=undefined;
-        promptAssemblyRunRef.experimentalPrepared={...prepared,images:imagesRef.current,bg360Image,groupId:crypto.randomUUID()};
         promptAssemblyRunRef.completedRun=assemblyRun;
         promptAssemblyRunRef.completedScenario=prepared.source.scenario;
         const completePrompt = prepareFinalPrompt(prepared.prompt, { sourceScenario: prepared.source.scenario, providerFamily: effectiveProviderFamily });
+        promptAssemblyRunRef.experimentalPrepared={...prepared,approvedImagePrompt:completePrompt,images:imagesRef.current,bg360Image,groupId:crypto.randomUUID()};
         setFinalPrompt(completePrompt);
         const effectNote = prepared.omittedEffectPanels.length
           ? `\n${prepared.omittedEffectPanels.join('・')}コマ目の使用できない任意演出を除外しました。` : '';
@@ -2546,6 +2547,11 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
             role: referencePlan.referenceRoles?.[index] || roles[index] || 'reference', dataUrl: item.image_url,
             ...(referencePlan.referenceProvenance?.[index] || {}),
           }));
+          const guide=firstPassContactAttachment({prepared:experimentalPrepared,prompt,repair,inputCount:referencePlan.imageInputs.length,showTitle});
+          if (guide) {
+            metadataInputImages.push(guide);
+            statCallback('[REF] 台本の枠越えと接点を示す構図下図を1枚添付しました。');
+          }
           if (bookPageContextRef.current) await recordDiagnostic('mcp.image_references', { projectId:bookPageContextRef.current.projectId, pageId:bookPageContextRef.current.pageId,
             references:await Promise.all(metadataInputImages.map(async (item,index)=>({imageNumber:index+1,role:item.role,
               assetId:item.assetId||bookPageContextRef.current.assets?.find(asset=>asset.dataUrl===item.dataUrl)?.assetId,
@@ -2558,7 +2564,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           response = await generateImageWithOpenAI(apiPrompt, statCallback, {
             quality: openAIImageQuality,
             size: openAIImageSize,
-            imageInputs: referencePlan.imageInputs,
+            imageInputs: guide ? [...referencePlan.imageInputs,{image_url:guide.dataUrl}] : referencePlan.imageInputs,
           });
         } else {
           const referencePlan = buildGeminiReferencePlan({ continuityReferences:bookPageContextRef.current?.continuityReferences||[], compact: true,

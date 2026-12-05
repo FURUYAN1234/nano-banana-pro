@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createServer} from 'vite';
+import {firstPassContactAttachment} from '../src/lib/contact-layout-reference.js';
 
 const server=await createServer({appType:'custom',logLevel:'silent',server:{middlewareMode:true}});
 try {
   const m=await server.ssrLoadModule('/src/lib/experimental-manga.js');
   const v=await server.ssrLoadModule('/src/lib/scenario-validation.js');
   const c=await server.ssrLoadModule('/src/lib/manga-page-composition.js');
+  const {buildScenarioDraftPrompt}=await server.ssrLoadModule('/src/lib/scenario-provider.js');
+  const {buildMangaPrompt}=await server.ssrLoadModule('/src/lib/prompt-assembler.js');
   const renderOptions=await server.ssrLoadModule('/src/lib/render-options.js');
   test('editing incomplete composition remains invalid without throwing and restores unchanged for 1–8 panels',()=>{
     for(let count=1;count<=8;count++){
@@ -42,6 +45,59 @@ try {
   const body=Array.from({length:5},(_,i)=>`[${i+1}コマ目]\n[Camera: 斜め上から俯瞰]\n[EMOTION: NORMAL]\n状況: ユウが幕を支える。\nユウ「確認${i+1}」`).join('\n');
   const inputFor=(c=composition)=>({enabled:true,scenarioMode:'experimental-manga',castList:'## ユウ',colorMode:'monochrome',scenario:(c?`PageComposition: ${JSON.stringify(c)}\n`:'')+body});
   const planFor=source=>({count:5,layout:'two_columns',reason:'全体の動作を読む',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',camera:p.camera,action:'ユウが幕を支える。',dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))});
+
+  test('first-pass contact blocking shares the exact seam and target used in both frame directions',()=>{
+    const frames=[{x:.52,y:0,w:.48,h:1},{x:0,y:0,w:.52,h:1}];
+    const link={panel:1,into:2,part:'ユウの靴先',timing:'same_action',at:.7,contact:'踏板'};
+    const layout={count:2,layout:'free',composition:{layout:'free',frames,breakouts:[link]}};
+    const result=c.pageContactGuide(layout,[{},{}]);
+    assert.equal(result.frames.length,2);
+    const [stroke]=result.strokes;
+    assert.deepEqual(stroke.seam,[.52,.7]);
+    assert.ok(stroke.start[0]>.52 && stroke.tip[0]<.52 && stroke.tip[0]>0);
+    const targetX=Math.round(100*stroke.tip[0]/frames[1].w);
+    const targetY=Math.round(100*stroke.tip[1]);
+    const directions=c.breakoutFrameDirections(layout.composition,frames,[{},{}]);
+    assert.ok(directions[1].contactActions[0].includes('('+targetX+'%,'+targetY+'%)'));
+    for(const replacement of [{...link,timing:'separate_moment'},{...link,contact:undefined}]){
+      assert.equal(c.pageContactGuide({...layout,composition:{...layout.composition,breakouts:[replacement]}},[{},{}]),null);
+    }
+    assert.equal(c.pageContactGuide({count:4,layout:'two_columns'},[]),null);
+    const request={prepared:{plan:layout,source:{panels:[{},{}]},approvedImagePrompt:'approved'},prompt:'approved',inputCount:1,showTitle:true};
+    const paths=[];
+    const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(x,y){paths.push([x,y]);},closePath(){},stroke(){},arc(){},fill(){}};
+    const canvas={getContext:()=>ctx,toDataURL:()=> 'data:image/png;base64,iVBORw=='};
+    const attachment=firstPassContactAttachment(request,()=>canvas);
+    assert.equal(attachment.role,'page_contact_geometry');
+    assert.equal(canvas.width,560);
+    assert.ok(paths.length>frames.length*3);
+    for(const override of [{repair:true},{inputCount:16},{prompt:'edited contact'},{prepared:null}]){
+      assert.equal(firstPassContactAttachment({...request,...override},()=>assert.fail('unexpected attachment')),null);
+    }
+  });
+
+  test('a depicted clock time reaches the draft and first image as separate hands without adding clocks elsewhere',async()=>{
+    const topic='棚の時計の針が一斉に六時を指し、一台の秒針だけが遅れる。';
+    const draft=manualTopic=>buildScenarioDraftPrompt({scenarioMode:'experimental-manga',inputMode:'manual',manualTopic,customLocation:'',customOutfit:'',punchlineType:'Auto'});
+    const handPositions=/6:00[^\n]*短針は6[^\n]*長針は12/;
+    assert.match(draft(topic),handPositions);
+    assert.match(draft('アナログ時計は九時二十分を示す。'),/9:20[^\n]*短針は9と10の間[^\n]*長針は4/);
+    assert.match(draft('文字盤の針は１２時半で止まっている。'),/12:30[^\n]*短針は12と1の間[^\n]*長針は6/);
+    for(const ordinary of ['六時までに集合する。','時計回りに十八度傾く画角。','デジタル時計の液晶は六時を示す。','ミオは六時の列車に乗ると言って腕時計をしまう。']){
+      assert.doesNotMatch(draft(ordinary),/文字盤の読み取り/);
+    }
+    const input=inputFor({...composition,breakouts:[]});
+    input.scenario=input.scenario.replace('ユウが幕を支える。',topic);
+    const source=m.readExperimentalSource(input);
+    for(const options of [{providerFamily:'chatgpt',colorMode:'color',imageReferenceCount:0},{providerFamily:'chatgpt',colorMode:'color',imageReferenceCount:1},{providerFamily:'gemini',colorMode:'monochrome'}]){
+      const result=await m.prepareExperimentalManga({...input,...options},async()=>JSON.stringify(planFor(source)));
+      assert.match(result.prompt,handPositions);
+      assert.equal(result.prompt.match(/文字盤の読み取り/g).length,1);
+      assert.ok(result.prompt.length<=32000);
+    }
+    const fourPanel=body.split('[5コマ目]')[0].replace('ユウが幕を支える。',topic);
+    assert.match(buildMangaPrompt({scenario:fourPanel,castList:input.castList,colorMode:'color',providerFamily:'chatgpt'}),handPositions);
+  });
 
   test('breakout schema failures identify the exact field while valid crossing stays intact',()=>{
     for(const [broken,field] of [

@@ -2,6 +2,7 @@ import { buildRenderOptionsContract, buildProtectedCastContract, hasVisibleWater
 import { readExplicitOutfit, hasScopedOutfitAssignment, OUTFIT_SCOPE_CONTRACT, OUTFIT_SCOPE_CONTRACT_COMPACT } from './seasonal-outfit.js';
 import { applyScriptedSfxPolicy, hasScriptedSfx } from './manga-sfx.js';
 import { stripSourceMetadata } from './sns-explanation.js';
+import { clockDialDirection } from './clock-dial.js';
 import { MANGA_FACIAL_ACTING_LOCK_COMPACT } from './facial-acting.js';
 import { extractScenarioTitle } from './scenario-title.js';
 import { OPENAI_IMAGE_PROMPT_MAX_CHARS, assertImagePromptBudget } from './image-prompt-budget.js';
@@ -802,7 +803,8 @@ export const buildMangaPromptArtifact = ({
   const mediumIsolationLock = mixedColorMedia
     ? 'PANEL MEDIA: IDENTITY CONTINUITY: 髪・眼鏡・服・人物・固有色・照明方向を保持。表情は場面、彩度・明度・黒量・輪郭・紙白・にじみは各コマ画材に従う。他コマ色調継承・均色化禁止。明示共通色調優先。'
     : '';
-  const gestureDirection = gestureDrawingDirection(panels.map(panel => extractActionOnly(panel, castList)));
+  const panelActions = panels.map(panel => extractActionOnly(panel, castList));
+  const gestureDirection = gestureDrawingDirection(panelActions);
   const sceneLocks = [scriptLock, scopedOutfit||panelOutfits.some(Boolean)?OUTFIT_SCOPE_CONTRACT:'', mediumIsolationLock || identityContinuityLock, documentarySourceFactLock, compositionVarietyLock, gestureVarietyLock, actingIdentityNotes, `${HAND_PROP_KINEMATICS_LOCK}\n${LIMB_OWNERSHIP_CHECK}`, gestureDirection, visualStoryEvidenceLock, settingContinuityLock, finalPanelStagingLock, buildReaderRevealImageLock(panels), MANGA_READING_RHYTHM_LOCK]
     .filter(Boolean)
     .join('\n');
@@ -933,6 +935,8 @@ ${geminiRearForegroundLock}`;
 
   const motionRules = buildMotionEffectRules(panels);
   if (motionRules.length) safePrompt += `\n${motionRules.join('\n')}`;
+  const dial = clockDialDirection(panelActions.join('\n'));
+  if (dial) safePrompt += `\n${dial}`;
 
   const clarifiedPrompt = isChatGPTFamily
     ? compactForSoftTarget(safePrompt)

@@ -1,5 +1,5 @@
 import {normalizeBookPromptMetadata,bookPromptContext} from './book-prompt-metadata.js';
-import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, breakoutTiming, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
+import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, pageContactGuide, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, breakoutTiming, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
 export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } from './manga-page-composition.js';
 import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
@@ -31,13 +31,15 @@ import { inspectDepictedFigures } from './manga-depicted-figures.js';
 import { allowsPanelSpeedLines, buildMangaSfxLettering } from './manga-sfx.js';
 import { REDRAW_SCRIPT_START, REDRAW_SCRIPT_END } from './final-prompt-review-contract.js';
 import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
+import { clockDialDirection } from './clock-dial.js';
+import { CONTACT_GUIDE_DIRECTION } from './contact-layout-reference.js';
 import { buildReaderRevealImageLock } from './final-panel-staging.js';
 
 const fail = message => { throw new Error(`実験的コマ割り: ${message}`); };
 const cancelled = signal => { if (signal?.aborted) throw new DOMException('実験を停止しました。', 'AbortError'); };
 const direction = (text, name) => String(text).match(new RegExp(`\\[${name}:\\s*([^\\]]+)\\]`, 'i'))?.[1]?.trim() || '';
 
-export const EXPERIMENTAL_PROMPT_REVISION = 79;
+export const EXPERIMENTAL_PROMPT_REVISION = 80;
 const EXPERIMENTAL_INSPECTION_VERSION = 12;
 const EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS = 15000;
 const READING_FLOW_DIRECTION = `READING FLOW WITH ACTING: preserve camera strength, drawing quality, style, expression and dramatic energy. 最初の吹き出し→主動作/反応→次コマへ、場面に根拠のある視線・身振り・道具の向き・奥行き・明暗・余白で誘導。矢印、強制左向き整列、同一ポーズは禁止。読みやすさのために遠近や演技を弱めず、後ろ姿を振り向かせず、必要人物/道具を消さず、全コマを静かにしない。焦点の大胆な強調と明瞭なコマ間を両立。{cameraRule}Characters never look at the viewer or camera lens; 視線は場面内の人/物/出来事へ。正面顔だけでカメラ目線と判定せず、動機のある首向き/表情、隠れた目、手元接写を保持。任意の誘導が物語と競合したら誘導を省き、物語の勢いは残す。`;
@@ -852,10 +854,13 @@ export function buildScriptRedrawPrompt({scenario,castList,finalPrompt,colorMode
 
 export function buildExperimentalImagePrompt(plan, source, options={}) {
   const presentation=options.bookPresentation?buildBookPresentation(options.bookPresentation):'';
-  if(!presentation)return buildExperimentalImagePromptBase(plan,source,options);
+  const dial=clockDialDirection(source.panels.map(panel=>authoredPanelAction(panel,source.castList)).join('\n'));
+  const guide=pageContactGuide(plan,source.panels);
+  const finalDirections=(dial?'\n'+dial:'')+(guide?'\n'+CONTACT_GUIDE_DIRECTION:'')+presentation;
+  if(!finalDirections)return buildExperimentalImagePromptBase(plan,source,options);
   const maximum=options.promptMaxChars??OPENAI_IMAGE_PROMPT_MAX_CHARS;
-  if(presentation.length>=maximum)assertImagePromptBudget(presentation,maximum-1);
-  const prompt=buildExperimentalImagePromptBase(plan,source,{...options,promptMaxChars:maximum-presentation.length})+presentation;
+  if(finalDirections.length>=maximum)assertImagePromptBudget(finalDirections,maximum-1);
+  const prompt=buildExperimentalImagePromptBase(plan,source,{...options,promptMaxChars:maximum-finalDirections.length})+finalDirections;
   assertImagePromptBudget(prompt,maximum);
   return prompt;
 }

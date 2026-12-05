@@ -8,6 +8,10 @@ const FRAME_SIDES=['top','right','bottom','left'];
 const OBSERVED_CORNER_TOLERANCE=.01;
 const cross=([ax,ay],[bx,by],[cx,cy])=>(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
 const polygon=({x,y,w,h,corners=BOX_CORNERS})=>corners.map(([a,b])=>[x+a*w,y+b*h]);
+const frameCenter=frame=>{
+  const corners=polygon(frame);
+  return [0,1].map(axis=>corners.reduce((sum,p)=>sum+p[axis],0)/corners.length);
+};
 const edges=points=>points.map((point,i)=>[point,points[(i+1)%points.length]]);
 const hasSlantedSide=corners=>edges(corners).some(([[x,y],[u,v]])=>Math.abs(x-u)>.02&&Math.abs(y-v)>.02);
 
@@ -374,12 +378,14 @@ export function breakoutFrameDirections(composition, rects, panels) {
     if(moment==='same_action'&&contact) {
       // A point toward the centroid stays inside a convex receiving frame, even
       // at a slanted seam. Limit the step by both frames to keep it within reach.
-      const corners=polygon(target);
-      const center=[0,1].map(axis=>corners.reduce((sum,p)=>sum+p[axis],0)/corners.length);
+      const center=frameCenter(target);
       const distance=Math.hypot(center[0]-point[0],center[1]-point[1]);
       const reach=.12*Math.min(source.w,source.h,target.w,target.h);
       const step=Math.min(.2,reach/distance);
       const end=point.map((value,axis)=>value+step*(center[axis]-value));
+      const start=frameCenter(source).map((value,axis)=>point[axis]+.65*(value-point[axis]));
+      const strokes=directions[b.panel-1].contactStrokes??=[];
+      strokes.push({start,seam:point,tip:end,width:.075*Math.min(source.w,source.h,target.w,target.h)});
       landing=`接点「${contact}」=P${b.into}内 ${local(target,end)}`;
       const actions=directions[b.into-1].contactActions??=[];
       actions.push(`${landing}付近で、P${b.panel}から続く${b.part}の先端が対象に直接触れる。対象はこの一か所。反応する表情はその人自身の頭に、別の人物の演技は受け側に描く。`);
@@ -393,6 +399,14 @@ export function breakoutFrameDirections(composition, rects, panels) {
     directions[b.into-1].incoming.push(`INCOMING FROM P${b.panel}: P${b.into}.${receivingEdge} ${local(target)} 付近でP${b.panel}の身体から続く${b.part}が手前に重なる。${timing}`);
   }
   return directions;
+}
+
+export function pageContactGuide(plan,panels) {
+  if(!plan?.composition?.breakouts?.length)return null;
+  const rects=pageCompositionRects(plan);
+  const directions=breakoutFrameDirections(plan.composition,rects,panels);
+  const strokes=directions.flatMap(link=>link.contactStrokes??[]);
+  return strokes.length?{frames:rects.map(polygon),strokes}:null;
 }
 
 export function pageCompositionRendering(plan) {
@@ -581,7 +595,7 @@ export const BOOK_DOMINANT_FIGURE_SELECTION = `【本の見せ場と前景の選
 const EXPRESSIVE_BORDER_AUTHORING = `【変形枠と複数の前景】曲線や枠線のない区切りが読みやすさと演出に役立つときは、freeのframesに任意のbordersを加える。例: "borders":{"left":"curved","bottom":"open"}。辺はtop/right/bottom/left。curvedは端点を結ぶ曲線、openは線を引かず紙白・明暗・輪郭で別場面と分ける。bordersは描画上の指定で、読順や座標の重複は変えない。タチキリと同じ辺に指定しない。異なる見せ場がそれぞれ前景を必要とするときは、foregroundsに異なる元コマから複数を指定できる。各元コマをheroPanelsに入れ、配列は手前から順。別時点の身体・台詞をつなげない。曲線や開放辺を毎ページに強制しない。`;
 
 const ACTION_CLIMAX_AUTHORING = '【高速アクションの山場】接近・跳躍・滑降などでは運動量の大きい一瞬を選ぶ。運動の起点、最もレンズに近づく部位、抜ける方向を先に紙面へ置く。何を蹴る・押す・支点に回るのか、重心がどこへ移ったかを状況行に描ける言葉で書く。超広角なら奥の顔からねじった胴を通り、手前の部位が何倍にも迫る斜線を作る。動きに合う流線の束を主役の背後に、実際に音が出る瞬間は短い描き文字を音源横の余白に設計する。前後の小コマで溜めと静止を読ませる。無音・効果線なし等の指定は対象コマに適用する。越境は受けコマの方向と部位を通す空間をplacementに記す。原文のカメラ・動作・読順を保ち、静かな話や望遠には固有の間合いを残す。';
-const BREAKOUT_AUTHORING = '枠越えを使う場合、両コマの状況を書く前にbreakoutsの各要素へtimingとatを記す。timingは一つの身体で続けて演じる同じ瞬間なら"same_action"、受け側に別時点の演技を描くなら"separate_moment"。atは双方が共有する線分上の通過点の割合（0より大きく1未満、水平なら左端、その他は上端から）。指定の動線と撮影位置に合う点を選ぶ。接触がある同一動作ならcontactに台本の接触対象を書く。接触対象を共有辺のすぐ内側に一つ置き、送り側の姿勢をそこへ自然に届く距離に決める。本人の顔・表情はその一体で見せる。受け側のCameraと状況には、届いた部位と対象の変化、そこにいる別人の反応や周囲を割り当てる。同じ瞬間を描く受け側に本人の別角度の寄りや、その場でもう一度触る手を追加しない。別時点の再登場はその時間の変化を明記する。';
+const BREAKOUT_AUTHORING = '枠越えを使う場合、両コマの状況を書く前にbreakoutsの各要素へtimingとatを記す。timingは一つの身体で続けて演じる同じ瞬間なら"same_action"、受け側に別時点の演技を描くなら"separate_moment"。atは双方が共有する線分上の通過点の割合（0より大きく1未満、水平なら左端、その他は上端から）。指定の動線と撮影位置に合う点を選ぶ。partには実際に境を越える部分を書く。送り側でその部位を支える関節は送り側の状況に記し、別の肢として受け側に出さない。接触がある同一動作ならcontactに台本の接触対象を書く。接触対象を共有辺のすぐ内側に一つ置き、送り側の姿勢をそこへ自然に届く距離に決める。本人の顔・表情はその一体で見せる。受け側のCameraと状況には、届いた部位と対象の変化、そこにいる別人の反応や周囲を割り当てる。同じ瞬間を描く受け側に本人の別角度の寄りや、その場でもう一度触る手を追加しない。別時点の再登場はその時間の変化を明記する。';
 export const SCENARIO_PAGE_COMPOSITION = `${BASE_SCENARIO_PAGE_COMPOSITION}\n${BREAKOUT_AUTHORING}\n${EXPRESSIVE_BORDER_AUTHORING}\n${ACTION_CLIMAX_AUTHORING}`;
 
 export function scenarioPageCompositionInstruction(mode, fixedPanelCount) {

@@ -1,14 +1,15 @@
 {
   "format": 1,
   "version": "8.4.7",
-  "skillSha256": "4b629c2f852037bc3223eda8e39d8cf292b88bcef286929da1e680f454b822de",
-  "reviewedAt": "2026-12-05T12:09:55.766Z",
+  "skillSha256": "82935b2bde1e5168dab6f35e7ce69885147495d9ccab86acca277c7436f1890a",
+  "reviewedAt": "2026-12-05T13:07:14.104Z",
   "reviewedSince": "2026-12-05T11:06:21.674Z",
   "sources": [
     "User requested a common directing improvement, including the app-specific skill and the five-app production skill.",
     "Compared existing skill instructions, the public distribution policy, shared user-visible scenario format, and the new directing and review request path.",
     "Reviewed rendered adjacent-panel samples and user feedback concerning a visibly overlong arm and a second limb in the receiving panel.",
-    "Compared two original pages against their scripts: the crossing hand and the crossing shoe touched a different object or continued into a separately drawn limb."
+    "Compared two original pages against their scripts: the crossing hand and the crossing shoe touched a different object or continued into a separately drawn limb.",
+    "Blind first-image reviews on two crossing scenes and one silent clock scene in the candidate workflow."
   ],
   "findings": [
     {
@@ -46,6 +47,12 @@
       "observation": "The border could be crossed while the scripted contact was performed by a second limb.",
       "rule": "Trace the visible part back from the object to its owner as well as outward from the source panel.",
       "reason": "The same check distinguishes correct contact, extra limbs and a deliberate later appearance across different subjects."
+    },
+    {
+      "disposition": "updated",
+      "observation": "A shoe could touch the target with two ankles, and a clock could show both hands at the hour numeral.",
+      "rule": "Stage the part that crosses separately from its supporting joints and inspect the visible hands or pointers that establish a reading.",
+      "reason": "Both the physical connection and the shown value can carry a story without dialogue."
     }
   ],
   "checks": [
@@ -68,6 +75,11 @@
       "name": "Contact and shared skill instructions",
       "result": "passed",
       "evidence": "The first-render contact regression passed across four rendering settings, and quick_validate.py accepted the standalone and both five-app skill folders. These checks do not certify the artwork."
+    },
+    {
+      "name": "First-pass layout and readout instructions",
+      "result": "passed",
+      "evidence": "Unit coverage verifies a single crossing guide, its shared edge and target coordinates, exclusions for edited prompts, repairs and a full input list, and separate positions for three clock readings. Actual image outcomes are checked separately."
     }
   ]
 }

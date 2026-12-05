@@ -12,6 +12,7 @@ import {
 } from './sns-explanation.js';
 import { getReactionGuidelines } from './knowledge';
 import { getScenarioPrompt } from './prompts';
+import { clockDialDirection } from './clock-dial.js';
 import { cropEquirectangular } from './panorama360';
 import { applyManualStagingLocks } from './manual-staging';
 import { createDynamicLocationPlan, requestSafeScenario } from './location-policy';
@@ -330,10 +331,12 @@ const SCENARIO_SCENE_TRANSITION_RULES = `【場所の切り替えと無言の間
 - 返答を待つ時間、動作の余韻、場面のつながりを物や環境の変化だけで読ませられるときは、人物を画面に出さない選択肢も考える。採用するコマはCameraの向きと注視対象、状況の「人物の映り込みなし」、セリフなし、BalloonLayout: []を揃える。無人のコマを入れるために新しい出来事を作らず、コマ数・台詞・必要な人物の演技を維持する。`;
 // Keep the shared scenario template stable for Story Maker callers. The app
 // adds its own directing guidance only when it requests a new draft.
-export const buildScenarioDraftPrompt = options =>
-  `${getScenarioPrompt(options)}
-
-${SCENARIO_SCENE_TRANSITION_RULES}`;
+export const buildScenarioDraftPrompt = options => {
+  const topic = [options.manualTopic, options.randomCategory, options.documentarySourceText].filter(Boolean).join('\n');
+  const dial = clockDialDirection(topic);
+  return `${getScenarioPrompt(options)}\n\n${SCENARIO_SCENE_TRANSITION_RULES}`
+    + (dial ? `\n${dial} 読みが物語を進めるコマの状況欄に、各針がどの目盛を指すかを書く。` : '');
+};
 
 export async function generateScenario({
   bookOutlineExpansion = false,
