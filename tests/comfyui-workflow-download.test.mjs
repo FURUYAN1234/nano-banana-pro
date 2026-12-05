@@ -5,15 +5,16 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { inflateRawSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readConfiguredWorkflowAsset } from '../scripts/readme_body_audit.mjs';
+import { readWorkflowTestArchive } from './support/published-workflow.mjs';
 
 const step4PanelSource = readFileSync(new URL('../src/components/Step4Panel.jsx', import.meta.url), 'utf8');
 const standardH3PromptSource = readFileSync(new URL('../src/lib/minimax-h3-prompt.js', import.meta.url), 'utf8');
 const readmeSource = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const releaseContract = JSON.parse(readFileSync(new URL('../../scripts/release-apps.json', import.meta.url), 'utf8'));
 const workflowUrl = process.env.H3_WORKFLOW_JSON ? pathToFileURL(process.env.H3_WORKFLOW_JSON) : new URL('../public/workflows/FourPanel_NonLM_4step_20261023195344.json', import.meta.url);
-const customNodeZipUrl = process.env.H3_CUSTOM_NODE_ZIP ? pathToFileURL(process.env.H3_CUSTOM_NODE_ZIP) : new URL('../.release-assets/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip', import.meta.url);
+const {bytes: bundleBytes, url: customNodeZipUrl} = await readWorkflowTestArchive();
 const sourceAttributesUrl = new URL('../.gitattributes', import.meta.url);
 const publishedAttributesUrl = new URL('../public/.gitattributes', import.meta.url);
 const publicWorkflowDirectoryUrl = new URL('../public/workflows/', import.meta.url);
@@ -58,7 +59,7 @@ const assertNoCredentialArtifacts = (name, content) => {
 };
 
 test('credential artifact audit covers public workflows and recursively nested ZIP payloads', () => {
-  assertNoCredentialArtifacts('distribution.zip', readFileSync(customNodeZipUrl));
+  assertNoCredentialArtifacts('distribution.zip', bundleBytes);
   for (const entry of readdirSync(publicWorkflowDirectoryUrl, { withFileTypes: true }).filter(item => item.isFile() && item.name.endsWith('.json'))) {
     assertNoCredentialArtifacts(entry.name, readFileSync(new URL(entry.name, publicWorkflowDirectoryUrl)));
   }
@@ -75,7 +76,7 @@ print(base64.b64encode(outer.getvalue()).decode())`], { encoding: 'utf8' });
 });
 
 test('distributed credential storage and status use only the current server process memory', () => {
-  const archive = readZipFilesFromBuffer(readFileSync(customNodeZipUrl));
+  const archive = readZipFilesFromBuffer(bundleBytes);
   const server = [...archive].find(([name]) => name.endsWith('/ComfyUI-NanoBanana-H3/__init__.py'))?.[1].toString('utf8');
   assert.ok(server);
   const result = spawnSync('python', ['-B', '-c', `import ast,asyncio,json,re,sys
@@ -108,7 +109,7 @@ print('process-memory-only')`], { input: JSON.stringify(server), encoding: 'utf8
 });
 
 test('distributed authentication accepts every global and individual model while rejecting unknown selections', () => {
-  const archive = readZipFilesFromBuffer(readFileSync(customNodeZipUrl));
+  const archive = readZipFilesFromBuffer(bundleBytes);
   const source = (suffix) => [...archive].find(([name]) => name.endsWith(suffix))?.[1].toString('utf8');
   const settings = source('/ComfyUI-NanoBanana-H3/model_settings.py');
   const server = source('/ComfyUI-NanoBanana-H3/__init__.py');
@@ -268,12 +269,12 @@ test('supplied current Fused4 SLA workflow bytes and graph are preserved', () =>
 });
 
 test('release asset preserves the supplied timestamped distribution manifest, licensing, verifier, and no credential artifact', () => {
-  assert.equal(existsSync(customNodeZipUrl), true, 'custom-node bundle must be staged outside the Git source tree');
-  const bundleBytes = readFileSync(customNodeZipUrl);
   assert.equal(hashBytes(bundleBytes), 'c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e');
-  const releaseAsset = releaseContract.apps.find(app => app.id === 'nano-banana-pro')?.releaseAssets?.[0];
-  assert.equal(releaseAsset?.path, '.release-assets/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip');
-  assert.equal(releaseAsset?.name, 'ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip');
+  if (existsSync(new URL('../../scripts/release-apps.json', import.meta.url))) {
+    const asset = readConfiguredWorkflowAsset(fileURLToPath(new URL('..', import.meta.url)));
+    assert.equal(asset.path, '.release-assets/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip');
+    assert.equal(asset.name, 'ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip');
+  }
   const files = new Map([...readZipFilesFromBuffer(bundleBytes)].map(([name, content]) => [name.replace(/^ComfyUI_H3_FourPanel_NonLM_20261023195344\//, ''), content]));
   const expected = [
     'VERSION.json', 'models.json', 'README.md', 'VALIDATION.json', 'TESTED_ENVIRONMENT.json', 'requirements.txt', 'verify_package.py', 'SHA256SUMS.json', 'workflows/FourPanel_NonLM_4step_20261023195344.json',
@@ -374,7 +375,7 @@ test('README matches the current H3 API distribution and workflow does not descr
 });
 
 test('distributed credential gate defers execution, cancels without queuing, and resumes once after registration', async () => {
-  const archive = readZipFilesFromBuffer(readFileSync(customNodeZipUrl));
+  const archive = readZipFilesFromBuffer(bundleBytes);
   const source = [...archive].find(([name]) => name.endsWith('/web/nanobanana_h3_dialogue_contract_v1.js'))?.[1].toString('utf8');
   assert.ok(source, 'distributed browser extension must be present');
   let extension;

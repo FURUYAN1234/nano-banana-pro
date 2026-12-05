@@ -1070,6 +1070,8 @@ npm run build
 node --test
 ```
 
+In a fresh source checkout, two tests read the published H3 workflow ZIP from GitHub and verify its SHA-256 before inspecting its contents. For an offline run, set `H3_CUSTOM_NODE_ZIP` to a local copy of that attachment. / 新規に取得したソースでは、二つのテストファイルがGitHubで公開済みのH3ワークフローZIPを取得し、SHA-256が一致した実物を検査します。オフラインで実行する場合は、同じZIPの保存先を `H3_CUSTOM_NODE_ZIP` に指定します。
+
 The production application is published from the `main` branch through the repository's release process. / 本番アプリはリポジトリのリリース手順を通して`main`ブランチから公開します。
 
 Every deployment requires a fresh dependency audit, the shared security checks and verification of the built CSP, alongside the existing tests and current official API-price review. Known dependency findings stop publication. The deploy CLI uses `gh-pages` 6.3.0; its dependency tree is included in the fresh audit. Audit success is evidence for the checked versions and date, not a permanent safety guarantee. / 毎回のデプロイで最新の依存監査、共通セキュリティ検査、生成済みCSPの検証を、既存テストと両社公式API料金の再確認に加えて実施します。既知の依存脆弱性が残れば公開を停止します。公開CLIは`gh-pages` 6.3.0を使い、その依存関係も毎回監査します。監査成功は確認日時と対象版の証拠であり、将来の安全を保証するものではありません。

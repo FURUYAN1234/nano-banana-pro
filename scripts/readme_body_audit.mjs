@@ -36,12 +36,22 @@ export function findReadmeLanguageGaps(markdown) {
   return gaps;
 }
 
+export function readConfiguredWorkflowAsset(root) {
+  const releaseConfig = JSON.parse(readFileSync(join(root, '..', 'scripts', 'release-apps.json'), 'utf8'));
+  const asset = releaseConfig.apps.find((app) => app.id === 'nano-banana-pro')?.releaseAssets?.[0];
+  if (!asset?.path || !asset.name) throw new Error('Nano Banana Pro release asset is not configured');
+  return asset;
+}
+
 export function collectReadmeBodyEvidence(appRoot) {
   const root = resolve(appRoot);
+  const asset = readConfiguredWorkflowAsset(root);
+  return collectReadmeEvidenceForArchive(root,readFileSync(join(root,asset.path)));
+}
+
+export function collectReadmeEvidenceForArchive(appRoot,archive) {
+  const root = resolve(appRoot);
   const readme = readFileSync(join(root, 'README.md'), 'utf8');
-  const releaseConfig = JSON.parse(readFileSync(join(root, '..', 'scripts', 'release-apps.json'), 'utf8'));
-  const releaseAsset = releaseConfig.apps.find((app) => app.id === 'nano-banana-pro')?.releaseAssets?.[0]?.path;
-  if (!releaseAsset) throw new Error('Nano Banana Pro release asset is not configured');
   const tree = (name) => execFileSync('git', ['-C', root, 'rev-parse', `HEAD:${name}`], { encoding: 'utf8' }).trim();
 
   return {
@@ -54,7 +64,7 @@ export function collectReadmeBodyEvidence(appRoot) {
     sourceTree: tree('src'),
     publicTree: tree('public'),
     packageSha256: sha256(readFileSync(join(root, 'package.json'))),
-    releaseAssetSha256: sha256(readFileSync(join(root, releaseAsset))),
+    releaseAssetSha256: sha256(archive),
     reviewedSections: [...readme.matchAll(/^## (?!#)(.+)$/gm)].map((match) => match[1]),
   };
 }

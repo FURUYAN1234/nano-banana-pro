@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { collectReadmeBodyEvidence, validateReadmeBodyAudit, validatePricingReview } from '../scripts/readme_body_audit.mjs';
+import { collectReadmeBodyEvidence, collectReadmeEvidenceForArchive, validateReadmeBodyAudit, validatePricingReview } from '../scripts/readme_body_audit.mjs';
+import { readWorkflowTestArchive } from './support/published-workflow.mjs';
 import { GEMINI_IMAGE_PRICE_SNAPSHOT_DATE } from '../src/lib/gemini-image-settings.js';
 import { GEMINI_SCENARIO_PRICE_SNAPSHOT_DATE } from '../src/lib/gemini-model-routes.js';
 import { OPENAI_IMAGE_PRICE_SNAPSHOT_DATE } from '../src/lib/openai-image-settings.js';
@@ -10,7 +11,12 @@ import { OPENAI_SCENARIO_PRICE_SNAPSHOT_DATE } from '../src/lib/openai-model-rou
 
 const appRoot = fileURLToPath(new URL('..', import.meta.url));
 const audit = JSON.parse(readFileSync(new URL('../docs/readme-body-audit.json', import.meta.url), 'utf8'));
-const evidence = collectReadmeBodyEvidence(appRoot);
+const evidence = collectReadmeEvidenceForArchive(appRoot,(await readWorkflowTestArchive()).bytes);
+
+test('the publisher still needs its own release contract and staged archive', () => {
+  const standalone = fileURLToPath(new URL('./support/',import.meta.url));
+  assert.throws(()=>collectReadmeBodyEvidence(standalone),{code:'ENOENT'});
+});
 
 test('all model price cards show the date recorded by the official pricing review in Japan', () => {
   const checkedDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' })
