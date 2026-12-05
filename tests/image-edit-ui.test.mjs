@@ -279,6 +279,12 @@ test('initial generation still shows its waiting overlay until an image exists',
   assert.doesNotMatch(result, /alt="Generated Result"/);
 });
 
+test('a retained first drawing offers an explicit retry to the automatic PNG destination', () => {
+  const result = renderImageResult({ generatedImage: 'data:image/png;base64,YQ==' });
+  assert.match(result, /自動保存先にPNGをもう一度送る/);
+  assert.match(result, /PNGを保存（制作情報埋込済）/);
+});
+
 test('a previous image is preserved under the mask while the next image is still being generated', () => {
   const result = renderImageResult({
     generatedImage: 'data:image/png;base64,b2xk',

@@ -417,9 +417,36 @@ export default function Step4Panel({
   const [isImageHelpOpen, setIsImageHelpOpen] = React.useState(false);
   const [isApiSettingsOpen, setIsApiSettingsOpen] = React.useState(false);
   const [webMetadataError, setWebMetadataError] = React.useState('');
-  const [imageMetadataError, setImageMetadataError] = React.useState('');
+  const [pngNotice, setPngNotice] = React.useState(null);
   const [displayedImageSize, setDisplayedImageSize] = React.useState(null);
   const [panelOverlayHost, setPanelOverlayHost] = React.useState(null);
+
+  async function saveDisplayedPng(useDefaultDestination) {
+    const session = beginImageSave('png');
+    if (!session) return;
+    const item = { ...displayedHistory, img: generatedImage };
+    const report = message => setPngNotice({ image: generatedImage, message });
+    try {
+      setPngNotice(null);
+      const names = createGeneratedImageNames(item);
+      const result = await saveImageToChosenLocation({
+        filename: names.filename, source: displayedHistory || generatedImage, signal: session.signal,
+        prepare: () => prepareGeneratedImageSave(item, SYSTEM_VERSION, names, session.signal),
+        // A retry uses the same destination as automatic saving and never invokes a file picker.
+        picker: useDefaultDestination ? null : undefined,
+      });
+      if (result === 'cancelled') report('PNGの保存をキャンセルしました。');
+      else if (useDefaultDestination) {
+        report(result === 'saved' ? '自動保存先へのPNGの書き込みを確認しました。'
+          : 'PNGのダウンロードを要求しました。ブラウザーのダウンロード先で確認してください。');
+      }
+    } catch (error) {
+      report(session.signal.aborted ? 'PNGの保存を中止しました。'
+        : error instanceof Error ? error.message : '制作情報を画像へ保存できませんでした。');
+    } finally {
+      finishImageSave(session);
+    }
+  }
 
   const getCurrentMetadataInputImages = () => {
     const inputImages = images.map(dataUrl => ({ role: getReferenceMetadataRole(getReferenceAsset(referenceAssets, dataUrl)), dataUrl }));
@@ -1531,30 +1558,14 @@ No explanations. No partial results.`;
               <div className="w-full px-8" style={{ marginTop: '24px' }}>
                 <button
                   type="button" aria-busy={savingFormat === 'png'}
-                  onClick={async () => {
-                    const session = beginImageSave('png');
-                    if (!session) return;
-                    try {
-                      const item = { ...displayedHistory, img: generatedImage };
-                      const names = createGeneratedImageNames(item);
-                      setImageMetadataError('');
-                      const result = await saveImageToChosenLocation({
-                        filename: names.filename, source: displayedHistory || generatedImage, signal: session.signal,
-                        prepare: () => prepareGeneratedImageSave(item, SYSTEM_VERSION, names, session.signal),
-                      });
-                      if (result === 'cancelled') setImageMetadataError('PNGの保存をキャンセルしました。');
-                    } catch (error) {
-                      setImageMetadataError(session.signal.aborted ? 'PNGの保存を中止しました。'
-                        : error instanceof Error ? error.message : '制作情報を画像へ保存できませんでした。');
-                    } finally {
-                      finishImageSave(session);
-                    }
-                  }}
+                  onClick={() => saveDisplayedPng(false)}
                   className="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg border border-white/20 active:scale-95"
                 >
                   <Download size={20} /> PNGを保存（制作情報埋込済）{savingFormat === 'png' && '・準備中'}
                 </button>
-                {imageMetadataError && <p role="status" className="mt-2 text-sm text-white">{imageMetadataError}</p>}
+                <button type="button" className="mt-2 text-sm text-cyan-200 underline" disabled={Boolean(savingFormat)}
+                  onClick={() => saveDisplayedPng(true)}>自動保存先にPNGをもう一度送る</button>
+                {pngNotice?.image === generatedImage && <p role="status" className="mt-2 text-sm text-white">{pngNotice.message}</p>}
                 <LayeredSvgSaveButton key={displayedHistory?.id || generatedImage} source={generatedImage} historyItem={displayedHistory}
                   appVersion={SYSTEM_VERSION}
                   castList={castList} provider={isOpenAIImageMode ? 'openai' : 'gemini'} quality={openAIImageQuality} busy={imageEditorBusy}

@@ -216,10 +216,12 @@ export async function saveImageToChosenLocation({
         throw new Error('保存したPNGの内容が一致しません。もう一度保存してください。');
       }
     } else {
-      await requestGeneratedPng(saved, { download });
+      const status = await requestGeneratedPng(saved, { download, signal });
+      failedSnapshots.delete(source);
+      return status;
     }
     failedSnapshots.delete(source);
-    return handle ? 'saved' : 'requested';
+    return 'saved';
   } catch (error) {
     retainFailed(source, saved);
     throw error;

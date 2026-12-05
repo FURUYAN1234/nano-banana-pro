@@ -651,6 +651,8 @@ The editable export can fill transparent gaps in an edited balloon background lo
 
 The app keeps the latest ten images, including original and edited candidates, while the page is open. Select a thumbnail and press **PNGを保存（制作情報埋込済）** to save that image with its generation record. Save images you want to keep before reloading. / 通常画面では、元画像や修正候補を含む直近10件を保持します。履歴のサムネイルを選び、「PNGを保存（制作情報埋込済）」を押すと、その候補の制作情報を含むPNGを保存できます。残したい原稿は再読み込みの前に保存してください。
 
+If the automatic PNG has not arrived, select that image in the history and use **自動保存先にPNGをもう一度送る** to send the drawing and its production metadata to the same destination again. This uses the saved image and makes no generation request. / 自動保存のPNGが見つからないときは履歴で該当する原稿を選び、「自動保存先にPNGをもう一度送る」を押します。同じ原稿と制作情報を自動保存先へ送るので、作画の再実行や追加料金はありません。
+
 **Check your download location / 保存先の確認**
 
 For the Web version, open the initial save check and select your browser. Copy its settings addresses into a new tab, keeping the manga app open. Check the destination and allow the current site before running the free test. The Windows launcher writes directly to the Windows Downloads folder. / Web版は初回確認画面で使っているブラウザーを選びます。アプリを開いたまま設定のアドレスを新しいタブに貼り付け、保存先と許可先を確認してから無料テストを行います。Windowsランチャー版はWindowsのダウンロードフォルダーへ直接保存します。
