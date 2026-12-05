@@ -1,3 +1,9 @@
+# v8.4.7 release candidate
+
+STEP2 plans when the reader sees each clue, reaction, and answer. It uses the existing panel action and favors the stronger hook or payoff when staging options compete. The shared manuscript format, authored camera and drawing choices are preserved. See [release notes](docs/releases/v8.4.7.md).
+
+The bundled production skill records the intended reveal in the panel action and checks it through the final drawing. Publication depends on the live artwork comparison and clean installation checks.
+
 # v8.4.6 release candidate
 
 STEP2 considers an identifiable feature of a new setting and can use an unoccupied panel when a pause supports the story. Regular scripts, variable panels, and book pages drafted through MCP share the guidance. The development source lockfile now points to the available eslint-scope release.
