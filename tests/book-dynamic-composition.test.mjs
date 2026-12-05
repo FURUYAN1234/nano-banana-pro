@@ -103,10 +103,10 @@ test('an authored leg or garment crossing hides the shared frame line and gutter
     const source=native.readExperimentalSource(input);
     const result=await native.prepareExperimentalManga(input,async()=>JSON.stringify({count:2,layout:'free',reason:'境界を越える動勢',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',action:extractAction(p.text),dialogueIds:p.dialogueIds}))}));
     assert.match(result.prompt,/P1 crosses into (?:adjacent )?P2/);
-    assert.match(result.prompt,/Hide BOTH the frame line and gutter wherever the crossing silhouette covers them/);
+    assert.match(result.prompt,/hide BOTH frame line and gutter under its outline and resume them beyond it/i);
     assert.match(native.buildExperimentalReviewPrompt(result.plan,source),/locate any frame line or gutter visibly drawn over the crossing anatomy or clothing/i);
     const contained=native.readExperimentalSource({...input,scenario:scenarioFor(2,{...c,breakouts:[]})});
     const noCrossing=await native.prepareExperimentalManga({...input,scenario:contained.scenario},async()=>JSON.stringify({count:2,layout:'free',reason:'読みやすい通常配置',panels:contained.panels.map(p=>({sourcePanel:p.id,kind:'anchor',action:extractAction(p.text),dialogueIds:p.dialogueIds}))}));
-    assert.doesNotMatch(noCrossing.prompt,/REQUIRED BREAKOUT:|Hide BOTH the frame line/);
+    assert.doesNotMatch(noCrossing.prompt,/REQUIRED BREAKOUT:|hide BOTH frame line and gutter under its outline/i);
   }
 });
