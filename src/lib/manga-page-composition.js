@@ -205,6 +205,9 @@ export function readPageComposition(scenario, count) {
     if(!validPanel(b?.panel))compositionError(`${field}.panelには枠越え元のコマ番号を1〜${count}の整数で指定してください。`);
     if(!validPanel(b.into)||b.panel===b.into)compositionError(`${field}.intoには辺を共有する別のコマ番号を1〜${count}の整数一つで指定してください。配列ではありません。`);
     if(typeof b.part!=='string'||!b.part.trim())compositionError(`${field}.partには枠を越える人物と身体部位を空でない文字列で指定してください。`);
+    if(b.at!==undefined&&(!Number.isFinite(b.at)||b.at<=0||b.at>=1))compositionError(`${field}.atには共有する辺の内側の位置を0より大きく1より小さい数で指定してください。`);
+    if(b.timing!==undefined&&!['same_action','separate_moment'].includes(b.timing))compositionError(`${field}.timingはsame_actionまたはseparate_momentで指定してください。`);
+    if(b.contact!==undefined&&(typeof b.contact!=='string'||!b.contact.trim()))compositionError(`${field}.contactには台本にある接触対象を指定し、接触がなければ省略してください。`);
     if(!sharedFrameEdge(rects[b.panel-1],rects[b.into-1]))compositionError('枠越え先は辺を共有する隣接コマに限ります。');
   }
   if(c.foregrounds!==undefined) {
@@ -335,6 +338,49 @@ export function breakoutEdge(source, target) {
   return shared.edge;
 }
 
+export function breakoutTiming(b, receivingText='') {
+  if(b.timing)return b.timing;
+  // Older scripts have no timing field. Only infer continuity from an explicit
+  // reference to this particular source panel and never override a time change.
+  if(/別時点|次の瞬間|その後|時間が経|(?:秒|分|時間|日)後|later|next moment/iu.test(receivingText))return undefined;
+  const linked=new RegExp(`(?:第?${b.panel}\\s*コマ(?:目)?|P${b.panel}\\b)(?:から|より)[^。！？\\n]{0,24}(?:つなが|繋が|続く|続い|連続)`,'iu');
+  if(linked.test(receivingText))return 'same_action';
+}
+
+export function pageCastScope(composition,panel,panelText,castEntries) {
+  const arrivals=(composition?.breakouts||[]).filter(b=>b.into===panel);
+  const aliases=castEntries.flatMap(entry=>entry.aliases.map(alias=>({alias,name:entry.displayName})))
+    .sort((a,b)=>b.alias.length-a.alias.length);
+  const owner=b=>aliases.find(entry=>b.part.includes(entry.alias))?.name;
+  const foregrounds=composition?.foregrounds||[];
+  return {incomingCast:arrivals.map(owner).filter(Boolean),
+    sameActionCast:arrivals.filter(b=>breakoutTiming(b,panelText)==='same_action').map(owner).filter(Boolean),
+    overlayCast:foregrounds.filter(f=>f.over.includes(panel)).map(f=>f.character),scriptedNames:foregrounds.map(f=>f.character)};
+}
+
+// 同じ一点でも、幅の異なるコマでは枠内の座標が異なる。両側に同じ通過点を渡す。
+export function breakoutFrameDirections(composition, rects, panels) {
+  const directions=rects.map(()=>({outgoing:'',incoming:[]}));
+  for(const b of composition?.breakouts||[]) {
+    const source=rects[b.panel-1],target=rects[b.into-1];
+    const {edge,points:[a,z]}=sharedFrameEdge(source,target);
+    const at=b.at??0.5;
+    const point=a.map((v,axis)=>v+(z[axis]-v)*at);
+    const local=frame=>`(${Math.round(100*(point[0]-frame.x)/frame.w)}%,${Math.round(100*(point[1]-frame.y)/frame.h)}%)`;
+    const receivingEdge=breakoutEdge(target,source);
+    const contact=b.contact?.trim();
+    const moment=breakoutTiming(b,panels[b.into-1]?.text);
+    directions[b.panel-1].outgoing=`P${b.panel}.${edge} ${local(source)} 付近に${b.part}の通過点。元の画角のまま身体を辺の近くに構え、自然な長さで通し、先端は辺の向こう。${b.timing==='same_action'&&contact?`接点「${contact}」は境界のすぐ先。`:''}`;
+    const timing=moment==='same_action'
+      ? `この一動作は越えてくる部位が一度だけ演じる。${contact?`「${contact}」をその先端に置く。`:''}このコマのCameraは周囲の奥行き・見える対象に使う。`
+      : moment==='separate_moment'
+        ? 'このコマは別時点。越えた輪郭の脇に独立した演技を置き、後の人物や物と接続しない。'
+        : '続く同じ動作は越えた部位で一度だけ描く。別時点の演技はその脇へ置く。';
+    directions[b.into-1].incoming.push(`INCOMING FROM P${b.panel}: P${b.into}.${receivingEdge} ${local(target)} 付近でP${b.panel}の身体から続く${b.part}が手前に重なる。${timing}`);
+  }
+  return directions;
+}
+
 export function pageCompositionRendering(plan) {
   const c=plan.composition;
   if(!c)return '';
@@ -370,7 +416,7 @@ export function pageCompositionForeground(plan,source) {
     const seam=a.corners||t.corners?`segment ${JSON.stringify(points[0])} to ${JSON.stringify(points[1])}`:['left','right'].includes(edge)
       ?`x=${edge==='left'?a.x:a.x+a.w}, y=${Math.max(a.y,t.y)}..${Math.min(a.y+a.h,t.y+t.h)}`
       :`y=${edge==='top'?a.y:a.y+a.h}, x=${Math.max(a.x,t.x)}..${Math.min(a.x+a.w,t.x+t.w)}`;
-    return `PAGE FOREGROUND F${dominant.length+i+1}: ${b.part}, owned by P${b.panel}, extends into P${b.into} across P${b.panel}.${edge} (${seam} in comic-area coordinates). Draw this actor as ONE physical body with ONE head across the crossing. Place the action endpoint within natural reach near the shared edge, then position the source body and joints. Preserve body segment proportions at the source camera depth; adjust blocking or the edge, never stretch a part to reach across. Show the named part beyond the edge; hide BOTH frame line and gutter under its outline and resume them beyond it. SOURCE MEDIUM: ${source.panels[b.panel-1].style||'source/reference style'}; retain source Camera and pose on the foreground layer. The receiving-panel Camera and medium do not reproject or redraw F${i+1}. For the same instant, stage the recipient scene around the visible crossing and let the single crossing body perform the action once; use the recipient Camera for the surroundings and reveal. Keep other actors, props and text readable. A later appearance stays visibly separate in time and space.`;
+    return `PAGE FOREGROUND F${dominant.length+i+1}: ${b.part}, owned by P${b.panel}, extends into P${b.into} across P${b.panel}.${edge} (${seam} in comic-area coordinates). Draw this actor as ONE physical body with ONE head across the crossing. Place the action endpoint within natural reach near the shared edge, then position the source body and joints. Preserve body segment proportions at the source camera depth; adjust blocking or the edge, never stretch a part to reach across. Show the named part beyond the edge; hide BOTH frame line and gutter under its outline and resume them beyond it. SOURCE MEDIUM: ${source.panels[b.panel-1].style||'source/reference style'}; retain source Camera and pose on the foreground layer. The receiving-panel Camera and medium do not reproject or redraw F${dominant.length+i+1}. For the same instant, stage the recipient scene around the visible crossing and let the single crossing body perform the action once; use the recipient Camera for the surroundings and reveal. Keep other actors, props and text readable. A later appearance stays visibly separate in time and space.`;
   })].filter(Boolean).join('\n');
 }
 
@@ -519,7 +565,8 @@ export const BOOK_DOMINANT_FIGURE_SELECTION = `【本の見せ場と前景の選
 const EXPRESSIVE_BORDER_AUTHORING = `【変形枠と複数の前景】曲線や枠線のない区切りが読みやすさと演出に役立つときは、freeのframesに任意のbordersを加える。例: "borders":{"left":"curved","bottom":"open"}。辺はtop/right/bottom/left。curvedは端点を結ぶ曲線、openは線を引かず紙白・明暗・輪郭で別場面と分ける。bordersは描画上の指定で、読順や座標の重複は変えない。タチキリと同じ辺に指定しない。異なる見せ場がそれぞれ前景を必要とするときは、foregroundsに異なる元コマから複数を指定できる。各元コマをheroPanelsに入れ、配列は手前から順。別時点の身体・台詞をつなげない。曲線や開放辺を毎ページに強制しない。`;
 
 const ACTION_CLIMAX_AUTHORING = '【高速アクションの山場】接近・跳躍・滑降などでは運動量の大きい一瞬を選ぶ。運動の起点、最もレンズに近づく部位、抜ける方向を先に紙面へ置く。何を蹴る・押す・支点に回るのか、重心がどこへ移ったかを状況行に描ける言葉で書く。超広角なら奥の顔からねじった胴を通り、手前の部位が何倍にも迫る斜線を作る。動きに合う流線の束を主役の背後に、実際に音が出る瞬間は短い描き文字を音源横の余白に設計する。前後の小コマで溜めと静止を読ませる。無音・効果線なし等の指定は対象コマに適用する。越境は受けコマの方向と部位を通す空間をplacementに記す。原文のカメラ・動作・読順を保ち、静かな話や望遠には固有の間合いを残す。';
-export const SCENARIO_PAGE_COMPOSITION = `${BASE_SCENARIO_PAGE_COMPOSITION}\n${EXPRESSIVE_BORDER_AUTHORING}\n${ACTION_CLIMAX_AUTHORING}`;
+const BREAKOUT_AUTHORING = '枠越えを使う場合、両コマの状況を書く前にbreakoutsの各要素へtimingとatを記す。timingは一つの身体で続けて演じる同じ瞬間なら"same_action"、受け側に別時点の演技を描くなら"separate_moment"。atは双方が共有する線分上の通過点の割合（0より大きく1未満、水平なら左端、その他は上端から）。指定の動線と撮影位置に合う点を選ぶ。接触がある同一動作ならcontactに台本の接触対象を書く。元の身体と必要な小道具を辺の両側の手が届く位置に構え、受け側の台本には越えてきた同じ部位が見せる結果と周囲を書く。受け側に別時点の再登場を描く時は、その時間の変化を明記する。';
+export const SCENARIO_PAGE_COMPOSITION = `${BASE_SCENARIO_PAGE_COMPOSITION}\n${BREAKOUT_AUTHORING}\n${EXPRESSIVE_BORDER_AUTHORING}\n${ACTION_CLIMAX_AUTHORING}`;
 
 export function scenarioPageCompositionInstruction(mode, fixedPanelCount) {
   const book = readBookPageMode(mode);

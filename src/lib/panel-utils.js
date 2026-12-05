@@ -2128,9 +2128,11 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
     .map(name => flatCharLookup[name] || name))];
   const resolvePageName = name => flatCharLookup[name] || (scriptedNames.includes(name) ? name : null);
   const incomingCast=new Set((options.incomingCast||[]).map(resolvePageName).filter(Boolean));
+  const sameActionCast=new Set((options.sameActionCast||[]).map(resolvePageName).filter(name=>incomingCast.has(name)));
   const overlayCast=new Set((options.overlayCast||[]).map(resolvePageName).filter(Boolean));
   const pageCast=new Set([...incomingCast,...overlayCast]);
   const castScope=buildScriptedReferenceRoleInstruction(referenceRoles)+(pageCast.size?`LOCAL CAST SCOPE: 以下はこの場面の独立人物のみ。${[...pageCast].map(name=>`[${name}]`).join(', ')}の越境身体は元コマで一度だけ数え、この人数・不在・描法の規則から除外。別身体を追加せず一続きの前景を保持。この小コマ自身の別時点の登場は下記人数に含み、前景と混同して消さない。\n`:'')
+    +(sameActionCast.size?`CONTINUOUS CAST: ${[...sameActionCast].map(name=>`[${name}]`).join(', ')}. 元のコマから続く各一体がこの瞬間の動作・発話を担う。\n`:'')
     +(scriptedDepictions.length?`SCRIPTED DEPICTED FIGURES: ${scriptedDepictions.map(name=>`[${name}]`).join(', ')}. 画面/絵の中の描像。指定の大きさ/ポーズ/連続性を保持。現場の身体数・ABSENT対象外で、来館者化/消去/小さな複製化は禁止。PAGE DOMINANT FIGUREは指定境界だけを一体で越え、別の身体を増やさない。\n`:'');
 
   // The bubble parser is the source of truth for speakers, including multiple
@@ -2318,6 +2320,13 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
     allPanelCharacters.push(explicitRearSubject);
   }
 
+  // A continuous foreground owns the actor at this instant, even when the
+  // receiving camera describes the same actor again or they speak here.
+  // The dialogue and other local actors retain their original panel.
+  for (let i=allPanelCharacters.length-1;i>=0;i--) {
+    if (sameActionCast.has(allPanelCharacters[i])) allPanelCharacters.splice(i,1);
+  }
+
   // 吹き出し数カウント: セリフ行（「」付き）の数を数えてソロショット判定の矛盾を防ぐ
   let dialogueLineCount = 0;
   lines.forEach(line => {
@@ -2330,8 +2339,8 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
   });
 
   // スピーカー最大3名をメインアクターとして登録
-  const panelActors = speakers.filter(speaker => !offscreenCast.has(speaker)&&!scriptedDepictions.includes(speaker)).slice(0, 3).map(s => `[${s}]`);
-  const explicitRearActor = explicitRearSubject && !offscreenCast.has(explicitRearSubject) ? `[${explicitRearSubject}]` : '';
+  const panelActors = speakers.filter(speaker => !offscreenCast.has(speaker)&&!scriptedDepictions.includes(speaker)&&!sameActionCast.has(speaker)).slice(0, 3).map(s => `[${s}]`);
+  const explicitRearActor = explicitRearSubject && !offscreenCast.has(explicitRearSubject) && !sameActionCast.has(explicitRearSubject) ? `[${explicitRearSubject}]` : '';
   const allCharBrackets = allPanelCharacters.map(c => `[${c}]`);
   const replicaNames = extractDiegeticReplicaNames(actionAndMetaText, [...new Set([...allPanelCharacters,...canonicalValidCharacters])]).filter(name=>!scriptedDepictions.includes(name));
   const replicaBrackets = replicaNames.map(c => `[${c}]`);
@@ -2428,7 +2437,7 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
       : `CRITICAL CAST PLACEMENT: Include ${mainFocus}; optical focus follows Camera/Action, not cast count.\n${cloneWarning}${spatialConstraint}`);
   } else {
     // 登場キャラクターが検出されなかった場合でも、キャスト全体から除外指示を出すことは可能
-    if (hasBroadGroupCue || hasCountedCastGroup) {
+    if ((hasBroadGroupCue || hasCountedCastGroup) && !sameActionCast.size) {
       return castScope+(compact
         ? `CRITICAL CAST PLACEMENT: broad group cue is required by the action; draw the relevant visible group, one generic adult for any non-cast speaker, and never duplicate the same character.`
         : `CRITICAL CAST PLACEMENT: The action uses a broad group cue such as "all characters", "everyone", "全員", "みんな", or "一同". Treat that group as explicitly required by the panel action. Draw the relevant visible group described by the action, and if a speech bubble names a speaker outside the reference cast, draw exactly one generic adult speaker for that bubble. Do NOT exclude registered main characters solely because they are not dialogue speakers in this panel. NEVER draw the exact same character twice.`);

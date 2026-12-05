@@ -1,7 +1,8 @@
 import { extractBubbleContracts, extractPanelCastContracts } from './image-quality-qa.js';
 import { isMonochromePrompt } from './manga-render-mode.js';
 import { getScenarioPanelBlocks } from './scenario-validation.js';
-import { extractActionOnly, extractCastLimitRule, extractDialogueOnly, extractEmotionStyle } from './panel-utils.js';
+import { collectCastNameEntries, extractActionOnly, extractCastLimitRule, extractDialogueOnly, extractEmotionStyle } from './panel-utils.js';
+import { pageCastScope } from './manga-page-composition.js';
 import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
 
 export const REDRAW_SCRIPT_START = '各コマは次の台本の一瞬を絵にする。台詞・指定された作中の文字だけを印字し、話者・演出指示は印字しない。';
@@ -26,9 +27,9 @@ function readRedrawFrames(prompt, prepared) {
       throw new Error(`${panel.num}コマ目の台詞または無言指定を読み取れません。`);
     }
     const style=extractEmotionStyle(panel.text)||'NORMAL';
-    const overlayCast=(prepared.plan.composition?.foregrounds||[]).filter(f=>f.over.includes(panel.num)).map(f=>f.character);
+    const scope=pageCastScope(prepared.plan.composition,panel.num,panel.text,collectCastNameEntries(cast));
     const body=[`Camera: ${camera}; Style: ${style}; Action: ${extractActionOnly(panel.text,cast).replace(/\s*\n\s*/g,' ')}`,
-      extractCastLimitRule(panel.text,cast,{compact:true,effectiveStyle:style,overlayCast}),
+      extractCastLimitRule(panel.text,cast,{compact:true,effectiveStyle:style,...scope}),
       `Dialogue: ${hasSpeech?dialogue:'SILENT'}`].join('\n');
     return {number:panel.num,body,index:startOfScript,rawScript:panel.text};
   });

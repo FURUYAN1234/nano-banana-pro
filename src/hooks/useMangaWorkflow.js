@@ -2630,6 +2630,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
             '検査の項目別判定':JSON.stringify(Object.fromEntries(['status','observedCount','readingOrder','camera','style','story','anatomy','pageText'].map(key=>[key,review[key]??null]))),
             '題字・クレジットの転記':review.pageEvidence};
           if(Object.hasOwn(review,'wardrobe_observation')) observations['衣装の観察']=JSON.stringify(review.wardrobe_observation);
+          if(review.compositionChecks?.length) observations['構図の実画像判定']=JSON.stringify(review.compositionChecks);
           for(const evidence of review.evidence || []) {
             observations[`${evidence.panel ?? '?'}コマの観察`]=JSON.stringify(evidence);
           }

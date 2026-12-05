@@ -105,6 +105,22 @@ try {
     return { sourcePanel, kind:'anchor', camera:source.panels[i%source.panels.length].camera, action:'元の出来事の反応', dialogueIds:[], breakout:null };
   }) });
   const six = planFor(6);
+  test('an unrelated body observation cannot certify the required crossing or authorize a repair',()=>{
+    const plan=structuredClone(six);
+    plan.panels[2].breakout={into:1,part:'踊り手の膝と靴',required:true};
+    const geometry={verdict:'plausible',landmarks:['曲がった膝','靴底の輪郭'],evidence:'膝と靴の間で、すねの向きと太さが自然に続く。'};
+    const record={subject:'踊り手の膝と靴',location:'上段の境界の内外',crossing_source:3,body_geometry:geometry};
+    const inspect=gestures=>m.validateExperimentalReview({status:'pass',observedCount:6,readingOrder:'pass',camera:'pass',style:'pass',story:'pass',anatomy:'pass',
+      pageText:'pass',breakout:'pass',crossingGeometryInspection:1,issues:[],corrections:[],pageEvidence:'実画像の題字を確認した。',
+      evidence:plan.panels.map((_,i)=>({panel:i+1,camera:'顔と肩の上面が見える。',style:'細く鮮明な輪郭で描かれている。',story:'演技と物の位置関係が見える。',
+        anatomy:'脚と身体のつながりを観察した。',gesture_observations:i===2?gestures:[]}))},plan);
+    assert.equal(inspect([record]).anatomy,'pass');
+    for(const missing of [[],[record,record],[{...record,crossing_source:1}],[{...record,body_geometry:{...geometry,verdict:'uncertain'}}],[{...record,body_geometry:null}]]){
+      const review=inspect(missing);
+      assert.equal(review.anatomy,'uncertain');
+      assert.deepEqual(m.experimentalRepairIssues(review,plan),[]);
+    }
+  });
   test('crossing bodies catch distorted proportions, extra limbs and wrong joints from visible landmarks',()=>{
     const geometry={verdict:'distorted_proportion',
       landmarks:['暗い上着の右肩に袖の縫い目がある。','罫線直上で袖の肘が軽く曲がる。','第5コマの下寄りで腕が手首へ細くなる。'],

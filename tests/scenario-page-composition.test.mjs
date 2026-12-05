@@ -113,6 +113,65 @@ try {
     assert.match(c.SCENARIO_PAGE_COMPOSITION,/肩越し.*別ポーズ/);
   });
 
+  test('first image instructions place both ends of each authored crossing in the corresponding local frames',async()=>{
+    const frames=[{x:0,y:0,w:1,h:.4},{x:.6,y:.4,w:.4,h:.3},{x:0,y:.4,w:.6,h:.3},{x:.5,y:.7,w:.5,h:.3},{x:0,y:.7,w:.5,h:.3}];
+    const staged={layout:'free',frames,heroPanels:[1,2],reason:'踊り手の着地と、別の時点で幕が開く動きをつなぐ。',foregrounds:[],bleed:[],
+      breakouts:[{panel:1,part:'踊り手の左足と靴',into:2,at:.25,timing:'same_action',contact:'踏板'},
+        {panel:2,part:'衣装係の襟と肩',into:3,timing:'separate_moment'}]};
+    for(const [colorMode,providerFamily,imageReferenceCount] of [
+      ['color','chatgpt',0],['color','chatgpt',1],['monochrome','chatgpt',0],['color','gemini',0],
+    ]){
+      const input={...inputFor(staged),colorMode,providerFamily,imageReferenceCount,castList:'## 踊り手\n## 衣装係'};
+      const actions=['踊り手が左足で踏み込む。','踊り手の左靴が踏板に触れ、衣装係は襟を押さえる。','幕が開いた別時点の衣装係が前へ出る。','二人が音を聞く。','衣装係がうなずく。'];
+      input.scenario=input.scenario.replaceAll('ユウ「','衣装係「').replace(/状況: ユウが幕を支える。/g,()=>`状況: ${actions.shift()}`);
+      const source=m.readExperimentalSource(input),response=planFor(source);
+      response.panels.forEach((panel,i)=>{panel.action=source.panels[i].text.match(/^状況: (.*)$/m)[1];});
+      const prepared=await m.prepareExperimentalManga(input,async()=>JSON.stringify(response));
+      const prompt=prepared.prompt;
+      const frame=n=>prompt.split(new RegExp('\\[PAGE FRAME P'+n+' \\|'))[1].split('[END PAGE FRAME P'+n+']')[0];
+      assert.match(frame(1),/P1\.bottom.*\(70%,100%\).*踊り手の左足と靴/u);
+      assert.match(frame(2),/INCOMING FROM P1:.*P2\.top.*\(25%,0%\).*踏板/u);
+      assert.match(frame(2),/P2\.left.*衣装係の襟と肩/u);
+      assert.match(frame(3),/INCOMING FROM P2:.*P3\.right.*別時点/u);
+      assert.doesNotMatch(frame(4),/INCOMING FROM|踏板/u);
+      assert.ok(prompt.length<=32000);
+    }
+  });
+
+  test('older authored links infer one owner only for an explicit continuation from that source',()=>{
+    const link={panel:2,into:3,part:'アキの靴'};
+    const line='2コマ目からつながるアキの靴が敷居を踏む。';
+    assert.equal(c.breakoutTiming(link,line),'same_action');
+    assert.equal(c.breakoutTiming(link,'1コマ目からつながるアキの靴が見える。'),undefined);
+    assert.equal(c.breakoutTiming(link,line+'その後、アキは座る。'),undefined);
+    assert.equal(c.breakoutTiming({...link,timing:'separate_moment'},line),'separate_moment');
+  });
+
+  test('a slanted seam and an explicitly contained page keep their own geometry',()=>{
+    const frames=[{x:0,y:0,w:1,h:.6,corners:[[0,0],[1,0],[1,1],[0,2/3]]},
+      {x:0,y:.4,w:1,h:.6,corners:[[0,0],[1,1/3],[1,1],[0,1]]}];
+    const link={panel:1,into:2,part:'衣裳の裾',at:.25};
+    const cues=c.breakoutFrameDirections({breakouts:[link]},frames,[{},{}]);
+    assert.match(cues[0].outgoing,/P1\.bottom \(25%,75%\)/);
+    assert.match(cues[1].incoming[0],/P2\.top \(25%,8%\)/);
+    assert.deepEqual(c.breakoutFrameDirections({breakouts:[]},frames,[{},{}]),[{outgoing:'',incoming:[]},{outgoing:'',incoming:[]}]);
+  });
+
+  test('one continuous actor is not required as a second local body, and a later appearance and dialogue survive',async()=>{
+    const original={...composition,breakouts:[{panel:3,part:'ユウの肩と襟',into:1,timing:'same_action'}]};
+    for(const timing of ['same_action','separate_moment']){
+      const input=inputFor({...original,breakouts:[{...original.breakouts[0],timing}]});
+      input.castList+='\n## ナオ';
+      input.scenario=input.scenario.replace('状況: ユウが幕を支える。','状況: ユウが幕を支える。ナオはその布を見る。');
+      const source=m.readExperimentalSource(input);
+      const prepared=await m.prepareExperimentalManga(input,async()=>JSON.stringify(planFor(source)));
+      const names=prepared.plan.expectedCast.find(row=>row.panel===1).names;
+      assert.ok(names.includes('ナオ'),'the independent actor remains visible');
+      assert.equal(names.includes('ユウ'),timing==='separate_moment');
+      assert.ok(prepared.plan.expectedDialogue.some(line=>line.speaker==='ユウ'&&line.text==='確認1'));
+    }
+  });
+
   test('a required crossing uses the actual shared edge and keeps the scripted reveal in its own frame', async()=>{
     const input=inputFor();
     input.scenario=input.scenario

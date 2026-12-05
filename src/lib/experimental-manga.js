@@ -1,5 +1,5 @@
 import {normalizeBookPromptMetadata,bookPromptContext} from './book-prompt-metadata.js';
-import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
+import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
 export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } from './manga-page-composition.js';
 import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
@@ -271,14 +271,8 @@ export function buildExperimentalWebCopy(prompt) {
 
 function experimentalCastRule(panel,source,colorMode=source.colorMode) {
   const sourcePanel=source.panels[panel.sourcePanel-1];
-  const arrivals=source.composition?.breakouts.filter(b=>b.into===panel.sourcePanel)||[];
-  const aliases=collectCastNameEntries(source.castList).flatMap(entry=>
-    entry.aliases.map(alias=>({alias,name:entry.displayName}))).sort((a,b)=>b.alias.length-a.alias.length);
-  // One continuous body's owner; prefer the full name over a contained nickname.
-  const incomingCast=arrivals.map(b=>aliases.find(entry=>b.part.includes(entry.alias))?.name).filter(Boolean);
-  const overlayCast=(source.composition?.foregrounds||[]).filter(f=>f.over.includes(panel.sourcePanel)).map(f=>f.character);
-  const scriptedNames=(source.composition?.foregrounds||[]).map(f=>f.character);
-  return extractCastLimitRule(sourcePanel.text,source.castList,{compact:true,colorMode,effectiveStyle:sourcePanel.style,incomingCast,overlayCast,scriptedNames,storyText:source.panels.map(item=>item.text).join('\n'),groupContext:source.userDirection});
+  const scope=pageCastScope(source.composition,panel.sourcePanel,sourcePanel.text,collectCastNameEntries(source.castList));
+  return extractCastLimitRule(sourcePanel.text,source.castList,{compact:true,colorMode,effectiveStyle:sourcePanel.style,...scope,storyText:source.panels.map(item=>item.text).join('\n'),groupContext:source.userDirection});
 }
 
 // The STEP2 manifest is authoritative; STEP3 only arranges those exact panels.
@@ -571,6 +565,7 @@ const reviewFormats = {
       panel:{type:'integer'},story:reviewText,anatomy:reviewText,breakout:reviewText,
       gesture_observations:reviewArray(reviewObject({
         subject:{type:'string'},location:{type:'string'},
+        crossing_source:{type:['integer','null'],description:'For the observed named breakout part, its source panel. Null for unrelated anatomy.'},
         ordinary_human_hand:{type:['boolean','null']},
         palm_visibility:{type:'string',enum:['fully_open','partly_hidden','not_open','uncertain']},
         visible_digits:{type:['integer','null'],minimum:0},digit_evidence:reviewText,
@@ -725,7 +720,7 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
     ? 'For this page also inventory tail-less rectangular narrative captions as caption. Transcribe their verbatim text and visible punctuation, and provide each caption center_x in its observed panel. Keep rounded thought balloons as speech_balloon, and never count sign or prop text as a caption. Assess the physical reading order independently of whether narration has tails; the program compares exact lettering and its container to the authored types.' : '';
   const response=await phaseRequest(structured?'structured_page':wholePage?'whole_page':'assessment',[inventoryPrompt,captionInventory,prompt,spatial.instruction,
     'For each clearly featured open palm, pointing arm or crossing limb, add a gesture_observations record for the physical panel where it is visible. Identify subject and location. For ordinary_human_hand count visible fingertips from actual distinct outlines including the thumb, even if there are six. A fully_open palm shows all digits; folded, overlapping or cropped fingers can be partly_hidden. Use null for unreadable counts. Trace the pointing arm back to its own shoulder, including within one panel. Inspect where the shoulder/sleeve and forearm disappear and reappear on either side of a balloon. Put those two actual landmarks in shoulder_landmark and arm_landmark. Use visibly_displaced only if their visible origins/directions make a plausible joint path impossible. Set attachment_basis to visible_mismatch only for two visibly incompatible landmarks, compatible_path for a plausible continuation, occlusion_only for a hidden joint, or uncertain. A hidden root alone is uncertain. Use [] when there is no prominent gesture.',
-    'BODY GEOMETRY: In gesture_observations also record each authored crossing body part and any clearly visible head, neck, torso, arm, hand, leg or foot with suspect geometry, even without a gesture. Trace it on the full page through the actual shared edge. In body_geometry use distorted_proportion only when at least three distinct visible landmarks (root, joint or body transition, and end) support an implausible ratio after accounting for camera depth and pose. Use duplicate_part or wrong_attachment only with at least two distinct landmarks identifying the extra part or incompatible roots. Record the visual comparison or separate attachments and their consequence in evidence. Wide-angle foreshortening, a clear stylized pose, coherent overlap and local motion streaks alone are plausible. Hidden landmarks leave uncertain. Use null body_geometry for unrelated observations. An authored crossing passes only when the named part crosses the edge as one plausible body and the border resumes outside its outline.',
+    'BODY GEOMETRY: In the source panel add one gesture_observations record for the named breakout part with crossing_source set to its panel number, even when the part stops inside the panel. Trace its visible root, intermediate transition and tip against the real shared edge. Set crossing_source=null on other records. Also inspect each visibly suspect head, neck, torso, arm, hand, leg or foot, even without a gesture. In body_geometry use distorted_proportion only when at least three distinct visible landmarks support an implausible ratio at the observed camera depth. Use duplicate_part or wrong_attachment only with at least two distinct landmarks identifying the extra part or incompatible roots. Record the visual comparison in evidence. Coherent foreshortening, stylized motion and overlap are plausible. Hidden landmarks leave uncertain. Use null body_geometry for unrelated observations. A breakout passes only when the named body crosses continuously and the border resumes outside its outline.',
     'HEAD LANDMARKS BEFORE BODY DESCRIPTION: First fill head_inventory for each panel with ONLY distinct visible head/hair rectangles and neutral body_id values. Sweep top-to-bottom across the ENTIRE frame, including below/alongside balloons and behind the foreground actor. Do not identify names, clothing, gestures or expected cast size during this first enumeration. Two spatially separate heads with the same hair are two entries, even if they depict the same person. Then create one physical_bodies entry per landmark, using its exact body_id and copying its rectangle into head_bounds; attach only the body actually connected to that head. Never combine an upper head with the hands/torso beneath a different lower head. A headless visible partial body may have head_bounds=null and no landmark. Reflections or printed depictions are excluded. Compare the two inventories before deriving identities and corrections. Missing or inconsistent coverage remains uncertain, not pass.',
     'GLYPH TRANSCRIPTION, NOT LANGUAGE REPAIR: For each speech_balloon, reading_units is an array with ONE verbatim visible vertical column per string, columns RIGHT TO LEFT and characters TOP TO BOTTOM. For horizontally written speech use one visible row per string, rows top to bottom. Trace every printed glyph; keep repeated words, extra columns, broken grammar and malformed but recognizable lettering exactly as drawn. Never silently correct, complete, deduplicate, paraphrase or infer a natural sentence. Revisit the final column and repeated-looking columns before returning. A genuinely unreadable unit is null, never guessed. Set speech text=null; the program joins reading_units and compares them against withheld expected speech. Non-speech regions use reading_units=null and their verbatim text. Do not omit a visible column to make the sentence sensible.',
     'Return physical_bodies and text_regions once per panel; derive no dialogue array. SPATIAL CENSUS BEFORE IDENTITY: sweep the complete frame from top to bottom and left to right, registering every distinct head with its connected body or visible partial body. Assign neutral spatial IDs (body_1, body_2, ...), never cast names. Similar hair, glasses and clothes at two different positions are TWO body records; never collapse them into one character record or stop at the expected cast size. Only then bind cast and style to those body IDs, retaining every duplicate instance. Never invent hidden bodies. Store projection once in view.evidence, medium once in style_observation.evidence, and pupil/lid observations once in gaze.eye_evidence; omit panel camera/style and gaze.pupil_placement. Cast and body dispositions use feature_indices into their same-panel body features, not copied feature strings. Only per-character counts are derived from instances. Root observedCount is the number of physical comic FRAMES, never a sum of bodies or appearances. Keep the shortest sufficient observation; use null only where unobservable.',
@@ -770,7 +765,7 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
   try { expectedStyles=JSON.parse(prompt.match(/^EXPECTED PANEL STYLES: (.+)$/m)?.[1]); } catch { /* Missing source media cannot establish style compliance. */ }
   let expectedOutfits=null;
   try { expectedOutfits=JSON.parse(prompt.match(/^EXPECTED OUTFIT SCOPES: (.+)$/m)?.[1]); } catch { /* Missing authority is never supplied by the reviewer. */ }
-  return {review:{...assessed,gestureInspection:1,...(wholePage?{inspectionKind:'whole-page-assessment'}:{}),inspectionVersion:EXPERIMENTAL_INSPECTION_VERSION,pageEvidence:inventory.pageEvidence,expectedPageText,pageTextOptional,expectedStyles,expectedOutfits,evidence,observedFrames:frames.map(frame=>observedFrameRecord(frame,structured))},model:response.model,
+  return {review:{...assessed,gestureInspection:1,crossingGeometryInspection:1,...(wholePage?{inspectionKind:'whole-page-assessment'}:{}),inspectionVersion:EXPERIMENTAL_INSPECTION_VERSION,pageEvidence:inventory.pageEvidence,expectedPageText,pageTextOptional,expectedStyles,expectedOutfits,evidence,observedFrames:frames.map(frame=>observedFrameRecord(frame,structured))},model:response.model,
     finishReason:response.finishReason,characters:response.text.length,attachedImages:spatial.images.length,requests:1};
 }
 
@@ -877,6 +872,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   validateExperimentalPlan(plan,source);
   const rects=pageCompositionRects(plan);
   const foregroundStaging=buildPageForegroundStaging(plan,source,rects);
+  const crossingDirections=breakoutFrameDirections(plan.composition,rects,source.panels);
   const spans=(hasStructuredFrames(plan)?[]:spanningPanelGroups(rects)).map(([tall,top,bottom])=>
     `右P${tall+1}は左の上P${top+1}と下P${bottom+1}の高さを合わせた未分割の一枠。左P${top+1}/P${bottom+1}の横境界は左列だけで止め、右P${tall+1}へ延長しない。`);
   const readingPairs=rects.flatMap((rect,i)=>{
@@ -956,6 +952,8 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
         `[PAGE FRAME P${number} | ${physicalPanelPosition(rect,plan.layout==='free'?rects:null)}${number===plan.count?' | FINAL ENDING':''}]`,
         `rect=${JSON.stringify(rect)}; source beat=${panel.sourcePanel}; kind=${panel.kind};`,
         `Camera: ${original.camera}; Style: ${original.style||'NORMAL'}; Action: ${hasAction?action:panel.action}`,
+        crossingDirections[index].outgoing,
+        ...crossingDirections[index].incoming,
         panelOutfits[index] && `FRAME OUTFIT: ${panelOutfits[index]}`,
         ...castRules[index].filter(rule=>!commonCast.has(rule)),
         `Dialogue: ${panel.dialogueIds.length?compactDialogue[index]:'SILENT'}${frameLettering(original.text)}`,
@@ -1011,14 +1009,13 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
       const sourceAction=authoredAction&&authoredAction!=='Characters interacting dynamically based on dialogue.'
         ?sourceFacts[p.sourcePanel-1].replace(/^Source beat[^\n]*\n/, '').replace(/\r?\n/g, ' ')
         :p.action;
-      const incoming=plan.panels.flatMap((other,j)=>other.breakout?.required&&other.breakout.into===i+1
-        ?[`INCOMING FROM P${j+1}: preserve its connected body, SOURCE Camera and medium; reserve local action/dialogue space.`]:[]);
+      const incoming=[...crossingDirections[i].incoming];
       for(const f of plan.composition?.foregrounds||[])if(f.over.includes(i+1))incoming.push(`PAGE FIGURE FROM P${f.panel}: ${f.character}; connected foreground keeps P${f.panel} medium; local actors keep this frame's medium.`);
       const edge=p.breakout?.required?breakoutEdge(rects[i],rects[p.breakout.into-1]):null;
       const opposite={top:'bottom',bottom:'top',left:'right',right:'left'};
       return `[PAGE FRAME P${i+1} | ${physicalPanelPosition(rects[i],plan.layout==='free'?rects:null)}${i===plan.count-1?' | FINAL ENDING':''}]
 rect=${JSON.stringify(rects[i])}; source beat=${p.sourcePanel}; kind=${p.kind};
-Camera: ${orig.camera}; Style: ${orig.style}; Action: ${sourceAction}
+Camera: ${orig.camera}; Style: ${orig.style}; Action: ${sourceAction}${crossingDirections[i].outgoing?'\n'+crossingDirections[i].outgoing:''}
 ${getPanelShotExecution(orig.camera,{compact:true,breakout:p.breakout,foreground:plan.composition?.foregrounds?.find(f=>f.panel===i+1)})}
 ${panelOutfits[p.sourcePanel-1]?`FRAME OUTFIT: ${panelOutfits[p.sourcePanel-1]}\n`:''}FRAME MEDIUM P${i+1} — ${orig.style}: Apply the shared ${orig.style} recipe in this frame. ${incoming.length?'LOCAL ACTORS ONLY; incoming foreground keeps SOURCE MEDIUM.':''}
 ${buildMonochromePanelInkLock(orig.text,monochromeIdentity)}
@@ -1100,7 +1097,7 @@ PAGE DIRECTION: ${typeof plan.pageIntent==='string'?plan.pageIntent:plan.reason}
 強調前にCameraと体/道具の関係を解く。意図した切取りを保持し、接写へ全身を強制しない。顔/体/服/道具/背景を指定媒体で構築し、アニメ顔へのフィルター化は禁止。
 場面内の隣接/前後/向かい/席位置を移動/転換の根拠なく入替えない。画面左右の固定ではない。俯瞰/アオリ/切返し/アップ/望遠の奥行圧縮/寄引き/遮蔽と自然な移動を許容。登場指定を守り、全員を毎回横一列にしない。
 PAGE FRAME内 Camera: execute physical projection at full strength. Camera/Action/原文内の左右・前後はコマ内部の演技で、ページ上の位置ではない。Dialogue: Bnの引用符内の本文だけを原文通り印字。B1から右→左 (rightmost balloon first)。話者名/番号/TAIL TIP LOCK/BALLOON LAYOUTは印字禁止。本文内の呼びかけ/名乗りは保持。TAIL TIP LOCK: proximity never reassigns ownership. SILENTは発話追加禁止。
-${hasDominantFigure?'FRAME MEDIUMは各場面の人物と背景に適用、印字禁止。一続きの前景人物は越境しても元場面の媒体を保持。別時点の独立人物だけ、その場面の媒体で再構築。':'FRAME MEDIUMは囲まれた一枠専用、印字禁止。溝ごとに媒体を再構築し、同一人物でも前コマの描法を引き継がない。'}${compact?'\nALL ACTORS: 脇役も含む全可視人物を、その枠の媒体で描き、見える顔を全て再構築。主役だけでは不可。同一性/感情/視線/脚本上の見え方を保持。':''}${fullDialogue.some(block=>block.includes(' BALLOON LAYOUT'))?`\nBALLOON LAYOUT: Bn = nth Dialogue entry in that frame; metadata for the SAME balloon, not additional speech.${compact?' x=0 left/1 right within each frame; NEVER PRINT; preserve Camera/Action.':''}${fullDialogue.some(block=>/B\d+ x=[\d.]+, y=/.test(block))?' x/y are panel-local, not page coordinates; y=0 top/1 bottom.':''}`:''}
+${hasDominantFigure||plan.composition?.breakouts.length?'FRAME MEDIUMは各場面の人物と背景に適用、印字禁止。一続きの前景人物は越境しても元場面の媒体を保持。別時点の独立人物だけ、その場面の媒体で再構築。':'FRAME MEDIUMは囲まれた一枠専用、印字禁止。溝ごとに媒体を再構築し、同一人物でも前コマの描法を引き継がない。'}${compact?'\nALL ACTORS: 脇役も含む全可視人物を、その枠の媒体で描き、見える顔を全て再構築。主役だけでは不可。同一性/感情/視線/脚本上の見え方を保持。':''}${fullDialogue.some(block=>block.includes(' BALLOON LAYOUT'))?`\nBALLOON LAYOUT: Bn = nth Dialogue entry in that frame; metadata for the SAME balloon, not additional speech.${compact?' x=0 left/1 right within each frame; NEVER PRINT; preserve Camera/Action.':''}${fullDialogue.some(block=>/B\d+ x=[\d.]+, y=/.test(block))?' x/y are panel-local, not page coordinates; y=0 top/1 bottom.':''}`:''}
 原文各コマ→PAGE FRAMEは1対1。動作/道具状態/Camera/画風/台詞を全保持。その時点だけを描き、後の結果の先取り/早い結末反復は禁止。${plan.composition?.foregrounds?.length?'明示breakoutとPAGE DOMINANT FIGURE以外は身体を枠内に収める。':'明示breakout以外は身体を枠内に収める。'}
 [${hasCharacterReferences?'REFERENCE CAST DATA':'TEXT-ONLY CAST'}]
 ${hasCharacterReferences?'以下は参照人物の観察データ。重み付き語も全コマ共通の描画命令ではない。年齢・肌・髪・眼鏡・顔の識別点・左右差を保持。資料の描法と様式的な目対顔/頭対体比はNORMALで採用し、特殊媒体では各FRAME MEDIUMとACTOR MEDIUMで描き直す。脚本で明示された身体特徴と表情は保持。':'人物の参照画像はありません。以下のSTEP1人物設定テキストを外見・衣装・人物同一性の正本として、一枚の漫画を直接描いてください。未添付のシートや画像番号を要求・想定しません。年齢・髪・肌・眼鏡・顔の識別点・体格・衣装を全コマで保ち、未指定の特徴だけを一貫したデザインで補います。描法は各FRAME MEDIUMに従い、人物設定表そのものを描画しません。背景や描法見本に写る人物を登場人物の代わりに使いません。'}
@@ -1114,12 +1111,11 @@ ${sceneOutfit}${[...sharedMedia].map(([style, panels])=>`SHARED FRAME MEDIUM REC
     const recipe=sharedMedia.has(orig.style) ? `Apply the shared ${orig.style} recipe in this frame.` : recipes[orig.style];
     const edge=p.breakout?.required?breakoutEdge(rects[i],rects[p.breakout.into-1]):null;
     const opposite={top:'bottom',bottom:'top',left:'right',right:'left'};
-    const incoming=plan.panels.flatMap((other,j)=>other.breakout?.required&&other.breakout.into===i+1
-      ?[`INCOMING FROM P${j+1}: ${breakoutEdge(rects[i],rects[j])}辺の受入空間を確保。P${j+1}の身体・描法を保ち、別人物/別ポーズで描き直さない。`] : []);
+    const incoming=[...crossingDirections[i].incoming];
     for(const f of plan.composition?.foregrounds||[])if(f.over.includes(i+1))incoming.push(`PAGE FIGURE FROM P${f.panel}: ${f.character}の一続きの前景の背後にこの小コマを置く。前景を切断・複製せず、この場面自身の動作・人物・台詞の空間を確保。前景の描法はP${f.panel}、小コマの独立人物だけはこの枠の描法。`);
     return `${i===0||plan.panels[i-1].sourcePanel!==p.sourcePanel?sourceFacts[p.sourcePanel-1]+'\n':''}[PAGE FRAME P${i+1} | ${physicalPanelPosition(rects[i],plan.layout==='free'?rects:null)}${i===plan.count-1?' | FINAL ENDING':''}]
 rect=${JSON.stringify(rects[i])}; source beat=${p.sourcePanel}; kind=${p.kind};
-${compact?'Camera:':'Inside this frame — Camera:'} ${p.camera}; Style: ${orig.style||'preserve source/reference art style'}; Action: ${p.action}
+${compact?'Camera:':'Inside this frame — Camera:'} ${p.camera}; Style: ${orig.style||'preserve source/reference art style'}; Action: ${p.action}${crossingDirections[i].outgoing?'\n'+crossingDirections[i].outgoing:''}
 ${getPanelShotExecution(p.camera,{compact:true,breakout:p.breakout,foreground:plan.composition?.foregrounds?.find(f=>f.panel===i+1)})}${panelOutfits[p.sourcePanel-1]?`\nFRAME OUTFIT: ${panelOutfits[p.sourcePanel-1]}`:''}
 ${recipe?`FRAME MEDIUM P${i+1} — ${orig.style}: ${incoming.length?'LOCAL ACTORS ONLY; incoming foreground keeps its SOURCE MEDIUM and source Camera. ':''}${recipe}${compact&&orig.style!=='GEKIGA'?' ALL ACTORS.':' Every visible actor in this frame: 脇役も同じ媒体で描き、見える顔を全て再構築。主役だけでは不可。同一性/感情/視線/脚本上の見え方を保持。'}`:''}
 
@@ -1569,6 +1565,16 @@ export function validateExperimentalReview(review, plan) {
   plan.panels.forEach((p,i)=>{
     const observed=Array.isArray(review?.evidence)?review.evidence.filter(e=>e?.panel===i+1):[];
     if(observed.length!==1) {validationErrors.push(`evidence[${i+1}]: missing or duplicate`);return;}
+    if(review.crossingGeometryInspection===1 && p.breakout?.required && review.anatomy!=='fail'){
+      const records=observed[0].gesture_observations;
+      const parts=Array.isArray(records)?records.filter(item=>item?.crossing_source===i+1):[];
+      const geometry=parts.length===1?parts[0].body_geometry:null;
+      const landmarks=new Set((Array.isArray(geometry?.landmarks)?geometry.landmarks:[]).filter(item=>typeof item==='string'&&item.trim()).map(item=>item.trim()));
+      if(geometry?.verdict!=='plausible'||landmarks.size<2||!text(geometry.evidence)){
+        review.anatomy='uncertain';
+        review.issues=[...new Set([...(Array.isArray(review.issues)?review.issues:[]),`${i+1}コマ / ${p.breakout.part}の比率と身体のつながりを実画像の部位から確認できません。`])];
+      }
+    }
     if (review.gestureInspection===1 && /指(?:差|さ|を[指差さ]|し示)|手の[ひ平]ら|手の平|掌を|point(?:s|ing)? (?:at|toward)|open palm/i.test(p.action || '')
       && !observed[0].gesture_observations?.length && review.anatomy!=='fail') {
       review.anatomy='uncertain';
@@ -1833,6 +1839,7 @@ export function validateExperimentalReview(review, plan) {
       ...(Array.isArray(review?.compositionChecks)?{compositionChecks:structured(review.compositionChecks)}:{}),
       ...(Number.isInteger(review?.inspectionVersion)?{inspectionVersion:review.inspectionVersion}:{}),
       ...(review?.gestureInspection===1?{gestureInspection:1}:{}),
+      ...(review?.crossingGeometryInspection===1?{crossingGeometryInspection:1}:{}),
       ...(Object.hasOwn(review||{},'expectedPageText')?{expectedPageText:Array.isArray(review.expectedPageText)?review.expectedPageText.map(clean):null}:{}),
       ...(review?.pageTextOptional===true?{pageTextOptional:true}:{}),
       ...(Object.hasOwn(review||{},'expectedStyles')?{expectedStyles:structured(review.expectedStyles)}:{}),

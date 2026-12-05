@@ -203,6 +203,7 @@ For a room with a measured plan, an optional `RoomLayout` before the first panel
 - カメラの物理指定は「仰角約25度」「俯角およそ３０度」「バードアイ」「天井付近から鉛直下向き」も認識する。人物の視線、ゼロ度、単なる肩越しだけを高低指定とは扱わない。
 - PageCompositionの不正はPAGE_COMPOSITION_CONTRACTを保持し、ページ設計の修正指示へ渡す。構造を読む後続の検査で同じ原因をカメラ・画風・台詞の不備に付け替えない。
 - breakoutsのpanelとintoは整数のコマ番号。intoは辺を共有する別のコマ一つ、partは人物と身体部位の文字列。失敗時は該当フィールドを明示する。
+- 初回の構図設計では、共有線分上の通過位置を `at`（0より大きく1未満）、時点を `timing` に記す。`same_action` なら元の人物が越えて一度だけ演じ、接触する道具があれば `contact` に示す。`separate_moment` なら受け側の再登場や台詞は独立して描く。STEP3は同じ通過点を両コマそれぞれの枠内座標へ変換する。従来の台本で項目を省略した場合も読める。
 - 最終的に不採用となったSTEP2候補はfailureContext.stage=step2_scenario_validation、scenario、validationErrorで記録する。実行開始時の旧台本と混同しない。最大3回の構造検証、構成監査の上限、レガシー4コマの横長指定は維持する。
 
 ## v7.4.7: 前景の無言ゲストと画中人物

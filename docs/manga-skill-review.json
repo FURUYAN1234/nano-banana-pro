@@ -1,9 +1,9 @@
 {
   "format": 1,
   "version": "8.4.7",
-  "skillSha256": "d3e288df7b1e4ee3c7e08e31128e0ddd5f312283fbc443a47d92647e6c3ac203",
-  "reviewedAt": "2026-12-05T09:44:11.716Z",
-  "reviewedSince": "2026-12-05T06:57:15.154Z",
+  "skillSha256": "7cb64e64cd02182ef027b0cdef8df0fcfffd2e051c3a9dec9f0f30a3192986e3",
+  "reviewedAt": "2026-12-05T11:06:21.674Z",
+  "reviewedSince": "2026-12-05T09:44:11.716Z",
   "sources": [
     "User requested a common directing improvement, including the app-specific skill and the five-app production skill.",
     "Compared existing skill instructions, the public distribution policy, shared user-visible scenario format, and the new directing and review request path.",
@@ -33,6 +33,12 @@
       "observation": "A crossing limb reached the next panel with visibly stretched anatomy and a second rendering of the same action.",
       "rule": "Stage natural reach near the seam and trace visible body geometry in both the draft and edited page.",
       "reason": "Roles, body parts and camera positions vary across manuscripts. The fix refers to the supported frame-crossing workflow rather than imposing a fixed layout."
+    },
+    {
+      "disposition": "updated",
+      "observation": "The initial prompt could require a local copy of the actor already present across the shared edge.",
+      "rule": "Plan the shared contact in both shots before drawing and distinguish a continuous action from a later local appearance.",
+      "reason": "This applies to different subjects, body parts, media and reading directions."
     }
   ],
   "checks": [
@@ -45,6 +51,11 @@
       "name": "Body geometry and skill references",
       "result": "passed",
       "evidence": "The related 131 tests passed, including color and monochrome crossings. The standalone and both five-app skill trees passed the skill validator."
+    },
+    {
+      "name": "Initial crossing direction and reusable skill validation",
+      "result": "passed",
+      "evidence": "The 168 related compiler and review tests passed. The standalone skill and both five-app skill folders passed quick validation. This is pre-render evidence."
     }
   ]
 }
