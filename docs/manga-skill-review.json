@@ -1,9 +1,9 @@
 {
   "format": 1,
   "version": "8.4.7",
-  "skillSha256": "ead019a0cfdf0c53560a1ffcae8c66ebd417c6841802bdc08824807f09df2504",
-  "reviewedAt": "2026-12-05T14:47:19.116Z",
-  "reviewedSince": "2026-12-05T14:17:29.959Z",
+  "skillSha256": "eada907dc9cc0514ab459e2da745a5247364e357b8c33ccbe7210cff0ae64f6c",
+  "reviewedAt": "2026-12-05T15:17:35.362Z",
+  "reviewedSince": "2026-12-05T14:47:19.116Z",
   "sources": [
     "User requested a common directing improvement, including the app-specific skill and the five-app production skill.",
     "Compared existing skill instructions, the public distribution policy, shared user-visible scenario format, and the new directing and review request path.",
@@ -11,7 +11,8 @@
     "Compared two original pages against their scripts: the crossing hand and the crossing shoe touched a different object or continued into a separately drawn limb.",
     "Blind first-image reviews on two crossing scenes and one silent clock scene in the candidate workflow.",
     "Compared the original images, their recorded STEP2 scenes and their sent image instructions. A second receiving hand or ankle appeared despite a single intended contact.",
-    "Two clean Windows installations stopped during npm transfers, one in the root directory and one in MCP. Both logs report ECONNRESET."
+    "Two clean Windows installations stopped during npm transfers, one in the root directory and one in MCP. Both logs report ECONNRESET.",
+    "In the latest three first drawings, one shoe reached the floor correctly; the source panel completed the hand contact twice across the spread, and the delayed clock hand overshot its target."
   ],
   "findings": [
     {
@@ -61,6 +62,12 @@
       "observation": "A receiving detail shot requested visible head and shoulder planes even when its only human element was the reaching hand.",
       "rule": "Apply the receiving camera and medium to the contact surface. Check the shoe opening as well as the toe. Keep an independently scripted actor in the same frame.",
       "reason": "This preserves the intended action in the first drawing and leaves dialogue and later appearances intact."
+    },
+    {
+      "disposition": "updated",
+      "observation": "A hand touching the target inside the source frame could appear again across its shared edge. A small offset in a clock readout could be drawn on the wrong side.",
+      "rule": "Read the two frames as a single action with one endpoint. Follow relative changes in a moving pointer against its own scale.",
+      "reason": "These checks apply to a shared action and a moving pointer across different characters, subjects and camera positions."
     }
   ],
   "checks": [
@@ -98,6 +105,11 @@
       "name": "Windows clean dependency installation retry",
       "result": "passed",
       "evidence": "The bundled PowerShell launcher was exercised with the Windows npm exit code −4077, ordinary success, a deterministic failure and repeated resets. The 19 related regression tests passed."
+    },
+    {
+      "name": "Shared source and receiver event, concealed beats and clock direction",
+      "result": "passed",
+      "evidence": "57 related cases passed across panel staging, free layouts and rendering. They include retained source acting and camera, an unaltered separate moment, independent dialogue, clock positions and explicitly concealed beats. The current production skill passed its distribution validator."
     }
   ]
 }
