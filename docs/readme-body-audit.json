@@ -1,7 +1,7 @@
 {
   "pricingSourceSha256": "dd6bb2a3daa6a075340dda5fb9c8af7dd91d32fc312494f9ee67de2321e7f626",
   "manualVersion": "8.4.7",
-  "manualSourceSha256": "687ac616196b62b67cf84ff8705b0ed02f50b22d40fae8c7170e4fc847bf3b99",
+  "manualSourceSha256": "67b6fa3d770ba2c05faa08a232e07a8e1bf6cbdc8e12840afa1fe5bf7df475fa",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -13,13 +13,13 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "abb6c58299dbc9202a8f1008719d0775e991d1e642a032b062d1f79bc50ff4ae"
+      "sha256": "c4d14aaecd4a7ad2c3eb7624bf2649eef9a8934175bc2ffa17fb98f5d7d1ab2c"
     }
   ],
   "readmeSha256": "1c8a91e283daebd396a677067aa04f6e30bcc02200d75ded512ce5a5e533ecd0",
   "readmeLanguageGaps": [],
   "sourceTree": "ac8fb726365c7e66af175a5b616e1d1d27a9d235",
-  "publicTree": "4cfb528d1128a1bc69e35a68d359cfd62f47664a",
+  "publicTree": "985ce76a54b0dc8c78df333d47ba04d8e23f8660",
   "packageSha256": "d54a56735d8e8a9652104ab3b36f99643f1b6c232aadd31f702510659008f9cd",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
@@ -45,7 +45,7 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "manualFindings": "Rebuilt the 12-page Gemini, 19-page OpenAI and 56-page full guides. Compared all 87 body renders and normalized extracted text against the v8.4.6 PDFs. All 91 links remained in the same page order. Visually checked Gemini page 1 and full guide pages 17 and 20. The changes are the new version labels and the directing guidance on page 17. Footer version and date checks passed on all 87 pages.",
+  "manualFindings": "Rebuilt the 12-page Gemini, 19-page OpenAI and 56-page full guides. Compared all 87 body renders and normalized extracted text against the v8.4.6 PDFs. All 91 links remained in the same page order. Visually checked Gemini page 1 and full guide pages 17 and 20. The changes are the new version labels and the directing guidance on page 17. Footer version and date checks passed on all 87 pages. Compared the full guide with the updated shared-action and PNG history controls. Pages 16, 27 and 41 were rendered and read. All 56 pages keep their order and all 29 link annotations retain their destinations. The two API setup guides retain their prior hashes.",
   "findings": "Matched all 21 sections to the previous README and examined changed source and document paths. Added the reveal decision, stronger-hook preference and drawing handoff to the existing STEP2 explanation. The shared scenario syntax and drawing pipeline are intact. Comparison of actual generated artwork is a separate release acceptance condition. Reviewed the follow-up sentences about keeping contact visible without revealing the answer and using the true shared edge for a connected crossing. These are scoped to authored staging. The existing non-target prompt parity checks and source budget tests passed. Reuse the previous review for unchanged README sections and manual PDFs. Reviewed the foreground limb rule against its wide-angle climax compiler and kept shared page composition compatible with Story Maker. The additional description is in the existing directing section. Compared the new natural-reach and visible-landmark paragraph with the art prompt and the anatomy review. The previous layout, camera and manual contracts still match. Color and monochrome crossing checks were rerun. The public image comparison remains a separate step. Reviewed the bilingual addition against the shared STEP2 timing, the two local frame coordinates, same-action cast ownership and the independent later appearance path. The actual first image remains a separate acceptance check. Reviewed the bilingual description of how the initial drawing and inspection share the contact point and the authored receiving action. Existing sections, media and links are retained. The development section documents the checksum-pinned workflow test attachment and offline path. The publisher still reads its own separately staged asset. The STEP2 and STEP4 additions for readable clock hands and the optional first-contact reference are described in both languages. The new reference occupies one spare image input in the original request. Checked the two-language addition against the generated shoe and hand outlines and against the rendering path for a detail-only contact. All preceding sections, links and media are retained. Matched the bilingual Windows first-launch and separate Vite source instructions to start_app.bat, Launch-Manga.cmd and bootstrap.ps1. The published command uses verified locked dependencies, and only a reset triggers a bounded retry. Reviewed the completed-page retry control with the history metadata and default PNG saver. The separate chosen-location save control is still present. Compared the new bilingual history paragraph with the control labels and the browser-versus-native receipt states. Matched the bilingual shared-contact description with the source and receiver frame compilation, the original camera, scoped clue visibility and the clockwise dial readout.",
   "pricingReview": {
     "version": "8.4.7",
