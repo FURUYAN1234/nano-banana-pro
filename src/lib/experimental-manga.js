@@ -1,5 +1,5 @@
 import {normalizeBookPromptMetadata,bookPromptContext} from './book-prompt-metadata.js';
-import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
+import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, breakoutTiming, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
 export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } from './manga-page-composition.js';
 import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
@@ -37,7 +37,7 @@ const fail = message => { throw new Error(`実験的コマ割り: ${message}`); 
 const cancelled = signal => { if (signal?.aborted) throw new DOMException('実験を停止しました。', 'AbortError'); };
 const direction = (text, name) => String(text).match(new RegExp(`\\[${name}:\\s*([^\\]]+)\\]`, 'i'))?.[1]?.trim() || '';
 
-export const EXPERIMENTAL_PROMPT_REVISION = 78;
+export const EXPERIMENTAL_PROMPT_REVISION = 79;
 const EXPERIMENTAL_INSPECTION_VERSION = 12;
 const EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS = 15000;
 const READING_FLOW_DIRECTION = `READING FLOW WITH ACTING: preserve camera strength, drawing quality, style, expression and dramatic energy. 最初の吹き出し→主動作/反応→次コマへ、場面に根拠のある視線・身振り・道具の向き・奥行き・明暗・余白で誘導。矢印、強制左向き整列、同一ポーズは禁止。読みやすさのために遠近や演技を弱めず、後ろ姿を振り向かせず、必要人物/道具を消さず、全コマを静かにしない。焦点の大胆な強調と明瞭なコマ間を両立。{cameraRule}Characters never look at the viewer or camera lens; 視線は場面内の人/物/出来事へ。正面顔だけでカメラ目線と判定せず、動機のある首向き/表情、隠れた目、手元接写を保持。任意の誘導が物語と競合したら誘導を省き、物語の勢いは残す。`;
@@ -109,6 +109,11 @@ export function readExperimentalSource({ scenario, bookMetadata, castList, color
 }
 
 const authoredLetteringLine = /^[ \t]*(地の文|終了表記)[ \t]*[:：][ \t]*「([^\r\n]+)」[ \t]*[。]?[ \t]*\r?$/gm;
+
+function authoredPanelAction(panel,castList) {
+  const action=extractActionOnly(panel.text.replace(authoredLetteringLine,''),castList).trim();
+  return action==='Characters interacting dynamically based on dialogue.'?'':action;
+}
 
 function frameLettering(panelText) {
   return [...panelText.matchAll(authoredLetteringLine)].map(([, kind, value]) => {
@@ -337,12 +342,17 @@ export function validateExperimentalPlan(plan, source) {
     const cast=expectedCast.find(p=>p.panel===f.panel);
     if(![...(cast?.names||[]),...(cast?.depictedNames||[])].some(name=>sameOwner(f.character,name)))fail('ページ大の前景には、その大コマに実際に登場する可視人物の正式名を指定してください。');
   }
+  const contactReceivers=new Set((source.composition?.breakouts||[])
+    .filter(b=>b.contact&&breakoutTiming(b,source.panels[b.into-1]?.text)==='same_action')
+    .map(b=>b.into));
   const panels = plan.panels.map((panel, index) => {
     const original = source.panels[index];
-    if (!expectedDialogue.some(line => line.letteringKind === 'caption' && panel.dialogueIds.includes(line.id))) return panel;
+    const contactAction=contactReceivers.has(original.id)?authoredPanelAction(original,source.castList):'';
+    const staged=contactAction?{...panel,action:contactAction}:panel;
+    if (!expectedDialogue.some(line => line.letteringKind === 'caption' && panel.dialogueIds.includes(line.id))) return staged;
     const prose = [...original.text.matchAll(authoredLetteringLine)]
       .filter(([, kind]) => kind === '地の文').map(([, , text]) => text);
-    return prose.length ? { ...panel, separateNarration:prose } : panel;
+    return prose.length ? { ...staged, separateNarration:prose } : staged;
   });
   return {...plan,panels,expectedDialogue,expectedCast};
 }
@@ -881,6 +891,16 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   });
   const title=extractScenarioTitle(source.bookMetadata?source.context:source.scenario);
   const sourceFacts=experimentalStoryFacts(source);
+  // At a shared contact the two frames draw one event. Keep its full authored
+  // beat once; a layout paraphrase can introduce a second pose or contact.
+  const contactActions=plan.panels.map((panel,index)=>{
+    const contacts=crossingDirections[index].contactActions;
+    if(!contacts?.length)return '';
+    const original=source.panels[panel.sourcePanel-1];
+    const facts=sourceFacts[panel.sourcePanel-1].replace(/^[^\n]*\n/, '').replace(/\r?\n/g,' ');
+    const fallback=authoredPanelAction(original,source.castList)?'':panel.action;
+    return [...contacts,facts,fallback].filter(Boolean).join(' ');
+  });
   const revealLock=buildReaderRevealImageLock(source.panels.map(panel=>panel.text));
   const motionRules=buildMotionEffectRules(source.panels.map(panel=>panel.text),{japanese:true});
   const motionRule=motionRules.length?`${motionRules.join('\n')}\n`:'';
@@ -944,14 +964,13 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
     }
     const frames=plan.panels.map((panel,index)=>{
       const original=source.panels[panel.sourcePanel-1];
-      const action=extractActionOnly(original.text.replace(authoredLetteringLine,''),source.castList);
-      const hasAction=action && action!=='Characters interacting dynamically based on dialogue.';
+      const action=authoredPanelAction(original,source.castList);
       const rect=rects[index], number=index+1;
       const crossover=panel.breakout;
       return [
         `[PAGE FRAME P${number} | ${physicalPanelPosition(rect,plan.layout==='free'?rects:null)}${number===plan.count?' | FINAL ENDING':''}]`,
         `rect=${JSON.stringify(rect)}; source beat=${panel.sourcePanel}; kind=${panel.kind};`,
-        `Camera: ${original.camera}; Style: ${original.style||'NORMAL'}; Action: ${hasAction?action:panel.action}`,
+        `Camera: ${original.camera}; Style: ${original.style||'NORMAL'}; Action: ${contactActions[index]||action||panel.action}`,
         crossingDirections[index].outgoing,
         ...crossingDirections[index].incoming,
         panelOutfits[index] && `FRAME OUTFIT: ${panelOutfits[index]}`,
@@ -1015,7 +1034,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
       const opposite={top:'bottom',bottom:'top',left:'right',right:'left'};
       return `[PAGE FRAME P${i+1} | ${physicalPanelPosition(rects[i],plan.layout==='free'?rects:null)}${i===plan.count-1?' | FINAL ENDING':''}]
 rect=${JSON.stringify(rects[i])}; source beat=${p.sourcePanel}; kind=${p.kind};
-Camera: ${orig.camera}; Style: ${orig.style}; Action: ${sourceAction}${crossingDirections[i].outgoing?'\n'+crossingDirections[i].outgoing:''}
+Camera: ${orig.camera}; Style: ${orig.style}; Action: ${contactActions[i]||sourceAction}${crossingDirections[i].outgoing?'\n'+crossingDirections[i].outgoing:''}
 ${getPanelShotExecution(orig.camera,{compact:true,breakout:p.breakout,foreground:plan.composition?.foregrounds?.find(f=>f.panel===i+1)})}
 ${panelOutfits[p.sourcePanel-1]?`FRAME OUTFIT: ${panelOutfits[p.sourcePanel-1]}\n`:''}FRAME MEDIUM P${i+1} — ${orig.style}: Apply the shared ${orig.style} recipe in this frame. ${incoming.length?'LOCAL ACTORS ONLY; incoming foreground keeps SOURCE MEDIUM.':''}
 ${buildMonochromePanelInkLock(orig.text,monochromeIdentity)}
@@ -1113,9 +1132,9 @@ ${sceneOutfit}${[...sharedMedia].map(([style, panels])=>`SHARED FRAME MEDIUM REC
     const opposite={top:'bottom',bottom:'top',left:'right',right:'left'};
     const incoming=[...crossingDirections[i].incoming];
     for(const f of plan.composition?.foregrounds||[])if(f.over.includes(i+1))incoming.push(`PAGE FIGURE FROM P${f.panel}: ${f.character}の一続きの前景の背後にこの小コマを置く。前景を切断・複製せず、この場面自身の動作・人物・台詞の空間を確保。前景の描法はP${f.panel}、小コマの独立人物だけはこの枠の描法。`);
-    return `${i===0||plan.panels[i-1].sourcePanel!==p.sourcePanel?sourceFacts[p.sourcePanel-1]+'\n':''}[PAGE FRAME P${i+1} | ${physicalPanelPosition(rects[i],plan.layout==='free'?rects:null)}${i===plan.count-1?' | FINAL ENDING':''}]
+    return `${!contactActions[i]&&(i===0||plan.panels[i-1].sourcePanel!==p.sourcePanel)?sourceFacts[p.sourcePanel-1]+'\n':''}[PAGE FRAME P${i+1} | ${physicalPanelPosition(rects[i],plan.layout==='free'?rects:null)}${i===plan.count-1?' | FINAL ENDING':''}]
 rect=${JSON.stringify(rects[i])}; source beat=${p.sourcePanel}; kind=${p.kind};
-${compact?'Camera:':'Inside this frame — Camera:'} ${p.camera}; Style: ${orig.style||'preserve source/reference art style'}; Action: ${p.action}${crossingDirections[i].outgoing?'\n'+crossingDirections[i].outgoing:''}
+${compact?'Camera:':'Inside this frame — Camera:'} ${p.camera}; Style: ${orig.style||'preserve source/reference art style'}; Action: ${contactActions[i]||p.action}${crossingDirections[i].outgoing?'\n'+crossingDirections[i].outgoing:''}
 ${getPanelShotExecution(p.camera,{compact:true,breakout:p.breakout,foreground:plan.composition?.foregrounds?.find(f=>f.panel===i+1)})}${panelOutfits[p.sourcePanel-1]?`\nFRAME OUTFIT: ${panelOutfits[p.sourcePanel-1]}`:''}
 ${recipe?`FRAME MEDIUM P${i+1} — ${orig.style}: ${incoming.length?'LOCAL ACTORS ONLY; incoming foreground keeps its SOURCE MEDIUM and source Camera. ':''}${recipe}${compact&&orig.style!=='GEKIGA'?' ALL ACTORS.':' Every visible actor in this frame: 脇役も同じ媒体で描き、見える顔を全て再構築。主役だけでは不可。同一性/感情/視線/脚本上の見え方を保持。'}`:''}
 

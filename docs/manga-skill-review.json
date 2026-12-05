@@ -1,13 +1,14 @@
 {
   "format": 1,
   "version": "8.4.7",
-  "skillSha256": "7cb64e64cd02182ef027b0cdef8df0fcfffd2e051c3a9dec9f0f30a3192986e3",
-  "reviewedAt": "2026-12-05T11:06:21.674Z",
-  "reviewedSince": "2026-12-05T09:44:11.716Z",
+  "skillSha256": "4b629c2f852037bc3223eda8e39d8cf292b88bcef286929da1e680f454b822de",
+  "reviewedAt": "2026-12-05T12:09:55.766Z",
+  "reviewedSince": "2026-12-05T11:06:21.674Z",
   "sources": [
     "User requested a common directing improvement, including the app-specific skill and the five-app production skill.",
     "Compared existing skill instructions, the public distribution policy, shared user-visible scenario format, and the new directing and review request path.",
-    "Reviewed rendered adjacent-panel samples and user feedback concerning a visibly overlong arm and a second limb in the receiving panel."
+    "Reviewed rendered adjacent-panel samples and user feedback concerning a visibly overlong arm and a second limb in the receiving panel.",
+    "Compared two original pages against their scripts: the crossing hand and the crossing shoe touched a different object or continued into a separately drawn limb."
   ],
   "findings": [
     {
@@ -39,6 +40,12 @@
       "observation": "The initial prompt could require a local copy of the actor already present across the shared edge.",
       "rule": "Plan the shared contact in both shots before drawing and distinguish a continuous action from a later local appearance.",
       "reason": "This applies to different subjects, body parts, media and reading directions."
+    },
+    {
+      "disposition": "updated",
+      "observation": "The border could be crossed while the scripted contact was performed by a second limb.",
+      "rule": "Trace the visible part back from the object to its owner as well as outward from the source panel.",
+      "reason": "The same check distinguishes correct contact, extra limbs and a deliberate later appearance across different subjects."
     }
   ],
   "checks": [
@@ -56,6 +63,11 @@
       "name": "Initial crossing direction and reusable skill validation",
       "result": "passed",
       "evidence": "The 168 related compiler and review tests passed. The standalone skill and both five-app skill folders passed quick validation. This is pre-render evidence."
+    },
+    {
+      "name": "Contact and shared skill instructions",
+      "result": "passed",
+      "evidence": "The first-render contact regression passed across four rendering settings, and quick_validate.py accepted the standalone and both five-app skill folders. These checks do not certify the artwork."
     }
   ]
 }

@@ -147,6 +147,40 @@ try {
     assert.equal(c.breakoutTiming({...link,timing:'separate_moment'},line),'separate_moment');
   });
 
+  test('a simultaneous contact uses one landing point and the authored action in the image sent to draw',async()=>{
+    const frames=[{x:.55,y:0,w:.45,h:.4},{x:0,y:0,w:.55,h:.4},{x:0,y:.4,w:1,h:.2},{x:.5,y:.6,w:.5,h:.4},{x:0,y:.6,w:.5,h:.4}];
+    const link={panel:1,into:2,part:'ユウの右手',timing:'same_action',at:.55,contact:'真鍮の留め金'};
+    const staged={layout:'free',frames,heroPanels:[1],reason:'留め金と、奥で反応する係員を見せる。',foregrounds:[],bleed:[],breakouts:[link]};
+    const sourceAction='ユウの指が留め金を押す。奥で係員が箱を支える。';
+    const otherPose='ユウの顔を正面に描き、もう一方の手で箱を押さえる。';
+    for(const [colorMode,providerFamily,imageReferenceCount] of [['color','chatgpt',1],['color','chatgpt',0],['monochrome','chatgpt',1],['color','gemini',0]]){
+      const input={...inputFor(staged),colorMode,providerFamily,imageReferenceCount,castList:'## ユウ\n## 係員'};
+      input.scenario=input.scenario.replace('状況: ユウが幕を支える。\nユウ「確認2」','状況: '+sourceAction+'\n係員「閉まった」');
+      const source=m.readExperimentalSource(input),reply=planFor(source);
+      reply.panels[1].action=otherPose;
+      const {prompt,plan}=await m.prepareExperimentalManga(input,async()=>JSON.stringify(reply));
+      const frame=n=>prompt.split('[PAGE FRAME P'+n+' |')[1].split('[END PAGE FRAME P'+n+']')[0];
+      assert.ok(!frame(2).includes(otherPose),'a second pose invented by the layout model reached the drawing');
+      const landing=frame(1).match(/接点「真鍮の留め金」=P2内 (\([\d.]+%,[\d.]+%\))/u);
+      assert.ok(landing,'source needs a landing inside P2, beyond the seam');
+      const [x,y]=landing[1].match(/[\d.]+/g).map(Number);
+      assert.ok(x>75&&x<100&&y>45&&y<65);
+      const action=frame(2).match(/; Action: ([^\n]*)/)[1];
+      assert.ok(action.includes(landing[0])&&action.includes(link.part)&&action.includes(sourceAction));
+      assert.ok(frame(2).includes('閉まった'));
+      assert.ok(!frame(3).includes(landing[0]));
+      assert.deepEqual(plan.expectedCast[1].names,['係員']);
+      assert.ok(plan.panels[1].action.includes(sourceAction)&&!plan.panels[1].action.includes(otherPose),'the review must assess the same authored event as the drawing');
+      assert.equal(source.panels[1].camera,plan.panels[1].camera);
+      if(colorMode==='color'&&imageReferenceCount===1){
+        const later={...input,scenario:input.scenario.replace('same_action','separate_moment')};
+        const separate=await m.prepareExperimentalManga(later,async()=>JSON.stringify(reply));
+        assert.ok(separate.prompt.includes(otherPose),'the other moment keeps its own staging');
+        assert.ok(!separate.prompt.includes(landing[0]));
+      }
+    }
+  });
+
   test('a slanted seam and an explicitly contained page keep their own geometry',()=>{
     const frames=[{x:0,y:0,w:1,h:.6,corners:[[0,0],[1,0],[1,1],[0,2/3]]},
       {x:0,y:.4,w:1,h:.6,corners:[[0,0],[1,1/3],[1,1],[0,1]]}];

@@ -366,11 +366,25 @@ export function breakoutFrameDirections(composition, rects, panels) {
     const {edge,points:[a,z]}=sharedFrameEdge(source,target);
     const at=b.at??0.5;
     const point=a.map((v,axis)=>v+(z[axis]-v)*at);
-    const local=frame=>`(${Math.round(100*(point[0]-frame.x)/frame.w)}%,${Math.round(100*(point[1]-frame.y)/frame.h)}%)`;
+    const local=(frame,position=point)=>`(${Math.round(100*(position[0]-frame.x)/frame.w)}%,${Math.round(100*(position[1]-frame.y)/frame.h)}%)`;
     const receivingEdge=breakoutEdge(target,source);
     const contact=b.contact?.trim();
     const moment=breakoutTiming(b,panels[b.into-1]?.text);
-    directions[b.panel-1].outgoing=`P${b.panel}.${edge} ${local(source)} 付近に${b.part}の通過点。元の画角のまま身体を辺の近くに構え、自然な長さで通し、先端は辺の向こう。${b.timing==='same_action'&&contact?`接点「${contact}」は境界のすぐ先。`:''}`;
+    let landing='';
+    if(moment==='same_action'&&contact) {
+      // A point toward the centroid stays inside a convex receiving frame, even
+      // at a slanted seam. Limit the step by both frames to keep it within reach.
+      const corners=polygon(target);
+      const center=[0,1].map(axis=>corners.reduce((sum,p)=>sum+p[axis],0)/corners.length);
+      const distance=Math.hypot(center[0]-point[0],center[1]-point[1]);
+      const reach=.12*Math.min(source.w,source.h,target.w,target.h);
+      const step=Math.min(.2,reach/distance);
+      const end=point.map((value,axis)=>value+step*(center[axis]-value));
+      landing=`接点「${contact}」=P${b.into}内 ${local(target,end)}`;
+      const actions=directions[b.into-1].contactActions??=[];
+      actions.push(`${landing}付近で、P${b.panel}から続く${b.part}の先端が対象に直接触れる。対象はこの一か所。反応する表情はその人自身の頭に、別の人物の演技は受け側に描く。`);
+    }
+    directions[b.panel-1].outgoing=`P${b.panel}.${edge} ${local(source)} 付近に${b.part}の通過点。元の画角のまま身体を辺の近くに構え、自然な長さで通し、先端は辺の向こう。${landing?landing+'付近まで一続き。':''}`;
     const timing=moment==='same_action'
       ? `この一動作は越えてくる部位が一度だけ演じる。${contact?`「${contact}」をその先端に置く。`:''}このコマのCameraは周囲の奥行き・見える対象に使う。`
       : moment==='separate_moment'
@@ -493,7 +507,9 @@ export function observedForegroundBodies(review,plan,panel) {
 export function pageCompositionReview(plan) {
   if(!plan.composition)return '';
   const sceneContinuity = 'SCENE IDENTITY BEFORE FOREGROUND COMPLIANCE: A scripted reappearance in a later panel is its own scene, including a naturally cropped head or shoulder. Do not attach that later actor to the preceding dominant figure merely because the same character was requested to overlap that panel. First trace the actual dominant silhouette across the page. A coherent figure crossing a different neighboring edge/body part is minor_variation when story, dialogue and hierarchy remain readable; a separate scripted reaction is not a severed body. Report a disconnected-body defect only for a visibly detached or duplicated anatomical fragment of the SAME scene/body, with its incompatible contours located. An unconfirmed intended connection is uncertain, never evidence of physical damage. The local CAST COUNT check compares grounded physical counts only; another category\'s defect label cannot turn one observed actor into a missing or duplicate actor.';
-  return [sceneContinuity,pageCompositionReviewContract(plan),pageCompositionBorderReview(plan)].filter(Boolean).join('\n');
+  const contactChecks=(plan.composition.breakouts||[]).filter(b=>b.contact&&breakoutTiming(b,plan.panels?.[b.into-1]?.action)==='same_action')
+    .map(b=>`breakout:P${b.panel} → P${b.into}: Trace ${b.part} from its source to what its tip actually touches. Locate ${b.contact} independently. If a separate hand or foot makes the scripted contact, describe both locations and the effect on the action. A natural shift in position is fine. If either is hidden report uncertain.`);
+  return [sceneContinuity,...contactChecks,pageCompositionReviewContract(plan),pageCompositionBorderReview(plan)].filter(Boolean).join('\n');
 }
 
 function pageCompositionBorderReview(plan) {
@@ -565,7 +581,7 @@ export const BOOK_DOMINANT_FIGURE_SELECTION = `【本の見せ場と前景の選
 const EXPRESSIVE_BORDER_AUTHORING = `【変形枠と複数の前景】曲線や枠線のない区切りが読みやすさと演出に役立つときは、freeのframesに任意のbordersを加える。例: "borders":{"left":"curved","bottom":"open"}。辺はtop/right/bottom/left。curvedは端点を結ぶ曲線、openは線を引かず紙白・明暗・輪郭で別場面と分ける。bordersは描画上の指定で、読順や座標の重複は変えない。タチキリと同じ辺に指定しない。異なる見せ場がそれぞれ前景を必要とするときは、foregroundsに異なる元コマから複数を指定できる。各元コマをheroPanelsに入れ、配列は手前から順。別時点の身体・台詞をつなげない。曲線や開放辺を毎ページに強制しない。`;
 
 const ACTION_CLIMAX_AUTHORING = '【高速アクションの山場】接近・跳躍・滑降などでは運動量の大きい一瞬を選ぶ。運動の起点、最もレンズに近づく部位、抜ける方向を先に紙面へ置く。何を蹴る・押す・支点に回るのか、重心がどこへ移ったかを状況行に描ける言葉で書く。超広角なら奥の顔からねじった胴を通り、手前の部位が何倍にも迫る斜線を作る。動きに合う流線の束を主役の背後に、実際に音が出る瞬間は短い描き文字を音源横の余白に設計する。前後の小コマで溜めと静止を読ませる。無音・効果線なし等の指定は対象コマに適用する。越境は受けコマの方向と部位を通す空間をplacementに記す。原文のカメラ・動作・読順を保ち、静かな話や望遠には固有の間合いを残す。';
-const BREAKOUT_AUTHORING = '枠越えを使う場合、両コマの状況を書く前にbreakoutsの各要素へtimingとatを記す。timingは一つの身体で続けて演じる同じ瞬間なら"same_action"、受け側に別時点の演技を描くなら"separate_moment"。atは双方が共有する線分上の通過点の割合（0より大きく1未満、水平なら左端、その他は上端から）。指定の動線と撮影位置に合う点を選ぶ。接触がある同一動作ならcontactに台本の接触対象を書く。元の身体と必要な小道具を辺の両側の手が届く位置に構え、受け側の台本には越えてきた同じ部位が見せる結果と周囲を書く。受け側に別時点の再登場を描く時は、その時間の変化を明記する。';
+const BREAKOUT_AUTHORING = '枠越えを使う場合、両コマの状況を書く前にbreakoutsの各要素へtimingとatを記す。timingは一つの身体で続けて演じる同じ瞬間なら"same_action"、受け側に別時点の演技を描くなら"separate_moment"。atは双方が共有する線分上の通過点の割合（0より大きく1未満、水平なら左端、その他は上端から）。指定の動線と撮影位置に合う点を選ぶ。接触がある同一動作ならcontactに台本の接触対象を書く。接触対象を共有辺のすぐ内側に一つ置き、送り側の姿勢をそこへ自然に届く距離に決める。本人の顔・表情はその一体で見せる。受け側のCameraと状況には、届いた部位と対象の変化、そこにいる別人の反応や周囲を割り当てる。同じ瞬間を描く受け側に本人の別角度の寄りや、その場でもう一度触る手を追加しない。別時点の再登場はその時間の変化を明記する。';
 export const SCENARIO_PAGE_COMPOSITION = `${BASE_SCENARIO_PAGE_COMPOSITION}\n${BREAKOUT_AUTHORING}\n${EXPRESSIVE_BORDER_AUTHORING}\n${ACTION_CLIMAX_AUTHORING}`;
 
 export function scenarioPageCompositionInstruction(mode, fixedPanelCount) {

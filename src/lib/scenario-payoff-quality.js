@@ -203,6 +203,7 @@ FINAL PANEL: ${panelCount}
 ${continuation ? 'ENDING MODEは作品全体の結末に関する指定。この途中ページへ独立したオチ・反転・決着を要求せず、それらがない理由でENDING_MODE_MISMATCHを付けない。人物・話者・動作・読順の実害は引き続き検査する。' : ''}
 ${buildScenarioPanelCountInstruction(scenarioMode)}
 ${SCENARIO_BALLOON_LAYOUT_RULES}
+${/"timing"\s*:\s*"same_action"/.test(scenario) ? 'PageCompositionのsame_actionは、両方のCameraを保った一つの身体で演じられるかを確認する。接触指定なら越えた部位自体が物に届く位置を両コマで照合し、同一人物の別ポーズや別の手がないと成立しない状況は受け側の画像化の問題として具体化する。近くにいる別人や明示された別時点の再登場は保つ。自然な重なりや座標の微差は許容する。' : ''}
 ${experimental ? '互換JSON名 panel3_prediction は最終直前までの予測、panel4_outcome は実際の最終コマの帰結を意味する。番号3・4へ固定しない。panel_development は全コマを確認し、新しい動作・応答・発見・意味のある沈黙や間の必要性を evidence に記す。同じ出来事・情報の再掲やカメラだけの変更で、削除しても時機・感情・理解を何も失わない明確な水増しだけ material_padding=true とし、同じ題材・結末を保つ correction を添える。無言という理由だけで失格にせず、台詞や沈黙の数のノルマを設けない。' : ''}
 ${toneRule}
 ${preserveSourceEvents ? '' : buildStoryStructureGuidance({ punchlineType, scenarioMode, phase: 'review' })}
