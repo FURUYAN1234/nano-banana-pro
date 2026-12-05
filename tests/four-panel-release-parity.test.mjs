@@ -1,6 +1,7 @@
 import { restoreHandInkBeforeLocal, restoreFocusBefore756 } from './helpers/prompt-policy-normalization.mjs';
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
 import test from 'node:test';
 import {createServer} from 'vite';
 import {restoreReviewedShotExecution} from './helpers/prompt-policy-normalization.mjs';
@@ -9,8 +10,16 @@ const wardrobeChanges=JSON.parse(readFileSync(new URL('./fixtures/selection-shar
 const beforeWardrobeChange=value=>wardrobeChanges.reduce((text,change)=>text.replaceAll(change.current,change.previous),restoreReviewedShotExecution(restoreFocusBefore756(restoreHandInkBeforeLocal(value))));
 
 test('normal four-panel prompts and shared quality text match released v7.0.2',async()=>{
-  const released=new Map(['prompt-assembler','shared-image-quality'].map(name=>[name,
-    execFileSync('git',['show',`v7.0.2:src/lib/${name}.js`],{encoding:'utf8'})]));
+  // Exact src/lib blobs from v7.0.2 (f99e6d5d), including in a shallow checkout.
+  const hashes={
+    'prompt-assembler':'6574e3f9cc1528d7d09c07c0fc1ab0d3938722947dcc541dd449ac48c8ea541d',
+    'shared-image-quality':'654cea6b012d5cdc1e48ecc91fe8fb4351ceed52251baffb614531452a5c0d2b',
+  };
+  const released=new Map(Object.entries(hashes).map(([name,expected])=>{
+    const bytes=gunzipSync(readFileSync(new URL(`./fixtures/release-v7.0.2/${name}.js.gz`,import.meta.url)));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),expected,name);
+    return [name,bytes.toString('utf8')];
+  }));
   const server=await createServer({appType:'custom',logLevel:'silent',server:{middlewareMode:true},plugins:[{
     name:'read-only-release-baseline',enforce:'pre',load(id){
       if(!id.endsWith('?released'))return;
