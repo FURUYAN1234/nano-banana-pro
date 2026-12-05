@@ -89,6 +89,9 @@ try {
     const draft=manualTopic=>buildScenarioDraftPrompt({scenarioMode:'experimental-manga',inputMode:'manual',manualTopic,customLocation:'',customOutfit:'',punchlineType:'Auto'});
     const handPositions=/6:00[^\n]*短針は6[^\n]*長針は12/;
     assert.match(draft(topic),handPositions);
+    assert.match(draft(topic),/基準位置より反時計回り側/);
+    assert.doesNotMatch(draft('棚のアナログ時計は九時を示す。秒針は正常に進む。'),/基準位置より反時計回り側/);
+    assert.doesNotMatch(draft('この秒針は遅れていない。'),/基準位置より反時計回り側/);
     assert.match(draft('アナログ時計は九時二十分を示す。'),/9:20[^\n]*短針は9と10の間[^\n]*長針は4/);
     assert.match(draft('文字盤の針は１２時半で止まっている。'),/12:30[^\n]*短針は12と1の間[^\n]*長針は6/);
     for(const ordinary of ['六時までに集合する。','時計回りに十八度傾く画角。','デジタル時計の液晶は六時を示す。','ミオは六時の列車に乗ると言って腕時計をしまう。']){
@@ -246,6 +249,27 @@ try {
     }
   });
 
+  test('the sender and receiver share the authored contact instead of finishing it inside the sender too',async()=>{
+    const frames=[{x:.5,y:0,w:.5,h:.4},{x:0,y:0,w:.5,h:.4},{x:0,y:.4,w:1,h:.2},{x:.5,y:.6,w:.5,h:.4},{x:0,y:.6,w:.5,h:.4}];
+    const link={panel:1,into:2,part:'ユウの右手',timing:'same_action',at:.55,contact:'陶器の取っ手'};
+    const staged={layout:'free',frames,heroPanels:[1],reason:'狭い境をまたいで取っ手をつかむ。',foregrounds:[],bleed:[],breakouts:[link]};
+    const beat='片膝を曲げ、右手の指で陶器の取っ手を握り、左手で壁を支える。';
+    const added='本人の正面でもう一つの取っ手を握り直す。';
+    for(const [colorMode,providerFamily,imageReferenceCount] of [['color','chatgpt',1],['color','chatgpt',0],['monochrome','chatgpt',1],['color','gemini',1]]){
+      const input={...inputFor(staged),colorMode,providerFamily,imageReferenceCount};
+      input.scenario=input.scenario.replace('状況: ユウが幕を支える。','状況: '+beat);
+      const source=m.readExperimentalSource(input),reply=planFor(source);
+      reply.panels[0].action=added;
+      const {prompt}=await m.prepareExperimentalManga(input,async()=>JSON.stringify(reply));
+      const frame=prompt.split('[PAGE FRAME P1 |')[1].split('[END PAGE FRAME P1]')[0];
+      assert.ok(prompt.includes(beat),'preserve the complete authored pose and contact at page level');
+      assert.ok(!frame.includes(beat)&&!frame.includes(added),'the sender must not perform the complete contact a second time');
+      assert.ok(frame.includes('P1.left')&&frame.includes('P2')&&frame.includes('確認1'));
+      assert.ok(frame.includes(source.panels[0].camera));
+      assert.match(prompt,/共有動作 P1→P2/);
+    }
+  });
+
   test('a contact detail draws the receiving surface through the original lens and leaves its actor in the source',async()=>{
     const frames=[{x:.5,y:0,w:.5,h:.4},{x:0,y:0,w:.5,h:.4},{x:0,y:.4,w:1,h:.2},{x:.5,y:.6,w:.5,h:.4},{x:0,y:.6,w:.5,h:.4}];
     const staged={layout:'free',frames,heroPanels:[1],reason:'右手の触れた紙を受け側で明かす。',foregrounds:[],bleed:[],breakouts:[{panel:1,into:2,part:'ユウの右手',timing:'same_action',contact:'紙の鳥'}]};
@@ -304,6 +328,7 @@ try {
     const result=await m.prepareExperimentalManga(input,async()=>JSON.stringify(planFor(source)));
     assert.match(result.prompt,/receiving edge P1\.bottom.*takes priority over conflicting panel prose/);
     assert.match(result.prompt,/READER REVEAL:.*開示前.*接触.*識別.*遮蔽/);
+    assert.match(result.prompt,/遮蔽を指定したコマ: P1/);
     assert.match(result.prompt,/手の中の仕掛けの正体はまだ隠す/);
     assert.deepEqual(result.plan.expectedDialogue,source.dialogue);
   });

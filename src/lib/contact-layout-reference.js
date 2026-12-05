@@ -48,9 +48,14 @@ function drawContact(ctx,stroke,pixel,pageWidth) {
     outline=[calfEdge(-.64),at(-1.37,1.12),at(-1.48,.60),at(-1.45,.03),at(-1.28,-.16),at(.57,-.09),tip,
       at(.90,.29),at(.42,.47),at(.04,.50),at(-.58,1.01),at(-.69,1.30),calfEdge(.64)];
   } else if(stroke.kind==='hand') {
-    // One forearm narrows to the wrist and opens into a palm and fingertips.
-    outline=[proximal(.70),at(-.45,.37),at(-.04,.30),at(.29,.52),at(.47,.89),at(.59,.91),at(.52,.46),
-      at(.83,.32),tip,at(.90,-.19),at(.48,-.41),at(.14,-.42),at(-.14,-.28),at(-.55,-.39),proximal(-.66)];
+    // Join the shoulder, upper arm and elbow before tapering into the wrist.
+    // A bare forearm at the edge can otherwise be read as a separate hand.
+    const elbow=start.map((v,i)=>v+.48*(seam[i]-v)-along[i]*Math.min(1.25*width,.12*sourceRoom));
+    const elbowEdge=offset=>elbow.map((v,i)=>v+along[i]*offset*width);
+    const shoulderCap=start.map((v,i)=>v-facing[i]*Math.min(.75*width,.08*sourceRoom));
+    outline=[shoulderCap,proximal(.90),elbowEdge(.62),at(-.45,.37),at(-.04,.30),at(.29,.52),at(.47,.89),
+      at(.59,.91),at(.52,.46),at(.83,.32),tip,at(.90,-.19),at(.48,-.41),at(.14,-.42),at(-.14,-.28),
+      at(-.55,-.39),elbowEdge(-.57),proximal(-.82)];
   } else {
     outline=[proximal(.65),at(0,.47),tip,at(0,-.47),proximal(-.65)];
   }

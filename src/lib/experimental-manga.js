@@ -896,7 +896,6 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   const showWatermarks=hasVisibleWatermarks(watermarksEnabled,watermarkTexts);
   validateExperimentalPlan(plan,source);
   const rects=pageCompositionRects(plan);
-  const foregroundStaging=buildPageForegroundStaging(plan,source,rects);
   const crossingDirections=breakoutFrameDirections(plan.composition,rects,source.panels);
   const spans=(hasStructuredFrames(plan)?[]:spanningPanelGroups(rects)).map(([tall,top,bottom])=>
     `右P${tall+1}は左の上P${top+1}と下P${bottom+1}の高さを合わせた未分割の一枠。左P${top+1}/P${bottom+1}の横境界は左列だけで止め、右P${tall+1}へ延長しない。`);
@@ -906,16 +905,23 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   });
   const title=extractScenarioTitle(source.bookMetadata?source.context:source.scenario);
   const sourceFacts=experimentalStoryFacts(source);
-  // At a shared contact the two frames draw one event. Keep its full authored
-  // beat once; a layout paraphrase can introduce a second pose or contact.
+  // A source beat can describe the entire reach, including the far fingertip.
+  // Keep that beat across the pair instead of completing it inside both shots.
+  const sharedBeats=[];
   const contactActions=plan.panels.map((panel,index)=>{
-    const contacts=crossingDirections[index].contactActions;
-    if(!contacts?.length)return '';
+    const {contactActions:contacts=[],contactSource:sender}=crossingDirections[index];
+    if(!sender&&!contacts.length)return '';
     const original=source.panels[panel.sourcePanel-1];
     const facts=sourceFacts[panel.sourcePanel-1].replace(/^[^\n]*\n/, '').replace(/\r?\n/g,' ');
     const fallback=authoredPanelAction(original,source.castList)?'':panel.action;
+    if(sender){
+      const from='P'+(index+1),to='P'+sender.into;
+      sharedBeats.push(`共有動作 ${from}→${to}（二枠で一枚の演技、非印字）。姿勢から接触までの台本: ${facts||fallback} 触れる先端と物が出会う箇所は${to}内の一点。`);
+      return [...contacts,`共有動作の${from}側の切り取り。元のCameraで姿勢、視線、表情、支持点を描く。${sender.part}は同じ身体から${from}.${sender.edge}へ向かい、共有辺のところで${from}の画面が終わる。続く先端と物の接触は${to}で見える。指定の局所ブラーはその輪郭に沿わせる。`].join(' ');
+    }
     return [...contacts,facts,fallback].filter(Boolean).join(' ');
   });
+  const foregroundStaging=[buildPageForegroundStaging(plan,source,rects),...sharedBeats].filter(Boolean).join('\n');
   const revealLock=buildReaderRevealImageLock(source.panels.map(panel=>panel.text));
   const motionRules=buildMotionEffectRules(source.panels.map(panel=>panel.text),{japanese:true});
   const motionRule=motionRules.length?`${motionRules.join('\n')}\n`:'';

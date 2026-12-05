@@ -35,6 +35,10 @@ export function clockDialDirection(text) {
   }
   readings.delete('');
   const positions = [...readings].join('。');
+  const laggingSecond = clauses.some(clause =>
+    /(?:秒針|second[ -]hand)[^。.!?\n]{0,35}(?:遅れ(?:る|た|気味|て(?!い?な|おらず))|\blags?\b|\bbehind\b)/i.test(clause)
+    && !/逆回転|反時計回りの時計|counterclockwise clock|\bnot\b|\bnever\b/i.test(clause));
+  const lagDirection = laggingSecond ? '通常の時計で秒針一本が遅れるとき、その先は文字盤上の基準位置より反時計回り側の、台本で指定した時間差に当たる目盛にある。追いつく場面の指定があれば、そこで初めて同じ目盛にそろう。時針と分針は本来の時刻を示す。' : '';
   return '文字盤の読み取り（作画用・非印字）。普通の12時間時計は文字盤自身の12を基準に、短針は時と経過分、長針は分の目盛を指す。正時の長針は12。秒針の遅れや故障は指定された針だけで表す。'
-    + (positions ? positions + '。' : '');
+    + (positions ? positions + '。' : '') + lagDirection;
 }

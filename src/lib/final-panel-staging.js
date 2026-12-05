@@ -17,11 +17,16 @@ export const SCENARIO_READER_REVEAL_RULES = `【読者が何をいつ知るか�
 const AUTHORED_REVEAL = /(?:正体|答え|種明かし)[^。\n]{0,22}(?:隠|伏せ|見せない|明か|明らか|判別できない)|\b(?:hide|conceal|reveal)\b[^.\n]{0,36}\b(?:identity|answer|secret|truth)\b/i;
 
 export function buildReaderRevealImageLock(panelTexts) {
-  const hasReveal = panelTexts.some(text => text.split(/\r?\n/).some(line =>
-    /^\s*(?:[-*]\s+)?(?:状況|演出|Action)\s*[:：]/i.test(line) && AUTHORED_REVEAL.test(line)));
-  return hasReveal
-    ? 'READER REVEAL: 台本が決めた開示コマで正体が初めて読めるようにする。開示前の接触や手掛かりは保ち、識別できる面だけを指定の視点から自然な遮蔽や裏面で隠す。'
-    : '';
+  const beats=panelTexts.map(text=>text.split(/\r?\n/).filter(line=>
+    /^\s*(?:[-*]\s+)?(?:状況|演出|Action)\s*[:：]/i.test(line)));
+  if(!beats.some(lines=>lines.some(line=>AUTHORED_REVEAL.test(line))))return '';
+  const withheld=beats.flatMap((lines,index)=>{
+    const prose=lines.join(' ');
+    if(/(?:読者|観客)に(?:だけ|は先に|は既に|はすでに).{0,12}(?:見せ|見え|分か|明か)/.test(prose))return [];
+    return /(?:正体|全貌|仕掛けの形|影の元|ものの姿|物の姿|輪郭)[^。\n]{0,18}(?:隠|伏せ|見えない|読めない|判別できない)/.test(prose)?['P'+(index+1)]:[];
+  });
+  const staging='READER REVEAL: 台本が決めた開示コマで正体が初めて読めるようにする。開示前の接触や手掛かりは保ち、識別できる面だけを指定の視点から自然な遮蔽や裏面で隠す。';
+  return withheld.length?staging+' 遮蔽を指定したコマ: '+withheld.join('・')+'。そのコマでは隠れている物の見える端・反射・影など台本の断片を描き、全形を読める位置は開示コマへ取っておく。':staging;
 }
 
 export const FINAL_PANEL_ACTIVE_STAGING_SCENARIO_CONTRACT = `【4コマ目の演出】
