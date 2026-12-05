@@ -1,9 +1,9 @@
 {
   "format": 1,
   "version": "8.4.7",
-  "skillSha256": "eada907dc9cc0514ab459e2da745a5247364e357b8c33ccbe7210cff0ae64f6c",
-  "reviewedAt": "2026-12-05T15:17:35.362Z",
-  "reviewedSince": "2026-12-05T14:47:19.116Z",
+  "skillSha256": "81bc25798393a3b10e8af8480a1fd9ab0a88dd6677c4045694dbc9be39a36571",
+  "reviewedAt": "2026-12-05T17:10:52.865Z",
+  "reviewedSince": "2026-12-05T15:17:35.362Z",
   "sources": [
     "User requested a common directing improvement, including the app-specific skill and the five-app production skill.",
     "Compared existing skill instructions, the public distribution policy, shared user-visible scenario format, and the new directing and review request path.",
@@ -12,7 +12,8 @@
     "Blind first-image reviews on two crossing scenes and one silent clock scene in the candidate workflow.",
     "Compared the original images, their recorded STEP2 scenes and their sent image instructions. A second receiving hand or ankle appeared despite a single intended contact.",
     "Two clean Windows installations stopped during npm transfers, one in the root directory and one in MCP. Both logs report ECONNRESET.",
-    "In the latest three first drawings, one shoe reached the floor correctly; the source panel completed the hand contact twice across the spread, and the delayed clock hand overshot its target."
+    "In the latest three first drawings, one shoe reached the floor correctly; the source panel completed the hand contact twice across the spread, and the delayed clock hand overshot its target.",
+    "Reviewed three initial drawings using the usual workflow and user feedback on retaining explicit creative defaults, consolidating contact checks, and recovering an existing authenticated workspace."
   ],
   "findings": [
     {
@@ -68,6 +69,24 @@
       "observation": "A hand touching the target inside the source frame could appear again across its shared edge. A small offset in a clock readout could be drawn on the wrong side.",
       "rule": "Read the two frames as a single action with one endpoint. Follow relative changes in a moving pointer against its own scale.",
       "reason": "These checks apply to a shared action and a moving pointer across different characters, subjects and camera positions."
+    },
+    {
+      "disposition": "updated",
+      "observation": "Several instructions described the same physically continuous contact and separately checked related parts. The finished drawings showed which details mattered to the story.",
+      "rule": "Trace visible contact in both directions, carry the approved reveal through the saved prompt and original, and judge small depiction differences by readability.",
+      "reason": "Works across different body parts, cameras, costumes and silent or spoken scenes."
+    },
+    {
+      "disposition": "updated",
+      "observation": "The browser control connection changed while the provider connection remained usable.",
+      "rule": "Read the current connection, saved draft or image, and execution identifier before resuming the affected step.",
+      "reason": "It preserves completed work and avoids unneeded authentication and duplicate paid work."
+    },
+    {
+      "disposition": "already_covered",
+      "observation": "The established default applies strong G-pen linework across drawing styles, including soft styles.",
+      "rule": "Retain the existing G-pen guidance for the public skill.",
+      "reason": "This is a supported general drawing default and accommodates explicit styles."
     }
   ],
   "checks": [
@@ -110,6 +129,11 @@
       "name": "Shared source and receiver event, concealed beats and clock direction",
       "result": "passed",
       "evidence": "57 related cases passed across panel staging, free layouts and rendering. They include retained source acting and camera, an unaltered separate moment, independent dialogue, clock positions and explicitly concealed beats. The current production skill passed its distribution validator."
+    },
+    {
+      "name": "Distribution rules and drawing defaults",
+      "result": "passed",
+      "evidence": "Validated the single-app and five-app skill structures. The G-pen rule matches the previous standalone skill and the five-app G-pen section matches the previous archive. The five-app ZIP passes CRC and file hash verification."
     }
   ]
 }
