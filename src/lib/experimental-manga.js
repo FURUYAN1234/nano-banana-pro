@@ -37,7 +37,7 @@ const fail = message => { throw new Error(`実験的コマ割り: ${message}`); 
 const cancelled = signal => { if (signal?.aborted) throw new DOMException('実験を停止しました。', 'AbortError'); };
 const direction = (text, name) => String(text).match(new RegExp(`\\[${name}:\\s*([^\\]]+)\\]`, 'i'))?.[1]?.trim() || '';
 
-export const EXPERIMENTAL_PROMPT_REVISION = 77;
+export const EXPERIMENTAL_PROMPT_REVISION = 78;
 const EXPERIMENTAL_INSPECTION_VERSION = 12;
 const EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS = 15000;
 const READING_FLOW_DIRECTION = `READING FLOW WITH ACTING: preserve camera strength, drawing quality, style, expression and dramatic energy. 最初の吹き出し→主動作/反応→次コマへ、場面に根拠のある視線・身振り・道具の向き・奥行き・明暗・余白で誘導。矢印、強制左向き整列、同一ポーズは禁止。読みやすさのために遠近や演技を弱めず、後ろ姿を振り向かせず、必要人物/道具を消さず、全コマを静かにしない。焦点の大胆な強調と明瞭なコマ間を両立。{cameraRule}Characters never look at the viewer or camera lens; 視線は場面内の人/物/出来事へ。正面顔だけでカメラ目線と判定せず、動機のある首向き/表情、隠れた目、手元接写を保持。任意の誘導が物語と競合したら誘導を省き、物語の勢いは残す。`;
@@ -781,7 +781,8 @@ function actionClimaxDirection(plan,source) {
   });
   if(!hero)return '';
   const overlay=c.foregrounds?.find(f=>f.panel===hero);
-  const target=overlay?.over[0]??c.breakouts?.find(b=>b.panel===hero)?.into;
+  const breakout=c.breakouts?.find(b=>b.panel===hero);
+  const target=overlay?.over[0]??breakout?.into;
   const rects=pageCompositionRects(plan);
   let crossing='';
   if(target){
@@ -793,7 +794,10 @@ function actionClimaxDirection(plan,source) {
   const panel = source.panels[hero-1].text;
   const streaks = allowsPanelSpeedLines(panel,source.context) ? ' 背後に長短・太細のついた流線の束を走らせ、先端の輪郭と接点には紙白を残す。' : '';
   const sound = buildMangaSfxLettering(`${source.context}\n${panel}`,{actionClimax:true}) ? ' 台本の音源のすぐ横へ、力の向きと強さを筆圧で見せる描き文字を置く。指定の音は原文どおり一度。' : '';
-  return `ACTION CLIMAX P${hero}: 力の起点は奥に小さく。台本の動作の最中、支持点から重心が移る瞬間を選ぶ。腰と肩をずらし、胴の傾きと手前へ重なる形で一続きの強い斜線を描く。輪郭だけでも起点・進行方向・接近が読める姿勢にする。最接近の部位は奥の頭が数個入る大きさでレンズに迫り、縁で大胆に見切れてよい。${streaks}${sound} 山場だけ筆圧と黒、カラーなら明暗と色の差を強める。前後の溜めと静止を残す。${crossing}`;
+  const closest=breakout
+    ? `最前面は${breakout.part}。P${hero}.${breakoutEdge(rects[hero-1],rects[target-1])} から P${target}.${breakoutEdge(rects[target-1],rects[hero-1])} へ、指定の部位の付け根から受入枠まで一枚の輪郭を通す。指定部位の接点は鮮明に保ち、別の手足や受入枠の頭で越境を代用しない。`
+    : '最接近の部位は奥の頭が数個入る大きさでレンズに迫り、縁で大胆に見切れてよい。';
+  return `ACTION CLIMAX P${hero}: 力の起点は奥に小さく。台本の動作の最中、支持点から重心が移る瞬間を選ぶ。腰と肩をずらし、胴の傾きと手前へ重なる形で一続きの強い斜線を描く。輪郭だけでも起点・進行方向・接近が読める姿勢にする。${closest}${streaks}${sound} 山場だけ筆圧と黒、カラーなら明暗と色の差を強める。前後の溜めと静止を残す。${crossing}`;
 }
 
 // A fresh draw after an unrelated return starts from the approved script.
@@ -845,12 +849,29 @@ export function buildExperimentalImagePrompt(plan, source, options={}) {
   assertImagePromptBudget(prompt,maximum);
   return prompt;
 }
+const CROSSING_SIDE_NAME={上:'top',下:'bottom',左:'left',右:'right'};
+
+function buildPageForegroundStaging(plan,source,rects) {
+  if(!plan.composition)return '';
+  const foreground=pageCompositionForeground(plan,source);
+  const edgeDirections=plan.composition.breakouts.map(({panel,into,part})=>{
+    const receivingEdge=breakoutEdge(rects[into-1],rects[panel-1]);
+    const incomingEdges=String(source.panels[into-1].text??'').matchAll(/(?:腕|脚|足|手|肩|頭|胴|髪|輪郭|体)[^。\n]{0,20}?([上下左右])辺から(?:入|続|つな|現|伸)/g);
+    const conflicts=[...incomingEdges].some(([,side])=>CROSSING_SIDE_NAME[side]!==receivingEdge);
+    if(!conflicts)return '';
+    const sourceEdge=breakoutEdge(rects[panel-1],rects[into-1]);
+    return `CROSSING EDGE PRIORITY: ${part} from P${panel}.${sourceEdge}. Use receiving edge P${into}.${receivingEdge}; this shared edge takes priority over conflicting panel prose for this crossing body.`;
+  }).filter(Boolean);
+  return [foreground,...edgeDirections].filter(Boolean).join('\n');
+}
+
 function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFamily=PROMPT_PROVIDER_FAMILIES.GEMINI, mosaicCopyrightedCharacters=false, showWatermarks:watermarksEnabled=false, watermarkTexts, showTitle=true, referenceContext='', hasCharacterReferences=true, imageReferenceCount, imageEngineLabel='Gemini', scenarioModelLabel, promptMaxChars=OPENAI_IMAGE_PROMPT_MAX_CHARS }={}) {
   const limbDirection=LIMB_REACH_AND_GRIP+gestureDrawingDirection(source.panels.map(p=>p.action));
   const effectiveProviderFamily=normalizePromptProviderFamily(providerFamily);
   const showWatermarks=hasVisibleWatermarks(watermarksEnabled,watermarkTexts);
   validateExperimentalPlan(plan,source);
   const rects=pageCompositionRects(plan);
+  const foregroundStaging=buildPageForegroundStaging(plan,source,rects);
   const spans=(hasStructuredFrames(plan)?[]:spanningPanelGroups(rects)).map(([tall,top,bottom])=>
     `右P${tall+1}は左の上P${top+1}と下P${bottom+1}の高さを合わせた未分割の一枠。左P${top+1}/P${bottom+1}の横境界は左列だけで止め、右P${tall+1}へ延長しない。`);
   const readingPairs=rects.flatMap((rect,i)=>{
@@ -952,7 +973,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
       sfxLettering,
       composition ? pageCompositionRendering(plan) : `PAGE PLAN: ${plan.reason}`,
       plan.pageIntent && plan.pageIntent!==plan.reason && `演出: ${plan.pageIntent}`,
-      composition && pageCompositionForeground(plan,source),
+      composition && foregroundStaging,
       actionStaging,
       revealLock,
       ...spans, ...readingPairs,
@@ -1006,7 +1027,7 @@ ${p.breakout?`${p.breakout.required?'REQUIRED BREAKOUT: ':''}${p.breakout.part} 
     const peak=climax?climax+'\n':'';
     return sharePanelShotExecution(`日本の白黒漫画を一ページ描く。場面数は厳密に ${plan.count} ${dominant?'（ページ大前景を含む）':'コマ'}。A4縦。白紙に墨/限定トーンで直接描く。写真や灰色wash禁止。
 ${subjectFirst?storyFacts+peak+frames+'\n':''}${showTitle?'上6.5%題字、中91.3%漫画/溝、下2.2%フッター。':'題字帯なし、旧題字領域も漫画に配分。下2.2%フッター。'} 左右余白各0.6%、白溝。${plan.composition?.bleed.length?'明示FULL BLEED辺だけ画布端へ。':'外周四辺を画布内へ。'}
-${subjectFirst?'':peak}${plan.composition?pageCompositionRendering(plan)+'\n'+pageCompositionForeground(plan,source):''}${authoredStaging}
+${subjectFirst?'':peak}${plan.composition?pageCompositionRendering(plan)+'\n'+foregroundStaging:''}${authoredStaging}
 ${showTitle?`Top title EXACTLY ${JSON.stringify(title)}、極太長体ゴシック、囲み/帯/罫線なし。${topBleed?'上タチキリの絵を止めず安全域に題字。':'題字背景は紙白。'}`:noPageTitle}
 PHYSICAL READING PATH (never print): ${rects.map((_,i)=>`P${i+1}`).join(' -> ')}. RTL READING ORDER: right to left, top to bottom; final ending P${plan.count}. ${spans.join(' ')} ${readingPairs.join('; ')}
 PAGE PLAN layout=${plan.layout}: 漫画領域内の正規化座標、x=左,y=上。またぎ矩形は未分割一枠。順序/原配置保持。演技/可読性の境界調整は許容、主役を縮めない。
@@ -1063,7 +1084,7 @@ ${watermarkTexts?'':showWatermarks?`FOOTER ONLY: Bottom-left EXACTLY ${JSON.stri
   const colorSceneContract=(hasDominantFigure||openBorders)?'story scenes. Preserve their separate beats, including all foreground scenes and any open borders.':'framed panels.';
   const colorGutterContract=openBorders?'開放辺は明暗・余白・輪郭で読み分け、他のコマは溝で分離。':hasDominantFigure?'小コマ同士は白溝で分離し、大きな前景人物の背後では枠線と溝を止める。':'コマ間は白溝で明瞭に分離し、外余白で代用しない。';
   const render=(compact, sharedMedia=new Map(), translateMonochrome=false)=>`Create ONE complete Japanese manga page with EXACTLY ${plan.count} ${colorSceneContract} ${plan.composition?.bleed.length?'A4縦。基本の左右余白は各0.6%。下記FULL BLEED指定辺だけ絵を画布端まで延長し白余白と外枠線を除く。その他の辺は保持。':'A4縦、外周全体を保持。左右白余白各0.6%、残り98.8%をコマに使用し切り落とさない。'}${showTitle?'上6.5%は題字、中91.3%はコマと溝、下2.2%はフッター。':'題字と題字用の空白帯は不要。小さな上端安全余白から下2.2%のフッターまで、旧題字領域も含めコマと溝へ配分。'}${colorGutterContract}${plan.composition?'\n'+pageCompositionRendering(plan):''}
-${plan.composition?pageCompositionForeground(plan,source)+'\n'+(plan.composition.foregrounds?.length?'PAGE LAYER PRIORITY: the dominant figure keeps its SOURCE Camera and medium across the page. Receiving frame CAST/ALL ACTORS/MEDIUM rules apply to local scene actors, not to the connected overlaid figure.\n':''):''}${showTitle?`Top title EXACTLY ${JSON.stringify(title)}: ${topBleed?'指定コマの絵を画布上端まで連続させ、その上の安全域中央に読みやすく題字を置く。全面白帯で絵を止めない。':'白地中央に'}大きい極太長体ゴシック、囲み枠/帯/罫線なし。`:noPageTitle}台詞は縦書き漫画明朝。コマ番号/計画ラベル/Camera/参照トークンは印字禁止。RTL READING ORDER: P1〜P${plan.count}は右→左、上→下の順。${plan.composition?'各時点と読順を保持し、矩形は構図と可読性を両立する空間の目安にする。':'指定矩形と各時点を厳守。'}
+${plan.composition?foregroundStaging+'\n'+(plan.composition.foregrounds?.length?'PAGE LAYER PRIORITY: the dominant figure keeps its SOURCE Camera and medium across the page. Receiving frame CAST/ALL ACTORS/MEDIUM rules apply to local scene actors, not to the connected overlaid figure.\n':''):''}${showTitle?`Top title EXACTLY ${JSON.stringify(title)}: ${topBleed?'指定コマの絵を画布上端まで連続させ、その上の安全域中央に読みやすく題字を置く。全面白帯で絵を止めない。':'白地中央に'}大きい極太長体ゴシック、囲み枠/帯/罫線なし。`:noPageTitle}台詞は縦書き漫画明朝。コマ番号/計画ラベル/Camera/参照トークンは印字禁止。RTL READING ORDER: P1〜P${plan.count}は右→左、上→下の順。${plan.composition?'各時点と読順を保持し、矩形は構図と可読性を両立する空間の目安にする。':'指定矩形と各時点を厳守。'}
 ${climax?climax+'\n':''}${VERTICAL_DIALOGUE_GEOMETRY}${sfxLettering?'\n'+sfxLettering:''}
 PHYSICAL READING PATH（非印字）: ${rects.map((_,i)=>`P${i+1}`).join(' -> ')}. ${hasDominantFigure?'各場面は指定位置へ。前景人物の所属する場面も一場面として数え、同じ身体を枠内にもう一度描かない。':'各場面は指定枠へ。'}結末の台詞/反応はP${plan.count}。${spans.length?`\nSPANNING FRAMES（非印字）: ${spans.join(' ')} 先に全${plan.count}枠を確保し、無言の動作も一枠ずつ描く。動作の接触と反動を同じ絵へ統合してコマを省かない。`:''}
 ${readingPairs.length?`ROW CHRONOLOGY: ${readingPairs.join('; ')}. 各組の先行場面が先。絵/吹き出しの均衡のために入替えない。ページ位置であり、コマ内Camera/Actionの方向ではない。`:''}

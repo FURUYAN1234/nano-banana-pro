@@ -6,6 +6,8 @@ The bundled production skill records the intended reveal in the panel action and
 
 The first live six-panel candidate exposed the answer a panel early and drew the receiving arm as a separate image. The drawing prompt now preserves the planned reveal during earlier contact and gives computed shared-edge geometry priority for the crossing body. The earlier run and the revised prompt have separate acceptance records. Release and backup still depend on inspecting the revised candidate through the normal API flow.
 
+A later test confirmed that the image model could still place a different limb in the foreground. A wide-angle action climax now reserves the shared edge and nearest silhouette for the authored crossing limb and retains its contact and Camera. The shared layout source remains compatible with Story Maker.
+
 # v8.4.6 release candidate
 
 STEP2 considers an identifiable feature of a new setting and can use an unoccupied panel when a pause supports the story. Regular scripts, variable panels, and book pages drafted through MCP share the guidance. The development source lockfile now points to the available eslint-scope release.

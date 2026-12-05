@@ -126,6 +126,18 @@ try {
     assert.deepEqual(result.plan.expectedDialogue,source.dialogue);
   });
 
+  test('a wide-angle action climax reserves the shared edge for the authored limb', async()=>{
+    const input=inputFor({...composition,layout:'free',frames:c.experimentalLayout(5,composition.layout),breakouts:[{panel:3,part:'ユウの右前腕',into:1}]});
+    input.scenario=input.scenario.replace('[3コマ目]\n[Camera: 斜め上から俯瞰]\n[EMOTION: NORMAL]\n状況: ユウが幕を支える。',
+      '[3コマ目]\n[Camera: 床近くから広角で見上げる]\n[EMOTION: NORMAL]\n状況: ユウが踏み込み、右前腕を伸ばして幕を支える。');
+    const source=m.readExperimentalSource(input);
+    const result=await m.prepareExperimentalManga(input,async()=>JSON.stringify(planFor(source)));
+    const climax=result.prompt.split('\n').find(line=>line.startsWith('ACTION CLIMAX P3:'));
+    assert.match(climax,/最前面はユウの右前腕.*P3\.top.*P1\.bottom/);
+    assert.match(climax,/指定の部位の付け根.*受入枠まで/);
+    assert.match(result.prompt,/床近くから広角で見上げる/);
+  });
+
   test('required breakout is one page-level body, with recipient medium scoped to local actors',async()=>{
     const input=inputFor(),source=m.readExperimentalSource(input);
     const result=await m.prepareExperimentalManga(input,async()=>JSON.stringify(planFor(source)));
