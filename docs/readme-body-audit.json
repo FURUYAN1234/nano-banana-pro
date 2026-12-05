@@ -16,9 +16,9 @@
       "sha256": "abb6c58299dbc9202a8f1008719d0775e991d1e642a032b062d1f79bc50ff4ae"
     }
   ],
-  "readmeSha256": "0357d605eff1f3e29a7c2256345cf26738c7a0380ff32db6cd753d3a438b6224",
+  "readmeSha256": "0115129e11d7f9d8117ba3032cddb6a3483d684dd7e418ae16e99ff777045b93",
   "readmeLanguageGaps": [],
-  "sourceTree": "f5802be17c4c157202a7a953361a1ecd2dff1de2",
+  "sourceTree": "b021b470d55f13b82e09169780e1a6313f0c2754",
   "publicTree": "4cfb528d1128a1bc69e35a68d359cfd62f47664a",
   "packageSha256": "d54a56735d8e8a9652104ab3b36f99643f1b6c232aadd31f702510659008f9cd",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -46,7 +46,7 @@
     "CLIP Drop / 習作・ベータ版"
   ],
   "manualFindings": "Rebuilt the 12-page Gemini, 19-page OpenAI and 56-page full guides. Compared all 87 body renders and normalized extracted text against the v8.4.6 PDFs. All 91 links remained in the same page order. Visually checked Gemini page 1 and full guide pages 17 and 20. The changes are the new version labels and the directing guidance on page 17. Footer version and date checks passed on all 87 pages.",
-  "findings": "Matched all 21 sections to the previous README and examined changed source and document paths. Added the reveal decision, stronger-hook preference and drawing handoff to the existing STEP2 explanation. The shared scenario syntax and drawing pipeline are intact. Comparison of actual generated artwork is a separate release acceptance condition.",
+  "findings": "Matched all 21 sections to the previous README and examined changed source and document paths. Added the reveal decision, stronger-hook preference and drawing handoff to the existing STEP2 explanation. The shared scenario syntax and drawing pipeline are intact. Comparison of actual generated artwork is a separate release acceptance condition. Reviewed the follow-up sentences about keeping contact visible without revealing the answer and using the true shared edge for a connected crossing. These are scoped to authored staging. The existing non-target prompt parity checks and source budget tests passed. Reuse the previous review for unchanged README sections and manual PDFs.",
   "pricingReview": {
     "version": "8.4.7",
     "checkedAt": "2026-12-05T06:57:15.154Z",

@@ -12,7 +12,17 @@ export const SCENARIO_EXPRESSIVE_STAGING_CONTRACT = `【漫画の表現優先】
 
 export const SCENARIO_READER_REVEAL_RULES = `【読者が何をいつ知るか】
 - 手掛かり・反応・答えをどのコマで見せるか決める。意外性が狙いなら痕跡を先に置き、緊張や笑いが増すなら読者に先に知らせる。案が競合するときは、その話の引きや見せ場が一読で強く伝わる方を選ぶ。続きのあるページは次頁への引きも使う。
-- 状況欄に最初に目を向ける対象と、まだ見せない面を動作・明暗・自然な遮蔽で短く書く。視点から読める反応を使う。明示された開示順・カメラ・台詞・演技・モーションブラー・枠越え・画風を維持する。`;
+- 状況欄に最初に目を向ける対象と、まだ見せない面を動作・明暗・自然な遮蔽で短く書く。正体の開示前に触れる動作がある場合は、手や物の裏などで識別できる輪郭を隠す。視点から読める反応を使う。明示された開示順・カメラ・台詞・演技・モーションブラー・枠越え・画風を維持する。`;
+
+const AUTHORED_REVEAL = /(?:正体|答え|種明かし)[^。\n]{0,22}(?:隠|伏せ|見せない|明か|明らか|判別できない)|\b(?:hide|conceal|reveal)\b[^.\n]{0,36}\b(?:identity|answer|secret|truth)\b/i;
+
+export function buildReaderRevealImageLock(panelTexts) {
+  const hasReveal = panelTexts.some(text => text.split(/\r?\n/).some(line =>
+    /^\s*(?:[-*]\s+)?(?:状況|演出|Action)\s*[:：]/i.test(line) && AUTHORED_REVEAL.test(line)));
+  return hasReveal
+    ? 'READER REVEAL: 台本が決めた開示コマで正体が初めて読めるようにする。開示前の接触や手掛かりは保ち、識別できる面だけを指定の視点から自然な遮蔽や裏面で隠す。'
+    : '';
+}
 
 export const FINAL_PANEL_ACTIVE_STAGING_SCENARIO_CONTRACT = `【4コマ目の演出】
 - 4コマ目は、人物の行動・反応・間・構図のいずれかで、話の帰結を絵として読めるようにする。

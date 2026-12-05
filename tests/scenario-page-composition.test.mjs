@@ -113,6 +113,19 @@ try {
     assert.match(c.SCENARIO_PAGE_COMPOSITION,/肩越し.*別ポーズ/);
   });
 
+  test('a required crossing uses the actual shared edge and keeps the scripted reveal in its own frame', async()=>{
+    const input=inputFor();
+    input.scenario=input.scenario
+      .replace('状況: ユウが幕を支える。','状況: ユウの前腕が上辺から入る。手の中の仕掛けの正体はまだ隠す。')
+      .replace('[5コマ目]', '[5コマ目: 仕掛けの正体を明かす]');
+    const source=m.readExperimentalSource(input);
+    const result=await m.prepareExperimentalManga(input,async()=>JSON.stringify(planFor(source)));
+    assert.match(result.prompt,/receiving edge P1\.bottom.*takes priority over conflicting panel prose/);
+    assert.match(result.prompt,/READER REVEAL:.*開示前.*接触.*識別.*遮蔽/);
+    assert.match(result.prompt,/手の中の仕掛けの正体はまだ隠す/);
+    assert.deepEqual(result.plan.expectedDialogue,source.dialogue);
+  });
+
   test('required breakout is one page-level body, with recipient medium scoped to local actors',async()=>{
     const input=inputFor(),source=m.readExperimentalSource(input);
     const result=await m.prepareExperimentalManga(input,async()=>JSON.stringify(planFor(source)));

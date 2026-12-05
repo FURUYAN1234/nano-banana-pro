@@ -4,6 +4,8 @@ STEP2 plans when the reader sees each clue, reaction, and answer. It uses the ex
 
 The bundled production skill records the intended reveal in the panel action and checks it through the final drawing. Publication depends on the live artwork comparison and clean installation checks.
 
+The first live six-panel candidate exposed the answer a panel early and drew the receiving arm as a separate image. The drawing prompt now preserves the planned reveal during earlier contact and gives computed shared-edge geometry priority for the crossing body. The earlier run and the revised prompt have separate acceptance records. Release and backup still depend on inspecting the revised candidate through the normal API flow.
+
 # v8.4.6 release candidate
 
 STEP2 considers an identifiable feature of a new setting and can use an unoccupied panel when a pause supports the story. Regular scripts, variable panels, and book pages drafted through MCP share the guidance. The development source lockfile now points to the available eslint-scope release.

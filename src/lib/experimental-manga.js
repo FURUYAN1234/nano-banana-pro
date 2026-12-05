@@ -31,12 +31,13 @@ import { inspectDepictedFigures } from './manga-depicted-figures.js';
 import { allowsPanelSpeedLines, buildMangaSfxLettering } from './manga-sfx.js';
 import { REDRAW_SCRIPT_START, REDRAW_SCRIPT_END } from './final-prompt-review-contract.js';
 import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
+import { buildReaderRevealImageLock } from './final-panel-staging.js';
 
 const fail = message => { throw new Error(`実験的コマ割り: ${message}`); };
 const cancelled = signal => { if (signal?.aborted) throw new DOMException('実験を停止しました。', 'AbortError'); };
 const direction = (text, name) => String(text).match(new RegExp(`\\[${name}:\\s*([^\\]]+)\\]`, 'i'))?.[1]?.trim() || '';
 
-export const EXPERIMENTAL_PROMPT_REVISION = 76;
+export const EXPERIMENTAL_PROMPT_REVISION = 77;
 const EXPERIMENTAL_INSPECTION_VERSION = 12;
 const EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS = 15000;
 const READING_FLOW_DIRECTION = `READING FLOW WITH ACTING: preserve camera strength, drawing quality, style, expression and dramatic energy. 最初の吹き出し→主動作/反応→次コマへ、場面に根拠のある視線・身振り・道具の向き・奥行き・明暗・余白で誘導。矢印、強制左向き整列、同一ポーズは禁止。読みやすさのために遠近や演技を弱めず、後ろ姿を振り向かせず、必要人物/道具を消さず、全コマを静かにしない。焦点の大胆な強調と明瞭なコマ間を両立。{cameraRule}Characters never look at the viewer or camera lens; 視線は場面内の人/物/出来事へ。正面顔だけでカメラ目線と判定せず、動機のある首向き/表情、隠れた目、手元接写を保持。任意の誘導が物語と競合したら誘導を省き、物語の勢いは残す。`;
@@ -817,6 +818,7 @@ export function buildScriptRedrawPrompt({scenario,castList,finalPrompt,colorMode
     REDRAW_SCRIPT_START,
     ...panels.map(panel=>panel.text.trim()),
     REDRAW_SCRIPT_END,
+    buildReaderRevealImageLock(panels.map(panel=>panel.text)),
     printTitle || (render.showTitle?`Top title EXACTLY ${JSON.stringify(extractScenarioTitle(script))}`:''),
     ...lines.filter(line=>/^ACTION CLIMAX P\d+:/.test(line)),
     buildMangaSfxLettering(script),
@@ -857,6 +859,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   });
   const title=extractScenarioTitle(source.bookMetadata?source.context:source.scenario);
   const sourceFacts=experimentalStoryFacts(source);
+  const revealLock=buildReaderRevealImageLock(source.panels.map(panel=>panel.text));
   const motionRules=buildMotionEffectRules(source.panels.map(panel=>panel.text),{japanese:true});
   const motionRule=motionRules.length?`${motionRules.join('\n')}\n`:'';
   const authoredDirection=source.userDirection?.trim();
@@ -951,6 +954,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
       plan.pageIntent && plan.pageIntent!==plan.reason && `演出: ${plan.pageIntent}`,
       composition && pageCompositionForeground(plan,source),
       actionStaging,
+      revealLock,
       ...spans, ...readingPairs,
       ...[...new Set(styles.map(style=>style||'NORMAL'))].map(style=>`画風 ${style}: ${recipes[style]||style}`),
       ...frames,
@@ -1023,7 +1027,7 @@ LETTERING: Dialogueの引用符内Bn本文だけ原文通り各一回、漫画�
 ${VERTICAL_DIALOGUE_GEOMETRY}
 ${sfxLettering}
 場面内の隣接/前後/向かい/席位置を移動/転換の根拠なく入替えない。画面左右の固定ではない。俯瞰/アオリ/切返し/アップ/望遠の奥行圧縮/寄引き/遮蔽と自然な移動を許容。登場指定を守り、全員を毎回横一列にしない。
-${readingFlowDirection(source)}
+${readingFlowDirection(source)}${revealLock?`\n${revealLock}`:''}
 ${MONOCHROME_FOCAL_READABILITY}
 BODY ACTING: 原文の身振り/視線/表情、head pitch/shoulder tension、重心/四肢支持/接触/強い短縮を保持。参照ポーズを反復しない。Camera距離/高低/側/レンズ/切取り固定。high/low/wide/telephoto/fisheye/rearを正面水平バストへ均さない。後姿に顔を捏造しない。
 ${motionRule}LIMB OWNERSHIP CHECK: 手→手首→肘→本人の肩、足→足首→膝→本人の腰を辿る。自然な遮蔽は隠す。余分/融合/分離/道具貫通/全身画角強制禁止。${limbDirection} 情報操作面は作中の読者/操作者/受取人へ向け、Camera通り表裏と文字を投影。漫画読者へ回転しない。
@@ -1099,7 +1103,7 @@ Dialogue: ${p.dialogueIds.length?(compact?compactDialogue[i]:fullDialogue[i]):'S
 ${p.breakout?`${p.breakout.required?'REQUIRED BREAKOUT: ' : ''}Intentional border breakout: ${p.breakout.part} of a character in P${i+1} crosses into adjacent P${p.breakout.into}. One continuous foreground layer; border and gutter disappear behind its connected silhouette and resume after it. 越境部の描法・身体はP${i+1}所属。受入枠の描法や別人物へ置換しない。 Keep source shoulder/hip ownership, no duplicate or detached limb. Keep adjacent faces, acting hands, key props and text readable. Contact across the edge only for a scripted simultaneous action; draw later possession in its own moment. ${p.breakout.required?'Keep this authored crossing visible; adjust neighboring negative space, never omit it or sever the body.':'If a clean crossing is impossible, keep the body inside its source panel.'}`:''}
 [END PAGE FRAME P${i+1}]`;
   }).join('\n')}
-${readingFlowDirection(source)}
+${readingFlowDirection(source)}${revealLock?`\n${revealLock}`:''}
 PANEL RENDERING MAP: 各PnのStyleが媒体を指定。コマ順保持。
 Identity is not a frozen drawing style. 年齢/髪/眼鏡/衣装/明示同一性を保ち、全可視人物をコマの媒体で描き直す。顔構造・目対顔/頭対体比・輪郭・影形の変更は意図した画風差。${colorMode==='monochrome'?'白黒の各FRAME MEDIUMを顔/髪/服/背景へ適用。NORMALのアニメ目/セル顔をGEKIGAへ持ち込まない。GEKIGAは遠景の脇役も細い解剖学的瞼/写実面/墨の顔影。水彩枠も墨線/紙白による白黒用の描法で、人物だけ別媒体にしない。実現のための拡大/切抜きは禁止。':'NORMALのアニメ目/セル顔をGEKIGAへ、不透明人物を水彩背景へ持ち込まない。GEKIGAは遠景の脇役も細い解剖学的瞼/写実面/墨の顔影。実現のための拡大/切抜きは禁止。水彩は顔/服/背景すべて透明顔料と紙白。'}隣接媒体/明暗を明確に切替え、表情/表面質感だけの変化にしない。
 ${hasCharacterReferences?'REFERENCES: identity and asset design; selected panel recipe determines drawing style, face/eye construction and body stylization. 参照の描法/目の大きさ/簡略顔を同一性として固定しない。年齢・顔の識別点・髪・肌色・眼鏡を保持し、設定資料の配置/ラベルを転載しない。':'TEXT-ONLY CAST IDENTITY: supplied character descriptions are sufficient; no character image attachment is required. Keep each named character recognizable across panels; render the story, not character-setting labels.'}${activeOutfit?(hasCharacterReferences?'Outfitは参照の服より優先。同一性/髪/眼鏡は保持。':'Outfitは人物設定の服より優先。同一性/髪/眼鏡は保持。'):''} ${referenceContext}
