@@ -39,7 +39,9 @@ test('downloaded bootstrap runs under process-only policy with unchanged parent 
   const root = await mkdtemp(join(base, 'entrypoint-policy-test-'));
   const childEnv = { ...process.env };
   // Do not feed PowerShell 7's inherited module search path to Windows PowerShell.
-  delete childEnv.PSModulePath;
+  for (const key of Object.keys(childEnv)) {
+    if (key.toLowerCase() === 'psmodulepath') delete childEnv[key];
+  }
   const parentPolicy = process.env.PSExecutionPolicyPreference;
   const ps = (command, env = childEnv) => spawnSync('powershell.exe', ['-NoProfile', '-Command', command], { encoding: 'utf8', env, timeout: 10000 });
   const policies = () => {

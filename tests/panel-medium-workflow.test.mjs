@@ -92,7 +92,9 @@ test('the first-image API keeps the approved text and sheets and appends one con
   const frames=[{x:.5,y:0,w:.5,h:1},{x:0,y:0,w:.5,h:1}];
   const link={panel:1,into:2,timing:'same_action',at:.5,part:'右手',contact:'箱'};
   const plan={count:2,layout:'free',composition:{layout:'free',frames,breakouts:[link]}};
-  const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},arc(){},fill(){}};
+  const clipSteps=[];
+  const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},arc(){},fill(){},
+    save(){clipSteps.push('save');},clip(){clipSteps.push('clip');},restore(){clipSteps.push('restore');}};
   const canvas={getContext:()=>ctx,toDataURL:()=>diagram};
   const h=setup({images:[sheet],getBuiltinPanelMediumReference:()=>null,
     experimentalPrepared:{plan,source:{panels:[{},{}]},approvedImagePrompt:'approved'},
@@ -107,6 +109,7 @@ test('the first-image API keeps the approved text and sheets and appends one con
     await assert.rejects(callback('generateImageCandidate',h.context)(text),err=>err===halt);
   }
   assert.deepEqual(captured,[{prompt:'approved',images:[sheet,diagram]},{prompt:'edited',images:[sheet]}]);
+  assert.deepEqual(clipSteps,['save','clip','restore']);
 });
 
 test('background coordinates leave the same camera, effects and dialogue in the Web, native and API image prompts',async()=>{
