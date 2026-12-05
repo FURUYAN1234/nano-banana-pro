@@ -1,37 +1,38 @@
 {
   "format": 1,
-  "version": "8.4.6",
-  "skillSha256": "30a7e68e80a8d5179d97dd7ff3b5361a8a3a8c7f27f61546dd15aa9ba3624441",
-  "reviewedAt": "2026-12-04T12:37:26.398Z",
-  "reviewedSince": "2026-12-04T09:44:05.633Z",
+  "version": "8.4.7",
+  "skillSha256": "21bea4474fb3e10080b23c9026792a186fa3cdc2df8ca6781d86f87f06282998",
+  "reviewedAt": "2026-12-05T06:57:15.154Z",
+  "reviewedSince": "2026-12-04T12:37:26.398Z",
   "sources": [
-    "Production request on scene changes and unoccupied beats after v8.4.5.",
-    "Bundled skill review of storyboard responsibilities, environment continuity, and app-authored MCP pages."
+    "User requested a common directing improvement, including the app-specific skill and the five-app production skill.",
+    "Compared existing skill instructions, the public distribution policy, shared user-visible scenario format, and the new directing and review request path."
   ],
   "findings": [
     {
+      "disposition": "updated",
+      "observation": "Reveal timing and stronger staging needed a concrete manuscript and finished-page check.",
+      "rule": "Mark the visible and withheld details in the existing panel action and read the completed page in order.",
+      "reason": "The rule applies to authored and imported scripts without changing the scenario format, camera or approval stages."
+    },
+    {
       "disposition": "already_covered",
-      "observation": "Scene landmarks and intentional quiet moments are established storyboard choices in the installed skill.",
-      "rule": "Use the authored scene and carry its visual landmarks across related panels; preserve approved dialogue and attention.",
-      "reason": "The new shared STEP2 guidance also reaches book-page authoring through the existing MCP contract. Repeating the wording in the tool description would introduce parallel rules."
+      "observation": "Existing rules cover camera, body staging, localized blur, and frame breakouts.",
+      "rule": "Carry the authored plans through the existing work steps.",
+      "reason": "No duplicate fixed camera, beat counts or separate reviewer is necessary."
     },
     {
       "disposition": "not_generalized",
-      "observation": "A separately authored script can be imported without running the app’s STEP2 draft step.",
-      "rule": "Treat an unoccupied beat as an optional decision by the script author, based on the story and approved script.",
-      "reason": "The imported-script contract still preserves the approved script. It is not a reason to change other apps, add a quota, or silently rewrite imported pages."
+      "observation": "Outside examples supplied inspiration and comparisons are work-specific.",
+      "rule": "Use independently authored arrangements, characters, text and observations.",
+      "reason": "The original examples and reference assets are not included in the bundled skill."
     }
   ],
   "checks": [
     {
-      "name": "Bundled skill review and public distribution contract",
+      "name": "Skill structure and distribution compatibility",
       "result": "passed",
-      "evidence": "Five tests passed in manga-skill-review.test.mjs and public-skill-distribution.test.mjs."
-    },
-    {
-      "name": "MCP and normal STEP2 prompt coverage",
-      "result": "passed",
-      "evidence": "Eight focused post-build cases passed, including MCP pairing and the common scenario prompt regression."
+      "evidence": "Quick validation of standalone and both five-app candidates, and 11 passing skill/reveal/content-policy cases in candidate-skill-tests.log."
     }
   ]
 }

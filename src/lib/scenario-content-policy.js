@@ -1,3 +1,5 @@
+import { SCENARIO_READER_REVEAL_RULES } from './final-panel-staging.js';
+
 const UNSAFE_SCENARIO_PATTERNS = [
   /\b(?:horror|body[ -]?horror|gore|gory|viscera|entrails|brain matter)\b/i,
   /\b(?:biological weapon|bio weapon|blood[ -]?(?:soaked|splattered|covered)|flesh wall|body cavity|internal organs?|intestines?)\b/i,
@@ -41,13 +43,16 @@ export const requestSafeScenarioContent = async ({
   onRetry = () => {},
   maxAttempts = 1
 }) => {
+  // This request boundary is used by the app to draft new scripts. The
+  // shared manuscript prompt and its output format also serve other callers.
+  const draftPrompt = `${initialPrompt}\n\n${SCENARIO_READER_REVEAL_RULES}`;
   let lastError = null;
   let lastResponse = null;
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const prompt = attempt === 0
-      ? initialPrompt
-      : `${initialPrompt}\n\n${SAFE_CONTENT_RETRY_INSTRUCTION}`;
+      ? draftPrompt
+      : `${draftPrompt}\n\n${SAFE_CONTENT_RETRY_INSTRUCTION}`;
     const response = await requestScenario(prompt);
     lastResponse = response;
 

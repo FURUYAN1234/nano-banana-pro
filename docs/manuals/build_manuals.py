@@ -218,6 +218,7 @@ page('大きく見せる動きを台本から選ぶ',
  ('body','完成ページは縮小して動作を読み、次に原寸で姿勢、手足の付け根、用具の取り付け位置を追います。不要な輪郭が装備に見える場合は、STEP4の自由入力修正で対象と残したい前景を示します。修正前後を履歴で比較してから保存します。'),
  refs=('fullguide',)),
 page('見せ場と読みやすさを両立する',
+ ('body','手掛かりや答えが最初に見えるコマを状況欄で確認します。驚きを残す場面では先に痕跡や反応を見せ、読者だけが先に知る構成ではその時間差を活かします。'),
  ('body','物語の最も効果的な瞬間に紙面を配分します。大コマと小コマ、寄りと引き、前後の距離、明暗、人物の動作と反応から強弱を付けます。静かな表情も、内容に合えば大きく見せられます。'),
  ('body','4～8コマの自由配置では、全コマを横長の帯にして縦積みする構成を除きます。複数ページ用に指定した縦2コマを禁止するものではありません。動作や気持ちを見せる無言コマは使えますが、コマ数を満たすだけの追加はしません。'),
  ('body','台詞、顔、手、小道具の接触など、話を読むために必要な場所を守ります。一枚の絵として成立する勢いのある誇張、自然な重なり、軽微な指定差は許容します。境界や身体の接続を検査器が確認できないことだけで、実画像の破綻と断定しません。'),
@@ -511,7 +512,7 @@ SYSTEM.append(page('入稿前に絵と文字を照合する',
 class Book:
  def __init__(self,path,title,pages):
   self.path=path; self.pages=pages; self.c=canvas.Canvas(str(path),pagesize=A4,pageCompression=1)
-  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-04')
+  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-05')
   self.y=0;self.number=0;self.layout=[]
  def para(self,text,style='body',gap=10):
   p=Paragraph(text,STYLES[style]);_,h=p.wrap(CW,1000)
@@ -563,7 +564,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月4日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月5日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -606,7 +607,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月4日更新' in p.extract_text() for p in r.pages)
+ assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月5日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:
