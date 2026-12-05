@@ -357,9 +357,42 @@ export function pageCastScope(composition,panel,panelText,castEntries) {
     .sort((a,b)=>b.alias.length-a.alias.length);
   const owner=b=>aliases.find(entry=>b.part.includes(entry.alias))?.name;
   const foregrounds=composition?.foregrounds||[];
+  const detail=arrivals.length>0 && arrivals.every(b=>owner(b) && b.contact && contactPartKind(b.part)!=='object' && breakoutTiming(b,panelText)==='same_action')
+    && !foregrounds.some(f=>f.panel===panel || f.over.includes(panel));
   return {incomingCast:arrivals.map(owner).filter(Boolean),
+    ...(detail?{contactDetail:true}:{}),
     sameActionCast:arrivals.filter(b=>breakoutTiming(b,panelText)==='same_action').map(owner).filter(Boolean),
     overlayCast:foregrounds.filter(f=>f.over.includes(panel)).map(f=>f.character),scriptedNames:foregrounds.map(f=>f.character)};
+}
+
+function contactPartKind(part) {
+  const name=part.normalize('NFKC').replace(/\([^()]*\)/g,'').trim().replace(/まで(?:の一続き|の輪郭)?$/u,'');
+  if (/(?:靴先|(?:靴|シューズ|ブーツ)の(?:先端|つま先|爪先)|(?:shoe|boot)[ -]?(?:toe|tip)|toe\s+of\s+(?:the\s+)?(?:shoe|boot))$/iu.test(name)) return 'shoe';
+  if (/(?:足先|つま先|爪先|足指|toes?)$/iu.test(name)) return 'foot';
+  if (/(?:前腕|腕|手首|手のひら|掌|手|指先|指|forearm|wrist|palm|hand|fingertips?|fingers?)$/iu.test(name)) return 'hand';
+  return 'object';
+}
+
+// Continue the approach through the seam. Pulling the tip toward the next
+// frame's centre would turn a descending gesture back uphill at a low seam.
+function contactLanding(start,seam,receiver,reach) {
+  const dx=seam[0]-start[0],dy=seam[1]-start[1];
+  const distance=Math.hypot(dx,dy);
+  const inside=()=>{
+    const center=frameCenter(receiver);
+    const amount=Math.min(.5,reach/Math.hypot(center[0]-seam[0],center[1]-seam[1]));
+    return seam.map((v,axis)=>v+(center[axis]-v)*amount);
+  };
+  if(distance<1e-9)return inside();
+  const end=[seam[0]+reach*dx/distance,seam[1]+reach*dy/distance];
+  let fraction=1;
+  for(const [a,b] of edges(polygon(receiver))) {
+    const atEnd=cross(a,b,end);
+    if(atEnd>=-1e-9)continue;
+    const atSeam=Math.max(0,cross(a,b,seam));
+    fraction=Math.min(fraction,.85*atSeam/(atSeam-atEnd));
+  }
+  return fraction<.01?inside():seam.map((v,axis)=>v+(end[axis]-v)*fraction);
 }
 
 // 同じ一点でも、幅の異なるコマでは枠内の座標が異なる。両側に同じ通過点を渡す。
@@ -374,23 +407,22 @@ export function breakoutFrameDirections(composition, rects, panels) {
     const receivingEdge=breakoutEdge(target,source);
     const contact=b.contact?.trim();
     const moment=breakoutTiming(b,panels[b.into-1]?.text);
-    let landing='';
+    let landing='',anatomy='';
     if(moment==='same_action'&&contact) {
-      // A point toward the centroid stays inside a convex receiving frame, even
-      // at a slanted seam. Limit the step by both frames to keep it within reach.
-      const center=frameCenter(target);
-      const distance=Math.hypot(center[0]-point[0],center[1]-point[1]);
       const reach=.12*Math.min(source.w,source.h,target.w,target.h);
-      const step=Math.min(.2,reach/distance);
-      const end=point.map((value,axis)=>value+step*(center[axis]-value));
       const start=frameCenter(source).map((value,axis)=>point[axis]+.65*(value-point[axis]));
+      const end=contactLanding(start,point,target,reach);
+      const kind=contactPartKind(b.part);
       const strokes=directions[b.panel-1].contactStrokes??=[];
-      strokes.push({start,seam:point,tip:end,width:.075*Math.min(source.w,source.h,target.w,target.h)});
+      strokes.push({kind,start,seam:point,tip:end,sharedEdge:[a,z],source:b.panel-1,target:b.into-1,width:.075*Math.min(source.w,source.h,target.w,target.h)});
       landing=`接点「${contact}」=P${b.into}内 ${local(target,end)}`;
+      if(kind==='shoe')anatomy='送り側に膝・足首・一足の靴の履き口と踵を置く。足首がその履き口に収まり、靴の前部だけが境を越えて対象に触れる。';
+      if(kind==='foot')anatomy='送り側のすねから同じ足首と踵を通して足先が対象へ届く。';
+      if(kind==='hand')anatomy='送り側の肩・肘から一本の前腕を通し、同じ手首から先の掌・指で対象に触れる。';
       const actions=directions[b.into-1].contactActions??=[];
-      actions.push(`${landing}付近で、P${b.panel}から続く${b.part}の先端が対象に直接触れる。対象はこの一か所。反応する表情はその人自身の頭に、別の人物の演技は受け側に描く。`);
+      actions.push(`${landing}付近で、P${b.panel}から続く${b.part}の先端が対象に直接触れる。物に触れるのはこの一続きの部位。接点の奥に対象の反応とこの場面の背景を描く。`);
     }
-    directions[b.panel-1].outgoing=`P${b.panel}.${edge} ${local(source)} 付近に${b.part}の通過点。元の画角のまま身体を辺の近くに構え、自然な長さで通し、先端は辺の向こう。${landing?landing+'付近まで一続き。':''}`;
+    directions[b.panel-1].outgoing=`P${b.panel}.${edge} ${local(source)} 付近に${b.part}の通過点。元の画角のまま身体を辺の近くに構え、自然な長さで通し、先端は辺の向こう。${landing?landing+'付近まで一続き。':''}${anatomy}`;
     const timing=moment==='same_action'
       ? `この一動作は越えてくる部位が一度だけ演じる。${contact?`「${contact}」をその先端に置く。`:''}このコマのCameraは周囲の奥行き・見える対象に使う。`
       : moment==='separate_moment'
@@ -596,7 +628,8 @@ const EXPRESSIVE_BORDER_AUTHORING = `【変形枠と複数の前景】曲線や�
 
 const ACTION_CLIMAX_AUTHORING = '【高速アクションの山場】接近・跳躍・滑降などでは運動量の大きい一瞬を選ぶ。運動の起点、最もレンズに近づく部位、抜ける方向を先に紙面へ置く。何を蹴る・押す・支点に回るのか、重心がどこへ移ったかを状況行に描ける言葉で書く。超広角なら奥の顔からねじった胴を通り、手前の部位が何倍にも迫る斜線を作る。動きに合う流線の束を主役の背後に、実際に音が出る瞬間は短い描き文字を音源横の余白に設計する。前後の小コマで溜めと静止を読ませる。無音・効果線なし等の指定は対象コマに適用する。越境は受けコマの方向と部位を通す空間をplacementに記す。原文のカメラ・動作・読順を保ち、静かな話や望遠には固有の間合いを残す。';
 const BREAKOUT_AUTHORING = '枠越えを使う場合、両コマの状況を書く前にbreakoutsの各要素へtimingとatを記す。timingは一つの身体で続けて演じる同じ瞬間なら"same_action"、受け側に別時点の演技を描くなら"separate_moment"。atは双方が共有する線分上の通過点の割合（0より大きく1未満、水平なら左端、その他は上端から）。指定の動線と撮影位置に合う点を選ぶ。partには実際に境を越える部分を書く。送り側でその部位を支える関節は送り側の状況に記し、別の肢として受け側に出さない。接触がある同一動作ならcontactに台本の接触対象を書く。接触対象を共有辺のすぐ内側に一つ置き、送り側の姿勢をそこへ自然に届く距離に決める。本人の顔・表情はその一体で見せる。受け側のCameraと状況には、届いた部位と対象の変化、そこにいる別人の反応や周囲を割り当てる。同じ瞬間を描く受け側に本人の別角度の寄りや、その場でもう一度触る手を追加しない。別時点の再登場はその時間の変化を明記する。';
-export const SCENARIO_PAGE_COMPOSITION = `${BASE_SCENARIO_PAGE_COMPOSITION}\n${BREAKOUT_AUTHORING}\n${EXPRESSIVE_BORDER_AUTHORING}\n${ACTION_CLIMAX_AUTHORING}`;
+const CONTACT_RECEIVER_AUTHORING = '同じ瞬間の接触では受け側の状況を、物の変化と周囲の人物の反応から書く。送り側の支持足・肩・関節の姿勢は送り側に一度だけ置く。共有辺でつながる前景は指定の部位と接点だけ。';
+export const SCENARIO_PAGE_COMPOSITION = `${BASE_SCENARIO_PAGE_COMPOSITION}\n${BREAKOUT_AUTHORING}\n${CONTACT_RECEIVER_AUTHORING}\n${EXPRESSIVE_BORDER_AUTHORING}\n${ACTION_CLIMAX_AUTHORING}`;
 
 export function scenarioPageCompositionInstruction(mode, fixedPanelCount) {
   const book = readBookPageMode(mode);

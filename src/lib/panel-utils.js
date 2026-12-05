@@ -2100,6 +2100,8 @@ const namedCastSubgroups = (context, castList) => {
   return [...new Map(groups.map(group=>[[...group].sort().join('\0'),group])).values()];
 };
 
+export const CONTACT_DETAIL_CAST_RULE = 'CONTACT DETAIL: このコマの見える人体は共有辺から届いた部位。独立した人物は0人。背景と物を描き、接点へ伸びる輪郭は送り側の人物から一続きにする。';
+
 export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
   fullPanelText = stripSourceMetadata(fullPanelText);
   const compact = Boolean(options.compact);
@@ -2437,6 +2439,11 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
       : `CRITICAL CAST PLACEMENT: Include ${mainFocus}; optical focus follows Camera/Action, not cast count.\n${cloneWarning}${spatialConstraint}`);
   } else {
     // 登場キャラクターが検出されなかった場合でも、キャスト全体から除外指示を出すことは可能
+    if (options.contactDetail && sameActionCast.size && !hasMob && !hasBroadGroupCue && !hasCountedCastGroup
+      && !scriptedDepictions.length && !referenceRoles.unresolvedReferences.length
+      && !/顔|表情|頭部|全身|上半身|胴体|肩越し|\b(?:face|torso|portrait|crowd)\b|full[ -]body|over[ -]the[ -]shoulder/iu.test(actionText)) {
+      return castScope+CONTACT_DETAIL_CAST_RULE;
+    }
     if ((hasBroadGroupCue || hasCountedCastGroup) && !sameActionCast.size) {
       return castScope+(compact
         ? `CRITICAL CAST PLACEMENT: broad group cue is required by the action; draw the relevant visible group, one generic adult for any non-cast speaker, and never duplicate the same character.`

@@ -4,7 +4,7 @@ export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } f
 import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
 import { readBookPageMode } from './page-production-contract.js';
-import { collectCastNameEntries, collectDialogueQuotes, extractActionOnly, extractDialogueOnly, extractEmotionStyle, cleanCastList, stripWeightTags, extractCastLimitRule, buildActorMediumInstruction, buildIdentityMatrix, buildNormalPanelRendering, resolveScriptedReferenceRoles, buildScriptedReferenceRoleInstruction } from './panel-utils.js';
+import { collectCastNameEntries, collectDialogueQuotes, extractActionOnly, extractDialogueOnly, extractEmotionStyle, cleanCastList, stripWeightTags, CONTACT_DETAIL_CAST_RULE, extractCastLimitRule, buildActorMediumInstruction, buildIdentityMatrix, buildNormalPanelRendering, resolveScriptedReferenceRoles, buildScriptedReferenceRoleInstruction } from './panel-utils.js';
 import { buildImageQualityContract, FUNCTIONAL_SURFACE_ORIENTATION_LOCK, OBJECT_GEOMETRY_LOCK, BODY_ACTING_BASELINE, EXPRESSIVE_DIRECTION, FUNCTIONAL_SURFACE_PROJECTION_RULE, HEAD_VOLUME_LOCK, buildMotionEffectRules, SKIN_LIGHTING, WARDROBE_COMPONENT_LOCK } from './shared-image-quality.js';
 import { COMPACT_EMOTION_STYLES, GEKIGA_FACE_CONSTRUCTION, SYSTEM_VERSION } from './constants.js';
 import { extractScenarioTitle, buildMangaWatermark, PROMPT_PROVIDER_FAMILIES, normalizePromptProviderFamily, buildMonochromePanelInkLock } from './prompt-assembler.js';
@@ -39,7 +39,7 @@ const fail = message => { throw new Error(`実験的コマ割り: ${message}`); 
 const cancelled = signal => { if (signal?.aborted) throw new DOMException('実験を停止しました。', 'AbortError'); };
 const direction = (text, name) => String(text).match(new RegExp(`\\[${name}:\\s*([^\\]]+)\\]`, 'i'))?.[1]?.trim() || '';
 
-export const EXPERIMENTAL_PROMPT_REVISION = 80;
+export const EXPERIMENTAL_PROMPT_REVISION = 81;
 const EXPERIMENTAL_INSPECTION_VERSION = 12;
 const EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS = 15000;
 const READING_FLOW_DIRECTION = `READING FLOW WITH ACTING: preserve camera strength, drawing quality, style, expression and dramatic energy. 最初の吹き出し→主動作/反応→次コマへ、場面に根拠のある視線・身振り・道具の向き・奥行き・明暗・余白で誘導。矢印、強制左向き整列、同一ポーズは禁止。読みやすさのために遠近や演技を弱めず、後ろ姿を振り向かせず、必要人物/道具を消さず、全コマを静かにしない。焦点の大胆な強調と明瞭なコマ間を両立。{cameraRule}Characters never look at the viewer or camera lens; 視線は場面内の人/物/出来事へ。正面顔だけでカメラ目線と判定せず、動機のある首向き/表情、隠れた目、手元接写を保持。任意の誘導が物語と競合したら誘導を省き、物語の勢いは残す。`;
@@ -781,6 +781,16 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
     finishReason:response.finishReason,characters:response.text.length,attachedImages:spatial.images.length,requests:1};
 }
 
+function depictsDynamicAction(text) {
+  const actions=/蹴|跳|飛び|滑[降走りる]|疾走|駆け|突[き進]|踏み込|振り抜|走り抜|飛び出|\b(?:dash|jump|leap|lung(?:e|ing)|skat(?:e|ing)|rush|sprint|swing|plung(?:e|ing))/giu;
+  return [...text.matchAll(actions)].some(match=>{
+    const before=text.slice(Math.max(0,match.index-30),match.index);
+    const after=text.slice(match.index+match[0].length);
+    if(/(?:\b(?:never|without|no|not|avoid(?:s|ed)?)\s+(?:(?:a|an|any|[a-z]+ly)\s+)*)$/iu.test(before))return false;
+    return !/^(?:[りびみきぎけ]?[出込抜上立進]?[まばらがかさわしけきりびみい]?(?:ない|なかった|なく|ません|ず|ぬ)|[ぁ-ゖ]{0,4}(?:ことはない|わけではない|はしない|もしない))/u.test(after);
+  });
+}
+
 function actionClimaxDirection(plan,source) {
   const c=plan.composition;
   if(!c||plan.layout!=='free')return '';
@@ -789,7 +799,7 @@ function actionClimaxDirection(plan,source) {
     const p=source.panels[number-1];
     if(!p||!/超広角|広角|短縮|すれすれ|極端なアオリ|wide[ -]?angle|foreshorten|extreme low/i.test(p.camera)
       ||/望遠|telephoto/i.test(p.camera))return false;
-    return /蹴|跳|飛び|滑[降走りる]|疾走|駆け|突[き進]|踏み込|振り抜|走り抜|飛び出|dash|jump|leap|lunge|skate|rush|sprint|swing|plunge/i.test(extractActionOnly(p.text,source.castList));
+    return depictsDynamicAction(extractActionOnly(p.text,source.castList));
   });
   if(!hero)return '';
   const overlay=c.foregrounds?.find(f=>f.panel===hero);
@@ -937,6 +947,11 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   const fullBleed=Boolean(plan.composition?.bleed.length);
   const noPageTitle=pageTitleSuppression(fullBleed);
   const castRules=plan.panels.map(p=>experimentalCastRule(p,source,colorMode).split('\n'));
+  const contactDetails=castRules.map(rules=>rules.includes(CONTACT_DETAIL_CAST_RULE));
+  const contactMedium=(index,style)=>{
+    const texture={POP_ART:'太い輪郭と規則的なBen-Day網点',SKETCH:'鉛筆の線とハッチング',GEKIGA:'細いペンの交差線と光の抜き',WATERCOLOR:'紙白とにじむ薄い絵具'}[style];
+    return `FRAME MEDIUM P${index+1} — ${style}: 受け側の物と背景に${texture||style+'の描法'}を使う。接点まで続く部位は送り側の画材・照明を引き継ぐ。`;
+  };
   const monochromeIdentity = colorMode === 'monochrome' ? buildIdentityMatrix(source.castList, {monochrome:true}) : '';
   const referenceCast = effectiveProviderFamily===PROMPT_PROVIDER_FAMILIES.CHATGPT ? stripWeightTags(cleanCastList(source.castList,scopedOutfit?'':activeOutfit)) : cleanCastList(source.castList,scopedOutfit?'':activeOutfit);
   // Share the four-panel lettering boundary: Bn values are printable, while
@@ -976,6 +991,8 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
         `[PAGE FRAME P${number} | ${physicalPanelPosition(rect,plan.layout==='free'?rects:null)}${number===plan.count?' | FINAL ENDING':''}]`,
         `rect=${JSON.stringify(rect)}; source beat=${panel.sourcePanel}; kind=${panel.kind};`,
         `Camera: ${original.camera}; Style: ${original.style||'NORMAL'}; Action: ${contactActions[index]||action||panel.action}`,
+        contactDetails[index] && getPanelShotExecution(original.camera,{compact:true,contactDetail:true}),
+        contactDetails[index] && contactMedium(index,original.style),
         crossingDirections[index].outgoing,
         ...crossingDirections[index].incoming,
         panelOutfits[index] && `FRAME OUTFIT: ${panelOutfits[index]}`,
@@ -1040,9 +1057,9 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
       return `[PAGE FRAME P${i+1} | ${physicalPanelPosition(rects[i],plan.layout==='free'?rects:null)}${i===plan.count-1?' | FINAL ENDING':''}]
 rect=${JSON.stringify(rects[i])}; source beat=${p.sourcePanel}; kind=${p.kind};
 Camera: ${orig.camera}; Style: ${orig.style}; Action: ${contactActions[i]||sourceAction}${crossingDirections[i].outgoing?'\n'+crossingDirections[i].outgoing:''}
-${getPanelShotExecution(orig.camera,{compact:true,breakout:p.breakout,foreground:plan.composition?.foregrounds?.find(f=>f.panel===i+1)})}
-${panelOutfits[p.sourcePanel-1]?`FRAME OUTFIT: ${panelOutfits[p.sourcePanel-1]}\n`:''}FRAME MEDIUM P${i+1} — ${orig.style}: Apply the shared ${orig.style} recipe in this frame. ${incoming.length?'LOCAL ACTORS ONLY; incoming foreground keeps SOURCE MEDIUM.':''}
-${buildMonochromePanelInkLock(orig.text,monochromeIdentity)}
+${getPanelShotExecution(orig.camera,{compact:true,contactDetail:contactDetails[i],breakout:p.breakout,foreground:plan.composition?.foregrounds?.find(f=>f.panel===i+1)})}
+${panelOutfits[p.sourcePanel-1]?`FRAME OUTFIT: ${panelOutfits[p.sourcePanel-1]}\n`:''}${contactDetails[i]?contactMedium(i,orig.style):`FRAME MEDIUM P${i+1} — ${orig.style}: Apply the shared ${orig.style} recipe in this frame. ${incoming.length?'LOCAL ACTORS ONLY; incoming foreground keeps SOURCE MEDIUM.':''}`}
+${contactDetails[i]?'':buildMonochromePanelInkLock(orig.text,monochromeIdentity)}
 ${castRules[i].filter(rule=>(commonCast.get(rule)?.length??0)<2).join('\n')}
 Dialogue: ${p.dialogueIds.length?compactDialogue[i]:'SILENT'}${frameLettering(orig.text)}
 ${incoming.join('\n')}${edge?`\nCROSSING EDGE: P${i+1}.${edge} -> P${p.breakout.into}.${opposite[edge]}. 指定部位を共有辺へ。`:''}
@@ -1140,10 +1157,10 @@ ${sceneOutfit}${[...sharedMedia].map(([style, panels])=>`SHARED FRAME MEDIUM REC
     return `${!contactActions[i]&&(i===0||plan.panels[i-1].sourcePanel!==p.sourcePanel)?sourceFacts[p.sourcePanel-1]+'\n':''}[PAGE FRAME P${i+1} | ${physicalPanelPosition(rects[i],plan.layout==='free'?rects:null)}${i===plan.count-1?' | FINAL ENDING':''}]
 rect=${JSON.stringify(rects[i])}; source beat=${p.sourcePanel}; kind=${p.kind};
 ${compact?'Camera:':'Inside this frame — Camera:'} ${p.camera}; Style: ${orig.style||'preserve source/reference art style'}; Action: ${contactActions[i]||p.action}${crossingDirections[i].outgoing?'\n'+crossingDirections[i].outgoing:''}
-${getPanelShotExecution(p.camera,{compact:true,breakout:p.breakout,foreground:plan.composition?.foregrounds?.find(f=>f.panel===i+1)})}${panelOutfits[p.sourcePanel-1]?`\nFRAME OUTFIT: ${panelOutfits[p.sourcePanel-1]}`:''}
-${recipe?`FRAME MEDIUM P${i+1} — ${orig.style}: ${incoming.length?'LOCAL ACTORS ONLY; incoming foreground keeps its SOURCE MEDIUM and source Camera. ':''}${recipe}${compact&&orig.style!=='GEKIGA'?' ALL ACTORS.':' Every visible actor in this frame: 脇役も同じ媒体で描き、見える顔を全て再構築。主役だけでは不可。同一性/感情/視線/脚本上の見え方を保持。'}`:''}
+${getPanelShotExecution(p.camera,{compact:true,contactDetail:contactDetails[i],breakout:p.breakout,foreground:plan.composition?.foregrounds?.find(f=>f.panel===i+1)})}${panelOutfits[p.sourcePanel-1]?`\nFRAME OUTFIT: ${panelOutfits[p.sourcePanel-1]}`:''}
+${contactDetails[i]?contactMedium(i,orig.style):recipe?`FRAME MEDIUM P${i+1} — ${orig.style}: ${incoming.length?'LOCAL ACTORS ONLY; incoming foreground keeps its SOURCE MEDIUM and source Camera. ':''}${recipe}${compact&&orig.style!=='GEKIGA'?' ALL ACTORS.':' Every visible actor in this frame: 脇役も同じ媒体で描き、見える顔を全て再構築。主役だけでは不可。同一性/感情/視線/脚本上の見え方を保持。'}`:''}
 
-${colorMode==='monochrome'?buildMonochromePanelInkLock(orig.text+'\n'+p.action,monochromeIdentity)+'\n':''}${buildActorMediumInstruction(orig.style,colorMode)}
+${colorMode==='monochrome'?buildMonochromePanelInkLock(orig.text+'\n'+p.action,monochromeIdentity)+'\n':''}${contactDetails[i]?'':buildActorMediumInstruction(orig.style,colorMode)}
 ${castRule}
 Dialogue: ${p.dialogueIds.length?(compact?compactDialogue[i]:fullDialogue[i]):'SILENT'}${frameLettering(orig.text)}${incoming.length?'\n'+incoming.join('\n'):''}${edge?`\nCROSSING EDGE: P${i+1}.${edge} -> P${p.breakout.into}.${opposite[edge]}. 指定部位そのものをこの共有辺へ配置。他の手足だけの越境で代用しない。`:''}
 ${p.breakout?`${p.breakout.required?'REQUIRED BREAKOUT: ' : ''}Intentional border breakout: ${p.breakout.part} of a character in P${i+1} crosses into adjacent P${p.breakout.into}. One continuous foreground layer; border and gutter disappear behind its connected silhouette and resume after it. 越境部の描法・身体はP${i+1}所属。受入枠の描法や別人物へ置換しない。 Keep source shoulder/hip ownership, no duplicate or detached limb. Keep adjacent faces, acting hands, key props and text readable. Contact across the edge only for a scripted simultaneous action; draw later possession in its own moment. ${p.breakout.required?'Keep this authored crossing visible; adjust neighboring negative space, never omit it or sever the body.':'If a clean crossing is impossible, keep the body inside its source panel.'}`:''}

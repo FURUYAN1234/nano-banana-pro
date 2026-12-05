@@ -249,7 +249,7 @@ export const sharePanelShotExecution = (prompt) => {
 };
 
 // Turn a shot label into observable framing cues; never replace explicit crop/angle.
-export const getPanelShotExecution = (camera = '', { compact = false, breakout = null, foreground = null } = {}) => {
+export const getPanelShotExecution = (camera = '', { compact = false, breakout = null, foreground = null, contactDetail = false } = {}) => {
   const text = affirmativeCameraText(camera);
   const cues = [];
   const full = FULL_BODY_SHOT_RE.test(text);
@@ -261,6 +261,15 @@ export const getPanelShotExecution = (camera = '', { compact = false, breakout =
   const telephoto = /telephoto|long[ -]lens|望遠|長焦点|長い焦点距離/i.test(text);
   // Camera aim is distinct from a level panel border, table edge or held prop.
   const horizontal = /水平に(?:撮|構え|向け|捉え)|水平(?:の|な)?(?:視点|カメラ|撮影|視線)|(?:カメラ|視点|撮影方向|光軸)(?:は|を|が)?水平|(?:^|[、。;；\s])水平(?=[、。;；]|$)|\bhorizontal(?:ly)?(?:\s+(?:aim|camera|view|shot|looking|pointing|filming)|(?=\s*[,;.]|$))|level aim/i.test(text);
+  if (contactDetail) {
+    if (elevation === 'high') cues.push('指定の俯角から接触面の上面と背景の奥行きを見る');
+    if (elevation === 'low') cues.push(horizontal ? '低い視点から水平に接触面を狙う' : '指定の仰角から接点と道具の下面を見る');
+    if (telephoto) cues.push('長焦点で接点と背景の奥行きを圧縮');
+    if (fisheye) cues.push('魚眼の周辺湾曲を保持');
+    if (close) cues.push('届いた先端と対象へ寄る');
+    cues.push('受け側の撮影位置・向き・ロールを物と周囲に投影。越境部は送り側からの輪郭を保つ');
+    return `SHOT EXECUTION: ${cues.join('。')}。`;
+  }
   if (elevation === 'high' || (elevation === 'low' && !horizontal)) cues.push(PANEL_SHOT_EXECUTION_ORDER);
   // The shared facial contract already limits acting to visible features. Reinforce
   // it at shots that explicitly hide faces, without repeating it in every frame.

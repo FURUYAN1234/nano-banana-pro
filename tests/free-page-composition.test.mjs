@@ -121,6 +121,10 @@ try {
       assert.match(peak,/描き文字/);
       assert.match(prompt,/P1 → P2/);
       assert.doesNotMatch(compile(input.scenario,mode,refs),/ACTION CLIMAX/);
+      const gentle=dynamic.replace('ユウが前方へ踏み込む。拳を突き出し、窓が大きく開く。','ユウはまだ大きく踏み込まない。つま先をそっと床に触れさせる。');
+      assert.doesNotMatch(compile(gentle,mode,refs),/ACTION CLIMAX/);
+      assert.match(compile(gentle.replace('そっと床に触れさせる','床に触れさせた後、前へ跳ぶ'),mode,refs),/ACTION CLIMAX P1:/);
+      assert.match(compile(gentle.replace('そっと床に触れさせる','離れた足場へ跳ぶはずだ'),mode,refs),/ACTION CLIMAX P1:/);
       const silent=compile(dynamic.replace('拳を突き出し','擬音・速度線は使わない。拳を突き出し'),mode,refs);
       const silentPeak=silent.match(/^ACTION CLIMAX P1:.*$/m)?.[0] || '';
       assert.match(silentPeak,/重心/);

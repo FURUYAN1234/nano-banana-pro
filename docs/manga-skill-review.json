@@ -1,15 +1,16 @@
 {
   "format": 1,
   "version": "8.4.7",
-  "skillSha256": "82935b2bde1e5168dab6f35e7ce69885147495d9ccab86acca277c7436f1890a",
-  "reviewedAt": "2026-12-05T13:07:14.104Z",
-  "reviewedSince": "2026-12-05T11:06:21.674Z",
+  "skillSha256": "16f4a329a3509c237006ecc943f341067dd265acc8be56823a7054e41c32f6bc",
+  "reviewedAt": "2026-12-05T14:17:29.959Z",
+  "reviewedSince": "2026-12-05T13:07:14.104Z",
   "sources": [
     "User requested a common directing improvement, including the app-specific skill and the five-app production skill.",
     "Compared existing skill instructions, the public distribution policy, shared user-visible scenario format, and the new directing and review request path.",
     "Reviewed rendered adjacent-panel samples and user feedback concerning a visibly overlong arm and a second limb in the receiving panel.",
     "Compared two original pages against their scripts: the crossing hand and the crossing shoe touched a different object or continued into a separately drawn limb.",
-    "Blind first-image reviews on two crossing scenes and one silent clock scene in the candidate workflow."
+    "Blind first-image reviews on two crossing scenes and one silent clock scene in the candidate workflow.",
+    "Compared the original images, their recorded STEP2 scenes and their sent image instructions. A second receiving hand or ankle appeared despite a single intended contact."
   ],
   "findings": [
     {
@@ -53,6 +54,12 @@
       "observation": "A shoe could touch the target with two ankles, and a clock could show both hands at the hour numeral.",
       "rule": "Stage the part that crosses separately from its supporting joints and inspect the visible hands or pointers that establish a reading.",
       "reason": "Both the physical connection and the shown value can carry a story without dialogue."
+    },
+    {
+      "disposition": "updated",
+      "observation": "A receiving detail shot requested visible head and shoulder planes even when its only human element was the reaching hand.",
+      "rule": "Apply the receiving camera and medium to the contact surface. Check the shoe opening as well as the toe. Keep an independently scripted actor in the same frame.",
+      "reason": "This preserves the intended action in the first drawing and leaves dialogue and later appearances intact."
     }
   ],
   "checks": [
@@ -80,6 +87,11 @@
       "name": "First-pass layout and readout instructions",
       "result": "passed",
       "evidence": "Unit coverage verifies a single crossing guide, its shared edge and target coordinates, exclusions for edited prompts, repairs and a full input list, and separate positions for three clock readings. Actual image outcomes are checked separately."
+    },
+    {
+      "name": "Receiving detail and continuous anatomy",
+      "result": "passed",
+      "evidence": "43 related composition tests passed. The two saved contact scenes produced connected guides in a browser Canvas. The contained scene produced none. The standalone and both five-app skill directories passed quick_validate.py."
     }
   ]
 }

@@ -55,6 +55,14 @@ try {
     const [stroke]=result.strokes;
     assert.deepEqual(stroke.seam,[.52,.7]);
     assert.ok(stroke.start[0]>.52 && stroke.tip[0]<.52 && stroke.tip[0]>0);
+    // The toe keeps travelling toward the floor on the other side of this low seam.
+    assert.ok(stroke.start[1]<stroke.seam[1] && stroke.tip[1]>stroke.seam[1]);
+    assert.equal(stroke.kind,'shoe');
+    const guideKind=part=>c.pageContactGuide({...layout,composition:{...layout.composition,breakouts:[{...link,part}]}},[{},{}]).strokes[0].kind;
+    assert.equal(guideKind('左膝から赤いタップシューズの靴先までの一続き'),'shoe');
+    assert.equal(guideKind('踊り手の左足と靴'),'object','a whole crossing shoe must not be reduced to its toe');
+    assert.equal(c.pageContactGuide({...layout,composition:{...layout.composition,breakouts:[{...link,part:'ユウの右前腕と指先'}]}},[{},{}]).strokes[0].kind,'hand');
+    assert.equal(c.pageContactGuide({...layout,composition:{...layout.composition,breakouts:[{...link,part:'手に持った紙の端'}]}},[{},{}]).strokes[0].kind,'object');
     const targetX=Math.round(100*stroke.tip[0]/frames[1].w);
     const targetY=Math.round(100*stroke.tip[1]);
     const directions=c.breakoutFrameDirections(layout.composition,frames,[{},{}]);
@@ -65,7 +73,7 @@ try {
     assert.equal(c.pageContactGuide({count:4,layout:'two_columns'},[]),null);
     const request={prepared:{plan:layout,source:{panels:[{},{}]},approvedImagePrompt:'approved'},prompt:'approved',inputCount:1,showTitle:true};
     const paths=[];
-    const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(x,y){paths.push([x,y]);},closePath(){},stroke(){},arc(){},fill(){}};
+    const ctx={fillRect(){},save(){},restore(){},clip(){},beginPath(){},moveTo(){},lineTo(x,y){paths.push([x,y]);},closePath(){},stroke(){},arc(){},fill(){}};
     const canvas={getContext:()=>ctx,toDataURL:()=> 'data:image/png;base64,iVBORw=='};
     const attachment=firstPassContactAttachment(request,()=>canvas);
     assert.equal(attachment.role,'page_contact_geometry');
@@ -226,6 +234,7 @@ try {
       assert.ok(frame(2).includes('閉まった'));
       assert.ok(!frame(3).includes(landing[0]));
       assert.deepEqual(plan.expectedCast[1].names,['係員']);
+      assert.doesNotMatch(frame(2),/CONTACT DETAIL:/u);
       assert.ok(plan.panels[1].action.includes(sourceAction)&&!plan.panels[1].action.includes(otherPose),'the review must assess the same authored event as the drawing');
       assert.equal(source.panels[1].camera,plan.panels[1].camera);
       if(colorMode==='color'&&imageReferenceCount===1){
@@ -233,6 +242,30 @@ try {
         const separate=await m.prepareExperimentalManga(later,async()=>JSON.stringify(reply));
         assert.ok(separate.prompt.includes(otherPose),'the other moment keeps its own staging');
         assert.ok(!separate.prompt.includes(landing[0]));
+      }
+    }
+  });
+
+  test('a contact detail draws the receiving surface through the original lens and leaves its actor in the source',async()=>{
+    const frames=[{x:.5,y:0,w:.5,h:.4},{x:0,y:0,w:.5,h:.4},{x:0,y:.4,w:1,h:.2},{x:.5,y:.6,w:.5,h:.4},{x:0,y:.6,w:.5,h:.4}];
+    const staged={layout:'free',frames,heroPanels:[1],reason:'右手の触れた紙を受け側で明かす。',foregrounds:[],bleed:[],breakouts:[{panel:1,into:2,part:'ユウの右手',timing:'same_action',contact:'紙の鳥'}]};
+    for(const [colorMode,providerFamily,imageReferenceCount] of [['color','chatgpt',1],['color','chatgpt',0],['monochrome','chatgpt',1],['color','gemini',1]]){
+      const input={...inputFor(staged),colorMode,providerFamily,imageReferenceCount};
+      const camera='ユウの右前上方からの望遠俯瞰。指と紙の鳥に寄る。';
+      input.scenario=input.scenario.replace('[2コマ目]\n[Camera: 斜め上から俯瞰]\n[EMOTION: NORMAL]\n状況: ユウが幕を支える。',
+        '[2コマ目]\n[Camera: '+camera+']\n[EMOTION: POP_ART]\n状況: ユウの右手が共有辺から続き、紙の鳥が揺れる。');
+      const prepare=async input=>m.prepareExperimentalManga(input,async()=>JSON.stringify(planFor(m.readExperimentalSource(input))));
+      const result=await prepare(input);
+      const frame=(prompt,i)=>prompt.split('[PAGE FRAME P'+i+' |')[1].split('[END PAGE FRAME P'+i+']')[0];
+      const receiving=frame(result.prompt,2);
+      assert.match(receiving,/CONTACT DETAIL:/);
+      assert.ok(receiving.includes(camera)&&receiving.includes('紙の鳥が揺れる')&&receiving.includes('確認2'));
+      assert.ok(receiving.includes('POP_ART'));
+      assert.doesNotMatch(receiving,/ACTOR MEDIUM:|頭\/肩の上面|頭頂・肩上面|反応する表情はその人自身の頭|ALL ACTORS/);
+      assert.doesNotMatch(frame(result.prompt,3),/CONTACT DETAIL:/);
+      if(colorMode==='color'&&imageReferenceCount===1&&providerFamily==='chatgpt'){
+        const crowd=await prepare({...input,scenario:input.scenario.replace('紙の鳥が揺れる。','紙の鳥が揺れる。奥では観客が足を止める。')});
+        assert.doesNotMatch(frame(crowd.prompt,2),/CONTACT DETAIL:/);
       }
     }
   });
