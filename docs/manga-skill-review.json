@@ -1,12 +1,13 @@
 {
   "format": 1,
   "version": "8.4.7",
-  "skillSha256": "21bea4474fb3e10080b23c9026792a186fa3cdc2df8ca6781d86f87f06282998",
-  "reviewedAt": "2026-12-05T06:57:15.154Z",
-  "reviewedSince": "2026-12-04T12:37:26.398Z",
+  "skillSha256": "d3e288df7b1e4ee3c7e08e31128e0ddd5f312283fbc443a47d92647e6c3ac203",
+  "reviewedAt": "2026-12-05T09:44:11.716Z",
+  "reviewedSince": "2026-12-05T06:57:15.154Z",
   "sources": [
     "User requested a common directing improvement, including the app-specific skill and the five-app production skill.",
-    "Compared existing skill instructions, the public distribution policy, shared user-visible scenario format, and the new directing and review request path."
+    "Compared existing skill instructions, the public distribution policy, shared user-visible scenario format, and the new directing and review request path.",
+    "Reviewed rendered adjacent-panel samples and user feedback concerning a visibly overlong arm and a second limb in the receiving panel."
   ],
   "findings": [
     {
@@ -26,6 +27,12 @@
       "observation": "Outside examples supplied inspiration and comparisons are work-specific.",
       "rule": "Use independently authored arrangements, characters, text and observations.",
       "reason": "The original examples and reference assets are not included in the bundled skill."
+    },
+    {
+      "disposition": "updated",
+      "observation": "A crossing limb reached the next panel with visibly stretched anatomy and a second rendering of the same action.",
+      "rule": "Stage natural reach near the seam and trace visible body geometry in both the draft and edited page.",
+      "reason": "Roles, body parts and camera positions vary across manuscripts. The fix refers to the supported frame-crossing workflow rather than imposing a fixed layout."
     }
   ],
   "checks": [
@@ -33,6 +40,11 @@
       "name": "Skill structure and distribution compatibility",
       "result": "passed",
       "evidence": "Quick validation of standalone and both five-app candidates, and 11 passing skill/reveal/content-policy cases in candidate-skill-tests.log."
+    },
+    {
+      "name": "Body geometry and skill references",
+      "result": "passed",
+      "evidence": "The related 131 tests passed, including color and monochrome crossings. The standalone and both five-app skill trees passed the skill validator."
     }
   ]
 }
