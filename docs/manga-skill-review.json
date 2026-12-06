@@ -1,11 +1,12 @@
 {
   "format": 1,
   "version": "8.5.0",
-  "skillSha256": "f9656bbe42d269f263790151d0dd85bca5f43354a57153520d9dcde2316a6caf",
-  "reviewedAt": "2026-12-06T13:20:02.899Z",
-  "reviewedSince": "2026-12-06T02:40:07.856Z",
+  "skillSha256": "64b1599cc66a2766ba4695a63c473863ff54fcd7fa6ea08fd3407c1fe7b7a008",
+  "reviewedAt": "2026-12-06T17:15:12.984Z",
+  "reviewedSince": "2026-12-06T13:20:02.899Z",
   "sources": [
-    "Reviewed author feedback on head, arms and leg overlaps, panel camera staging and motion effects. Reviewed the manual STEP4 export and the MCP output contract."
+    "Reviewed author feedback on head, arms and leg overlaps, panel camera staging and motion effects. Reviewed the manual STEP4 export and the MCP output contract.",
+    "Reviewed the standalone and five-app production skill distributions against the saved standalone MCP and bilingual five-app workflows."
   ],
   "findings": [
     {
@@ -19,12 +20,34 @@
       "observation": "CLIP is a Windows STEP4 save option and the five-app handoff continues to use its existing contracted outputs.",
       "rule": "Describe the native file option in the operating instructions.",
       "reason": "The save feature does not impose a new requirement on story creation or connected clients."
+    },
+    {
+      "disposition": "updated",
+      "observation": "The standalone workflow had overlapping cast and frame-crossing checks, including an author-specific label.",
+      "rule": "Compare storyboard staging against the final drawing prompt before rendering. Use the shared action reference for camera, anatomy, frame overlap and motion effects.",
+      "reason": "The checks apply to any user and the final output needs visual confirmation."
+    },
+    {
+      "disposition": "not_generalized",
+      "observation": "Account-specific posting routes, default signatures and delivery order belong to user preferences.",
+      "rule": "Present the approved manuscript and ask about posting when the user has not specified their preference.",
+      "reason": "The same public skill can be used with different storage and publication destinations."
     }
   ],
   "checks": [
     {
       "name": "Windows save-button integration",
       "evidence": "Same 2240 × 3168 original saved through PNG, SVG, PSD and CLIP with the option on and off.",
+      "result": "passed"
+    },
+    {
+      "name": "Standalone and linked proof of drawing",
+      "evidence": "Existing actual API records were read back for a successful solo render and the five-app Japanese and English saved outputs.",
+      "result": "passed"
+    },
+    {
+      "name": "Skill package checks",
+      "evidence": "The extracted standalone skill passed its strict hash manifest check. The packaging and review tests passed.",
       "result": "passed"
     }
   ]
