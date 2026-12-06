@@ -1347,7 +1347,7 @@ function independentlyObservedCompositionIssues(review,plan) {
       impactReason:missingInsetCrossing?'指定した身体と差し込みの境界が離れており、見せ場の枠越えが描かれていない。':check.impactReason,
       reason:`Observed: ${check.observed}`,
       ...(missingInsetCrossing?{receivingInset:f.over[0]}:{}),
-      correction:`${expected} 指定した一身体と共有辺のみを修正し、別の頭・手足を貼り足さない。${missingInsetCrossing?`P${f.over[0]}の受け側の一辺を必要な分だけ指定部位に寄せ、輪郭が両側に見える位置で交差させる。空いた側に差し込みの主役を収める。`:''}${b||f?'越境した身体に重なる枠線と溝だけを、輪郭の内側で消し、輪郭の外で元の線を再開する。':''}元Camera・描法・人物・主動作・全台詞を保持。`}];
+      correction:`${expected} 指定した一身体と共有辺のみを修正し、別の頭・手足を貼り足さない。${missingInsetCrossing?`今ある身体の姿勢と関節から先端までの輪郭を保ち、P${f.over[0]}の受け側の一辺をその既存の指定部位の背後に寄せる。輪郭が両側に見える位置で交差させる。空いた側に差し込みの主役を収める。`:''}${b||f?'越境した身体に重なる枠線と溝だけを、輪郭の内側で消し、輪郭の外で元の線を再開する。':''}元Camera・描法・人物・主動作・全台詞を保持。`}];
   });
 }
 

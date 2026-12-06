@@ -352,7 +352,7 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
     const pageReflow = boundaryRepair
       ? 'PAGE REFLOW FIRST: 承認済みrectへ枠を置き、移動対象とadjacent panelsを再構図してから局所修正。誤った溝位置は保持しない。各時点/Camera/人数/全台詞/書体/画風を保ち、ページ全体の拡縮や人物・文字の切落としで合わせない。'
       : receivingInsets.length
-        ? `INSET EDGE OVERRIDE ${receivingInsets.join('/')}: 指摘された差し込みの受け側の一辺だけ移動可。指定部位の輪郭の後ろへ置き、その両側で枠線を見せる。差し込みの内容・画角・読順と他の枠を保つ。`
+        ? `INSET EDGE OVERRIDE ${receivingInsets.join('/')}: 先に修正元の画像で、指定部位を付け根から先端まで一つだけたどる。その身体の姿勢・関節・手足の本数を保ち、差し込みの受け側の辺を既存の部位の背後へ近づける。隠れる線と溝だけを消し、その両側で枠線を見せる。差し込みの内容・画角・読順と他の枠を保つ。`
         : '';
     // Edits must start with the requested change, not the original 20k+ "Create
     // a page" task. Keep the complete approved contract as a reference appendix.
@@ -382,6 +382,7 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
         ? `Panel ${issue.panel} PAGE BOUNDARY OVERRIDE: approved comic-area coordinates（画布x/yは換算目標）。指摘境界とadjacent panelsを再配置。他境界保持、切落とし禁止。`
         : `Panel ${issue.panel} PAGE BOUNDARY OVERRIDE: restore the reported boundary to the approved comic-area coordinates, not whole-page percentages. Move the affected gutter and reflow adjacent panels as needed. コマ数/読順/分割構造と全内容を保持。指摘された枠位置/寸法は変更し、隣接コマも新しい枠へ移動・再配置する。各Camera/画角/動作/人数/全台詞/書体を保ち、人物や文字を切らない。枠移動に必要な範囲では他の局所保持指示より本規則を優先し、無関係な境界は保持。`];
       if (issue.type === 'page_composition') {
+        if(receivingInsets.includes(`P${issue.receivingInset}`))return [];
         if(compact) {
           if(sharedStructuralRules.has('composition'))return [];
           sharedStructuralRules.add('composition');
@@ -401,7 +402,7 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
     }).join('\n');
     const sourceLayout = effectiveMode === 'single-image'
       ? 'Edit the same single illustration. Do not introduce panels, a comic page, a collage, additional scenes, unrequested characters, or a new setting.'
-      : `Edit the same manga page. Preserve exactly ${panelCount} separate visible panels and ${boundaryRepair ? 'the approved panel topology, allowing the reported boundary corrections and adjacent reflow' : receivingInsets.length ? 'their reading order and frame topology; allow only the specified inset edge and the connected figure to move as needed' : compositionRepair ? 'the panel rectangles and reading order; the targeted whole-figure position, crossing silhouette and authored bleed margins may change' : 'the original page geometry'}. Do not merge, omit, duplicate, or reorder panels.`;
+      : `Edit the same manga page. Preserve exactly ${panelCount} separate visible panels and ${boundaryRepair ? 'the approved panel topology, allowing the reported boundary corrections and adjacent reflow' : receivingInsets.length ? 'their reading order and frame topology; allow only the specified inset edge to move behind the existing connected figure' : compositionRepair ? 'the panel rectangles and reading order; the targeted whole-figure position, crossing silhouette and authored bleed margins may change' : 'the original page geometry'}. Do not merge, omit, duplicate, or reorder panels.`;
     if(concise)return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1を修正。${effectiveMode==='single-image'?'一枚絵（コマ/別場面追加禁止）':`${panelCount}コマ（統合/欠落/重複/並替え禁止）`}。
 ${pageReflow}
 ${structuralOverrides}
@@ -411,7 +412,7 @@ ${letteringRules}
 ${anatomyRepair}
 ${bubbleOrderRepair}
 ${bubbleMoves}
-承認仕様を優先。指摘と必要な接触・遮蔽・影だけ修正。${boundaryRepair?'指定境界と隣接コマは再構図。':receivingInsets.length?'指定の一身体と差し込みの受け側だけ変更可。':compositionRepair?'指定した一身体・連続輪郭・タチキリ余白のみ変更可。':'元の構図/枠を保持。'}正しい全台詞・話者・尾、同一性・人数・衣装・演技・表情、Camera・画角・書体・画風・仕上げを保持。${isMonochromePrompt(originalPrompt)?'墨・網点を守り、指摘された色・灰色だけ除去。':'色を保持。'}描き直し、参照シート転載、余分な印字は禁止。欠員は指定人物のみ一人復元。手足・道具の所属、印字面と天地、修正外を照合。指定の非現実表現と前後関係を保持。${approvedReference}`;
+承認仕様を優先。指摘と必要な接触・遮蔽・影だけ修正。${boundaryRepair?'指定境界と隣接コマは再構図。':receivingInsets.length?'指定の身体を保ち、差し込みの受け側だけ移動可。':compositionRepair?'指定した一身体・連続輪郭・タチキリ余白のみ変更可。':'元の構図/枠を保持。'}正しい全台詞・話者・尾、同一性・人数・衣装・演技・表情、Camera・画角・書体・画風・仕上げを保持。${isMonochromePrompt(originalPrompt)?'墨・網点を守り、指摘された色・灰色だけ除去。':'色を保持。'}描き直し、参照シート転載、余分な印字は禁止。欠員は指定人物のみ一人復元。手足・道具の所属、印字面と天地、修正外を照合。指定の非現実表現と前後関係を保持。${approvedReference}`;
     if (compact) return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1は修正元。${effectiveMode==='single-image'?'同じ一枚絵、コマ/別場面を追加しない。':`同じ${panelCount}コマ、数/${boundaryRepair?'分割構造':'コマ配置'}/読順を保持。統合/欠落/重複/並替え禁止。`}
 ${pageReflow}
 ${structuralOverrides}

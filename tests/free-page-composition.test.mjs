@@ -228,7 +228,7 @@ try {
     const issues=m.experimentalRepairIssues(review,plan);
     assert.equal(issues.length,1);
     assert.equal(issues[0].receivingInset,4);
-    assert.match(issues[0].correction,/P4の受け側の一辺.*指定部位に寄せ/);
+    assert.match(issues[0].correction,/姿勢と関節から先端までの輪郭を保ち、P4の受け側の一辺をその既存の指定部位の背後に寄せ/);
     const shifted=structuredClone(review);
     shifted.evidence[0].breakout='太ももが指定より少し上の位置で受け側の枠へ自然に続く。';
     shifted.evidence[1].breakout='差し込みの枠線は太ももの両端で止まり、身体の後ろで隠れる。';
