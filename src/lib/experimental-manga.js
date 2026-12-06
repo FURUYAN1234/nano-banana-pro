@@ -1303,6 +1303,17 @@ function authoredCrossingRoute(plan,sourcePanel,receivers) {
   }).join(' / ')}。`;
 }
 
+function hasMissingInsetCrossing(figure, plan, evidence) {
+  if(figure?.over?.length!==1
+    ||plan.composition.frames?.[figure.over[0]-1]?.insetOf!==figure.panel
+    ||!/(?:頭|顔|肩|腕|手|胴|腰|膝|脚|足|\b(?:head|face|shoulder|arm|hand|torso|hip|knee|leg|foot)\b)/iu.test(figure.placement))return false;
+  const source=evidence.find(entry=>entry?.panel===figure.panel);
+  const inset=evidence.find(entry=>entry?.panel===figure.over[0]);
+  const stopsShort=/(?:枠|境界)(?:の)?手前で(?:止ま|終わ)|(?:stops?|ends?) short of (?:the )?(?:inset|border|edge)/iu;
+  const uninterrupted=/(?:枠線|白溝|境界)[^。\n]{0,22}(?:途切れず|途切れていない|連続して|隠れず)|(?:frame line|border|gutter)[^.;\n]{0,28}(?:unbroken|uninterrupted|continuous)/iu;
+  return stopsShort.test(source?.breakout??'')&&uninterrupted.test(inset?.breakout??'');
+}
+
 function independentlyObservedCompositionIssues(review,plan) {
   // An incomplete actor/text observation cannot certify the page. It also must
   // not erase a separate, fully located observation of a required composition
@@ -1314,10 +1325,11 @@ function independentlyObservedCompositionIssues(review,plan) {
   try {frames=orderObservedFrames(review.observedFrames,plan.count,{structured:hasStructuredFrames(plan)});} catch {return [];}
   const concrete=value=>typeof value==='string'&&value.trim().length>=8;
   if(!frames.every(frame=>concrete(frame.edgeEvidence)))return [];
-  return inspectCompositionChecks(review,plan).checks.filter(check=>check.status==='fail'
-    &&check.materialImpact==='material'&&concrete(check.impactReason)).flatMap(check=>{
+  return inspectCompositionChecks(review,plan).checks.filter(check=>check.status==='fail'&&concrete(check.impactReason)).flatMap(check=>{
     const b=plan.composition.breakouts.find(b=>`breakout:P${b.panel}`===check.id);
     const f=plan.composition.foregrounds?.find(f=>`foreground:P${f.panel}`===check.id);
+    const missingInsetCrossing=hasMissingInsetCrossing(f,plan,review.evidence||[]);
+    if(check.materialImpact!=='material'&&!missingInsetCrossing)return [];
     const sourceRecords=review.evidence?.filter(e=>e.panel===check.panel)||[];
     const endpoints=review.evidence?.filter(e=>e.panel===check.panel||e.panel===b?.into||f?.over.includes(e.panel))||[];
     if((b||f)&&!endpoints.some(e=>concrete(e.breakout)&&concrete(e.anatomy)))return [];
@@ -1332,9 +1344,10 @@ function independentlyObservedCompositionIssues(review,plan) {
       :check.id.startsWith('bleed:')?`P${check.panel}の${check.id.split(':')[2]}辺は絵を実際の画布端まで連続させる。`
         :`P${check.panel}の人物・主動作を隣接する小コマに対して大きく見せる。`;
     return [{type:'page_composition',panel:check.panel,subject:check.id,materialImpact:'material',
-      impactReason:check.impactReason,
+      impactReason:missingInsetCrossing?'指定した身体と差し込みの境界が離れており、見せ場の枠越えが描かれていない。':check.impactReason,
       reason:`Observed: ${check.observed}`,
-      correction:`${expected} 指定した一身体と共有辺のみを修正し、別の頭・手足を貼り足さない。${b||f?'越境した身体に重なる枠線と溝だけを、輪郭の内側で消し、輪郭の外で元の線を再開する。':''}元Camera・描法・人物・主動作・全台詞を保持。`}];
+      ...(missingInsetCrossing?{receivingInset:f.over[0]}:{}),
+      correction:`${expected} 指定した一身体と共有辺のみを修正し、別の頭・手足を貼り足さない。${missingInsetCrossing?`P${f.over[0]}の受け側の一辺を必要な分だけ指定部位に寄せ、輪郭が両側に見える位置で交差させる。空いた側に差し込みの主役を収める。`:''}${b||f?'越境した身体に重なる枠線と溝だけを、輪郭の内側で消し、輪郭の外で元の線を再開する。':''}元Camera・描法・人物・主動作・全台詞を保持。`}];
   });
 }
 
@@ -1397,8 +1410,8 @@ export function experimentalRepairIssues(review, plan) {
     inspectDepictedFigures(review.evidence?.find(entry=>entry.panel===panel),depictedNames,panel).issues.filter(issue=>issue.type==='story_integrity')):[];
   const gestures=located?observedGestureIssues(review.evidence,plan.count):[];
   if(review?.validationErrors?.length)return [...independentlyObservedCompositionIssues(review,plan),...depictionIssues,...gestures];
-  if(!Array.isArray(review?.corrections))return gestures;
   const compositionIssues=independentlyObservedCompositionIssues(review,plan);
+  if(!Array.isArray(review?.corrections))return [...compositionIssues,...gestures];
   const knownNames=[...new Set((plan.expectedCast||[]).flatMap(entry=>entry.names))];
   const castIssues=(plan.expectedCast||[]).flatMap(({panel,names})=>{
     const observation=review.evidence?.find(entry=>entry.panel===panel);

@@ -346,9 +346,14 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
       && issue.panel >= 1 && issue.panel <= panelCount && isPageBoundaryRepair(issue));
     const compositionRepair = effectiveMode !== 'single-image' && issues.some(issue => issue.type === 'page_composition'
       && Number.isInteger(issue.panel) && issue.panel >= 1 && issue.panel <= panelCount);
+    const receivingInsets = [...new Set(issues.filter(issue=>issue.type==='page_composition'
+      && Number.isInteger(issue.receivingInset) && issue.receivingInset>=1 && issue.receivingInset<=panelCount)
+      .map(issue=>`P${issue.receivingInset}`))];
     const pageReflow = boundaryRepair
       ? 'PAGE REFLOW FIRST: 承認済みrectへ枠を置き、移動対象とadjacent panelsを再構図してから局所修正。誤った溝位置は保持しない。各時点/Camera/人数/全台詞/書体/画風を保ち、ページ全体の拡縮や人物・文字の切落としで合わせない。'
-      : '';
+      : receivingInsets.length
+        ? `INSET EDGE OVERRIDE ${receivingInsets.join('/')}: 指摘された差し込みの受け側の一辺だけ移動可。指定部位の輪郭の後ろへ置き、その両側で枠線を見せる。差し込みの内容・画角・読順と他の枠を保つ。`
+        : '';
     // Edits must start with the requested change, not the original 20k+ "Create
     // a page" task. Keep the complete approved contract as a reference appendix.
     const approvedReference=`\n\nAPPROVED CONTENT REFERENCE (${concise?'既存仕様・再生成禁止':compact?'全要件を保持。元の生成命令は既存画像の仕様であり、再生成の依頼ではない':'retain all requirements; the original creation wording below describes the existing image, not a request to regenerate it'}):\n${String(originalPrompt)}`;
@@ -396,7 +401,7 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
     }).join('\n');
     const sourceLayout = effectiveMode === 'single-image'
       ? 'Edit the same single illustration. Do not introduce panels, a comic page, a collage, additional scenes, unrequested characters, or a new setting.'
-      : `Edit the same manga page. Preserve exactly ${panelCount} separate visible panels and ${boundaryRepair ? 'the approved panel topology, allowing the reported boundary corrections and adjacent reflow' : compositionRepair ? 'the panel rectangles and reading order; the targeted whole-figure position, crossing silhouette and authored bleed margins may change' : 'the original page geometry'}. Do not merge, omit, duplicate, or reorder panels.`;
+      : `Edit the same manga page. Preserve exactly ${panelCount} separate visible panels and ${boundaryRepair ? 'the approved panel topology, allowing the reported boundary corrections and adjacent reflow' : receivingInsets.length ? 'their reading order and frame topology; allow only the specified inset edge and the connected figure to move as needed' : compositionRepair ? 'the panel rectangles and reading order; the targeted whole-figure position, crossing silhouette and authored bleed margins may change' : 'the original page geometry'}. Do not merge, omit, duplicate, or reorder panels.`;
     if(concise)return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1を修正。${effectiveMode==='single-image'?'一枚絵（コマ/別場面追加禁止）':`${panelCount}コマ（統合/欠落/重複/並替え禁止）`}。
 ${pageReflow}
 ${structuralOverrides}
@@ -406,7 +411,7 @@ ${letteringRules}
 ${anatomyRepair}
 ${bubbleOrderRepair}
 ${bubbleMoves}
-承認仕様を優先。指摘と必要な接触・遮蔽・影だけ修正。${boundaryRepair?'指定境界と隣接コマは再構図。':compositionRepair?'指定した一身体・連続輪郭・タチキリ余白のみ変更可。':'元の構図/枠を保持。'}正しい全台詞・話者・尾、同一性・人数・衣装・演技・表情、Camera・画角・書体・画風・仕上げを保持。${isMonochromePrompt(originalPrompt)?'墨・網点を守り、指摘された色・灰色だけ除去。':'色を保持。'}描き直し、参照シート転載、余分な印字は禁止。欠員は指定人物のみ一人復元。手足・道具の所属、印字面と天地、修正外を照合。指定の非現実表現と前後関係を保持。${approvedReference}`;
+承認仕様を優先。指摘と必要な接触・遮蔽・影だけ修正。${boundaryRepair?'指定境界と隣接コマは再構図。':receivingInsets.length?'指定の一身体と差し込みの受け側だけ変更可。':compositionRepair?'指定した一身体・連続輪郭・タチキリ余白のみ変更可。':'元の構図/枠を保持。'}正しい全台詞・話者・尾、同一性・人数・衣装・演技・表情、Camera・画角・書体・画風・仕上げを保持。${isMonochromePrompt(originalPrompt)?'墨・網点を守り、指摘された色・灰色だけ除去。':'色を保持。'}描き直し、参照シート転載、余分な印字は禁止。欠員は指定人物のみ一人復元。手足・道具の所属、印字面と天地、修正外を照合。指定の非現実表現と前後関係を保持。${approvedReference}`;
     if (compact) return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1は修正元。${effectiveMode==='single-image'?'同じ一枚絵、コマ/別場面を追加しない。':`同じ${panelCount}コマ、数/${boundaryRepair?'分割構造':'コマ配置'}/読順を保持。統合/欠落/重複/並替え禁止。`}
 ${pageReflow}
 ${structuralOverrides}

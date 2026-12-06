@@ -206,6 +206,38 @@ try {
     }
   });
 
+  test('a fully missed named body crossing reaches repair while a natural inset overlap does not',()=>{
+    const frames=[
+      {x:.52,y:0,w:.48,h:.4},
+      {x:0,y:0,w:.48,h:.4},
+      {x:0,y:.43,w:1,h:.57},
+      {x:.6,y:.55,w:.34,h:.34,insetOf:3},
+    ];
+    const composition={layout:'free',frames,heroPanels:[3],breakouts:[],bleed:[],
+      foregrounds:[{panel:3,character:'ミオ',over:[4],placement:'踏み出した太ももと膝を差し込みの枠に重ねる。'}]};
+    const plan={count:4,composition};
+    const review={observedCount:4,corrections:[],observedFrames:frames.map((f,i)=>({
+      panel:i+1,bounds:[f.x,f.y,f.w,f.h],insetOf:f.insetOf||null,edgeEvidence:'黒い枠線の角と白い溝が見える。',
+    })),compositionChecks:[{
+      id:'foreground:P3',status:'fail',observed:'踏み出した人物の脚と差し込みの枠との間に隙間が見える。',
+      materialImpact:'minor_variation',impactReason:'枠越えはないが両方の場面は読める。',
+    }],evidence:[
+      {panel:3,breakout:'人物は差し込み枠の手前で止まり、両者の間に隙間がある。',anatomy:'腰から膝まで一人の身体としてつながる。'},
+      {panel:4,breakout:'差し込み枠線は途切れず続いている。',anatomy:'差し込みには身体の一部も描かれていない。'},
+    ]};
+    const issues=m.experimentalRepairIssues(review,plan);
+    assert.equal(issues.length,1);
+    assert.equal(issues[0].receivingInset,4);
+    assert.match(issues[0].correction,/P4の受け側の一辺.*指定部位に寄せ/);
+    const shifted=structuredClone(review);
+    shifted.evidence[0].breakout='太ももが指定より少し上の位置で受け側の枠へ自然に続く。';
+    shifted.evidence[1].breakout='差し込みの枠線は太ももの両端で止まり、身体の後ろで隠れる。';
+    assert.deepEqual(m.experimentalRepairIssues(shifted,plan),[]);
+    const uncertain=structuredClone(review);
+    uncertain.evidence[1].breakout='枠と身体の重なりを確認できない。';
+    assert.deepEqual(m.experimentalRepairIssues(uncertain,plan),[]);
+  });
+
   test('diagonal neighbors can share an edge and an inset is a separate beat through normal STEP3',async()=>{
     const authored={...input,scenario:scenarioFor(flexibleComposition).replace('ユウが窓を開ける。','ユウが窓を開ける。動いた袖口に斜めへ形の尾を添える。')};
     const source=m.readExperimentalSource(authored);
