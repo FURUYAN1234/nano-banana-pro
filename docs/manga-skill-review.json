@@ -1,35 +1,30 @@
 {
   "format": 1,
-  "version": "8.4.9",
-  "skillSha256": "f749cf6383ca75ca3f02bdc2038939ad448cf2b426a9071ce77d0b2af07c564a",
-  "reviewedAt": "2026-12-06T02:40:07.856Z",
-  "reviewedSince": "2026-12-06T00:05:22.3583953Z",
+  "version": "8.5.0",
+  "skillSha256": "f9656bbe42d269f263790151d0dd85bca5f43354a57153520d9dcde2316a6caf",
+  "reviewedAt": "2026-12-06T13:20:02.899Z",
+  "reviewedSince": "2026-12-06T02:40:07.856Z",
   "sources": [
-    "Reviewed the v8.4.8 composition and workflow audit, including the Story Maker Camera handoff and the application’s final drawing instructions."
+    "Reviewed author feedback on head, arms and leg overlaps, panel camera staging and motion effects. Reviewed the manual STEP4 export and the MCP output contract."
   ],
   "findings": [
     {
-      "disposition": "updated",
-      "observation": "The all-techniques requirement conflicted with authored panel directions and automatic staging.",
-      "rule": "Preserve every authored camera and effect cue. Choose additional techniques to support the panel and story.",
-      "reason": "The approved script and final prompt share this contract."
+      "disposition": "already_covered",
+      "observation": "A panel crossing must follow the cut, preserve body continuity and contribute to the action.",
+      "rule": "Review illustrated action continuity and preserve authored camera and motion effects.",
+      "reason": "The existing page staging, continuity and source-script guidance covers it."
     },
     {
-      "disposition": "already_covered",
-      "observation": "The released bridge page uses one continuous crossing and the requested fingertips.",
-      "rule": "Check silhouette continuity and required contact details on the actual drawing.",
-      "reason": "The existing dynamic-action guidance already applies to this scene and other page layouts."
+      "disposition": "not_generalized",
+      "observation": "CLIP is a Windows STEP4 save option and the five-app handoff continues to use its existing contracted outputs.",
+      "rule": "Describe the native file option in the operating instructions.",
+      "reason": "The save feature does not impose a new requirement on story creation or connected clients."
     }
   ],
   "checks": [
     {
-      "name": "Scenario and drawing prompt round trip",
-      "evidence": "Five Camera cues and localized blur preserved through the published Story Maker finalizer and drawing prompt builder.",
-      "result": "passed"
-    },
-    {
-      "name": "Bundled skill structure",
-      "evidence": "Quick validation and the local production skill review tests passed.",
+      "name": "Windows save-button integration",
+      "evidence": "Same 2240 × 3168 original saved through PNG, SVG, PSD and CLIP with the option on and off.",
       "result": "passed"
     }
   ]
