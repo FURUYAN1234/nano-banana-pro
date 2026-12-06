@@ -55,12 +55,14 @@ function drawContact(ctx,stroke,pixel,pageWidth) {
     const shoulderCap=start.map((v,i)=>v-facing[i]*Math.min(.75*width,.08*sourceRoom));
     const hand=stroke.allFingers
       // Four adjacent fingertips plus the thumb, all beyond the crossing.
-      ? [at(.35,.56),at(.46,.96),at(.59,.93),at(.58,.49),at(.86,.39),at(.89,.22),at(.68,.21),
+      ? [at(.35,.52),at(.46,.96),at(.59,.93),at(.58,.49),at(.86,.39),at(.89,.22),at(.68,.21),
         at(.97,.13),tip,at(.73,-.04),at(.93,-.16),at(.90,-.28),at(.64,-.24),at(.76,-.42),
-        at(.70,-.54),at(.40,-.39),at(.14,-.33)]
-      : [at(.29,.52),at(.47,.89),at(.59,.91),at(.52,.46),at(.83,.32),tip,at(.90,-.19),at(.48,-.41),at(.14,-.42)];
-    outline=[shoulderCap,proximal(.90),elbowEdge(.62),at(-.45,.37),at(-.04,.30),
-      ...hand,at(-.14,-.28),at(-.55,-.39),elbowEdge(-.57),proximal(-.82)];
+        at(.70,-.54),at(.40,-.44)]
+      : [at(.29,.49),at(.47,.89),at(.59,.91),at(.52,.46),at(.83,.32),tip,at(.90,-.19),at(.48,-.43)];
+    // Offset both sides of the same forearm and carry that width past the
+    // seam. The cuff narrows gradually into the wrist before the palm widens.
+    outline=[shoulderCap,proximal(.90),elbowEdge(.62),at(-.52,.50),at(-.13,.43),at(.14,.40),
+      ...hand,at(.12,-.38),at(-.16,-.42),at(-.55,-.48),elbowEdge(-.57),proximal(-.82)];
   } else {
     outline=[proximal(.65),at(0,.47),tip,at(0,-.47),proximal(-.65)];
   }

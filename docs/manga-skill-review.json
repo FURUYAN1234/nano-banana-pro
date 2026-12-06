@@ -6,7 +6,8 @@
   "reviewedSince": "2026-12-05T17:10:52.865Z",
   "sources": [
     "Compared the bundled dynamic-action and MCP production references with the v8.4.8 composition examples, dialogue setting and crossing-hand contract.",
-    "Reviewed the bridge manuscript and the reader’s cropped image showing two wrists in one contact."
+    "Reviewed the bridge manuscript and the reader’s cropped image showing two wrists in one contact.",
+    "An enlarged crop showed the sleeve protruding near the seam and the wrist pinching abruptly. The updated application guide and review carry both contour edges through the cuff."
   ],
   "findings": [
     {
@@ -32,6 +33,11 @@
     {
       "name": "Scenario and prompt regression",
       "evidence": "145 targeted Node tests covering dialogue, built prompts and crossing scenes passed, including the requested foreground hand and five fingertips.",
+      "result": "passed"
+    },
+    {
+      "name": "Sleeve and wrist continuity",
+      "evidence": "Contact cases reproduce the missing contour guidance and pass after updating the normal image and review prompts.",
       "result": "passed"
     }
   ]

@@ -1,6 +1,6 @@
 # v8.4.8 release candidate
 
-STEP2 adds camera and composition examples. STEP3 can set punctuation for printed speech balloons while retaining the submitted scenario and previously prepared framing. A simultaneous hand crossing is drawn as one continuous body and the requested fingertips are checked in front of the contact surface. See [release notes](docs/releases/v8.4.8.md).
+STEP2 adds camera and composition examples. STEP3 can set punctuation for printed speech balloons while retaining the submitted scenario and previously prepared framing. For a shared hand contact, the sleeve, wrist and hand form one continuous foreground contour, with the wrist narrowing gradually and the specified fingertips visible in front of the contact surface. See [release notes](docs/releases/v8.4.8.md).
 
 # v8.4.7 release candidate
 

@@ -428,8 +428,8 @@ export function breakoutFrameDirections(composition, rects, panels) {
       if(kind==='shoe')anatomy='送り側に膝・足首・一足の靴の履き口と踵を置く。足首がその履き口に収まり、靴の前部だけが境を越えて対象に触れる。';
       if(kind==='foot')anatomy='送り側のすねから同じ足首と踵を通して足先が対象へ届く。';
       if(kind==='hand') {
-        anatomy='送り側の肩・肘・袖から同じ手首まで一続き。共有辺を通る輪郭を切らず、二つ目の手首や掌は作らない。';
-        foregroundContact='先に一つの袖口・手首・掌・指を一続きで置き、同じ手を受け側で描き直さない。';
+        anatomy='送り側の肩・肘・袖から同じ手首まで一続き。共有辺を通る前腕の両側を滑らかにつなぎ、枠の位置で袖の輪郭を突き出さない。袖口から手首を急に細くしない。二つ目の手首や掌は作らない。';
+        foregroundContact='一つの袖口に手首を自然な幅で収め、手の甲まで両側の輪郭をなだらかにつなぐ。同じ手を受け側で描き直さない。';
         if (allFingers) {
           anatomy+='掌と指先は受入コマ側に一度だけ描く。';
           foregroundContact+=`「${contact}」の表面は手の背後。輪郭が重なる箇所では手が対象と枠線を隠す。元の動作のまま親指と残る4本の指先が一本ずつ読めるようにし、枠・対象・袖で欠かさない。`;
@@ -573,7 +573,7 @@ export function pageCompositionReview(plan) {
   const contactChecks=(plan.composition.breakouts||[]).filter(b=>b.contact&&breakoutTiming(b,plan.panels?.[b.into-1]?.action)==='same_action')
     .map(b=>{
       const hand=contactPartKind(b.part)==='hand'
-        ? ` Trace the single cuff, wrist and palm across the seam. Two wrists or palms depicting this same hand fail this check. Show their concrete locations. ${requestsAllFingers(b,plan.panels)?'The author requests the crossing hand in front of the contact surface, with a readable thumb and four fingertips. Identify the foreground contour and describe each visible tip. Fail a visibly reversed overlap, clipping or masking that prevents the requested complete hand from reading. Keep uncertain details uncertain.':''}`
+        ? ` Trace the single cuff, wrist and palm across the seam. Trace both outer contours. A second wrist, a separate spike emerging at the shared border, or an abrupt pinch at the wrist that breaks the sleeve-to-hand anatomy fails. Point to the discontinuity and distinguish it from ordinary cuff folds, perspective and shadows. ${requestsAllFingers(b,plan.panels)?'The author requests the crossing hand in front of the contact surface, with a readable thumb and four fingertips. Identify the foreground contour and describe each visible tip. Fail a visibly reversed overlap, clipping or masking that prevents the requested complete hand from reading. Keep uncertain details uncertain.':''}`
         : '';
       return `breakout:P${b.panel} → P${b.into}: Trace ${b.part} from its source to what its tip actually touches. Locate ${b.contact} independently. If a separate hand or foot makes the scripted contact, describe both locations and the effect on the action. A natural shift in position is fine. If either is hidden report uncertain.${hand}`;
     });

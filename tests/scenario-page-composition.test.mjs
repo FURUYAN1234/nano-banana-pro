@@ -278,9 +278,12 @@ try {
     const plan={count:2,layout:'free',composition,panels:panels.map(({text})=>({action:text}))};
     const [sender,receiver]=c.breakoutFrameDirections(composition,frames,panels);
     assert.match(sender.outgoing,/掌と指先は受入コマ側に一度だけ/u);
+    assert.match(sender.outgoing,/袖口から手首を急に細くしない/u);
+    assert.match(sender.outgoing,/枠の位置で袖の輪郭を突き出さない/u);
     assert.match(receiver.incoming.join(),/手すり.{0,16}背後/u);
     assert.match(receiver.incoming.join(),/親指と残る4本/u);
     assert.match(c.pageCompositionReview(plan),/thumb and four fingertips/i);
+    assert.match(c.pageCompositionReview(plan),/abrupt pinch at the wrist/i);
     assert.equal(c.pageContactGuide(plan,panels).strokes[0].allFingers,true);
 
     const ordinary=[{text:'右手で手すりをつかむ。'},panels[1]];
