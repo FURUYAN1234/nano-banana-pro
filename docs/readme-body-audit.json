@@ -19,7 +19,7 @@
   "readmeSha256": "219477d5bfad9f017ea08ebf84552ae6137f5f2cb7052c192336b3e3798a628c",
   "readmeLanguageGaps": [],
   "sourceTree": "1153774f1d95d67727d8b5d09e10491dfeca52c7",
-  "publicTree": "c95c7cdc99a0972eb0347398466a126ceba1deeb",
+  "publicTree": "2f9815ba63c61a1b8b9fd64a04be15f702fa5993",
   "packageSha256": "ff643b434989f072c9a027e132f7b506dca94f7d82e4cf81c9fd242b98c9e604",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
@@ -45,7 +45,7 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Reviewed current English and Japanese STEP4 save guidance against the Windows workflow, the metadata switch and the verified output files. The CLIP instructions document its Python setup, individual balloon layers, editable pen strokes, and reuse of the recovered artwork with SVG and PSD. Existing sections and illustration sources were retained.",
+  "findings": "Reviewed current English and Japanese STEP4 save guidance against the Windows workflow, the metadata switch and the verified output files. The CLIP instructions document its Python setup, individual balloon layers, editable pen strokes, and reuse of the recovered artwork with SVG and PSD. Existing sections and illustration sources were retained. Regenerated both README workflow diagrams so their displayed version matches the candidate.",
   "manualFindings": "The 57-page operating manual adds a CLIP procedure and updates the four-format save guidance. The packaged 12-page Gemini and 19-page OpenAI guides identify v8.5.0. Their generated PDFs pass text bounds, naming, privacy and link checks. The new operating-manual page was inspected visually.",
   "pricingReview": {
     "version": "8.5.0",
