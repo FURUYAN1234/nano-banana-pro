@@ -37,7 +37,11 @@ export async function startBridge({ store, jobs, appRoot, distDirectory, port = 
         return await mcpHttp.handle(req,res);
       }
       if (manualExports && url.pathname.startsWith('/local-export/')) {
-        try { return json(200, await manualExports.handle(req, res, url, origin)); }
+        try {
+          const value = await manualExports.handle(req, res, url, origin);
+          if (!res.headersSent && !res.destroyed) return json(200, value);
+          return;
+        }
         catch (error) {
           if (!res.destroyed && !res.headersSent)
             return json(error.status ?? 500, {error: {code: error.status ? error.code : 'EXPORT_UNAVAILABLE'}});

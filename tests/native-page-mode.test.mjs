@@ -23,7 +23,7 @@ test('new sessions start in native free-page mode and preserve an explicit four-
   initial.setEnabled(false);
   assert.equal(initialize(useState).enabled,false,'ordinary rerenders retain a manual four-panel selection');
   assert.doesNotMatch(app,/<ExperimentalMangaPanel/);
-  assert.match(app,/useMangaWorkflow\(\{experimentalEnabled:experimentEnabled,onAutoPageModeChange:setExperimentEnabled\}\)/);
+  assert.match(app,/useMangaWorkflow\(\{experimentalEnabled:experimentEnabled,onAutoPageModeChange:setExperimentEnabled,embedProduction\}\)/);
 
   const gate=hook.match(/const isExperimentalPage = [^\r\n]+;/)?.[0];
   assert.ok(gate);

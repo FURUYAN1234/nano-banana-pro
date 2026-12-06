@@ -293,6 +293,8 @@ const getDisplayedImageInfo = (size, pageLayout) => {
 
 export default function Step4Panel({
   savingFormat = null,
+  embedProduction = true,
+  setEmbedProduction,
   beginImageSave = () => new AbortController(),
   finishImageSave = () => {},
   experimentalEnabled = false,
@@ -430,8 +432,8 @@ export default function Step4Panel({
       setPngNotice(null);
       const names = createGeneratedImageNames(item);
       const result = await saveImageToChosenLocation({
-        filename: names.filename, source: displayedHistory || generatedImage, signal: session.signal,
-        prepare: () => prepareGeneratedImageSave(item, SYSTEM_VERSION, names, session.signal),
+        filename: names.filename, source: displayedHistory || generatedImage, signal: session.signal, embedProduction,
+        prepare: () => prepareGeneratedImageSave(item, SYSTEM_VERSION, names, session.signal, {embedProduction}),
       });
       if (result === 'cancelled') reportIssue('PNGの保存をキャンセルしました。');
     } catch (error) {
@@ -1549,17 +1551,22 @@ No explanations. No partial results.`;
                 </div>
               )}
 
-              <div className="w-full px-8" style={{ marginTop: '24px' }}>
+              <div className="w-full px-8">
+                <label className="manga-save-metadata">
+                  <input type="checkbox" checked={embedProduction} disabled={Boolean(savingFormat)}
+                    onChange={event => setEmbedProduction?.(event.target.checked)} />
+                  制作情報を画像ファイルに埋め込む
+                </label>
                 <button
                   type="button" aria-busy={savingFormat === 'png'}
                   onClick={saveDisplayedPng}
-                  className="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg border border-white/20 active:scale-95"
+                  className="manga-layered-svg-save manga-png-save"
                 >
-                  <Download size={20} /> PNGを保存（制作情報埋込済）{savingFormat === 'png' && '・準備中'}
+                  <Download size={15} aria-hidden="true" /> {embedProduction ? 'PNGを保存（制作情報埋込済）' : 'PNGを保存（制作情報埋込無し）'}{savingFormat === 'png' && '・準備中'}
                 </button>
                 {pngNotice?.image === generatedImage && pngNotice.issue && <p role="status" className="mt-2 text-sm text-white">{pngNotice.issue}</p>}
                 <LayeredSvgSaveButton key={displayedHistory?.id || generatedImage} source={generatedImage} historyItem={displayedHistory}
-                  appVersion={SYSTEM_VERSION}
+                  appVersion={SYSTEM_VERSION} embedProduction={embedProduction}
                   castList={castList} provider={isOpenAIImageMode ? 'openai' : 'gemini'} quality={openAIImageQuality} busy={imageEditorBusy}
                   beginImageSave={beginImageSave} finishImageSave={finishImageSave} />
 

@@ -1,5 +1,5 @@
 import { downloadImageDataUrl, selectGenerationMetadataContext } from './generation-history.js';
-import { buildGeneratedImageMetadata, embedGeneratedImageMetadata, serializeGeneratedImageMetadata, getImageContentHash } from './generated-image-metadata.js';
+import { buildGeneratedImageMetadata, embedGeneratedImageMetadata, serializeGeneratedImageMetadata, getImageContentHash, stripGeneratedPngMetadata } from './generated-image-metadata.js';
 import { extractScenarioTitle } from './scenario-title.js';
 import { getLocalLayeredOutput } from './local-layered-output.js';
 
@@ -67,12 +67,12 @@ export async function prepareGeneratedImageProductionMetadata(item, appVersion, 
   return (await prepareImageAndProductionRecord(item, appVersion, signal)).metadata;
 }
 
-export const prepareGeneratedImageSave = async (item, appVersion, names = createGeneratedImageNames(item), signal) => {
+export const prepareGeneratedImageSave = async (item, appVersion, names = createGeneratedImageNames(item), signal, {embedProduction = true} = {}) => {
   const {png, metadata} = await prepareImageAndProductionRecord(item, appVersion, signal);
   const { title, folderName, filename } = names;
   signal?.throwIfAborted();
-  const dataUrl=embedGeneratedImageMetadata(png,metadata);
-  return {dataUrl,filename,folderName,title,savedPngSha256:await getImageContentHash(dataUrl),
+  const dataUrl=embedProduction ? embedGeneratedImageMetadata(png,metadata) : stripGeneratedPngMetadata(png);
+  return {dataUrl,filename,folderName,title,embedProduction,savedPngSha256:await getImageContentHash(dataUrl),
     jsonText:serializeGeneratedImageMetadata(metadata),jsonFilename:filename.replace(/\.png$/i,'.json')};
 };
 
@@ -138,7 +138,7 @@ export async function requestGeneratedPng(saved, {
   signal?.throwIfAborted();
   if (localOutput) {
     const file = new Blob([bytesOf(saved.dataUrl)], {type: 'image/png'});
-    const receipt = await localOutput.save('png', saved, {file, filename: saved.filename}, signal ?? new AbortController().signal);
+    const receipt = await localOutput.save('png', saved, {file, filename: saved.filename, embedProduction: saved.embedProduction}, signal ?? new AbortController().signal);
     if (!receipt || receipt.sha256 !== saved.savedPngSha256) {
       throw new Error('WindowsのダウンロードフォルダーへのPNG保存を確認できませんでした。');
     }
@@ -152,10 +152,10 @@ export async function requestGeneratedPng(saved, {
 // Only explicit final selection calls this; showing/history selection never saves.
 export const createFinalImageSaver=({prepare=prepareGeneratedImageSave,write=requestGeneratedPng,download=downloadImageDataUrl,localOutput}={})=>{
  const pending=new Map(),retained=new Map(),completed=new Set(),identities=new Map();
- return async(item,version,isCurrent,signal)=>{
-  if(!isCurrent())return 'stale';let key=identities.get(item.id);if(!key||key.img!==item.img){key={id:item.id,img:item.img};identities.set(item.id,key);}
+ return async(item,version,isCurrent,signal,embedProduction=true)=>{
+  if(!isCurrent())return 'stale';let key=identities.get(item.id);if(!key||key.img!==item.img||key.embedProduction!==embedProduction){key={id:item.id,img:item.img,embedProduction};identities.set(item.id,key);}
   if(completed.has(key))return 'duplicate';if(pending.has(key))return pending.get(key);
-  const operation=(async()=>{let saved=retained.get(key);if(!saved){saved=await prepare(item,version);if(!isCurrent())return 'stale';retained.set(key,saved);if(retained.size>20)retained.delete(retained.keys().next().value);}let status;try{status=await write(saved,{download,isCurrent,localOutput,signal});}catch(error){retainFailed(item,saved);throw error;}if(status==='stale'||!isCurrent())return 'stale';completed.add(key);retained.delete(key);failedSnapshots.delete(item);if(completed.size>20)completed.delete(completed.values().next().value);return status;})();
+  const operation=(async()=>{let saved=retained.get(key);if(!saved){saved=await prepare(item,version,undefined,signal,{embedProduction});if(!isCurrent())return 'stale';retained.set(key,saved);if(retained.size>20)retained.delete(retained.keys().next().value);}let status;try{status=await write(saved,{download,isCurrent,localOutput,signal});}catch(error){retainFailed(item,saved);throw error;}if(status==='stale'||!isCurrent())return 'stale';completed.add(key);retained.delete(key);failedSnapshots.delete(item);if(completed.size>20)completed.delete(completed.values().next().value);return status;})();
   pending.set(key,operation);try{return await operation;}finally{pending.delete(key);if(identities.size>30)for(const [id,value] of identities){if(!pending.has(value)&&!retained.has(value))identities.delete(id);if(identities.size<=30)break;}}
  };
 };
@@ -172,10 +172,11 @@ async function waitForPngPreparation(prepare, signal) {
 }
 
 export async function saveImageToChosenLocation({
-  prepare, source, filename, signal, picker = globalThis.window?.showSaveFilePicker?.bind(window), download = downloadImageDataUrl,
+  prepare, source, filename, signal, embedProduction = true, picker = globalThis.window?.showSaveFilePicker?.bind(window), download = downloadImageDataUrl,
 }) {
   signal?.throwIfAborted();
   let saved = failedSnapshots.get(source);
+  if (saved && (saved.embedProduction ?? true) !== embedProduction) saved = undefined;
   let handle;
   if (picker) {
     try {

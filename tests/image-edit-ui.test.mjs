@@ -376,7 +376,7 @@ test('idle or empty history has no preparation badge or lock', () => {
   for (const state of [{}, { isFullAutoMode: false, fullAutoStep: 2 }, { isFullAutoMode: true, fullAutoStep: 0 }, { isFullAutoMode: true, fullAutoStep: 4 }]) {
     const html = renderToStaticMarkup(React.createElement(GenerationHistory, { ...props, ...state }));
     assert.doesNotMatch(html, /backdrop-filter|animate-spin|作成中|強化中|自動処理中|生成中/);
-    assert.match(html, /「PNGを保存（制作情報埋込済）」を押すと、その画像を制作情報付きのPNGで保存できます/);
+    assert.match(html, /「PNGを保存」を押すと、チェックボックスの設定に従ってその画像を保存できます/);
   }
   assert.equal(renderToStaticMarkup(React.createElement(GenerationHistory, { generationHistory: [], isAssembling: true })), '');
 });

@@ -15,7 +15,7 @@ const writeFailures = new Map([
   ['EXPORT_FORMAT_INVALID', [400, '保存用データの形式を確認できませんでした。']],
   ['EXPORT_TOO_LARGE', [413, '保存用データがローカル保存の容量上限を超えています。']],
 ]);
-const formatType = {svg: 'image/svg+xml', psd: 'image/vnd.adobe.photoshop', png: 'image/png'};
+const formatType = {svg: 'image/svg+xml', psd: 'image/vnd.adobe.photoshop', png: 'image/png', clip: 'application/octet-stream'};
 
 function isMatchingFilename(filename, requestedName, format) {
   if (filename === requestedName) return true;
@@ -80,9 +80,35 @@ export function createLocalLayeredOutput(browser) {
     const {token} = await response.json();
     return typeof token === 'string' && tokenPattern.test(token) ? token : null;
   }).catch(() => null);
-  const attemptsByFormat = {svg: new Map(), psd: new Map(), png: new Map()};
+  const attemptsByFormat = {svg: new Map(), psd: new Map(), png: new Map(), clip: new Map()};
 
+  const callClip = async (method, signal, payload) => {
+    const token = await waitForSession(session, signal);
+    if (!token) throw sessionExpired();
+    const response = await request('/local-export/clip', token, {method, signal,
+      ...(payload && {body: payload, headers: {'Content-Type': payload.type}})});
+    if (!response.ok) {
+      const code = (await response.json().catch(() => null))?.error?.code;
+      const reason = {
+        CLIP_SETUP_REQUIRED: 'CLIPの初回設定が必要です。Windowsで start_app.bat -SetupClip を実行してください。',
+        CLIP_INK_TOO_COMPLEX: '線が複雑なため、ネイティブのベクター線を作成できませんでした。',
+        CLIP_BUSY: '別のCLIP変換が進行中です。完了してから保存してください。',
+        EXPORT_TOO_LARGE: 'CLIPの変換データが保存上限を超えています。',
+      }[code];
+      throw new Error(reason || 'CLIPの変換用データを作成できませんでした。');
+    }
+    return response;
+  };
   return {
+    async ensureClipReady(signal) {
+      const response = await callClip('GET', signal);
+      if (!(await response.json()).ready) throw new Error('Windows版のCLIP保存を利用できません。');
+    },
+    async convertClip(payload, signal) {
+      const response = await callClip('POST', signal, payload);
+      if (response.headers.get('Content-Type') !== formatType.clip) throw new Error('CLIPの出力形式を確認できませんでした。');
+      return await response.blob();
+    },
     pending(format, outputKey) {
       const attempt = attemptsByFormat[format].get(outputKey);
       return attempt?.id ? attempt.item : undefined;
@@ -140,6 +166,7 @@ export function createLocalLayeredOutput(browser) {
         const result = await send('POST', signal, {
           'Content-Type': formatType[format],
           'x-export-format': format,
+          ...(attempt.item.embedProduction === false && {'x-export-production': 'none'}),
           'x-export-name': encodeURIComponent(attempt.item.filename),
         }, file);
         const receipt = result.kind === 'failed' ? confirmStatus(await send('GET', signal)) : finish(result);

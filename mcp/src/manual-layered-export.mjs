@@ -1,6 +1,8 @@
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
 import {linkSync, lstatSync, promises as fs} from 'node:fs';
 import path from 'node:path';
+import {createClipConverter, verifyClip} from './clip-converter.mjs';
+import {decode as decodePng} from 'fast-png';
 import {resolveDownloadsDirectory} from './exports.mjs';
 import {extractGeneratedImageMetadata} from '../../src/lib/generated-image-metadata.js';
 
@@ -11,7 +13,7 @@ const pngEndChunk = Buffer.from('0000000049454e44ae426082', 'hex');
 const maxCollisionNumber = 1_000;
 const collisionSuffix = number => ` (${number})`;
 const maxNameBytes = 255 - Buffer.byteLength(collisionSuffix(maxCollisionNumber));
-const mediaTypes = {svg: 'image/svg+xml', psd: 'image/vnd.adobe.photoshop', png: 'image/png'};
+const mediaTypes = {svg: 'image/svg+xml', psd: 'image/vnd.adobe.photoshop', png: 'image/png', clip: 'application/octet-stream'};
 const secret = () => randomBytes(32).toString('base64url');
 const idPattern = /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/;
 const problem = (status, code) => Object.assign(new Error(code), {status, code});
@@ -34,13 +36,20 @@ function exportName(req, format) {
   return name;
 }
 
-async function confirmPng(file, size) {
+async function confirmPng(file, size, embedProduction) {
   const chunks = [];
   for await (const chunk of file.createReadStream({start: 0, autoClose: false})) chunks.push(chunk);
   const png = Buffer.concat(chunks);
   if (png.length !== size || !png.subarray(-pngEndChunk.length).equals(pngEndChunk)) throw invalid();
-  const record = await extractGeneratedImageMetadata('data:image/png;base64,' + png.toString('base64')).catch(() => null);
-  if (!record) throw invalid();
+  try {
+    const record = await extractGeneratedImageMetadata('data:image/png;base64,' + png.toString('base64'));
+    if (Boolean(record) !== embedProduction) throw invalid();
+    if (!embedProduction) {
+      const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+      if (!(width && height && width * height <= 32_000_000)) throw invalid();
+      decodePng(png, {checkCrc: true});
+    }
+  } catch { throw invalid(); }
 }
 
 async function confirmPsd(file, size) {
@@ -116,7 +125,7 @@ function safeSvgAttribute(tag, name, value) {
 
 // Only inspect the SVG writer's passive vocabulary. Never construct or execute
 // an XML document, resolve entities, fetch links or parse its embedded raster.
-function svgInspector() {
+function svgInspector(embedProduction) {
   const decoder = new TextDecoder('utf-8', {fatal: true});
   const stack = [], layers = new Set(['art-raster', 'art-vector', 'balloons']);
   let pending = [], pendingSize = 0, started = false, ended = false, record = false, raster = false;
@@ -192,12 +201,13 @@ function svgInspector() {
     finish() {
       try { scan(decoder.decode()); inspect(pending.join('')); }
       catch { throw invalid(); }
-      if (!started || !ended || stack.length || layers.size || !record || !raster) throw invalid();
+      if (!started || !ended || stack.length || layers.size || record !== embedProduction || !raster) throw invalid();
     },
   };
 }
 
 export function createManualLayeredExports(store, jobs) {
+  const convertClip = createClipConverter();
   const tickets = new Map(), sessions = new Map(), running = new Set();
   let stopped = false;
   function retire() {
@@ -249,7 +259,7 @@ export function createManualLayeredExports(store, jobs) {
       stagedInfo = await handle.stat();
       const hash = createHash('sha256');
       let bytes = 0;
-      const svg = format === 'svg' ? svgInspector() : null;
+      const svg = format === 'svg' ? svgInspector(operation.embedProduction) : null;
       for await (const chunk of req.iterator({destroyOnReturn: false})) {
         check();
         bytes += chunk.length;
@@ -265,7 +275,8 @@ export function createManualLayeredExports(store, jobs) {
       check();
       if (!req.complete || !bytes || (declared !== null && bytes !== declared)) throw invalid();
       if (svg) svg.finish();
-      else if (format === 'png') await confirmPng(handle, bytes);
+      else if (format === 'png') await confirmPng(handle, bytes, operation.embedProduction);
+      else if (format === 'clip') await verifyClip(handle, bytes);
       else await confirmPsd(handle, bytes);
       await handle.sync();
       if ((await handle.stat()).size !== bytes) throw problem(500, 'EXPORT_READBACK_FAILED');
@@ -346,6 +357,11 @@ export function createManualLayeredExports(store, jobs) {
       sessions.set(sessionToken, {expires: Date.now() + 8 * 60 * minute, operations: new Map(), abort: new AbortController()});
       return {token: sessionToken};
     }
+    if (url.pathname === '/local-export/clip') {
+      const session = sessions.get(token);
+      if (!session) throw problem(401, 'EXPORT_SESSION_REQUIRED');
+      return await convertClip(req, res, session);
+    }
     const id = url.pathname.slice('/local-export/file/'.length);
     if (!url.pathname.startsWith('/local-export/file/') || !idPattern.test(id))
       throw problem(404, 'EXPORT_NOT_FOUND');
@@ -368,18 +384,21 @@ export function createManualLayeredExports(store, jobs) {
         req.headers['content-encoding'] !== undefined)
       throw problem(415, 'EXPORT_CONTENT_TYPE_INVALID');
     const name = exportName(req, format);
+    const production = req.headers['x-export-production'];
+    if (production !== undefined && production !== 'none') throw invalid();
+    const embedProduction = production !== 'none';
     const declared = req.headers['content-length'] === undefined ? null : Number(req.headers['content-length']);
     const byteLimit = format === 'png' ? maxPngBytes : maxBytes;
     if (declared !== null && declared > byteLimit) throw tooLarge();
     if (!declared && declared !== null) throw invalid();
     if (existing) {
-      if (existing.format && (existing.format !== format || existing.name !== name ||
+      if (existing.format && (existing.format !== format || existing.name !== name || existing.embedProduction !== embedProduction ||
           (existing.receipt && declared !== null && existing.receipt.bytes !== declared)))
         throw problem(409, 'EXPORT_ID_CONFLICT');
       return status(existing);
     }
     if (running.size) throw problem(409, 'EXPORT_BUSY');
-    const operation = {id, format, name, cancelled: false};
+    const operation = {id, format, name, embedProduction, cancelled: false};
     session.operations.set(id, operation);
     const transfer = write(req, res, session, operation, format, name, declared);
     running.add(transfer);

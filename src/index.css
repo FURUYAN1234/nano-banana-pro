@@ -30,6 +30,10 @@
   .manga-layered-svg-save { display: block; }
   .manga-layered-svg-save > svg { display: inline-block; vertical-align: -2px; margin-inline-end: 3px; }
 }
+.manga-save-metadata { display: flex; align-items: center; gap: 6px; min-height: 24px; font-size: 13px; }
+.manga-save-metadata input { margin: 0; accent-color: #15803d; }
+.manga-layered-svg-save.manga-png-save { margin-top: 0; background: #15803d; border-color: #3c9f65; color: #fff; }
+.manga-layered-svg-save.manga-png-save:hover:enabled { background: #166534; }
 .manga-save-download { color: #93c5fd; text-decoration: underline; }
 .manga-save-download:focus-visible { outline: 2px solid #66baff; }
 .manga-psd-open-help { margin-block: 8px; line-height: 1.6; }

@@ -588,6 +588,14 @@ export const embedGeneratedImageMetadata = (dataUrl, metadata) => {
   return toImageDataUrl(mimeType, embedded);
 };
 
+export const stripGeneratedPngMetadata = dataUrl => {
+  const {mimeType, bytes} = parseImageDataUrl(dataUrl);
+  if (mimeType !== 'image/png') throw new Error('PNG画像が必要です。');
+  const kept = parsePngChunks(bytes).filter(chunk =>
+    !(['iTXt', 'tEXt', 'zTXt'].includes(chunk.type) && pngTextKeyword(chunk.data) === GENERATED_IMAGE_METADATA_KEYWORD));
+  return toImageDataUrl(mimeType, concatBytes(PNG_SIGNATURE, ...kept.map(chunk => chunk.bytes)));
+};
+
 export const extractGeneratedImageMetadata = async (dataUrl) => {
   const { mimeType, bytes } = parseImageDataUrl(dataUrl);
   const json = mimeType === 'image/png' ? extractPngMetadata(bytes) : extractJpegMetadata(bytes);

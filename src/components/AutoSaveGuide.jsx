@@ -159,7 +159,7 @@ export default function AutoSaveGuide({ onTestComplete } = {}) {
       <strong>現在の保存方法</strong><br />
       {localOutput ? 'Windowsのダウンロードフォルダーへ直接保存します。' : 'ブラウザーのダウンロード先に保存します。'}
     </p>
-    <p>生成が終わると、制作情報付きのPNGを1枚保存します。</p>
+    <p>生成が終わると、PNGを1枚保存します。制作情報付きのPNGは初期設定です。</p>
     {!localOutput && <BrowserDownloadSettings />}
     <p className="save-setup-reminder">無料テストでPNGの保存先を確認してください。</p>
     <button type="button" className="save-guide-button" disabled={testing} onClick={testSave}>{testing ? '準備中…' : 'PNGの自動保存をテスト（無料・API不使用）'}</button>
@@ -169,7 +169,7 @@ export default function AutoSaveGuide({ onTestComplete } = {}) {
       setReceipt('');
       onTestComplete?.(true);
     }}>保存先にテストPNGがあることを確認した</button>}
-    <p>完成PNGをもう一度保存する場合は、生成画像の下の「PNGを保存（制作情報埋込済）」で保存先を選べます。</p>
+    <p>完成PNGをもう一度保存する場合は、生成画像の下の「PNGを保存」で保存先を選べます。</p>
     {localOutput && <BrowserDownloadSettings direct />}
   </div>;
 }

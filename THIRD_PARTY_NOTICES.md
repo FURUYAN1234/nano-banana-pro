@@ -48,3 +48,7 @@ third-party software, user uploads, or material that is not explicitly covered
 by this repository's license documents.
 
 本プロジェクトには第三者ソフトウェアが含まれ、それぞれのコンポーネントには各ライセンスが適用されます。上表は2026年11月16日にロックファイルで確認したアプリの実行時依存関係と、ローカルMCPで使う主要コンポーネントです。MCPクライアントのパッケージは、同梱のstdioアダプターから共通のローカルHTTPサービスへの接続、および検査に使います。完全な依存関係は上記ロックファイル、ライセンス本文は各パッケージ配布物で確認してください。本書は、第三者ソフトウェア、ユーザーアップロード、または本リポジトリのライセンス文書で明示されていない素材に関する権利を許諾するものではありません。
+
+### CLIP STUDIO pen layers
+
+The CLIP export uses the MIT-licensed stroke extraction from AI Tracer Nazori-kun (commit 283da33) and the MIT-licensed clipvec runtime and template. See the licenses and upstream provenance under mcp/clip/.

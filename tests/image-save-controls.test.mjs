@@ -5,15 +5,21 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 import { saveImageToChosenLocation } from '../src/lib/generated-image-save.js';
 
-test('both layered save buttons name their format, layers and API cost', async () => {
+test('each layered save button names its contents, API cost and metadata setting', async () => {
   const server = await createServer({ appType: 'custom', logLevel: 'silent', server: { middlewareMode: true, hmr: false } });
   try {
     const { default: Buttons } = await server.ssrLoadModule('/src/components/LayeredSvgSaveButton.jsx');
     const markup = renderToStaticMarkup(React.createElement(Buttons, {source: 'page.png', provider: 'openai'}));
     const labels = [...markup.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g)]
       .map(match => match[1].replace(/<[^>]+>/g, ''));
-    assert.deepEqual(labels, ['SVG', 'PSD'].map(type =>
-      type + 'を保存（絵のラスター＋絵のベクター＋フキダシのベクター／API料金あり）（制作情報埋込済）'));
+    assert.deepEqual(labels, [...['SVG', 'PSD'].map(type =>
+      type + 'を保存（絵のラスター＋絵のベクター＋フキダシのベクター／API料金あり）（制作情報埋込済）'),
+      'CLIPを保存（絵のラスター＋編集用ベクター線＋フキダシ分離／API料金あり）（制作情報埋込済）']);
+    const without = renderToStaticMarkup(React.createElement(Buttons, {
+      source: 'page.png', provider: 'openai', embedProduction: false,
+    }));
+    assert.equal(without.match(/制作情報埋込無し/g)?.length, 3);
+    assert.doesNotMatch(without, /制作情報埋込済/);
     const help = markup.slice(markup.lastIndexOf('</button>'));
     assert.match(help, /Photoshopで「これらのレイヤーを更新しますか？」と聞かれたら/);
     assert.match(help, /「いいえ」[\s\S]*読む[\s\S]*印刷/);

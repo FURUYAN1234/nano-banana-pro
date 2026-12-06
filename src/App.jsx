@@ -44,10 +44,11 @@ function App() {
   const [mcpControlState,setMcpControlState]=useState(null);
   const imageSaveRef = useRef(null);
   const [savingFormat, setSavingFormat] = useState(null);
+  const [embedProduction, setEmbedProduction] = useState(true);
   useEffect(() => () => imageSaveRef.current?.abort(), []);
   const [experimentEnabled, setExperimentEnabled] = useState(true);
   // --- All 113 variables from useMangaWorkflow (auto-audited, zero omissions) ---
-  const workflow = useMangaWorkflow({experimentalEnabled:experimentEnabled,onAutoPageModeChange:setExperimentEnabled});
+  const workflow = useMangaWorkflow({experimentalEnabled:experimentEnabled,onAutoPageModeChange:setExperimentEnabled,embedProduction});
   const {
     scenarioModeValid,
     analyzeThought,
@@ -732,6 +733,8 @@ function App() {
           {!enhancementFocusActive && Boolean(finalPrompt?.trim() || generatedImage) && (<div>
           {!isAnalyzing && !isSearching && !isAssembling && Boolean(finalPrompt?.trim() || generatedImage) && (<Step4Panel
               savingFormat={savingFormat}
+              embedProduction={embedProduction}
+              setEmbedProduction={setEmbedProduction}
               beginImageSave={beginImageSave}
               finishImageSave={finishImageSave}
               onNavigateToStep={handleNavigateToStep}

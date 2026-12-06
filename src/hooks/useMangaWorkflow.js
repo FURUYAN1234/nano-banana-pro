@@ -87,7 +87,7 @@ import { prepareExperimentalManga, buildExperimentalReviewPrompt, buildScriptRed
 import { resolveFinalPromptReviewContract } from '../lib/final-prompt-review-contract.js';
 import { resolvePageWorkflow } from '../lib/page-workflow.js';
 
-export default function useMangaWorkflow({ experimentalEnabled: requestedExperimentalEnabled = true, onAutoPageModeChange } = {}) {
+export default function useMangaWorkflow({ experimentalEnabled: requestedExperimentalEnabled = true, onAutoPageModeChange, embedProduction = true } = {}) {
   const [analysisModelId, setAnalysisModelIdState] = useState(DEFAULT_OPENAI_STEP1_MODEL_ID);
   const setAnalysisModelId = modelId => setAnalysisModelIdState(
     OPENAI_VISION_MODEL_IDS.includes(modelId) ? modelId : DEFAULT_OPENAI_STEP1_MODEL_ID
@@ -455,6 +455,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const [generationHistory, setGenerationHistory] = useState([]); // [v2.86] Generated Image History
   const generationHistoryRef = useRef(generationHistory);
   generationHistoryRef.current = generationHistory;
+  const embedProductionRef = useRef(embedProduction);
+  embedProductionRef.current = embedProduction;
   const finalImageSaverRef = useRef(null);
   const mcpImageSaveRef = useRef(null);
   const autoSaveFinalImage = async (item, isCurrent) => {
@@ -470,18 +472,18 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }
     finalImageSaverRef.current ||= createFinalImageSaver();
     try {
-      const result = await finalImageSaverRef.current(item, SYSTEM_VERSION, isCurrent, getApiWorkSignal());
+      const result = await finalImageSaverRef.current(item, SYSTEM_VERSION, isCurrent, getApiWorkSignal(), embedProductionRef.current);
       if (result === 'stale') return false;
       if (result === 'saved') setGenLog(lines => [...lines,
-        '[自動保存] 制作情報付きPNGをWindowsのダウンロードフォルダーへ保存し、内容を確認しました。']);
+        '[自動保存] PNGをWindowsのダウンロードフォルダーへ保存し、内容を確認しました。']);
       if (result === 'requested') setGenLog(lines => [...lines,
-        '[自動保存] 制作情報付きPNGを1枚ダウンロード要求しました。ブラウザーのダウンロード一覧で確認できます。']);
+        '[自動保存] PNGを1枚ダウンロード要求しました。ブラウザーのダウンロード一覧で確認できます。']);
       return true;
     } catch (error) {
       if (!isCurrent()) return false;
       fullAutoAbortRef.current = true;
       setIsGenerationError(true);
-      setGenLog(lines => [...lines, `[保存エラー] ${error.message} 生成画像は保持しています。「PNGを保存（制作情報埋込済）」からもう一度保存できます。`]);
+      setGenLog(lines => [...lines, `[保存エラー] ${error.message} 生成画像は保持しています。「PNGを保存」からもう一度保存できます。`]);
       showStatus('自動保存の準備に失敗したため、自動進行を停止しました。生成画像は保持しています。');
       return false;
     }

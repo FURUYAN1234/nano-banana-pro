@@ -1,5 +1,5 @@
 import {DOMParser, XMLSerializer} from '@xmldom/xmldom';
-import {decode as decodePng} from 'fast-png';
+import {decode as decodePng, encode as encodePng} from 'fast-png';
 import {readPsd, writePsdUint8Array} from 'ag-psd';
 import {photoshopShape} from './manga-psd-path.js';
 import {productionMetadataXmp, readProductionMetadataFromSvg, readProductionMetadataFromXmp} from './layered-production-metadata.js';
@@ -122,16 +122,12 @@ function artOpacity(group, raster) {
   return {mask: {defaultColor: 0, imageData: {...raster, data}}};
 }
 
-// This consumes the already verified, internally generated SVG from the same save session.
-// Each vector source is embedded in the PSD, preserving the original stacking of tens of
-// thousands of paths, including tile clips, tapered line outlines and width-editing data.
-export function buildMangaPsd(source, render, onProgress = () => {}) {
+function readLayeredPage(source) {
   const doc = new DOMParser().parseFromString(source.replace(/^\uFEFF/, ''), 'image/svg+xml');
   const root = doc.documentElement;
-  const production = readProductionMetadataFromSvg(root);
   const width = Number(root.getAttribute('width')), height = Number(root.getAttribute('height'));
   if (!Number.isInteger(width) || !Number.isInteger(height) || Math.min(width,height) <= 0 ||
-    Math.max(width,height) > 30000 || width * height > 32000000) throw Error('この原稿の寸法はPSDの保存範囲外です。');
+    Math.max(width,height) > 30000 || width * height > 32000000) throw Error('この原稿の寸法はレイヤー付き保存の範囲外です。');
   const groups = elements(root);
   const byId = (nodes, id) => {
     const node = nodes.find(child => child.getAttribute('id') === id);
@@ -139,6 +135,45 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
     return node;
   };
   const base = rasterImage(elements(byId(groups, 'art-raster'))[0], width, height);
+  return {root, width, height, groups, byId, base};
+}
+
+function readBalloon(bubble, byId) {
+  const groups = elements(elements(bubble)[0]);
+  const id = bubble.getAttribute('id');
+  return {body: byId(groups, id + '-body'), lettering: byId(groups, id + '-lettering')};
+}
+
+export function buildClipPayload(source, render) {
+  const {root, width, height, groups, byId, base} = readLayeredPage(source);
+  const production = readProductionMetadataFromSvg(root);
+  if (width > 8192 || height > 8192 || width * height > 16_000_000)
+    throw Error('CLIPの保存上限は一辺8192px、1600万画素です。');
+  const renders = [{name: '絵（フキダシなし・原寸）', left: 0, top: 0, imageData: base}];
+  for (const bubble of elements(byId(groups, 'balloons'))) {
+    const {body, lettering} = readBalloon(bubble, byId);
+    const shapes = [...Array.from(body.getElementsByTagName('path')), ...Array.from(lettering.getElementsByTagName('path'))]
+      .map(node => nativeShape(node, '', render, width, height)).filter(Boolean);
+    if (!shapes.length) throw Error(nameOf(bubble) + 'を保存用のレイヤーに変換できませんでした。');
+    renders.push({name: nameOf(bubble), ...compositeShapes(shapes)});
+  }
+  const images = renders.map(({imageData}) => encodePng({
+    ...imageData, data: new Uint8Array(imageData.data.buffer, imageData.data.byteOffset, imageData.data.byteLength),
+    depth: 8, channels: 4,
+  }));
+  const records = renders.map(({name, left, top}, i) => ({name, left, top, bytes: images[i].byteLength}));
+  const manifest = new TextEncoder().encode(JSON.stringify({width, height, records, productionBytes: production ? new TextEncoder().encode(serializeGeneratedImageMetadata(production)).length : 0}));
+  const header = new DataView(new ArrayBuffer(4));
+  header.setUint32(0, manifest.byteLength, true);
+  const record = production ? new TextEncoder().encode(serializeGeneratedImageMetadata(production)) : new Uint8Array();
+  return new Blob([header.buffer, manifest, ...images, record], {type: 'application/vnd.furu.clip-layers'});
+}
+
+// This consumes the verified SVG from the same save session. Each vector source
+// stays embedded, including tile clips, tapered line outlines and width data.
+export function buildMangaPsd(source, render, onProgress = () => {}) {
+  const {root, width, height, groups, byId, base} = readLayeredPage(source);
+  const production = readProductionMetadataFromSvg(root);
   const paper = {name: '絵（原寸ラスター・フキダシなし）', imageData: base};
   const composite = {...base, data: base.data.slice()};
   const art = byId(groups, 'art-vector');
@@ -164,9 +199,7 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
   for (const bubble of elements(byId(groups, 'balloons'))) {
     const number = bubbles.length + 1;
     onProgress('フキダシ ' + number + ' の形と台詞を格納中');
-    const groups = elements(elements(bubble)[0]);
-    const body = byId(groups, bubble.getAttribute('id') + '-body');
-    const lettering = byId(groups, bubble.getAttribute('id') + '-lettering');
+    const {body, lettering} = readBalloon(bubble, byId);
     const bodyLayers = Array.from(body.getElementsByTagName('path')).map((node, i) =>
       nativeShape(node, i ? '内側' : '輪郭としっぽ', render, width, height)).filter(Boolean);
     const glyphs = Array.from(lettering.getElementsByTagName('path')).map((node, i) =>

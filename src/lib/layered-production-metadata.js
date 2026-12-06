@@ -73,3 +73,8 @@ export async function attachProductionMetadataToSvg(file, metadata) {
   if (serializeGeneratedImageMetadata(stored) !== serializeGeneratedImageMetadata(clean)) throw Error('SVGの制作情報が原稿と一致しません。');
   return result;
 }
+
+export async function removeMetadataFromLayeredSvg(file) {
+  const source = await file.text();
+  return new Blob([source.replace(/<metadata(?=\s|>)[^>]*>[\s\S]*?<\/metadata>/g, '')], {type: 'image/svg+xml'});
+}
