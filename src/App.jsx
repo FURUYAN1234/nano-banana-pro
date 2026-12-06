@@ -34,6 +34,7 @@ import ControlBar from './components/ControlBar';
 import SystemHeader from './components/SystemHeader';
 import GenerationPreview from './components/GenerationPreview';
 import GenerationHistory from './components/GenerationHistory';
+import RelatedAppLink from './components/RelatedAppLink';
 import McpAssetGallery from './components/McpAssetGallery.jsx';
 import McpControlPanel from './components/McpControlPanel.jsx';
 import { assertAppliedMcpPage } from './lib/mcp/contract.js';
@@ -840,6 +841,9 @@ function App() {
           
           </div>)}
           </fieldset>
+          <div className="mt-6">
+            <RelatedAppLink app="nazori" />
+          </div>
         </main>
 
         {!isAnalyzing && !isSearching && !isAssembling && <footer className="text-center text-slate-500 text-[9px] font-bold tracking-[0.3em] uppercase py-10 px-4">

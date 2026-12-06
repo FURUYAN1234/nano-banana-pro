@@ -12,6 +12,11 @@ const RELATED_APPS = {
     name: 'Story Maker',
     description: '物語から漫画シナリオを作ります。台本をSTEP2「生成されたシナリオ」へ、STEP1用の人物設定があればSTEP1へ貼り付けます。',
   },
+  nazori: {
+    url: 'https://furuyan1234.github.io/ai-tracer-nazori-kun/',
+    name: 'AIトレーサー なぞり君',
+    description: '完成画像のペン線と色レイヤーを復元し、描画工程を動画化。原稿は端末内で処理でき、APIキーは不要です。\nWindows版はZIPを展開して start_nazori.bat を起動。初回設定後、クリスタでベクターの線を一本ずつ編集できます。',
+  },
 };
 
 export default function RelatedAppLink({ app }) {
