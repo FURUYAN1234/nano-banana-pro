@@ -631,7 +631,7 @@ If the connection drops before the first OpenAI Chat Completions request receive
 
 GPT-6.2 Astra and GPT-6.2 Sol can be selected in STEP1–3. Astra 6.2 can fall back to Sol 6.2, followed by the existing Sol 6.1 route. Sol 6.2 starts its fallback at Sol 6.1. Existing selections and automatic routes keep their original order. / STEP1〜3でGPT-6.2 AstraとSolを選べます。6.2 Astraを選ぶと、失敗時は6.2 Sol、次に6.1 Solの経路へ進みます。6.2 Solの次は6.1 Solです。既存の選択と自動経路は従来の順序を保ちます。
 
-| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-05） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
+| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-06） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
 | --- | ---: | ---: | ---: |
 | `gpt-6.2-astra` | $8 | $0.40 | $40 |
 | `gpt-6.2-sol` | $2 | $0.10 | $10 |
