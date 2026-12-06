@@ -1,139 +1,38 @@
 {
   "format": 1,
-  "version": "8.4.7",
+  "version": "8.4.8",
   "skillSha256": "81bc25798393a3b10e8af8480a1fd9ab0a88dd6677c4045694dbc9be39a36571",
-  "reviewedAt": "2026-12-05T17:10:52.865Z",
-  "reviewedSince": "2026-12-05T15:17:35.362Z",
+  "reviewedAt": "2026-12-06T00:05:22.3583953Z",
+  "reviewedSince": "2026-12-05T17:10:52.865Z",
   "sources": [
-    "User requested a common directing improvement, including the app-specific skill and the five-app production skill.",
-    "Compared existing skill instructions, the public distribution policy, shared user-visible scenario format, and the new directing and review request path.",
-    "Reviewed rendered adjacent-panel samples and user feedback concerning a visibly overlong arm and a second limb in the receiving panel.",
-    "Compared two original pages against their scripts: the crossing hand and the crossing shoe touched a different object or continued into a separately drawn limb.",
-    "Blind first-image reviews on two crossing scenes and one silent clock scene in the candidate workflow.",
-    "Compared the original images, their recorded STEP2 scenes and their sent image instructions. A second receiving hand or ankle appeared despite a single intended contact.",
-    "Two clean Windows installations stopped during npm transfers, one in the root directory and one in MCP. Both logs report ECONNRESET.",
-    "In the latest three first drawings, one shoe reached the floor correctly; the source panel completed the hand contact twice across the spread, and the delayed clock hand overshot its target.",
-    "Reviewed three initial drawings using the usual workflow and user feedback on retaining explicit creative defaults, consolidating contact checks, and recovering an existing authenticated workspace."
+    "Compared the bundled dynamic-action and MCP production references with the v8.4.8 composition examples, dialogue setting and crossing-hand contract.",
+    "Reviewed the bridge manuscript and the reader’s cropped image showing two wrists in one contact."
   ],
   "findings": [
     {
-      "disposition": "updated",
-      "observation": "Reveal timing and stronger staging needed a concrete manuscript and finished-page check.",
-      "rule": "Mark the visible and withheld details in the existing panel action and read the completed page in order.",
-      "reason": "The rule applies to authored and imported scripts without changing the scenario format, camera or approval stages."
+      "disposition": "already_covered",
+      "observation": "The camera examples combine viewing position, direction, framing and the subject readers should see.",
+      "rule": "Use the approved Camera and check it against what is visible in the finished panel.",
+      "reason": "The dynamic-action and MCP production references already specify these steps and preservation of camera choices."
     },
     {
       "disposition": "already_covered",
-      "observation": "Existing rules cover camera, body staging, localized blur, and frame breakouts.",
-      "rule": "Carry the authored plans through the existing work steps.",
-      "reason": "No duplicate fixed camera, beat counts or separate reviewer is necessary."
+      "observation": "The bridge image showed a duplicated hand in a simultaneous crossing. The author asked for all five fingertips to be visible in front of the rail.",
+      "rule": "Trace the same body from the sending panel to the necessary contact and check actual overlap and visible details.",
+      "reason": "The skill already describes silhouette continuity and localized confirmation. The new application check handles written requests for visible fingertips at contact."
     },
     {
       "disposition": "not_generalized",
-      "observation": "Outside examples supplied inspiration and comparisons are work-specific.",
-      "rule": "Use independently authored arrangements, characters, text and observations.",
-      "reason": "The original examples and reference assets are not included in the bundled skill."
-    },
-    {
-      "disposition": "updated",
-      "observation": "A crossing limb reached the next panel with visibly stretched anatomy and a second rendering of the same action.",
-      "rule": "Stage natural reach near the seam and trace visible body geometry in both the draft and edited page.",
-      "reason": "Roles, body parts and camera positions vary across manuscripts. The fix refers to the supported frame-crossing workflow rather than imposing a fixed layout."
-    },
-    {
-      "disposition": "updated",
-      "observation": "The initial prompt could require a local copy of the actor already present across the shared edge.",
-      "rule": "Plan the shared contact in both shots before drawing and distinguish a continuous action from a later local appearance.",
-      "reason": "This applies to different subjects, body parts, media and reading directions."
-    },
-    {
-      "disposition": "updated",
-      "observation": "The border could be crossed while the scripted contact was performed by a second limb.",
-      "rule": "Trace the visible part back from the object to its owner as well as outward from the source panel.",
-      "reason": "The same check distinguishes correct contact, extra limbs and a deliberate later appearance across different subjects."
-    },
-    {
-      "disposition": "updated",
-      "observation": "A shoe could touch the target with two ankles, and a clock could show both hands at the hour numeral.",
-      "rule": "Stage the part that crosses separately from its supporting joints and inspect the visible hands or pointers that establish a reading.",
-      "reason": "Both the physical connection and the shown value can carry a story without dialogue."
-    },
-    {
-      "disposition": "updated",
-      "observation": "A receiving detail shot requested visible head and shoulder planes even when its only human element was the reaching hand.",
-      "rule": "Apply the receiving camera and medium to the contact surface. Check the shoe opening as well as the toe. Keep an independently scripted actor in the same frame.",
-      "reason": "This preserves the intended action in the first drawing and leaves dialogue and later appearances intact."
-    },
-    {
-      "disposition": "updated",
-      "observation": "A hand touching the target inside the source frame could appear again across its shared edge. A small offset in a clock readout could be drawn on the wrong side.",
-      "rule": "Read the two frames as a single action with one endpoint. Follow relative changes in a moving pointer against its own scale.",
-      "reason": "These checks apply to a shared action and a moving pointer across different characters, subjects and camera positions."
-    },
-    {
-      "disposition": "updated",
-      "observation": "Several instructions described the same physically continuous contact and separately checked related parts. The finished drawings showed which details mattered to the story.",
-      "rule": "Trace visible contact in both directions, carry the approved reveal through the saved prompt and original, and judge small depiction differences by readability.",
-      "reason": "Works across different body parts, cameras, costumes and silent or spoken scenes."
-    },
-    {
-      "disposition": "updated",
-      "observation": "The browser control connection changed while the provider connection remained usable.",
-      "rule": "Read the current connection, saved draft or image, and execution identifier before resuming the affected step.",
-      "reason": "It preserves completed work and avoids unneeded authentication and duplicate paid work."
-    },
-    {
-      "disposition": "already_covered",
-      "observation": "The established default applies strong G-pen linework across drawing styles, including soft styles.",
-      "rule": "Retain the existing G-pen guidance for the public skill.",
-      "reason": "This is a supported general drawing default and accommodates explicit styles."
+      "observation": "Bubble period settings govern published typography.",
+      "rule": "Follow the author’s dialogue and punctuation choices and compare printable dialogue with the final prompt.",
+      "reason": "Publisher conventions vary by title. The application presents them as guidance and the portable skill does not prescribe a house rule."
     }
   ],
   "checks": [
     {
-      "name": "Skill structure and distribution compatibility",
-      "result": "passed",
-      "evidence": "Quick validation of standalone and both five-app candidates, and 11 passing skill/reveal/content-policy cases in candidate-skill-tests.log."
-    },
-    {
-      "name": "Body geometry and skill references",
-      "result": "passed",
-      "evidence": "The related 131 tests passed, including color and monochrome crossings. The standalone and both five-app skill trees passed the skill validator."
-    },
-    {
-      "name": "Initial crossing direction and reusable skill validation",
-      "result": "passed",
-      "evidence": "The 168 related compiler and review tests passed. The standalone skill and both five-app skill folders passed quick validation. This is pre-render evidence."
-    },
-    {
-      "name": "Contact and shared skill instructions",
-      "result": "passed",
-      "evidence": "The first-render contact regression passed across four rendering settings, and quick_validate.py accepted the standalone and both five-app skill folders. These checks do not certify the artwork."
-    },
-    {
-      "name": "First-pass layout and readout instructions",
-      "result": "passed",
-      "evidence": "Unit coverage verifies a single crossing guide, its shared edge and target coordinates, exclusions for edited prompts, repairs and a full input list, and separate positions for three clock readings. Actual image outcomes are checked separately."
-    },
-    {
-      "name": "Receiving detail and continuous anatomy",
-      "result": "passed",
-      "evidence": "43 related composition tests passed. The two saved contact scenes produced connected guides in a browser Canvas. The contained scene produced none. The standalone and both five-app skill directories passed quick_validate.py."
-    },
-    {
-      "name": "Windows clean dependency installation retry",
-      "result": "passed",
-      "evidence": "The bundled PowerShell launcher was exercised with the Windows npm exit code −4077, ordinary success, a deterministic failure and repeated resets. The 19 related regression tests passed."
-    },
-    {
-      "name": "Shared source and receiver event, concealed beats and clock direction",
-      "result": "passed",
-      "evidence": "57 related cases passed across panel staging, free layouts and rendering. They include retained source acting and camera, an unaltered separate moment, independent dialogue, clock positions and explicitly concealed beats. The current production skill passed its distribution validator."
-    },
-    {
-      "name": "Distribution rules and drawing defaults",
-      "result": "passed",
-      "evidence": "Validated the single-app and five-app skill structures. The G-pen rule matches the previous standalone skill and the five-app G-pen section matches the previous archive. The five-app ZIP passes CRC and file hash verification."
+      "name": "Scenario and prompt regression",
+      "evidence": "145 targeted Node tests covering dialogue, built prompts and crossing scenes passed, including the requested foreground hand and five fingertips.",
+      "result": "passed"
     }
   ]
 }

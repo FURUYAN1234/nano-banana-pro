@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import ThinkingLog from './ThinkingLog';
 import { DEFAULT_SHOW_WATERMARKS, MAX_WATERMARK_LENGTH } from '../lib/render-options.js';
+import { DEFAULT_SHOW_BUBBLE_PERIODS } from '../lib/bubble-text.js';
 
 /**
  * STEP 03: プロンプト生成パネル
@@ -19,6 +20,8 @@ export default function Step3Panel({
   setShowTitle,
   setShowWatermarks,
   setWatermarkText,
+  showBubblePeriods = DEFAULT_SHOW_BUBBLE_PERIODS,
+  setShowBubblePeriods,
   step3Ref,
   currentStep,
   isSearching,
@@ -122,6 +125,19 @@ export default function Step3Panel({
               ))}
             </div>
           )}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer"
+            style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <input type="checkbox" aria-describedby="manga-bubble-periods-help"
+              checked={showBubblePeriods} disabled={controlsDisabled}
+              onChange={(event) => setShowBubblePeriods(event.target.checked)} />
+            <span>吹き出しに句点をつける</span>
+          </label>
+          <p id="manga-bubble-periods-help" style={{ margin: '0 0 0 19px', padding: 0, fontSize: '11px', lineHeight: 1.4, color: '#94a3b8' }}>
+            小学館の少年・青年誌では句点を付ける傾向があり、講談社・集英社の少年誌では省く例が多く見られます。
+            <br />初期設定はONです。OFFで吹き出しの「。」を省き、「！」「？」などは残します。STEP3で描画指示に反映します。
+          </p>
         </div>
       </div>
 

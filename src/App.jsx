@@ -69,6 +69,8 @@ function App() {
     setWatermarkText,
     showTitle,
     setShowTitle,
+    showBubblePeriods,
+    setShowBubblePeriods,
     setColorMode,
     isColorModeLocked,
     copyPrompt,
@@ -702,6 +704,8 @@ function App() {
                   setShowTitle={setShowTitle}
                   showWatermarks={showWatermarks}
                   setShowWatermarks={setShowWatermarks}
+                  showBubblePeriods={showBubblePeriods}
+                  setShowBubblePeriods={setShowBubblePeriods}
                   watermarkTexts={watermarkTexts}
                   setWatermarkText={setWatermarkText}
                   colorMode={colorMode}

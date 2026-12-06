@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {reconcileReferenceCast, remapReferenceNumbers, mergeReferenceAnalysis, buildRecognitionEditorText, buildWebReferencePlan, editReferenceAsset, parseCharacterEditorText, getReferenceCharacterRequirement} from '../src/lib/reference-assets.js';
 import {DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID} from '../src/lib/openai-model-routes.js';
+import {DEFAULT_SHOW_BUBBLE_PERIODS} from '../src/lib/bubble-text.js';
 import {getWorkflowStep} from '../src/lib/generation-history.js';
 
 const source = readFileSync(new URL('../src/hooks/useMangaWorkflow.js',import.meta.url),'utf8');
@@ -12,7 +13,7 @@ function workflow() {
   const a = {image:'a',analysisCompleted:true,items:[{kind:'character',name:'A',description:'front'}],castProfiles:{A:'## A\nFront view'}};
   const b = {image:'b',analysisCompleted:true,items:[{kind:'prop',name:'box',description:'User box'}]};
   const state = {castList:'## A\nFront view',images:['a','b'],scenario:'old scenario',finalPrompt:'old prompt',manualTopic:'画像2を使う。画像3を舞台にする。',bg360Image:'panorama',isAnalyzing:true,is360Analyzing:true};
-  const ctx = { promptAssemblyRunRef:{current:0}, DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID,
+  const ctx = { DEFAULT_SHOW_BUBBLE_PERIODS, promptAssemblyRunRef:{current:0}, DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID,
     DEFAULT_CATEGORIES:[], reconcileReferenceCast,remapReferenceNumbers,editReferenceAsset,parseCharacterEditorText,castNameBaselineRef:{current:state.castList},finishScenarioTiming:()=>{},cancelApiWork:()=>{state.cancelled=true;},
     invalidatePromptAssembly:()=>{},showStatus:()=>{},resetScenarioModelId:()=>{},readWatermarkPreference:()=>false,
     readWatermarkTextPreference:()=>({}),setWatermarkOverrides(){},

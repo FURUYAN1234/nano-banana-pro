@@ -205,27 +205,36 @@ export function writeWatermarkPreference(enabled) {
   }
 }
 
-export const buildRenderOptionsContract = ({ mosaicCopyrightedCharacters = true, showWatermarks = true, showTitle = true, bottomBleed = false, fullBleed = false, watermarkTexts } = {}) => [
+export const buildRenderOptionsContract = ({ mosaicCopyrightedCharacters = true, showWatermarks = true, showTitle = true, showBubblePeriods, bottomBleed = false, fullBleed = false, watermarkTexts } = {}) => [
   `[RENDER OPTIONS: copyrighted_mosaic=${mosaicCopyrightedCharacters ? 'on' : 'off'}; watermarks=${showWatermarks ? 'on' : 'off'}${showTitle ? '' : '; title=off'}]`,
   buildCopyrightMosaicInstruction(mosaicCopyrightedCharacters),
   showTitle ? '' : pageTitleSuppression(fullBleed),
   showWatermarks ? WATERMARK_ART_PRIORITY : '',
   showWatermarks && watermarkTexts ? buildCustomFooterInstruction(watermarkTexts) : '',
   showWatermarks ? '' : `FOOTER: ${bottomBleed ? 'continue the authored bleed artwork to the canvas bottom; no blank footer band.' : 'leave the bottom margin blank.'} Do not draw either footer watermark, credit, signature or attribution URL. Preserve ${showTitle ? 'the title, ' : ''}dialogue and scripted in-scene lettering.`,
+  typeof showBubblePeriods === 'boolean'
+    ? `[BALLOON PERIODS: ${showBubblePeriods ? 'on' : 'off'}] Print the supplied speech-balloon values exactly. Keep punctuation in captions, signs and sound effects unchanged.`
+    : '',
 ].filter(Boolean).join('\n');
 
 // Read the contract attached to this image's prompt, not a later UI selection.
 // Legacy prompts had mandatory credits and no automatic copyrighted mosaic.
 export const readRenderOptions = (prompt = '') => {
   const match = String(prompt).match(/^\[RENDER OPTIONS: copyrighted_mosaic=(on|off); watermarks=(on|off)(?:; title=(on|off))?\]$/m);
-  return { mosaicCopyrightedCharacters: match?.[1] === 'on', showWatermarks: match ? match[2] === 'on' : true, showTitle: match?.[3] !== 'off' };
+  const periods = String(prompt).match(/^\[BALLOON PERIODS: (on|off)\]/m);
+  return { mosaicCopyrightedCharacters: match?.[1] === 'on', showWatermarks: match ? match[2] === 'on' : true, showTitle: match?.[3] !== 'off',
+    ...(periods ? { showBubblePeriods: periods[1] === 'on' } : {}) };
 };
 
 export const assertRenderOptions = (prompt, options) => {
   const bottomBleed=options.bottomBleed??/^FULL BLEED P\d+:.*on [^;\n]*\bbottom\b/m.test(String(prompt));
   const showWatermarks = hasVisibleWatermarks(options.showWatermarks ?? true, options.watermarkTexts);
-  if (!String(prompt).includes(buildRenderOptionsContract({...options,showWatermarks,bottomBleed,fullBleed:options.fullBleed??/^FULL BLEED P\d+:/m.test(String(prompt))}))) {
+  if (!String(prompt).includes(buildRenderOptionsContract({...options,showWatermarks,showBubblePeriods:undefined,bottomBleed,fullBleed:options.fullBleed??/^FULL BLEED P\d+:/m.test(String(prompt))}))) {
     throw new Error('タイトル／モザイク／ウオーターマークの設定が指示文と一致しません。STEP3で再構築してください。');
+  }
+  const savedPeriods = readRenderOptions(prompt).showBubblePeriods;
+  if (typeof savedPeriods === 'boolean' && typeof options.showBubblePeriods === 'boolean' && savedPeriods !== options.showBubblePeriods) {
+    throw new Error('吹き出しの句点の設定が指示文と一致しません。STEP3で再構築してください。');
   }
   if (options.showTitle === false && /^(?:- )?(?:Top title EXACTLY|Top page:.*text title:|Page title: render|TYPE: title EXTRA-BOLD)/m.test(String(prompt))) {
     throw new Error('タイトルOFFの指示文に題字の描画指定が残っています。STEP3で再構築してください。');

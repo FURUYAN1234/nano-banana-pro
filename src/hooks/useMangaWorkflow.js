@@ -40,7 +40,7 @@ import { reviewComedyPrompt } from '../lib/comedy-review';
 import { assembleMangaPromptWithRecovery } from '../lib/prompt-assembly-recovery.js';
 import { normalizeMangaColorMode, ensureMangaColorModeContract, isMonochromePrompt } from '../lib/manga-render-mode.js';
 import { assertPromptEndingModeConsistency, getEndingModePolicy, isDocumentaryEnding, resolveScenarioEndingType } from '../lib/ending-mode-policy.js';
-import { assertPrintableDialogue } from '../lib/bubble-text.js';
+import { assertPrintableDialogue, DEFAULT_SHOW_BUBBLE_PERIODS } from '../lib/bubble-text.js';
 import { ensureWebPromptTrailingNewline, splitWebPromptForPaste } from '../lib/web-prompt-chunks.js';
 
 // --- Refactored Imports (Phase 1-2) ---
@@ -277,6 +277,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const [showWatermarks, setShowWatermarksState] = useState(readWatermarkPreference);
   const [watermarkOverrides, setWatermarkOverrides] = useState(readWatermarkTextPreference);
   const [showTitle, setShowTitleState] = useState(true);
+  const [showBubblePeriods, setShowBubblePeriodsState] = useState(DEFAULT_SHOW_BUBBLE_PERIODS);
   const [isDragging, setIsDragging] = useState(false);
   const [genLog, setGenLog] = useState([]); // New Log State
 
@@ -1434,6 +1435,19 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     showStatus('ウオーターマーク設定を変更しました。STEP3で指示文を再構築してください。');
   };
 
+  const setShowBubblePeriods = (enabled) => {
+    if (isColorModeLocked || enabled === showBubblePeriods) return;
+    promptAssemblyRunRef.colorLayoutPrepared = isExperimentalPage()
+      ? promptAssemblyRunRef.colorLayoutPrepared || promptAssemblyRunRef.experimentalPrepared
+      : undefined;
+    setShowBubblePeriodsState(enabled);
+    invalidatePromptAssembly();
+    setFinalPrompt('');
+    setAssembleThought('');
+    setGenLog([]);
+    showStatus('吹き出しの句点設定を変更しました。STEP3で指示文を再構築してください。');
+  };
+
   const footerTextFor = (family) => {
     const isChatGPTFamily = family === PROMPT_PROVIDER_FAMILIES.CHATGPT;
     const imageEngineLabel = isChatGPTFamily ? formatOpenAIImageEngineName(openAIImageQuality)
@@ -1491,7 +1505,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   };
 
   const cacheCurrentPage = () => {
-    const context=[castListRef.current,colorMode,showWatermarks,watermarkOverrides,showTitle,mosaicCopyrightedCharacters,punchlineType,
+    const context=[castListRef.current,colorMode,showWatermarks,watermarkOverrides,showTitle,showBubblePeriods,mosaicCopyrightedCharacters,punchlineType,
       selectedEngine,openAIImageQuality,imagesRef.current,referenceAssetsRef.current,
       bg360EnabledRef.current,bg360ImageRef.current,bg360Analysis,styleJson,getCurrentPromptProviderFamily(),inputMode,manualTopic];
     const pages=promptAssemblyRunRef.pages ||= {};
@@ -1510,7 +1524,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       mediumReference:getBuiltinPanelMediumReference({scenario:sourceScenario,colorMode,styleJson,punchlineType}),
     }) : null;
     return {
-      enabled:true,scenarioMode:getScenarioMode(),scenario:sourceScenario,castList:castListRef.current,colorMode,mosaicCopyrightedCharacters,showWatermarks,showTitle,
+      enabled:true,scenarioMode:getScenarioMode(),scenario:sourceScenario,castList:castListRef.current,colorMode,mosaicCopyrightedCharacters,showWatermarks,showTitle,showBubblePeriods,
       watermarkTexts:customFooterTextFor(getCurrentPromptProviderFamily()),
       ...(bookPageContextRef.current?{bookMetadata:{title:bookPageContextRef.current.projectTitle,location:lockedLocation,outfit:lockedOutfit}}:{}),
       ...(bookPageContextRef.current?{bookPresentation:{presentation:bookPageContextRef.current.presentation,pageIndex:bookPageContextRef.current.pageIndex,pageNumber:bookPageContextRef.current.pageNumber,displayPageNumber:bookPageContextRef.current.displayPageNumber,showTitle}}:{}),
@@ -1653,6 +1667,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         showWatermarks,
         watermarkTexts: customFooterTextFor(effectiveProviderFamily),
         showTitle,
+        showBubblePeriods,
         scenario: currentScenario,
         castList,
         colorMode,
@@ -1710,7 +1725,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
       assertPromptEndingModeConsistency({ prompt: reviewed.prompt, punchlineType: activePunchlineType, hasCharacterReferences: hasCharacterReferenceImages(imagesRef.current, referenceAssetsRef.current) });
       assertPrintableDialogue(reviewed.prompt);
-      assertRenderOptions(reviewed.prompt, { mosaicCopyrightedCharacters, showWatermarks, showTitle, watermarkTexts: customFooterTextFor(effectiveProviderFamily), protectedCast: collectCastNameEntries(castList).map(entry => entry.displayName) });
+      assertRenderOptions(reviewed.prompt, { mosaicCopyrightedCharacters, showWatermarks, showTitle, showBubblePeriods, watermarkTexts: customFooterTextFor(effectiveProviderFamily), protectedCast: collectCastNameEntries(castList).map(entry => entry.displayName) });
       promptAssemblyRunRef.completedRun = assemblyRun;
       promptAssemblyRunRef.completedScenario = assembled.scenario;
       if (assembled.repaired) setScenario(assembled.scenario);
@@ -1874,6 +1889,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setShowWatermarksState(readWatermarkPreference());
     setWatermarkOverrides(readWatermarkTextPreference());
     setShowTitleState(true);
+    setShowBubblePeriodsState(DEFAULT_SHOW_BUBBLE_PERIODS);
     resetScenarioModelId();
     setAnalysisModelId(DEFAULT_OPENAI_STEP1_MODEL_ID);
     setPromptModelId(DEFAULT_OPENAI_STEP3_MODEL_ID);
@@ -2383,7 +2399,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }
     if (enforceAssemblySettings) assertPromptEndingModeConsistency({ prompt, punchlineType: resolvedPunchlineTypeRef.current || punchlineType, hasCharacterReferences: hasCharacterReferenceImages(imagesRef.current, referenceAssetsRef.current) });
     assertPrintableDialogue(prompt);
-    if (enforceAssemblySettings && inferImageQualityMode(prompt) === 'four-panel') assertRenderOptions(prompt, { mosaicCopyrightedCharacters, showWatermarks, showTitle, watermarkTexts: customFooterTextFor(getCurrentPromptProviderFamily()), protectedCast: collectCastNameEntries(castList).map(entry => entry.displayName) });
+    if (enforceAssemblySettings && inferImageQualityMode(prompt) === 'four-panel') assertRenderOptions(prompt, { mosaicCopyrightedCharacters, showWatermarks, showTitle, showBubblePeriods, watermarkTexts: customFooterTextFor(getCurrentPromptProviderFamily()), protectedCast: collectCastNameEntries(castList).map(entry => entry.displayName) });
   };
 
   // [v2.79] 戻り値変更: フルオート連鎖用（true=成功, false=失敗）
@@ -3704,6 +3720,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     bookPageContextRef.current = context; setBookPageContext(context);
     pageModeRef.current = isOpenAIEngine; onAutoPageModeChange?.(isOpenAIEngine);
     setColorMode(settings.colorMode); setShowTitle(settings.showTitle);
+    setShowBubblePeriodsState(settings.showBubblePeriods ?? DEFAULT_SHOW_BUBBLE_PERIODS);
     setShowWatermarksState(settings.showWatermarks ?? (restoreNormal ? readWatermarkPreference() : DEFAULT_SHOW_WATERMARKS));
     const manualWatermarks = restoreNormal ? readWatermarkTextPreference() : {};
     setWatermarkOverrides({
@@ -3761,7 +3778,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       explanation, explanationNotice, enhanceLog, genLog, scenarioThought, assembleThought,
       mangaTitle,usedModel,scenarioUsedModel:scenarioUsedModelRef.current,resolvedPunchlineType:resolvedPunchlineTypeRef.current,analyzeThought,
       assembly: { completedRun: promptAssemblyRunRef.completedRun, experimentalPrepared: promptAssemblyRunRef.experimentalPrepared },
-      settings: { colorMode, showTitle, showWatermarks, mosaicCopyrightedCharacters, allowImageQualityRepair,
+      settings: { colorMode, showTitle, showWatermarks, showBubblePeriods, mosaicCopyrightedCharacters, allowImageQualityRepair,
         ...(watermarkOverrides.left === undefined ? {} : { watermarkLeft: watermarkOverrides.left }),
         ...(watermarkOverrides.right === undefined ? {} : { watermarkRight: watermarkOverrides.right }),
         analysisModelId, scenarioModelId, promptModelId, openAIImageQuality, openAIImageSize, punchlineType,
@@ -4016,6 +4033,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setWatermarkText,
     showTitle,
     setShowTitle,
+    showBubblePeriods,
+    setShowBubblePeriods,
     setColorMode,
     isColorModeLocked,
     copyPrompt,

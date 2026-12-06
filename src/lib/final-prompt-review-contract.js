@@ -4,6 +4,7 @@ import { getScenarioPanelBlocks } from './scenario-validation.js';
 import { collectCastNameEntries, extractActionOnly, extractCastLimitRule, extractDialogueOnly, extractEmotionStyle } from './panel-utils.js';
 import { pageCastScope } from './manga-page-composition.js';
 import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
+import { readRenderOptions } from './render-options.js';
 
 export const REDRAW_SCRIPT_START = '各コマは次の台本の一瞬を絵にする。台詞・指定された作中の文字だけを印字し、話者・演出指示は印字しない。';
 export const REDRAW_SCRIPT_END = '[END SOURCE SCRIPT]';
@@ -17,11 +18,12 @@ function readRedrawFrames(prompt, prepared) {
   const end=tail.search(/^(?:\[END SOURCE SCRIPT\]|Top title EXACTLY |ACTION CLIMAX P\d+:|演出の希望（非印字）:|枠・前景・読順の設計（非印字）:|\[PAGE FRAME P1 \|)/m);
   if (end<0) return [];
   const blocks=getScenarioPanelBlocks(tail.slice(0,end));
+  const {showBubblePeriods}=readRenderOptions(prompt);
   return blocks.map(panel=>{
     const camera=panel.text.match(/\[Camera:\s*([^\]]+)\]/i)?.[1]?.trim();
     if (!camera) throw new Error(`${panel.num}コマ目の撮影指定を読み取れません。`);
     const cast=prepared.source.castList;
-    const dialogue=extractDialogueOnly(panel.text,cast,{forImagePrompt:true,compactMetadata:true,separateMetadata:true});
+    const dialogue=extractDialogueOnly(panel.text,cast,{forImagePrompt:true,compactMetadata:true,separateMetadata:true,showBubblePeriods});
     const hasSpeech=extractDialogueOnly(panel.text,cast,{forImagePrompt:true,asEntries:true}).length>0;
     if (!hasSpeech && !/^(?:(?:セリフ|台詞|せりふ)[は：:\s]*(?:なし|無し)|無言|SILENT)\s*[。.!！]?\s*$/im.test(panel.text)) {
       throw new Error(`${panel.num}コマ目の台詞または無言指定を読み取れません。`);

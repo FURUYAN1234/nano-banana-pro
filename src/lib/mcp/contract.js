@@ -6,7 +6,7 @@ import {isApprovedMcpScenario} from './scenario-approval.js';
 export const MCP_CONTRACT_VERSION = 1;
 export const MCP_STATE_EDIT_ACTIONS=Object.freeze(['topic','scenario','prompt','cast','recognition','reference_item','background','style_json','explanation','enhance_revert','history_select','history_clear','normalize_image','panel_inspect','panel_generate','panel_adopt','panel_discard']);
 export const PAGE_SETTING_TYPES = Object.freeze({
-  colorMode: ['color', 'monochrome'], showTitle: 'boolean', showWatermarks: 'boolean',
+  colorMode: ['color', 'monochrome'], showTitle: 'boolean', showWatermarks: 'boolean', showBubblePeriods: 'boolean',
   watermarkLeft: 'string', watermarkRight: 'string',
   engine:['openai','gemini'],backgroundSimplification:'boolean',useBackground360:'boolean',newsCategories:'string[]',
   mosaicCopyrightedCharacters: 'boolean',
@@ -19,7 +19,7 @@ export const PAGE_SETTING_TYPES = Object.freeze({
   enhanceBackgrounds: 'boolean', enhanceCameraWork: 'boolean', enhanceDialogue: 'boolean', enhanceGag: 'boolean',
 });
 export const DEFAULT_PAGE_SETTINGS = Object.freeze({
-  colorMode: 'color', showTitle: true, showWatermarks: DEFAULT_SHOW_WATERMARKS, pageNumber: false,
+  colorMode: 'color', showTitle: true, showWatermarks: DEFAULT_SHOW_WATERMARKS, showBubblePeriods: true, pageNumber: false,
   mosaicCopyrightedCharacters: true, allowImageQualityRepair: true,
   backgroundSimplification:false,useBackground360:false,inputMode:'manual',newsCategories:[],
   enhanceExpressions:false,enhanceBodyLang:false,enhanceEffects:false,enhanceBackgrounds:false,enhanceCameraWork:false,enhanceDialogue:false,enhanceGag:false,

@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.4.7** / 現在のソース版: **v8.4.7**
+> Current source version: **v8.4.8** / 現在のソース版: **v8.4.8**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -425,6 +425,8 @@ For a detail panel, the Camera line can specify a close-up from slightly above a
 
 Drawing options: STEP2 mosaic masking starts on. STEP3 watermarking starts off and remembers the manual choice in this browser. The former adds a large-mosaic instruction to scenario and image prompts; disabling the latter removes both footer marks. The settings apply to OpenAI/Gemini API and Web-copy prompts. Rebuild from STEP2 for mosaic changes or STEP3 for watermark changes; toggling alone does not call an API. The mosaic setting lasts until a full reset or reload. Changes apply when you generate a new image. / 描画オプション：STEP2の「版権キャラクターにモザイクをかける」は初期状態でオンです。STEP3の「ウオーターマークを表記する」は初回オフで、手動作画での選択はそのブラウザーに保存します。前者はシナリオ構築と最終画像プロンプトに「版権キャラクターにおおきなモザイクをかける」を追加し、後者をOFFにすると左右のフッターの描画指示を外します。OpenAI／GeminiのAPIとWeb用コピーに共通で反映します。設定変更後はモザイクならSTEP2、ウオーターマークならSTEP3から再作成してください。変更だけでAPIは実行されません。モザイクの選択は全設定リセットまたは再読込まで保持します。設定の変更は次の作画から反映し、対象判断・描画は実画像で確認してください。
 
+STEP3’s 「吹き出しに句点をつける」 setting is ON by default. It controls the Japanese full stop (。) in speech balloons. Question and exclamation marks, captions, signs and sound effects keep their punctuation. Change the setting and rebuild STEP3 before drawing, including when you use Web copy. The script and panel layout are retained. / STEP3の「吹き出しに句点をつける」は初期状態でオンです。吹き出しの台詞に使う「。」を切り替えます。「？」「！」、ナレーション、看板、効果音の表記はそのままです。Web版へコピーするときも、切り替え後にSTEP3で指示文を再構築してください。台本とコマ割りは保持します。
+
 Bottom credits are lower priority than the manga artwork: they may overlay the image or be partly/fully obscured or clipped. These visibility differences alone do not trigger automatic repair. Dialogue, title and story-required lettering remain protected; turning watermarking OFF still removes both credit instructions. / 下部クレジットは漫画の絵より優先度を下げ、絵の上への重なりや、一部・全部の遮蔽、端の見切れを許容します。この見え方だけでは自動修正を行いません。台詞・タイトル・物語に必要な文字は引き続き保護し、ウオーターマークOFFでは左右のクレジット指示を外します。
 
 The right footer keeps the scenario-model attribution and shows the current image engine first, for example `ChatGPT Images 2.6 / GPT-6.1 Sol / FURU AI 4-koma v7.3.8`. Changing image quality/model updates the image-engine prefix for API and Web-copy instructions; existing images are retained. / 右フッターはシナリオモデル名を残し、先頭に現在の画像生成エンジン名を記載します。例：`ChatGPT Images 2.6 / GPT-6.1 Sol / FURU AI 4-koma v7.3.8`。画像モデルを変更すると、API・Webコピー用の表記をその選択へ同期します。生成済み画像は保持します。
@@ -433,6 +435,8 @@ The right footer keeps the scenario-model attribution and shows the current imag
 Mosaic targets are existing-work characters actually depicted in the scripted Action. Reference sheets, art style, resemblance or a shared name alone do not authorize masking original cast members. An intentional source instruction applies only to its specified person and region. Check both masked and unmasked subjects in the final image. The independent OpenAI model selectors before STEP1 start STEP1, STEP2 and STEP3 at GPT-6 Luna. Local Luna validation stops on failure without automatic model substitution for STEP2 and STEP3. / モザイク対象は台本のActionで実際に描く既存作品の人物描写です。参照キャラクターシートの存在、画風、外見の類似、同名だけを根拠にオリジナルの登場人物を隠しません。原文で本人への意図的なモザイクを指定した場合は、その対象・領域だけに適用します。最終画像で対象と非対象の両方を確認してください。STEP1の前にある独立したOpenAIモデル選択はSTEP1・STEP2・STEP3ともGPT-6 Lunaが初期値です。ローカル検証版でSTEP2・STEP3にLunaを選んだ場合、失敗しても別モデルへ自動切替しません。
 
 STEP2の「✏️ 🎙️ 自由入力　文章／音声」では、文章を直接入力するか、入力欄右下のマイクで最大60秒録音できます。停止すると選択中のOpenAIまたはGemini APIに音声を送り、文字起こし結果を既存の文章の末尾に追記します。送信時にAPI料金が発生します。結果はSTEP2を実行する前に編集できます。録音データはアプリの履歴に保存しません。 / In STEP2 free input, type normally or record up to 60 seconds with the microphone inside the text field. Stopping sends the audio to the selected OpenAI or Gemini API for paid transcription and appends editable text without replacing what you typed. Recordings are not added to app history.
+
+Open 「構図・カメラの記入例」 (Camera and composition examples) beneath the STEP2 free-input field for ways to establish a location, show a reaction, emphasize motion, or reach across a panel boundary in OpenAI free layout. Adapt an example to your story and enter it in the field with the panel number. Check the Camera entry in the generated scenario and the final instructions in STEP3 before drawing. For a hand crossing into the next panel, specify which surface goes behind the hand and which fingers readers should see. / STEP2の自由入力欄の下にある「構図・カメラの記入例」では、場所、反応、動きの勢い、隣のコマへの枠越え（OpenAIの自由配置）の書き方を読めます。使いたい例を話に合わせ、コマ番号を付けて自由入力欄へ書きます。枠を越える手を描くときは、手の後ろに置く物と、見せたい指も指定できます。作画前に台本のCamera欄とSTEP3の最終プロンプトを確認してください。
 
 STEP1の上にある「サンプルキャラシート２枚を読み込む」は、同梱JPEG２枚を通常の素材登録へまとめて渡します。自分の資料を使う場合は押す必要がありません。読み込み後のSTEP1解析には接続中APIの料金が発生する場合があります。 / The sample button above STEP1 loads two bundled JPEG character sheets through the ordinary material path. It is optional; subsequent STEP1 analysis may use the connected paid API.
 
@@ -1178,6 +1182,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.4.8 (2026-12-06)
+- **[Fix & UX]** Added camera examples in STEP2 and a speech-balloon period switch in STEP3. Draw and review one continuous hand across panels, including visible fingertips when requested. / STEP2に構図・カメラの記入例を追加。STEP3で吹き出しの句点を切り替え。枠を越える手のつながりと指先の指定を作画・検査に反映。
 
 ### v8.4.7 (2026-12-05)
 - **[Fix & UX]** Improve the timing of visual clues and reveals / 手掛かりを見せる順番と見せ場の演出を強化

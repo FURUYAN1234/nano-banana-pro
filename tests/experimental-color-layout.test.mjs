@@ -14,6 +14,17 @@ try {
   const planFor=input=>({count:m.readExperimentalSource(input).panels.length,layout:'two_columns',reason:'手順を読みやすく並べる',panels:m.readExperimentalSource(input).panels.map(p=>({sourcePanel:p.id,kind:'anchor',camera:p.camera,action:`ユウが道具${p.id}を手に取る。`,dialogueIds:p.dialogueIds,breakout:null}))});
   const prepare=input=>m.prepareExperimentalManga(input,async()=>JSON.stringify(planFor(input)));
 
+  test('changing only bubble periods recompiles the approved angles and layout without planning again', async () => {
+    const input = { ...fixture(5), providerFamily: 'chatgpt', showBubblePeriods: true };
+    const on = await prepare(input);
+    assert.ok(on.prompt.includes('B1="手順1。"'));
+    const off = await m.prepareExperimentalManga({ ...input, showBubblePeriods: false },
+      async () => assert.fail('sentence styling must reuse the layout'), { colorOnlyPrepared: on });
+    assert.ok(off.prompt.includes('B1="手順1"'));
+    assert.deepEqual(off.plan, on.plan);
+    assert.equal(off.source.scenario, input.scenario);
+  });
+
   test('all six selectable panel styles keep their camera through a spanning page color change',async()=>{
     const styles=['NORMAL','POP_ART','WATERCOLOR','GEKIGA','SKETCH','CHIBI_GAG'];
     const cameras=['床寄りの位置から20mm広角の引き','左後方から45度俯瞰、ダッチ20度','右側面から望遠の接写','右前から85mm望遠の引き、25度俯瞰','膝より低く見上げる100mm望遠','左前から広角の引き。枠線は頭の後ろで途切れる'];
@@ -109,7 +120,7 @@ try {
   const inputStart=hook.indexOf('const experimentalInput = ');
   const inputCallback=hook.slice(inputStart+'const experimentalInput = '.length,hook.indexOf('\n  const changePageMode',inputStart)).trim().replace(/;$/,'');
   function workflowState() {
-    const input=fixture();
+    const input={...fixture(),showBubblePeriods:true};
     const state={bookPageContextRef:{current:null},hasCharacterReferenceImages,...input,isColorModeLocked:false,isOpenAIEngine:true,experimentalEnabled:true,scenarioModelId:'test-model',promptModelId:'test-model',
       get inputMode() { return this.inputModeRef.current; },
       watermarkOverrides:{},customFooterTextFor:()=>undefined,readWatermarkTextPreference:()=>({}),setWatermarkOverrides(){},

@@ -561,7 +561,7 @@ const compactScriptLockOrReference = (text, maxLength, referenceText) => {
   return compact.length <= maxLength ? compact : referenceText;
 };
 
-const buildStrictScriptLock = ({ showTitle = true, safeTopic, panels, castList, activeOutfit, isMonochrome = false, preserveReferenceStyle = false, seriousTone = false, hasCharacterReferences = true }) => {
+const buildStrictScriptLock = ({ showTitle = true, showBubblePeriods, safeTopic, panels, castList, activeOutfit, isMonochrome = false, preserveReferenceStyle = false, seriousTone = false, hasCharacterReferences = true }) => {
   const panelLocks = panels.map((panelText, index) => {
     const panelNumber = index + 1;
     try {
@@ -570,7 +570,7 @@ const buildStrictScriptLock = ({ showTitle = true, safeTopic, panels, castList, 
         80,
         `EXACT Panel ${panelNumber} Action below`
       );
-      const dialogue = extractDialogueOnly(panelText, castList, {forImagePrompt: true, forScriptLock: true})
+      const dialogue = extractDialogueOnly(panelText, castList, {forImagePrompt: true, forScriptLock: true, showBubblePeriods})
         || `EXACT Panel ${panelNumber} Dialogue below`;
       return `- Panel ${panelNumber} required story beat: ${storyBeat}
 - Panel ${panelNumber} required dialogue: ${dialogue}`;
@@ -666,6 +666,7 @@ export const buildMangaPromptArtifact = ({
   showWatermarks = true,
   watermarkTexts,
   showTitle = true,
+  showBubblePeriods,
   scenario,
   castList,
   colorMode,
@@ -795,7 +796,7 @@ export const buildMangaPromptArtifact = ({
 
   let rawPrompt = "";
   const identityMatrix = buildIdentityMatrix(castList, { monochrome: isMonochrome });
-  const scriptLock = buildStrictScriptLock({ showTitle, safeTopic, panels, castList, activeOutfit: promptActiveOutfit, providerFamily, isMonochrome, preserveReferenceStyle, seriousTone, hasCharacterReferences });
+  const scriptLock = buildStrictScriptLock({ showTitle, showBubblePeriods, safeTopic, panels, castList, activeOutfit: promptActiveOutfit, providerFamily, isMonochrome, preserveReferenceStyle, seriousTone, hasCharacterReferences });
   const finalPanelStagingLock = punchlineType === 'Surreal' ? '' : FINAL_PANEL_ACTIVE_STAGING_IMAGE_LOCK;
   const identityContinuityLock = 'IDENTITY CONTINUITY: keep each character recognizable through hairstyle, wardrobe, glasses and other identity anchors; facial expression and drawing style may vary with the scene without creating a new person.';
   const mixedColorMedia = !isMonochrome && !preserveReferenceStyle
@@ -843,7 +844,7 @@ ${FUNCTIONAL_SURFACE_PANEL_CHECK}
 ${eyeLineRule}
 
 ${panelOutfits[i]?source(`FRAME OUTFIT: ${panelOutfits[i]}`)+'\n':''}${source(`Action (visual only): ${buildPanelActionText(pt, castList, promptActiveOutfit, colorMode)}`)}
-Dialogue (verbatim bubbles): ${extractDialogueOnly(pt, castList, { forImagePrompt: true })}`;
+Dialogue (verbatim bubbles): ${extractDialogueOnly(pt, castList, { forImagePrompt: true, showBubblePeriods })}`;
     }).join('\n\n');
     panelSections = eyeLineBase ? `${eyeLineBase}\n\n${panelSections}` : panelSections;
 
@@ -889,7 +890,7 @@ ${lensRule}
 ${eyeLineRule}
 
 ${panelOutfits[i]?source(`FRAME OUTFIT: ${panelOutfits[i]}`)+'\n':''}${source(`Action (Visual ONLY, non-dialogue; do NOT render quoted words as visible text unless this action explicitly says ${hasScriptedSfx(pt)?'SFX/drawn lettering, ':''}handwriting, signage, board text, label text, or screen text): ${buildPanelActionText(pt, castList, promptActiveOutfit, colorMode)}.`)}
-Dialogue (ONLY inside bubbles): ${extractDialogueOnly(pt, castList, { forImagePrompt: true })}.
+Dialogue (ONLY inside bubbles): ${extractDialogueOnly(pt, castList, { forImagePrompt: true, showBubblePeriods })}.
 ${geminiRearForegroundLock}`;
     }).join('\n\n');
     panelSections = eyeLineBase ? `${eyeLineBase}\n\n${panelSections}` : panelSections;
@@ -919,7 +920,7 @@ ${geminiRearForegroundLock}`;
   if (isMonochrome) {
     safePrompt = `${MONOCHROME_RENDERING_LOCK}\n\n${safePrompt}`;
   }
-  safePrompt = `${buildRenderOptionsContract({ mosaicCopyrightedCharacters, showWatermarks: hasVisibleWatermarks(showWatermarks, watermarkTexts), watermarkTexts, showTitle })}\n\n${safePrompt}`;
+  safePrompt = `${buildRenderOptionsContract({ mosaicCopyrightedCharacters, showWatermarks: hasVisibleWatermarks(showWatermarks, watermarkTexts), watermarkTexts, showTitle, showBubblePeriods })}\n\n${safePrompt}`;
   if (mosaicCopyrightedCharacters) {
     const protectedCast = buildProtectedCastContract(collectCastNameEntries(castList).map(entry => entry.displayName));
     if (protectedCast) safePrompt = `${protectedCast}\n${safePrompt}`;

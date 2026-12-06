@@ -2,7 +2,8 @@ import { EMOTION_STYLES, GEKIGA_FACE_CONSTRUCTION, OPAQUE_COLOR_RENDERING, STYLE
 import { resolveMonochromeRenderIntent } from './manga-render-mode.js';
 import { stripReferenceWardrobe } from './seasonal-outfit.js';
 import { stripSourceMetadata } from './sns-explanation.js';
-import { assertDialogueQuoteBalance } from './bubble-text.js';
+import { assertDialogueQuoteBalance, formatBubblePeriods } from './bubble-text.js';
+import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
 
 // --- Panel Utility Functions (App.jsx assemblePrompt -> externalized) ---
 // assemblePrompt 内で定義されていたパネル解析・プロンプト組立ユーティリティ群
@@ -861,7 +862,7 @@ function readSavedBalloon(item, entry, soleSpeaker) {
   return { ...item, speaker: soleSpeaker, route: item.route ?? item.tail };
 }
 
-const renderBalloonLayout = (source, entries, rearSubject = '', uncertainRear = false, validCharacters = [], offscreen = new Set()) => {
+const renderBalloonLayout = (source, entries, rearSubject = '', uncertainRear = false, validCharacters = [], offscreen = new Set(), captionIndexes) => {
   const lines = [...String(source).matchAll(BALLOON_LAYOUT_LINE_RE)];
   if (!lines.length) return ''; // Existing/manual scenarios keep their supported format.
   const fail = (reason, detail) => { throw Object.assign(new Error(`BalloonLayout: ${detail}`), {code: 'BALLOON_LAYOUT_INVALID', reason}); };
@@ -901,6 +902,7 @@ const renderBalloonLayout = (source, entries, rearSubject = '', uncertainRear = 
   const coordinates = plan.some(item => Object.hasOwn(item, 'y'))
     ? 'panel-local x=0 left/1 right, y=0 top/1 bottom' : 'x=0 left/1 right';
   return ` BALLOON LAYOUT (NEVER PRINT; ${coordinates}; preserve Camera/Action): ${plan.map((item, i) => {
+    if (isMonologueCaptionRoute(item.route)) captionIndexes?.add(i);
     const sourceMembers = parseCollectiveSpeaker(item.speaker, validCharacters)?.members || parseCollectiveSpeaker(entries[i].sourceSpeaker, validCharacters)?.members;
     const members = sourceMembers ? (collectiveMemberKeys(sourceMembers, validCharacters, false) || [])
       .map(key => (findExactCastMatch(key, validCharacters)?.split(/[（(]/)[0].trim() || key).replace(/\s/g, '')).join('・') : '';
@@ -1261,21 +1263,24 @@ export const extractDialogueOnly = (fullPanelText, castList, options = {}) => {
     const rear = extractExplicitRearSubject(fullPanelText, collectCastNameEntries(castList));
     const rearSubject = rear.subject;
     const offscreen = readOffscreenCast(fullPanelText, castList, orderedEntries.map(entry => entry.speaker));
-    const fullLayout = renderBalloonLayout(layoutSource, orderedEntries, rearSubject, ['unresolved', 'ambiguous'].includes(rear.status), validCharacters, offscreen);
+    const captionIndexes = new Set();
+    const fullLayout = renderBalloonLayout(layoutSource, orderedEntries, rearSubject, ['unresolved', 'ambiguous'].includes(rear.status), validCharacters, offscreen, captionIndexes);
+    const printEntries = orderedEntries.map((entry, index) => captionIndexes.has(index)
+      ? entry : { ...entry, text: formatBubblePeriods(entry.text, options.showBubblePeriods) });
     const layout = options.compactMetadata
       ? fullLayout.replace(/^ BALLOON LAYOUT \(NEVER PRINT; (?:panel-local x=0 left\/1 right, y=0 top\/1 bottom|x=0 left\/1 right); preserve Camera\/Action\): /, ' BALLOON LAYOUT: ')
       : fullLayout;
     const offscreenTargets = orderedEntries.flatMap((entry,index) => offscreen.has(entry.speaker) ? [`B${index+1}=>[${entry.speaker}] frame_edge`] : []);
     const offscreenContract = offscreenTargets.length ? `\nOFFSCREEN VOICE: ${offscreenTargets.join('; ')}. This panel overrides global visible mouth/head tail rules: point the tail toward the scripted frame edge/direction; retain speech ownership, never expose the offscreen body or face.` : '';
     if (options.layoutOnly) return layout + offscreenContract;
-    if (options.asEntries) return orderedEntries.map(entryValue);
+    if (options.asEntries) return printEntries.map(entryValue);
     // 上位台本には本文だけを再掲し、話者名は各コマの尻尾メタデータに一元化する。
     if (options.forScriptLock) {
-      const values = orderedEntries.map((entry, index) => `B${index + 1}=${JSON.stringify(entry.text)}`).join('; ');
+      const values = printEntries.map((entry, index) => `B${index + 1}=${JSON.stringify(entry.text)}`).join('; ');
       return `TEXT (PRINT VALUES ONLY): ${values}.`;
     }
     // Order and ownership share entries; body coordinates remain composition-dependent.
-    const visibleText = orderedEntries
+    const visibleText = printEntries
       .map((entry, index) => `B${index + 1}=${JSON.stringify(entry.text)}${!options.compactMetadata && orderedEntries.length > 1 ? ` [${index === 0 ? 'RIGHTMOST' : index === orderedEntries.length - 1 ? 'LEFTMOST' : `LEFT OF B${index}`}]` : ''}`)
       .join('; ');
     const tailTargets = orderedEntries

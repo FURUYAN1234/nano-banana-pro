@@ -369,8 +369,16 @@ function contactPartKind(part) {
   const name=part.normalize('NFKC').replace(/\([^()]*\)/g,'').trim().replace(/まで(?:の一続き|の輪郭)?$/u,'');
   if (/(?:靴先|(?:靴|シューズ|ブーツ)の(?:先端|つま先|爪先)|(?:shoe|boot)[ -]?(?:toe|tip)|toe\s+of\s+(?:the\s+)?(?:shoe|boot))$/iu.test(name)) return 'shoe';
   if (/(?:足先|つま先|爪先|足指|toes?)$/iu.test(name)) return 'foot';
-  if (/(?:前腕|腕|手首|手のひら|掌|手|指先|指|forearm|wrist|palm|hand|fingertips?|fingers?)$/iu.test(name)) return 'hand';
+  if (/(?:前腕|腕|手首|手のひら|掌|手|指先|指|指(?:先)?\s*(?:5|五)本|forearm|wrist|palm|hand|fingertips?|fingers?)$/iu.test(name)) return 'hand';
   return 'object';
+}
+
+function requestsAllFingers(b, panels = []) {
+  const description = [b.part, ...[b.panel, b.into].map(number => {
+    const panel = panels[number - 1];
+    return panel?.text ?? panel?.action;
+  })].filter(Boolean).join(' ').normalize('NFKC');
+  return /指(?:先)?(?:を|が|は|の)?\s*(?:5|五)本|(?:5|五)本(?:の)?指|(?:全部|すべて|全て)の指|指(?:先)?(?:を|が|は)?(?:全部|すべて|全て)|all (?:five|5) (?:fingers|digits|fingertips)/iu.test(description);
 }
 
 // Continue the approach through the seam. Pulling the tip toward the next
@@ -407,18 +415,26 @@ export function breakoutFrameDirections(composition, rects, panels) {
     const receivingEdge=breakoutEdge(target,source);
     const contact=b.contact?.trim();
     const moment=breakoutTiming(b,panels[b.into-1]?.text);
-    let landing='',anatomy='';
+    let landing='',anatomy='',foregroundContact='';
+    const kind=contactPartKind(b.part);
     if(moment==='same_action'&&contact) {
       const reach=.12*Math.min(source.w,source.h,target.w,target.h);
       const start=frameCenter(source).map((value,axis)=>point[axis]+.65*(value-point[axis]));
       const end=contactLanding(start,point,target,reach);
-      const kind=contactPartKind(b.part);
+      const allFingers=kind==='hand'&&requestsAllFingers(b,panels);
       const strokes=directions[b.panel-1].contactStrokes??=[];
-      strokes.push({kind,start,seam:point,tip:end,sharedEdge:[a,z],source:b.panel-1,target:b.into-1,width:.075*Math.min(source.w,source.h,target.w,target.h)});
+      strokes.push({kind,start,seam:point,tip:end,sharedEdge:[a,z],source:b.panel-1,target:b.into-1,width:.075*Math.min(source.w,source.h,target.w,target.h),...(allFingers?{allFingers}: {})});
       landing=`接点「${contact}」=P${b.into}内 ${local(target,end)}`;
       if(kind==='shoe')anatomy='送り側に膝・足首・一足の靴の履き口と踵を置く。足首がその履き口に収まり、靴の前部だけが境を越えて対象に触れる。';
       if(kind==='foot')anatomy='送り側のすねから同じ足首と踵を通して足先が対象へ届く。';
-      if(kind==='hand')anatomy='送り側の肩・肘から一本の前腕を通し、同じ手首から先の掌・指で対象に触れる。下図がある場合、太い起点がその肩口、途中の曲がりが肘。台本の視線とCameraを保ち、その肩から自然に届く場所に接点を置く。';
+      if(kind==='hand') {
+        anatomy='送り側の肩・肘・袖から同じ手首まで一続き。共有辺を通る輪郭を切らず、二つ目の手首や掌は作らない。';
+        foregroundContact='先に一つの袖口・手首・掌・指を一続きで置き、同じ手を受け側で描き直さない。';
+        if (allFingers) {
+          anatomy+='掌と指先は受入コマ側に一度だけ描く。';
+          foregroundContact+=`「${contact}」の表面は手の背後。輪郭が重なる箇所では手が対象と枠線を隠す。元の動作のまま親指と残る4本の指先が一本ずつ読めるようにし、枠・対象・袖で欠かさない。`;
+        }
+      }
       directions[b.panel-1].contactSource={into:b.into,edge,part:b.part};
       const actions=directions[b.into-1].contactActions??=[];
       actions.push(`${landing}付近で、P${b.panel}から続く${b.part}の先端が対象に直接触れる。物に触れるのはこの一続きの部位。接点の奥に対象の反応とこの場面の背景を描く。`);
@@ -429,7 +445,7 @@ export function breakoutFrameDirections(composition, rects, panels) {
       : moment==='separate_moment'
         ? 'このコマは別時点。越えた輪郭の脇に独立した演技を置き、後の人物や物と接続しない。'
         : '続く同じ動作は越えた部位で一度だけ描く。別時点の演技はその脇へ置く。';
-    directions[b.into-1].incoming.push(`INCOMING FROM P${b.panel}: P${b.into}.${receivingEdge} ${local(target)} 付近でP${b.panel}の身体から続く${b.part}が手前に重なる。${timing}`);
+    directions[b.into-1].incoming.push(`INCOMING FROM P${b.panel}: P${b.into}.${receivingEdge} ${local(target)} 付近でP${b.panel}の身体から続く${b.part}が手前に重なる。${timing}${foregroundContact}`);
   }
   return directions;
 }
@@ -555,7 +571,12 @@ export function pageCompositionReview(plan) {
   if(!plan.composition)return '';
   const sceneContinuity = 'SCENE IDENTITY BEFORE FOREGROUND COMPLIANCE: A scripted reappearance in a later panel is its own scene, including a naturally cropped head or shoulder. Do not attach that later actor to the preceding dominant figure merely because the same character was requested to overlap that panel. First trace the actual dominant silhouette across the page. A coherent figure crossing a different neighboring edge/body part is minor_variation when story, dialogue and hierarchy remain readable; a separate scripted reaction is not a severed body. Report a disconnected-body defect only for a visibly detached or duplicated anatomical fragment of the SAME scene/body, with its incompatible contours located. An unconfirmed intended connection is uncertain, never evidence of physical damage. The local CAST COUNT check compares grounded physical counts only; another category\'s defect label cannot turn one observed actor into a missing or duplicate actor.';
   const contactChecks=(plan.composition.breakouts||[]).filter(b=>b.contact&&breakoutTiming(b,plan.panels?.[b.into-1]?.action)==='same_action')
-    .map(b=>`breakout:P${b.panel} → P${b.into}: Trace ${b.part} from its source to what its tip actually touches. Locate ${b.contact} independently. If a separate hand or foot makes the scripted contact, describe both locations and the effect on the action. A natural shift in position is fine. If either is hidden report uncertain.`);
+    .map(b=>{
+      const hand=contactPartKind(b.part)==='hand'
+        ? ` Trace the single cuff, wrist and palm across the seam. Two wrists or palms depicting this same hand fail this check. Show their concrete locations. ${requestsAllFingers(b,plan.panels)?'The author requests the crossing hand in front of the contact surface, with a readable thumb and four fingertips. Identify the foreground contour and describe each visible tip. Fail a visibly reversed overlap, clipping or masking that prevents the requested complete hand from reading. Keep uncertain details uncertain.':''}`
+        : '';
+      return `breakout:P${b.panel} → P${b.into}: Trace ${b.part} from its source to what its tip actually touches. Locate ${b.contact} independently. If a separate hand or foot makes the scripted contact, describe both locations and the effect on the action. A natural shift in position is fine. If either is hidden report uncertain.${hand}`;
+    });
   return [sceneContinuity,...contactChecks,pageCompositionReviewContract(plan),pageCompositionBorderReview(plan)].filter(Boolean).join('\n');
 }
 

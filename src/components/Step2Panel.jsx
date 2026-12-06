@@ -309,6 +309,34 @@ export default function Step2Panel({
               />
             </div>
             <p className="text-xs text-slate-400 text-right">音声入力ボタンを押すと録音を開始し、止めると{isOpenAIEngine ? 'OpenAI' : 'Gemini'} APIで文字起こしします（有料）。結果は上の欄で編集できます。</p>
+            <details className="mt-3 rounded-lg border border-purple-900/50 bg-black/20 px-3 py-2 text-sm text-slate-200">
+              <summary className="cursor-pointer font-semibold text-purple-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400">
+                構図・カメラの記入例
+              </summary>
+              <div className="space-y-2 pt-2 leading-relaxed">
+                <p>自由入力にコマ番号を付け、カメラの位置と向き、画面に入れる範囲、見せたい物や反応を書きます。</p>
+                <dl className="space-y-2 text-xs leading-relaxed text-slate-300">
+                  <div>
+                    <dt className="font-semibold text-slate-100">場所を伝える</dt>
+                    <dd>1コマ目。人物の右後方、高い位置から見下ろす引き。全身と、その先の橋の入口を一緒に入れる。</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold text-slate-100">反応を見せる</dt>
+                    <dd>2コマ目。左後方、肩より低い位置から軽く見上げる。望遠で肩から上に寄り、呼び声の方へ振り返る横顔を見せる。</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold text-slate-100">動きの勢いを出す</dt>
+                    <dd>3コマ目。左前方、膝の高さから見上げる広角。画面を少し右に傾け、滑る靴先だけに短いモーションブラーを入れる。</dd>
+                  </div>
+                  {isOpenAIEngine && (
+                    <div>
+                      <dt className="font-semibold text-slate-100">隣のコマに手が届く</dt>
+                      <dd>3コマ目。右前方の低い位置から広角で、伸ばす右手を手前へ。肩を3コマ目に残し、袖から続く一つの右手を4コマ目の手すりより手前に置く。指先は5本とも見せる。</dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            </details>
           </div>
         )}
 

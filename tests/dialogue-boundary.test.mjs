@@ -45,6 +45,17 @@ test('valid inner quotations and a spoken character name are preserved verbatim'
   }
 });
 
+test('both provider prompts and the dialogue review agree with the selected period style', () => {
+  for (const providerFamily of ['chatgpt', 'gemini']) {
+    const on = build('甲「もう着いた」', providerFamily, { showBubblePeriods: true });
+    const off = build('甲「もう着いた。」', providerFamily, { showBubblePeriods: false });
+    assert.equal(extractBubbleContracts(on).find(p => p.panel === 4).bubbles[0].text, 'もう着いた。');
+    assert.equal(extractBubbleContracts(off).find(p => p.panel === 4).bubbles[0].text, 'もう着いた');
+    assert.ok(buildGeminiImageApiPrompt(off, buildGeminiReferencePlan()).includes('print exactly "もう着いた"'));
+    assert.match(off, /\[BALLOON PERIODS: off\]/);
+  }
+});
+
 test('literal quotes, backslashes and routing-like words survive prompt, QA and Gemini transport', () => {
   const text = 'B1 の受付で "C" と言って。x=50% RIGHTMOST C:\\tmp';
   for (const providerFamily of ['chatgpt', 'gemini']) {

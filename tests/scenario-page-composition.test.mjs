@@ -270,6 +270,25 @@ try {
     }
   });
 
+  test('a specified five-finger crossing renders one hand in front of its contact and checks all tips',()=>{
+    const frames=[{x:.5,y:0,w:.5,h:.5},{x:0,y:0,w:.5,h:.5}];
+    const link={panel:1,into:2,part:'ユウの右手',timing:'same_action',contact:'手すり'};
+    const panels=[{text:'手すりの手前で指先を5本とも見せる。'},{text:'奥で係員が振り返る。'}];
+    const composition={layout:'free',frames,heroPanels:[],foregrounds:[],bleed:[],breakouts:[link]};
+    const plan={count:2,layout:'free',composition,panels:panels.map(({text})=>({action:text}))};
+    const [sender,receiver]=c.breakoutFrameDirections(composition,frames,panels);
+    assert.match(sender.outgoing,/掌と指先は受入コマ側に一度だけ/u);
+    assert.match(receiver.incoming.join(),/手すり.{0,16}背後/u);
+    assert.match(receiver.incoming.join(),/親指と残る4本/u);
+    assert.match(c.pageCompositionReview(plan),/thumb and four fingertips/i);
+    assert.equal(c.pageContactGuide(plan,panels).strokes[0].allFingers,true);
+
+    const ordinary=[{text:'右手で手すりをつかむ。'},panels[1]];
+    assert.doesNotMatch(c.breakoutFrameDirections(composition,frames,ordinary)[1].incoming.join(),/親指と残る4本/u);
+    const later={...composition,breakouts:[{...link,timing:'separate_moment'}]};
+    assert.doesNotMatch(c.breakoutFrameDirections(later,frames,panels)[1].incoming.join(),/親指と残る4本/u);
+  });
+
   test('a contact detail draws the receiving surface through the original lens and leaves its actor in the source',async()=>{
     const frames=[{x:.5,y:0,w:.5,h:.4},{x:0,y:0,w:.5,h:.4},{x:0,y:.4,w:1,h:.2},{x:.5,y:.6,w:.5,h:.4},{x:0,y:.6,w:.5,h:.4}];
     const staged={layout:'free',frames,heroPanels:[1],reason:'右手の触れた紙を受け側で明かす。',foregrounds:[],bleed:[],breakouts:[{panel:1,into:2,part:'ユウの右手',timing:'same_action',contact:'紙の鳥'}]};

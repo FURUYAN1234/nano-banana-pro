@@ -9,7 +9,7 @@ import { collectRecentScenarioOutcomes, collectRecentPageCompositions, getWorkfl
 import * as scenarioHistory from '../src/lib/generation-history.js';
 import { retryImagePolicyGeneration } from '../src/lib/image-policy-retry.js';
 import { assertRenderOptions, buildRenderOptionsContract } from '../src/lib/render-options.js';
-import { assertPrintableDialogue } from '../src/lib/bubble-text.js';
+import { assertPrintableDialogue, DEFAULT_SHOW_BUBBLE_PERIODS } from '../src/lib/bubble-text.js';
 import { assertPromptEndingModeConsistency } from '../src/lib/ending-mode-policy.js';
 import { buildReferenceAssetContext } from '../src/lib/reference-assets.js';
 import { DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID } from '../src/lib/openai-model-routes.js';
@@ -85,7 +85,7 @@ function harness(overrides = {}) {
     validateMangaScenario: () => ({ ok: true }), formatGeneratedMangaTitle: title => title,
     translateApiError: error => error.message, console: { error: () => {} },
     assertPromptEndingModeConsistency: () => {}, assertPrintableDialogue: () => {}, assertRenderOptions: () => {},
-    inferImageQualityMode: () => 'four-panel', collectCastNameEntries: () => [], showTitle: true, showWatermarks: true,
+    inferImageQualityMode: () => 'four-panel', collectCastNameEntries: () => [], showTitle: true, showWatermarks: true, showBubblePeriods: true, DEFAULT_SHOW_BUBBLE_PERIODS,
     watermarkOverrides: {}, readWatermarkTextPreference: () => ({}), setWatermarkOverrides() {}, customFooterTextFor: () => undefined,
     setInterval: () => 1, clearInterval: () => {}, setTimeout: fn => { fn(); return 1; },
     window: { scrollTo: () => {} }, document: { body: { scrollHeight: 1 } },

@@ -844,6 +844,10 @@ export function buildScriptRedrawPrompt({scenario,castList,finalPrompt,colorMode
     REDRAW_SCRIPT_START,
     ...panels.map(panel=>panel.text.trim()),
     REDRAW_SCRIPT_END,
+    typeof render.showBubblePeriods === 'boolean' && [
+      'These printable values set the speech-balloon punctuation for the source script above.',
+      ...panels.map(panel=>`- Panel ${panel.num} required dialogue: ${extractDialogueOnly(panel.text,castList,{forImagePrompt:true,forScriptLock:true,showBubblePeriods:render.showBubblePeriods})}`),
+    ].join('\n'),
     buildReaderRevealImageLock(panels.map(panel=>panel.text)),
     printTitle || (render.showTitle?`Top title EXACTLY ${JSON.stringify(extractScenarioTitle(script))}`:''),
     ...lines.filter(line=>/^ACTION CLIMAX P\d+:/.test(line)),
@@ -851,6 +855,7 @@ export function buildScriptRedrawPrompt({scenario,castList,finalPrompt,colorMode
     userDirection ? `演出の希望（非印字）: ${userDirection}` : lines.find(line=>/^演出の希望（非印字）:/.test(line)),
     composition && `枠・前景・読順の設計（非印字）: ${JSON.stringify(composition)}`,
     ...frames,
+    ...lines.filter(line=>/^INCOMING FROM P\d+:/.test(line)),
     ...lines.filter(line=>/^(?:SHARED FRAME MEDIUM RECIPE (?!NORMAL)|画風 (?!NORMAL)|Applies only to P\d+)/.test(line)),
     mono && MONOCHROME_RENDERING_LOCK_COMPACT,
     buildRenderOptionsContract({...render,watermarkTexts:footer||undefined,bottomBleed:composition?.bleed?.some(item=>item.edges.includes('bottom')),fullBleed:Boolean(composition?.bleed?.length)}),
@@ -890,7 +895,7 @@ function buildPageForegroundStaging(plan,source,rects) {
   return [foreground,...edgeDirections].filter(Boolean).join('\n');
 }
 
-function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFamily=PROMPT_PROVIDER_FAMILIES.GEMINI, mosaicCopyrightedCharacters=false, showWatermarks:watermarksEnabled=false, watermarkTexts, showTitle=true, referenceContext='', hasCharacterReferences=true, imageReferenceCount, imageEngineLabel='Gemini', scenarioModelLabel, promptMaxChars=OPENAI_IMAGE_PROMPT_MAX_CHARS }={}) {
+function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFamily=PROMPT_PROVIDER_FAMILIES.GEMINI, mosaicCopyrightedCharacters=false, showWatermarks:watermarksEnabled=false, watermarkTexts, showTitle=true, showBubblePeriods, referenceContext='', hasCharacterReferences=true, imageReferenceCount, imageEngineLabel='Gemini', scenarioModelLabel, promptMaxChars=OPENAI_IMAGE_PROMPT_MAX_CHARS }={}) {
   const limbDirection=LIMB_REACH_AND_GRIP+gestureDrawingDirection(source.panels.map(p=>p.action));
   const effectiveProviderFamily=normalizePromptProviderFamily(providerFamily);
   const showWatermarks=hasVisibleWatermarks(watermarksEnabled,watermarkTexts);
@@ -917,7 +922,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
     if(sender){
       const from='P'+(index+1),to='P'+sender.into;
       sharedBeats.push(`共有動作 ${from}→${to}（二枠で一枚の演技、非印字）。姿勢から接触までの台本: ${facts||fallback} 触れる先端と物が出会う箇所は${to}内の一点。`);
-      return [...contacts,`共有動作の${from}側の切り取り。元のCameraで姿勢、視線、表情、支持点を描く。${sender.part}は同じ身体から${from}.${sender.edge}へ向かい、共有辺のところで${from}の画面が終わる。続く先端と物の接触は${to}で見える。指定の局所ブラーはその輪郭に沿わせる。`].join(' ');
+      return [...contacts,`共有動作の${from}側の切り取り。元のCameraで姿勢、視線、表情、支持点を描く。${sender.part}は同じ身体から${from}.${sender.edge}へ向かい、共有辺を通って一つの輪郭のまま${to}へ続く。先端と物の接触は${to}で一度だけ見える。指定の局所ブラーはその輪郭に沿わせる。`].join(' ');
     }
     return [...contacts,facts,fallback].filter(Boolean).join(' ');
   });
@@ -962,7 +967,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   const referenceCast = effectiveProviderFamily===PROMPT_PROVIDER_FAMILIES.CHATGPT ? stripWeightTags(cleanCastList(source.castList,scopedOutfit?'':activeOutfit)) : cleanCastList(source.castList,scopedOutfit?'':activeOutfit);
   // Share the four-panel lettering boundary: Bn values are printable, while
   // speaker ownership and balloon geometry remain nonprinting metadata.
-  const dialogueBlocks=compact=>plan.panels.map(p=>extractDialogueOnly(source.panels[p.sourcePanel-1].text,source.castList,{forImagePrompt:true,compactMetadata:compact,separateMetadata:true}));
+  const dialogueBlocks=compact=>plan.panels.map(p=>extractDialogueOnly(source.panels[p.sourcePanel-1].text,source.castList,{forImagePrompt:true,compactMetadata:compact,separateMetadata:true,showBubblePeriods}));
   const fullDialogue=dialogueBlocks(false),compactDialogue=dialogueBlocks(true);
   // Hoist only identical compiler-owned rules. Never deduplicate source prose,
   // actor rosters, dialogue, or panel-specific staging by textual similarity.
@@ -1008,7 +1013,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
         `[END PAGE FRAME P${number}]`,
       ].filter(Boolean).join('\n');
     });
-    const renderOptions={mosaicCopyrightedCharacters,showWatermarks,watermarkTexts,showTitle,bottomBleed,fullBleed};
+    const renderOptions={mosaicCopyrightedCharacters,showWatermarks,watermarkTexts,showTitle,showBubblePeriods,bottomBleed,fullBleed};
     return [
       `Create ONE complete Japanese manga page with EXACTLY ${plan.count} ${openBorders||plan.composition?.foregrounds?.length?'distinct story scenes':'framed panels'}. A4縦のフルカラー漫画。下の物語を日本式に右から左、上から下へ描く。`,
       climax,
@@ -1105,7 +1110,7 @@ PANEL EDGE CONTINUITY LOCK: 明示タチキリ以外の外周保持。越境は�
 ${MONOCHROME_RENDERING_LOCK_COMPACT}
 ${MONOCHROME_FINAL_CHROMA_AUDIT_COMPACT}
 BACKGROUND: 不要な背景テクスチャ密度だけ減らし、環境形状/遠近/手掛かり/明部の紙白と境界ある影を残す。背景一面の網点膜/背景消去は禁止。非焦点defocusは輪郭/細部の焦点差で、紙白へ薄灰を掛けない。ペンかすれは局所、紙全体の汚れ/粒子にしない。暗い肌/素材の割当トーンと根拠ある影は保持。
-${buildRenderOptionsContract({mosaicCopyrightedCharacters,showWatermarks,showTitle,bottomBleed,fullBleed,watermarkTexts})}
+${buildRenderOptionsContract({mosaicCopyrightedCharacters,showWatermarks,showTitle,showBubblePeriods,bottomBleed,fullBleed,watermarkTexts})}
 ${mosaicCopyrightedCharacters?'':COPYRIGHT_MOSAIC_TARGET_SCOPE}
 ${buildProtectedCastContract(collectCastNameEntries(source.castList).map(entry=>entry.displayName))}
 ${watermarkTexts?'':showWatermarks?`FOOTER ONLY: Bottom-left EXACTLY ${JSON.stringify(DEFAULT_LEFT_WATERMARK)}. Bottom-right EXACTLY ${JSON.stringify(watermark)}. Horizontal once each; never on story objects.`:bottomBleed?'No watermark/footer; continue bottom bleed artwork.':'No watermark/footer text; leave footer blank.'}
@@ -1185,7 +1190,7 @@ ${effects.map(id=>`Applies only to ${plan.panels.flatMap((p,i)=>(p.visualEffects
 ${motionRule}${translateMonochrome?translateMonochromeCompilerRules(qualityContract):qualityContract}${colorMode==='monochrome'?'\n'+(translateMonochrome?translateMonochromeCompilerRules(MONOCHROME_RENDERING_LOCK_COMPACT):MONOCHROME_RENDERING_LOCK_COMPACT)+'\n'+MONOCHROME_FINAL_CHROMA_AUDIT_COMPACT:''}
 PANEL EDGE CONTINUITY LOCK: PAGE CONTAINMENT: ${plan.composition?.bleed.length?'FULL BLEEDで指定したコマの辺だけタチキリ必須。他の外周は余白付きで保持。':'外枠の四辺/四隅を余白付きで画布内へ収め、切落とし/画外拡張は禁止。明示の枠なし/裁切り指定は優先。'}内部の枠越えは外周裁切りの許可ではない。道具/画面/文字は自枠内、隣場面への流出は明示時のみ。${hasDominantFigure?'小コマの独立人物は枠内へ。PAGE DOMINANT FIGUREは枠を越える大きさを保つ。':'原則、見える頭と髪の全輪郭を余裕付きで枠内に。'}演出上の枠越えは一つの連続した前景層とし、枠線と溝は腕・脚・衣装・顔・髪を含む越境シルエットの後ろで止まり、輪郭の外で再開。身体や衣装を枠線で貫く・輪郭の切断・外側断片の複製・枠内外の位置ずれは禁止。${hasDominantFigure?'PAGE DOMINANT FIGUREと指定のREQUIRED BREAKOUTは省略しない。人物を縮めず周囲の枠と台詞の余白を調整し、一続きの輪郭を描く。':plan.composition?.breakouts.length?'REQUIRED BREAKOUTは省略しない。隣接の余白を調整し一続きの輪郭を描く。':'綺麗に越えられなければ全輪郭を枠内に保持。'}
 LIMB OWNERSHIP CHECK (internal; never print): 全コマの各人物の左右の腕/手/脚/足を可視・自然な遮蔽・画面外に分類。見える手→手首→肘→本人の肩、足→足首→膝→本人の腰を辿り、隠れた部分も自然につなぐ。所有者不明/余分/融合/分離/理由のない欠落、家具や他人の体から出る手足は禁止。指定の解剖/ポーズ/接触/Camera/切取り/短縮を保持し、隠れた四肢の露出や全身画角を強制しない。${limbDirection} 動作や構図を変えない。
-${buildRenderOptionsContract({mosaicCopyrightedCharacters,showWatermarks,showTitle,bottomBleed,fullBleed,watermarkTexts})}
+${buildRenderOptionsContract({mosaicCopyrightedCharacters,showWatermarks,showTitle,showBubblePeriods,bottomBleed,fullBleed,watermarkTexts})}
 ${mosaicCopyrightedCharacters?'':COPYRIGHT_MOSAIC_TARGET_SCOPE}
 ${buildProtectedCastContract(collectCastNameEntries(source.castList).map(entry=>entry.displayName))}
 ${watermarkTexts?'':showWatermarks?`FOOTER ONLY: Bottom-left EXACTLY ${JSON.stringify(DEFAULT_LEFT_WATERMARK)}. Bottom-right EXACTLY ${JSON.stringify(watermark)}. 横書き各1回、作中道具転載禁止。`:bottomBleed?'No watermark or footer text; continue the authored bleed artwork to the canvas bottom.':'No watermark or footer text; leave footer blank.'}
@@ -2035,7 +2040,8 @@ export async function prepareExperimentalManga(input, requestPlan, {colorOnlyPre
       const candidate=validateExperimentalPlan(previous.plan,source);
       // Reconstruct the stored full/compact form independently of the new request budget.
       // A smaller current cap must reject locally, never spend another layout request.
-      const originalPrompt=buildExperimentalImagePrompt(candidate,{...source,colorMode:previous.source.colorMode},{...input,colorMode:previous.source.colorMode,promptMaxChars:previous.prompt?.length});
+      const originalPrompt=buildExperimentalImagePrompt(candidate,{...source,colorMode:previous.source.colorMode},{...input,colorMode:previous.source.colorMode,
+        showBubblePeriods:readRenderOptions(previous.prompt).showBubblePeriods,promptMaxChars:previous.prompt?.length});
       if(previous.prompt===originalPrompt) plan=candidate;
     } catch {
       // A legacy or invalid plan uses the ordinary planning path, never a bypass.

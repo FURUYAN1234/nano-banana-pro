@@ -84,7 +84,7 @@ function modeHarness() {
     originalScenario:'normal original',scenarioThought:'normal thought',explanation:'normal explanation',explanationNotice:'normal notice',mangaTitle:'normal title',
     enhanceLog:'normal enhancement',lockedLocation:'normal location',lockedOutfit:'normal outfit',bg360CameraWork:{panels:[]},bg360CroppedPanels:['normal crop'],usedModel:'normal model',
     punchlineType:'Auto',resolvedPunchlineTypeRef:{current:'Surreal'},scenarioRunEpochRef:{current:0},
-    castListRef:{current:'original cast'},colorMode:'color',showWatermarks:true,showTitle:true,mosaicCopyrightedCharacters:true,
+    castListRef:{current:'original cast'},colorMode:'color',showWatermarks:true,showTitle:true,showBubblePeriods:true,mosaicCopyrightedCharacters:true,
     selectedEngine:'chatgpt',openAIImageQuality:'max',scenarioUsedModelRef:{current:'model'},
     imagesRef:{current:[]},referenceAssetsRef:{current:[]},bg360EnabledRef:{current:false},bg360ImageRef:{current:null},
     bg360Analysis:null,styleJson:{},getCurrentPromptProviderFamily:()=> 'chatgpt',
@@ -195,7 +195,7 @@ test('full-auto passes the newly generated scenario through shared STEP3 and STE
 test('experimental preparation takes current cast and actual scenario model from shared workflow refs',()=>{
   const body=source.match(/const experimentalInput = ([\s\S]+?);\r?\n  const changePageMode/)[1];
   const scope={bookPageContextRef:{current:null},hasCharacterReferenceImages,getScenarioMode:()=> 'experimental-manga',scenario:'old scenario',castList:'old cast',castListRef:{current:'current cast'},inputModeRef:{current:'manual'},manualTopic:'完成ページは5〜8コマで、無言の間を残す',
-    colorMode:'color',mosaicCopyrightedCharacters:false,showWatermarks:true,showTitle:true,isOpenAIEngine:true,customFooterTextFor:()=>undefined,
+    colorMode:'color',mosaicCopyrightedCharacters:false,showWatermarks:true,showTitle:true,showBubblePeriods:true,isOpenAIEngine:true,customFooterTextFor:()=>undefined,
     PROMPT_PROVIDER_FAMILIES:{CHATGPT:'chatgpt',GEMINI:'gemini'},GEMINI_IMAGE_MODEL:'gemini-nano-banana-pro',
     getBuiltinPanelMediumReference:noGuideForScenario,styleJson:null,punchlineType:'Auto',
     formatOpenAIImageEngineName:()=> 'image model',openAIImageQuality:'max',scenarioModelId:'selected',
@@ -228,7 +228,7 @@ for (const colorMode of ['color','monochrome']) {
     const source=await readFile(new URL('../src/hooks/useMangaWorkflow.js',import.meta.url),'utf8');
     const body=source.match(/const experimentalInput = ([\s\S]+?);\r?\n  const changePageMode/)[1];
     const images=['data:image/png;base64,YQ==','data:image/png;base64,Yg=='];
-    const scope={bookPageContextRef:{current:null},hasCharacterReferenceImages,getScenarioMode:()=> 'experimental-manga',scenario:'source',castListRef:{current:'cast'},colorMode,mosaicCopyrightedCharacters:false,showWatermarks:true,showTitle:true,customFooterTextFor:()=>undefined,
+    const scope={bookPageContextRef:{current:null},hasCharacterReferenceImages,getScenarioMode:()=> 'experimental-manga',scenario:'source',castListRef:{current:'cast'},colorMode,mosaicCopyrightedCharacters:false,showWatermarks:true,showTitle:true,showBubblePeriods:true,customFooterTextFor:()=>undefined,
       inputModeRef:{current:'manual'},manualTopic:'retain detailed source',isOpenAIEngine:true,formatOpenAIImageEngineName:()=> 'ChatGPT Images 2.5',openAIImageQuality:'high',
       PROMPT_PROVIDER_FAMILIES:{CHATGPT:'chatgpt',GEMINI:'gemini'},
       getBuiltinPanelMediumReference:noGuideForScenario,styleJson:null,punchlineType:'Auto',
