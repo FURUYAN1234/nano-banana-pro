@@ -550,6 +550,9 @@ const reviewFormats = {
   assessment:reviewObject({
     compositionChecks:reviewArray(reviewObject({id:{type:'string'},status:reviewVerdict,observed:reviewText,
       appearance:{type:['string','null'],enum:['open','curved','ruled','uncertain',null]},
+      fingertips:reviewArray(reviewObject({
+        digit:{type:'string',enum:['thumb','index','middle','ring','little']},position:reviewPoint,contour:reviewText,
+      }),true),
       materialImpact:{type:'string',enum:['material','minor_variation','none','uncertain']},impactReason:reviewText})),
     corrections:reviewArray(reviewObject({
       type:{type:'string',enum:['page_composition','panel_layout','cast_count','anatomy','object_geometry','prop_ownership','camera_geometry','bubble_text','bubble_order','title_text','extra_text','story_integrity','wardrobe_continuity','art_style']},
@@ -1321,7 +1324,7 @@ function independentlyObservedCompositionIssues(review,plan) {
     if(check.id.startsWith('hero:')&&(sourceRecords.length!==1||!concrete(sourceRecords[0].story)
       ||validationErrors.some(error=>error.startsWith(`evidence[${check.panel}].`))))return [];
     const borderSide=check.id.startsWith('border:')?check.id.split(':')[2]:null;
-    const expected=b?`P${b.panel}の${b.part}を同じ身体のままP${b.into}へ接続して越境させる。接点を共有辺の近くに置き、元Cameraの奥行きに合う部位の比率と関節を保つ。届く距離へ身体と余白を配置し直す。同じ瞬間の動作は越境した一身体で一度だけ描く。`
+    const expected=b?`P${b.panel}の${b.part}を同じ身体のままP${b.into}へ接続して越境させる。接点を共有辺の近くに置き、元Cameraの奥行きに合う部位の比率と関節を保つ。届く距離へ身体と余白を配置し直す。同じ瞬間の動作は越境した一身体で一度だけ描く。${check.requiresFingertips?'接触面の手前で親指を含む5本の指先が一つずつ読めるようにする。':''}`
       :f?`P${f.panel}の${f.character}を同じ一身体のまま${f.over.map(n=>`P${n}`).join('・')}へ連続して重ねる。${f.placement} ${authoredCrossingRoute(plan,f.panel,f.over)}`
       :check.id.startsWith('inset:')?pageCompositionRendering(plan).split('\n').find(line=>line.startsWith('INSET P'+check.panel+' '))+ ' Keep the inset distinct and preserve both scenes.'
       :check.id.startsWith('slant:')?pageCompositionRendering(plan).split('\n').find(line=>line.startsWith('SLANTED FRAME P'+check.panel+':'))+' Preserve connected figures across the edge.'

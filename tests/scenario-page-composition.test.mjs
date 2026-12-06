@@ -285,6 +285,21 @@ try {
     assert.match(c.pageCompositionReview(plan),/thumb and four fingertips/i);
     assert.match(c.pageCompositionReview(plan),/abrupt pinch at the wrist/i);
     assert.equal(c.pageContactGuide(plan,panels).strokes[0].allFingers,true);
+    const check={id:'breakout:P1',status:'pass',observed:'袖が一続きで、五本の指が見えると報告した。'};
+    const result=check=>c.inspectCompositionChecks({compositionChecks:[check]},plan).checks[0].status;
+    assert.equal(result(check),'uncertain','a claim of five tips does not locate them');
+    const fingertips=[
+      {digit:'thumb',position:[.82,.60],contour:'手すりの手前下端に丸い先端'},
+      {digit:'index',position:[.75,.45],contour:'手すり上面右の爪と先端'},
+      {digit:'middle',position:[.68,.42],contour:'白い反射の手前に一番長い輪郭'},
+      {digit:'ring',position:[.61,.44],contour:'一つ左で先端が下を向く'},
+      {digit:'little',position:[.56,.48],contour:'端の細い指の丸い先端'},
+    ];
+    assert.equal(result({...check,fingertips:fingertips.slice(0,3)}),'uncertain');
+    assert.equal(result({...check,fingertips:[...fingertips.slice(0,4),null]}),'uncertain');
+    assert.equal(result({...check,fingertips}),'pass');
+    assert.equal(result({...check,fingertips:[...fingertips.slice(0,4),{...fingertips[4],position:fingertips[3].position}]}),'uncertain');
+    assert.equal(result({...check,status:'fail'}),'fail');
 
     const ordinary=[{text:'右手で手すりをつかむ。'},panels[1]];
     assert.doesNotMatch(c.breakoutFrameDirections(composition,frames,ordinary)[1].incoming.join(),/親指と残る4本/u);

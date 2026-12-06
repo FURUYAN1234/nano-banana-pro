@@ -7,7 +7,8 @@
   "sources": [
     "Compared the bundled dynamic-action and MCP production references with the v8.4.8 composition examples, dialogue setting and crossing-hand contract.",
     "Reviewed the bridge manuscript and the reader’s cropped image showing two wrists in one contact.",
-    "An enlarged crop showed the sleeve protruding near the seam and the wrist pinching abruptly. The updated application guide and review carry both contour edges through the cuff."
+    "An enlarged crop showed the sleeve protruding near the seam and the wrist pinching abruptly. The updated application guide and review carry both contour edges through the cuff.",
+    "In a fresh generated scene, the review counted five fingers even though only three were distinct in the enlarged artwork. The application now requires visual details for five separately located fingertips before reporting a pass on that explicit request."
   ],
   "findings": [
     {
@@ -38,6 +39,11 @@
     {
       "name": "Sleeve and wrist continuity",
       "evidence": "Contact cases reproduce the missing contour guidance and pass after updating the normal image and review prompts.",
+      "result": "passed"
+    },
+    {
+      "name": "Evidence for required fingertips",
+      "evidence": "The regression rejects a standalone count, incomplete or malformed samples and duplicate positions. Five identified tips in distinct locations pass.",
       "result": "passed"
     }
   ]

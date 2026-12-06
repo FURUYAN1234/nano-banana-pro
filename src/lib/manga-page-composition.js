@@ -502,13 +502,38 @@ export function requiredCompositionChecks(plan) {
   if(!c)return [];
   return [...c.heroPanels.map(panel=>({id:`hero:P${panel}`,panel})),
     ...(c.foregrounds||[]).map(f=>({id:`foreground:P${f.panel}`,panel:f.panel})),
-    ...c.breakouts.map(b=>({id:`breakout:P${b.panel}`,panel:b.panel})),
+    ...c.breakouts.map(b=>{
+      const receiving=plan.panels?.[b.into-1];
+      const requiresFingertips=Boolean(b.contact && contactPartKind(b.part)==='hand'
+        && breakoutTiming(b,receiving?.text??receiving?.action)==='same_action' && requestsAllFingers(b,plan.panels));
+      return {id:`breakout:P${b.panel}`,panel:b.panel,...(requiresFingertips?{requiresFingertips:true}:{})};
+    }),
     ...(c.frames||[]).flatMap((f,i)=>[
       ...(f.corners?[{id:`slant:P${i+1}`,panel:i+1}]:[]),
       ...(f.insetOf?[{id:`inset:P${i+1}`,panel:i+1}]:[]),
       ...Object.keys(f.borders||{}).map(edge=>({id:`border:P${i+1}:${edge}`,panel:i+1})),
     ]),
     ...c.bleed.flatMap(b=>b.edges.map(edge=>({id:`bleed:P${b.panel}:${edge}`,panel:b.panel})))];
+}
+
+const HAND_DIGITS = ['thumb','index','middle','ring','little'];
+
+function observesFiveFingertips(fingertips) {
+  if (!Array.isArray(fingertips) || fingertips.length !== HAND_DIGITS.length) return false;
+  const digits = new Set();
+  const contours = new Set();
+  const positions = [];
+  for (const tip of fingertips) {
+    const {digit,position,contour}=tip??{};
+    if (!HAND_DIGITS.includes(digit) || !Array.isArray(position) || position.length!==2
+      || !position.every(value=>Number.isFinite(value)&&value>=0&&value<=1)
+      || typeof contour!=='string' || contour.trim().length<6) return false;
+    if (positions.some(([x,y])=>Math.hypot(position[0]-x,position[1]-y)<.005)) return false;
+    digits.add(digit);
+    contours.add(contour.trim());
+    positions.push(position);
+  }
+  return digits.size===HAND_DIGITS.length && contours.size===HAND_DIGITS.length;
 }
 
 export function inspectCompositionChecks(review, plan) {
@@ -530,8 +555,9 @@ export function inspectCompositionChecks(review, plan) {
       :expected.id.startsWith('inset:')?observedFrame?.insetOf===plan.composition.frames[expected.panel-1].insetOf
         :borderEdge?appearance===plan.composition.frames[expected.panel-1].borders[borderEdge]
           &&typeof observedFrame?.edgeEvidence==='string'&&observedFrame.edgeEvidence.trim().length>=8:true;
+    const fingertipsObserved=!expected.requiresFingertips||observesFiveFingertips(c?.fingertips);
     return {...expected,status:matches.length===1&&['pass','fail'].includes(c.status)&&typeof c.observed==='string'&&c.observed.trim().length>=8
-      &&(c.status!=='pass'||shapeObserved)?c.status:'uncertain',observed:c?.observed||'',
+      &&(c.status!=='pass'||(shapeObserved&&fingertipsObserved))?c.status:'uncertain',observed:c?.observed||'',
       materialImpact:c?.materialImpact,impactReason:c?.impactReason};
   });
   return {status:checks.some(c=>c.status==='fail')?'fail':checks.every(c=>c.status==='pass')?'pass':'uncertain',checks};
@@ -573,7 +599,7 @@ export function pageCompositionReview(plan) {
   const contactChecks=(plan.composition.breakouts||[]).filter(b=>b.contact&&breakoutTiming(b,plan.panels?.[b.into-1]?.action)==='same_action')
     .map(b=>{
       const hand=contactPartKind(b.part)==='hand'
-        ? ` Trace the single cuff, wrist and palm across the seam. Trace both outer contours. A second wrist, a separate spike emerging at the shared border, or an abrupt pinch at the wrist that breaks the sleeve-to-hand anatomy fails. Point to the discontinuity and distinguish it from ordinary cuff folds, perspective and shadows. ${requestsAllFingers(b,plan.panels)?'The author requests the crossing hand in front of the contact surface, with a readable thumb and four fingertips. Identify the foreground contour and describe each visible tip. Fail a visibly reversed overlap, clipping or masking that prevents the requested complete hand from reading. Keep uncertain details uncertain.':''}`
+        ? ` Trace the single cuff, wrist and palm across the seam. Trace both outer contours. A second wrist, a separate spike emerging at the shared border, or an abrupt pinch at the wrist that breaks the sleeve-to-hand anatomy fails. Point to the discontinuity and distinguish it from ordinary cuff folds, perspective and shadows. ${requestsAllFingers(b,plan.panels)?'The author requests the crossing hand in front of the contact surface, with a readable thumb and four fingertips. Identify the foreground contour. On this breakout check fill fingertips from actual pixels: {digit: thumb|index|middle|ring|little, position:[x,y] in the receiving panel, contour: a distinct visible boundary at that tip}. Include only tips with independent visible endpoints. A knuckle, a crease, a nail without a separate tip contour and a finger hidden under another do not supply another endpoint. Use null if locations cannot be observed. Fail a visibly reversed overlap or visible masking that defeats the author’s complete-hand request.':''}`
         : '';
       return `breakout:P${b.panel} → P${b.into}: Trace ${b.part} from its source to what its tip actually touches. Locate ${b.contact} independently. If a separate hand or foot makes the scripted contact, describe both locations and the effect on the action. A natural shift in position is fine. If either is hidden report uncertain.${hand}`;
     });
