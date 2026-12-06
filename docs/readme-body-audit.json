@@ -16,9 +16,9 @@
       "sha256": "eba315a8244c0696a1638ef5e72f8d040616fa2c80be9009fff7aedbac2d5347"
     }
   ],
-  "readmeSha256": "b9c747f46a0395241a9d87710f5bbfd3ed0731c0e134295bada88b7d92e96a73",
+  "readmeSha256": "957a3adcb37a920486c1f190910c34b7e4402036c04200d4b356e013c423628e",
   "readmeLanguageGaps": [],
-  "sourceTree": "d7239366054bf780c4f05c952f919f80a88993fd",
+  "sourceTree": "cded2b1de854eb5d06febe4be522a6931c104c53",
   "publicTree": "537a5ac0b9faeb3157ea7db1d52ca4c7905cabbf",
   "packageSha256": "3c1d5ca44b12fae07e5b7d5a5ed5c6b2c1ca10ded0daef5d0a53dde9204e1027",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -45,7 +45,7 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Compared the English and Japanese README with the v8.4.8 source and the updated STEP2 and STEP4 controls. The manual camera example, PNG save entry, optional image review and MCP speech-balloon setting match the candidate paths. The section order and URLs were retained.",
+  "findings": "Compared the English and Japanese README with the v8.4.8 source and the updated STEP2 and STEP4 controls. The manual camera example, PNG save entry, optional image review and MCP speech-balloon setting match the candidate paths. The section order and URLs were retained. The local frame-direction correction adds the English and Japanese STEP3 behavior for per-panel motion blur and cast ownership to the existing action guidance. Compared the new paragraph against the drawing and cast contracts. The published release notes, manual content, distribution files and linked destinations retain the preceding release evidence.",
   "manualFindings": "Compared all 87 PDF pages with v8.4.8. All three display v8.4.9 and retain the same link annotations. The operating manual changes are on pages 11, 25, 27, 41 and 54. Checked the changed layout, placement and bounds against the candidate rendering.",
   "pricingReview": {
     "version": "8.4.9",
