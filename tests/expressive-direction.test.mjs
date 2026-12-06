@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict';
+import {buildMotionEffectRules} from '../src/lib/shared-image-quality.js';
+import {extractActionOnly} from '../src/lib/panel-utils.js';
 import test, { after, before } from 'node:test';
 import { createServer } from 'vite';
 import { readFileSync } from 'node:fs';
+
+test('natural direction and motion blur in continued action lines bind only the moving panel',()=>{
+  const panels=[
+    '状況: 布が左へはためく。\n布の後縁を短いモーションブラーで流す。\nセリフなし',
+    '状況: 窓を見る。\nユウ「モーションブラーを入れる？」',
+    '状況: 髪は止まっている。モーションブラーで輪郭を流さない。',
+  ];
+  const rules=buildMotionEffectRules(panels.map(panel=>extractActionOnly(panel,'## ユウ')),{japanese:true});
+  assert.deepEqual(rules.map(rule=>rule.split(':')[0]),['方向ブラー（P1のみ）']);
+});
 
 let server;
 let buildMangaPrompt;
@@ -50,7 +62,7 @@ test('planning and render prompts allow local shape trails only where motion hel
   const planning = getScenarioPrompt({ inputMode: 'manual', manualTopic: '工房で風に飛んだ紙を受け止める', targetDate: '2026-11-29', punchlineType: 'Auto', customLocation: '', customOutfit: '' });
   assert.match(planning, /撮影位置・レンズ・傾き.*投影.*高速動作/);
   assert.match(planning, /状況.*部位.*軌道/);
-  assert.match(planning, /ブラーを使う場合.*誰のどの部位や物.*画面上でどちらへ動くか/);
+  assert.match(planning, /高速の山場では.*局所モーションブラー.*誰のどの部位や物.*画面上でどちらへ動くか/);
   assert.match(planning, /静止.*形を流さない/);
 
   for (const providerFamily of ['chatgpt', 'gemini']) {

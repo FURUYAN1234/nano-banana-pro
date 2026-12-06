@@ -2224,7 +2224,7 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
       adjacentTargets.add(resolvePageName(mention[0]));
   }
   const localActionText=actionText.replace(/[^。！？\n]+/gu,clause=>{
-    if(!castMention||(!pageCast.size&&!adjacentTargets.size))return clause;
+    if(!castMention)return clause;
     const mentions=[...clause.matchAll(castMention)];
     let local=clause;
     for(let i=mentions.length-1;i>=0;i--) {
@@ -2235,15 +2235,20 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
       const adjacentReference=adjacentTargets.has(name)&&(adjacentBefore.test(before)||adjacentAfter.test(ownAction)
         ||/^(?:を(?:見|眺め|向)|(?:に|へ)(?:向|届|差し出|渡|見せ)|の(?:方|ほう)(?:へ|を|に))/u.test(ownAction));
       const fromSource=/(?:コマ|パネル|枠|panel|frame|gutter)[^。！？\n、]{0,40}(?:越える|越えた|はみ出す|はみ出した|越境する|越境した)\s*$/iu.test(before);
-      const ownedPart=/^(?:自身|自分)?の(?:同じ|一続きの|大きな|小さな|右|左)*(?:身体|体|全身|半身|頭|顔|肩|腕|手|指|胴|腰|胸|脚|足|輪郭|シルエット)(?:首|先|元|のひら)?(?=[はがのへをにでもとや、・\s]|から|$)/u.test(ownAction);
+      const ownedPart=/^(?:自身|自分)?の(?:同じ|一続きの|大きな|小さな|右|左)*(?:身体|体|全身|半身|頭|顔|肩|腕|手|指|胴|腰|胸|脚|足|(?:[黒白金赤茶銀]|前|後ろ)?髪|輪郭|シルエット)(?:首|先|元|のひら)?(?=[はがのへをにでもとや、・\s]|から|だけ|$)/u.test(ownAction);
       const crossing=/(?:コマ|パネル|枠|panel|frame|gutter)/iu.test(clause)
         &&(ownedPart||/(?:コマ|パネル|枠|panel|frame|gutter)/iu.test(ownAction))&&/(?:越え|はみ出|越境|extends? into|cross(?:es|ing)?)/iu.test(ownAction);
+      const overlapsBorder=ownedPart
+        && /(?:差し込み|コマ|パネル|枠)[^、。！？\n]{0,20}(?:端|縁|線|境)[^、。！？\n]{0,12}(?:重な|覆|隠|かか)/u.test(ownAction);
+      // Naming a stationary belonging identifies the prop, not a visible actor.
+      const stationaryProperty=!ownedPart
+        && /^の[^、。！？\n「」]{1,24}?(?:は|が)[^、。！？\n「」]{0,18}(?:置かれ|残され|置いてある|載っている|転がっている)/u.test(ownAction);
       // The owner of a received item need not have a second body here. A
       // visible body part, separate action or speaking appearance still counts.
       const priorTransfer=/^から(?:手)?渡された|^から(?:受け取った|借りた|預かった|もらった)/u.test(ownAction);
       const heldProperty=!ownedPart&&/^の[^、。！？\n]{1,32}を/u.test(ownAction)
         &&/(?:受け取|受けと|受取|受け継|取り上げ|渡され|掲げ|見せ|差し出|握|持[つちっ]|調べ)/u.test(ownAction);
-      if(adjacentReference||(pageCast.has(name)&&(fromSource||crossing||priorTransfer||heldProperty)))
+      if(stationaryProperty||adjacentReference||(pageCast.has(name)&&(fromSource||crossing||overlapsBorder||priorTransfer||heldProperty)))
         local=local.slice(0,mention.index)+' '.repeat(mention[0].length)+local.slice(end);
     }
     return local;
@@ -2298,7 +2303,7 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
       allPanelCharacters.push(canonicalName);
     }
   });
-  const localScriptedFigures=(pageCast.size||adjacentTargets.size)?scriptedFigurePresence(localActionText,castList,scriptedNames)
+  const localScriptedFigures=(localActionText!==actionText||pageCast.size)?scriptedFigurePresence(localActionText,castList,scriptedNames)
     .map(figure=>({...figure,name:flatCharLookup[figure.name]||figure.name}))
     .filter(figure=>!pageCast.has(figure.name)||foreignPhysicalMentions.has(figure.name)):scriptedFigures;
   for (const figure of localScriptedFigures) {

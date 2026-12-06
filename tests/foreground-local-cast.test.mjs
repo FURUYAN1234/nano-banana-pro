@@ -6,6 +6,19 @@ import {extractCastLimitRule} from '../src/lib/panel-utils.js';
 const names=rule=>[...(rule.match(/CAST COUNT:[^\n]*/)?.[0]||'').matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]).sort();
 const cast='## ユウ\n## ナオ\n## ケイ';
 
+test('a silent inset shows the object and one continuous incoming silhouette',()=>{
+  const panel='[Camera: 机の真上から札に寄る。人物の映り込みなし。]\n'
+    +'状況: ナオの札は机上に置かれたまま。札は誰も触らない。ユウの肩と黒髪だけが差し込みの左端に重なる。\nセリフなし';
+  const options={compact:true,overlayCast:['ユウ'],scriptedNames:['ユウ']};
+  const rule=extractCastLimitRule(panel,cast,options);
+  assert.deepEqual(names(rule),[]);
+  assert.match(rule,/LOCAL CAST SCOPE:[^\n]*\[ユウ\]/);
+  assert.doesNotMatch(rule,/ABSENT[^\n]*\[ユウ\]/);
+  assert.deepEqual(names(extractCastLimitRule(panel+'\n状況: 別時点のユウは机の向こうに立つ。',cast,options)),['ユウ']);
+  assert.deepEqual(names(extractCastLimitRule(panel+'\n状況: ナオは札を取り上げる。',cast,options)),['ナオ']);
+  assert.deepEqual(names(extractCastLimitRule(panel,cast,{compact:true})),['ユウ']);
+});
+
 test('an incoming foreground body is not another local actor, while actual local appearances stay',()=>{
   const foreign='パネル1から越えるユウの同じ身体は、ナオの顔と吹き出しを隠さない位置に通す。';
   const options={compact:true,overlayCast:['ユウ']};

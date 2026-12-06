@@ -934,7 +934,7 @@ ${geminiRearForegroundLock}`;
     safePrompt = sanitizeForDocumentary(safePrompt);
   }
 
-  const motionRules = buildMotionEffectRules(panels);
+  const motionRules = buildMotionEffectRules(panelActions);
   if (motionRules.length) safePrompt += `\n${motionRules.join('\n')}`;
   const dial = clockDialDirection(panelActions.join('\n'));
   if (dial) safePrompt += `\n${dial}`;
