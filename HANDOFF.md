@@ -1,3 +1,7 @@
+# v8.5.0 release candidate
+
+STEP4 adds native Windows CLIP export with separate balloon layers and editable vector pen strokes. A shared option controls production information in PNG, SVG, PSD and CLIP. The layered exporters reuse restored artwork for the same page and settings. See the [v8.5.0 release notes](docs/releases/v8.5.0.md) and the updated operating manual.
+
 # v8.4.9 release candidate
 
 STEP4 uses one PNG save button and shows the image review option beside the generation control. The production skill preserves authored camera directions and chooses techniques suited to panels without explicit directions. See the [v8.4.9 release notes](docs/releases/v8.4.9.md).
