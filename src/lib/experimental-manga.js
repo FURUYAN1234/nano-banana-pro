@@ -1309,7 +1309,7 @@ function hasMissingInsetCrossing(figure, plan, evidence) {
     ||!/(?:頭|顔|肩|腕|手|胴|腰|膝|脚|足|\b(?:head|face|shoulder|arm|hand|torso|hip|knee|leg|foot)\b)/iu.test(figure.placement))return false;
   const source=evidence.find(entry=>entry?.panel===figure.panel);
   const inset=evidence.find(entry=>entry?.panel===figure.over[0]);
-  const stopsShort=/(?:枠|境界)(?:の)?手前で(?:止ま|終わ)|(?:stops?|ends?) short of (?:the )?(?:inset|border|edge)/iu;
+  const stopsShort=/(?:枠|境界)(?:の)?手前で(?:止ま|終わ)|(?:枠|境界)(?:まで|に)届(?:かず|かない|いていない)|(?:stops?|ends?) short of (?:the )?(?:inset|border|edge)|(?:does not|doesn't) reach (?:the )?(?:inset|border|edge)/iu;
   const uninterrupted=/(?:枠線|白溝|境界)[^。\n]{0,22}(?:途切れず|途切れていない|連続して|隠れず)|(?:frame line|border|gutter)[^.;\n]{0,28}(?:unbroken|uninterrupted|continuous)/iu;
   return stopsShort.test(source?.breakout??'')&&uninterrupted.test(inset?.breakout??'');
 }
@@ -1325,10 +1325,20 @@ function independentlyObservedCompositionIssues(review,plan) {
   try {frames=orderObservedFrames(review.observedFrames,plan.count,{structured:hasStructuredFrames(plan)});} catch {return [];}
   const concrete=value=>typeof value==='string'&&value.trim().length>=8;
   if(!frames.every(frame=>concrete(frame.edgeEvidence)))return [];
-  return inspectCompositionChecks(review,plan).checks.filter(check=>check.status==='fail'&&concrete(check.impactReason)).flatMap(check=>{
+  const failedChecks=inspectCompositionChecks(review,plan).checks.filter(check=>check.status==='fail'&&concrete(check.impactReason));
+  const missingInsets=new Map();
+  for(const figure of plan.composition.foregrounds||[]) {
+    if(failedChecks.some(check=>check.id===`foreground:P${figure.panel}`)
+      &&hasMissingInsetCrossing(figure,plan,review.evidence||[])
+      &&frames.some(frame=>frame.panel===figure.over[0]&&frame.insetOf===figure.panel)
+      &&review.evidence?.some(entry=>[figure.panel,figure.over[0]].includes(entry.panel)
+        &&concrete(entry.breakout)&&concrete(entry.anatomy)))missingInsets.set(figure.over[0],figure);
+  }
+  return failedChecks.flatMap(check=>{
+    if(check.id===`inset:P${check.panel}`&&missingInsets.has(check.panel))return [];
     const b=plan.composition.breakouts.find(b=>`breakout:P${b.panel}`===check.id);
     const f=plan.composition.foregrounds?.find(f=>`foreground:P${f.panel}`===check.id);
-    const missingInsetCrossing=hasMissingInsetCrossing(f,plan,review.evidence||[]);
+    const missingInsetCrossing=Boolean(f&&missingInsets.get(f.over[0])===f);
     if(check.materialImpact!=='material'&&!missingInsetCrossing)return [];
     const sourceRecords=review.evidence?.filter(e=>e.panel===check.panel)||[];
     const endpoints=review.evidence?.filter(e=>e.panel===check.panel||e.panel===b?.into||f?.over.includes(e.panel))||[];
@@ -1456,7 +1466,7 @@ export function experimentalRepairIssues(review, plan) {
   const category={page_composition:'pageComposition',panel_layout:'readingOrder',cast_count:'anatomy',anatomy:'anatomy',object_geometry:'anatomy',
     prop_ownership:'story',camera_geometry:'camera',bubble_text:'readingOrder',bubble_order:'readingOrder',
     title_text:'pageText',extra_text:'pageText',story_integrity:'story',wardrobe_continuity:'story',art_style:'style'};
-  return [...speechIssues,...castIssues,...compositionIssues,...depictionIssues,...gestures,...(review.balloonOwnershipIssues||[]).filter(issue=>issue.type==='bubble_speaker'),...review.corrections.filter(issue=>!(issue?.type==='anatomy'&&gestures.some(g=>g.panel===issue.panel&&g.subject===issue.subject))&&!(issue.type==='page_composition'&&compositionIssues.some(grounded=>grounded.panel===issue.panel))&&!(issue.type==='cast_count'&&castIssues.some(grounded=>grounded.panel===issue.panel))&&issue?.materialImpact==='material'&&review[category[issue.type]]==='fail'
+  return [...speechIssues,...castIssues,...compositionIssues,...depictionIssues,...gestures,...(review.balloonOwnershipIssues||[]).filter(issue=>issue.type==='bubble_speaker'),...review.corrections.filter(issue=>!(issue?.type==='anatomy'&&gestures.some(g=>g.panel===issue.panel&&g.subject===issue.subject))&&!(issue.type==='page_composition'&&compositionIssues.some(grounded=>grounded.panel===issue.panel||grounded.receivingInset===issue.panel))&&!(issue.type==='cast_count'&&castIssues.some(grounded=>grounded.panel===issue.panel))&&issue?.materialImpact==='material'&&review[category[issue.type]]==='fail'
     &&(issue.panel===null||Number.isInteger(issue.panel)&&issue.panel>=1&&issue.panel<=plan.count)
     &&['subject','observed','expected','correction','impactReason'].every(key=>typeof issue[key]==='string'&&issue[key].trim())
     &&issue.observed.trim()!==issue.expected.trim()

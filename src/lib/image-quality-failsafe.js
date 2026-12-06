@@ -352,7 +352,7 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
     const pageReflow = boundaryRepair
       ? 'PAGE REFLOW FIRST: 承認済みrectへ枠を置き、移動対象とadjacent panelsを再構図してから局所修正。誤った溝位置は保持しない。各時点/Camera/人数/全台詞/書体/画風を保ち、ページ全体の拡縮や人物・文字の切落としで合わせない。'
       : receivingInsets.length
-        ? `INSET EDGE OVERRIDE ${receivingInsets.join('/')}: 先に修正元の画像で、指定部位を付け根から先端まで一つだけたどる。その身体の姿勢・関節・手足の本数を保ち、差し込みの受け側の辺を既存の部位の背後へ近づける。隠れる線と溝だけを消し、その両側で枠線を見せる。差し込みの内容・画角・読順と他の枠を保つ。`
+        ? `INSET EDGE OVERRIDE ${receivingInsets.join('/')}: 先に修正元の画像で、指定部位を付け根から先端まで一つだけたどる。その身体の姿勢・関節・手足の本数を保つ。差し込みの既存の枠位置より、指定部位の輪郭を横切る位置を優先する。受け側の辺をそこへ移し、線と溝は既存の身体の背後で隠して輪郭の両側で再開する。必要な分だけ差し込み内の対象物をずらして読めるようにし、差し込みの内容・画角・読順と他のコマを保つ。`
         : '';
     // Edits must start with the requested change, not the original 20k+ "Create
     // a page" task. Keep the complete approved contract as a reference appendix.

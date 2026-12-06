@@ -229,6 +229,17 @@ try {
     assert.equal(issues.length,1);
     assert.equal(issues[0].receivingInset,4);
     assert.match(issues[0].correction,/姿勢と関節から先端までの輪郭を保ち、P4の受け側の一辺をその既存の指定部位の背後に寄せ/);
+    const bothChecks=structuredClone(review);
+    bothChecks.evidence[0].breakout='前脚は差し込み左枠まで届かず、その境界を越えていない。';
+    bothChecks.evidence[1].breakout='左辺の枠線は上端から下端まで途切れず、前脚は内側へ続かない。';
+    bothChecks.compositionChecks[0].materialImpact='material';
+    bothChecks.compositionChecks.push({id:'inset:P4',status:'fail',observed:'差し込み自体は読めるが、左辺が前脚で遮られていない。',
+      materialImpact:'material',impactReason:'前景の身体が差し込みに重ならず、見せ場の立体感が弱い。'});
+    bothChecks.pageComposition='fail';
+    bothChecks.corrections.push({type:'page_composition',panel:4,subject:'前脚',materialImpact:'material',
+      observed:'前脚が差し込みまで届いていない。',expected:'連続した前脚が差し込みをまたぐ。',
+      correction:'前脚を差し込みへ伸ばす。',impactReason:'本来の枠越えが描かれていない。'});
+    assert.deepEqual(m.experimentalRepairIssues(bothChecks,plan).map(({subject,receivingInset})=>[subject,receivingInset]),[['foreground:P3',4]]);
     const shifted=structuredClone(review);
     shifted.evidence[0].breakout='太ももが指定より少し上の位置で受け側の枠へ自然に続く。';
     shifted.evidence[1].breakout='差し込みの枠線は太ももの両端で止まり、身体の後ろで隠れる。';
