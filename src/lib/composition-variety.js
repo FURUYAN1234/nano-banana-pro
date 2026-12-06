@@ -328,7 +328,7 @@ export const getPanelShotExecution = (camera = '', { compact = false, breakout =
   const rollText = text
     .replace(/\b(?:head|face|chin|neck|body|shoulder)s?(?:\s+(?:is|are|slightly|gently|slowly))*[ -]+tilt(?:s|ed|ing)?\b|\btilt(?:s|ed|ing)?\s+(?:(?:the|her|his|their|a|an)\s+)?(?:head|face|chin|neck|body|shoulder)s?\b/gi, '')
     .replace(/(?:頭|顔|首|体|身体|肩)(?:の|が|は|を)(?:(?:少し|わずかに|軽く|大きく))*傾(?:き|斜|け|げ|く|い)/g, '');
-  if (/dutch|\btilt(?:ed|ing)?\b|cinematic slant|ダッチ|傾き|傾斜|(?:画面|場面|鉛直|水平|カメラ|光軸|地平線)[^。;；\n]*傾(?:け|い|く)/i.test(rollText)) cues.push('ロール: 場面の鉛直/水平を光軸回りに投影。机の遠近線だけで代用せず透視収束保持。指定角を弱めず強めない');
+  if (/dutch|\btilt(?:ed|ing)?\b|cinematic slant|ダッチ|傾き|傾斜|(?:画面|場面|鉛直|水平|カメラ|光軸|地平線)[^。;；\n]*傾(?:け|い|く)|(?:俯瞰|アオリ|煽り)から\s*[左右](?:へ|に)(?:少し|大きく)?傾け/i.test(rollText)) cues.push('ロール: 場面の鉛直/水平を光軸回りに投影。机の遠近線だけで代用せず透視収束保持。指定角を弱めず強めない');
   return cues.length ? `SHOT EXECUTION: ${cues.join('; ')}.` : '';
 };
 

@@ -27,7 +27,7 @@ const MOTION_EFFECTS = [
   },
   {
     name: 'DIRECTIONAL BLUR', japaneseName: '方向ブラー',
-    cue: /(?:モーションブラー|方向ブラー)(?:を(?:使う|添える|加える|入れる|つける|付ける|残す)|で[^。！？、\n]{0,32}(?:流す|ぼかす|にじませる|伸ばす))|\b(?:use|add|apply) (?:a |the )?(?:directional |local )?motion blur\b/iu,
+    cue: /(?:モーションブラー|方向ブラー)(?:を(?:使(?:う|って|い(?=[、。]|$))|(?:添え|加え|入れ|つけ|付け)(?:る|て|(?=[、。]|$))|残す)|で[^。！？、\n]{0,32}(?:流す|ぼかす|にじませる|伸ばす)|は(?![^。！？、\n]{0,35}(?:なし|無し|禁止|入れない|加えない|使わない|不要|省く))[^。！？、\n]{1,35}(?:だけ|のみ)(?=[。！？、\s]|$))|\b(?:use|add|apply) (?:a |the )?(?:directional |local )?motion blur\b/iu,
     rule: DIRECTIONAL_MOTION_BLUR,
     japaneseRule: '指定部位の輪郭そのものを、画面上の移動方向に沿って柔らかく流す。背景は指定されたときだけぼかす。元の形・指定Camera・接点・表情・文字を読ませ、静止部分は鮮明に保つ。',
   },
@@ -44,7 +44,7 @@ export function buildMotionEffectRules(panelActions, { japanese = false } = {}) 
   });
 }
 
-export const EXPRESSIVE_DIRECTION = 'EXPRESSIVE DIRECTION: clear/lively manga; bold height/tilt/foreshortening, full-body exaggeration, weight/silhouette/faces. Actual Camera/Action; speed lines never substitute for motion/perspective. Apply scripted directional motion blur to the moving contour on its projected path; focal action/contact/text readable; still beats stay sharp. No default eye-level tableau. Build panel contrast: scale/light/VFX. Keep explicit quiet beats, Camera/Action, identity, verbatim dialogue, limbs, prop ownership/facing; exaggeration is not a drawing defect.';
+export const EXPRESSIVE_DIRECTION = 'EXPRESSIVE DIRECTION: clear/lively manga; bold height/tilt/foreshortening, full-body exaggeration, weight/silhouette/faces. Actual Camera/Action; speed lines never substitute for motion/perspective. Optional directional motion blur: scripted motion path; focal action/contact/text readable; never invent motion in still scenes. No default eye-level tableau. Build panel contrast: scale/light/VFX. Keep explicit quiet beats, Camera/Action, identity, verbatim dialogue, limbs, prop ownership/facing; exaggeration is not a drawing defect.';
 
 // Keep the same short contract at every compression tier and in single images.
 // These are generation goals, not additional paid-regeneration predicates.

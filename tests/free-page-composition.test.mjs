@@ -190,6 +190,22 @@ try {
     bleed:[],
   };
 
+  test('a dominant body determines the receiving inset border in both prompt tiers',async()=>{
+    const planned={...flexibleComposition,breakouts:[],foregrounds:[
+      {panel:3,character:'ミオ',over:[4],placement:'ミオの大きな半身から腰を差し込みの左端へ重ね、右の窓辺を空ける。'},
+    ]};
+    const authored={...input,scenario:scenarioFor(planned)};
+    const source=m.readExperimentalSource(authored);
+    const result=await m.prepareExperimentalManga(authored,async()=>JSON.stringify({count:4,layout:'two_columns',
+      reason:'preserve source',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',
+        action:p.text,dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))}));
+    for(const providerFamily of ['chatgpt','gemini']){
+      const prompt=m.buildExperimentalImagePrompt(result.plan,result.source,{providerFamily,colorMode:'color'});
+      assert.match(prompt,/PAGE FIGURE OVER INSET P4: P3.*指定部位の輪郭.*差し込みの内側.*枠線/);
+      assert.match(prompt,/INSET P4 within P3/);
+    }
+  });
+
   test('diagonal neighbors can share an edge and an inset is a separate beat through normal STEP3',async()=>{
     const authored={...input,scenario:scenarioFor(flexibleComposition).replace('ユウが窓を開ける。','ユウが窓を開ける。動いた袖口に斜めへ形の尾を添える。')};
     const source=m.readExperimentalSource(authored);

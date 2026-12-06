@@ -6,6 +6,11 @@ import { restoreReviewedShotExecution } from './helpers/prompt-policy-normalizat
 
 const assertStrength = cue => assert.match(cue, /指定角を弱めず強めない/);
 
+test('an oblique camera tilt expressed without a technique name receives the roll cue', () => {
+  const camera = '右上の俯瞰から左へ傾けたOver The Shoulder。';
+  assert.match(getPanelShotExecution(camera,{compact:true}), /俯瞰:.*ロール:/);
+});
+
 test('a rejected camera angle before ではなく does not override the chosen projection', () => {
   const low = '作業台の右上から深く俯瞰するDominant Lowではなく、床に近い右奥から斜めに見上げるOver The Shoulder。';
   assert.equal(classifyCameraElevation(low), 'low');

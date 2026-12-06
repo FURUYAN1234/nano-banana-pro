@@ -10,9 +10,12 @@ test('natural direction and motion blur in continued action lines bind only the 
     '状況: 布が左へはためく。\n布の後縁を短いモーションブラーで流す。\nセリフなし',
     '状況: 窓を見る。\nユウ「モーションブラーを入れる？」',
     '状況: 髪は止まっている。モーションブラーで輪郭を流さない。',
+    '状況: 紙は左へ飛ぶ。紙の後縁に短いモーションブラーを入れ、紙面と接点はくっきり描く。',
+    '状況: 靴が手前へ滑る。モーションブラーは速く動く靴の輪郭だけ。',
+    '状況: 人物は静止。方向ブラーは入れない。',
   ];
   const rules=buildMotionEffectRules(panels.map(panel=>extractActionOnly(panel,'## ユウ')),{japanese:true});
-  assert.deepEqual(rules.map(rule=>rule.split(':')[0]),['方向ブラー（P1のみ）']);
+  assert.deepEqual(rules.map(rule=>rule.split(':')[0]),['方向ブラー（P1、P4、P5のみ）']);
 });
 
 let server;
