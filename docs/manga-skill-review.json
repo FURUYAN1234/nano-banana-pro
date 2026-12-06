@@ -1,49 +1,35 @@
 {
   "format": 1,
-  "version": "8.4.8",
-  "skillSha256": "81bc25798393a3b10e8af8480a1fd9ab0a88dd6677c4045694dbc9be39a36571",
-  "reviewedAt": "2026-12-06T00:05:22.3583953Z",
-  "reviewedSince": "2026-12-05T17:10:52.865Z",
+  "version": "8.4.9",
+  "skillSha256": "f749cf6383ca75ca3f02bdc2038939ad448cf2b426a9071ce77d0b2af07c564a",
+  "reviewedAt": "2026-12-06T02:40:07.856Z",
+  "reviewedSince": "2026-12-06T00:05:22.3583953Z",
   "sources": [
-    "Compared the bundled dynamic-action and MCP production references with the v8.4.8 composition examples, dialogue setting and crossing-hand contract.",
-    "Reviewed the bridge manuscript and the reader’s cropped image showing two wrists in one contact.",
-    "An enlarged crop showed the sleeve protruding near the seam and the wrist pinching abruptly. The updated application guide and review carry both contour edges through the cuff.",
-    "In a fresh generated scene, the review counted five fingers even though only three were distinct in the enlarged artwork. The application now requires visual details for five separately located fingertips before reporting a pass on that explicit request."
+    "Reviewed the v8.4.8 composition and workflow audit, including the Story Maker Camera handoff and the application’s final drawing instructions."
   ],
   "findings": [
     {
-      "disposition": "already_covered",
-      "observation": "The camera examples combine viewing position, direction, framing and the subject readers should see.",
-      "rule": "Use the approved Camera and check it against what is visible in the finished panel.",
-      "reason": "The dynamic-action and MCP production references already specify these steps and preservation of camera choices."
+      "disposition": "updated",
+      "observation": "The all-techniques requirement conflicted with authored panel directions and automatic staging.",
+      "rule": "Preserve every authored camera and effect cue. Choose additional techniques to support the panel and story.",
+      "reason": "The approved script and final prompt share this contract."
     },
     {
       "disposition": "already_covered",
-      "observation": "The bridge image showed a duplicated hand in a simultaneous crossing. The author asked for all five fingertips to be visible in front of the rail.",
-      "rule": "Trace the same body from the sending panel to the necessary contact and check actual overlap and visible details.",
-      "reason": "The skill already describes silhouette continuity and localized confirmation. The new application check handles written requests for visible fingertips at contact."
-    },
-    {
-      "disposition": "not_generalized",
-      "observation": "Bubble period settings govern published typography.",
-      "rule": "Follow the author’s dialogue and punctuation choices and compare printable dialogue with the final prompt.",
-      "reason": "Publisher conventions vary by title. The application presents them as guidance and the portable skill does not prescribe a house rule."
+      "observation": "The released bridge page uses one continuous crossing and the requested fingertips.",
+      "rule": "Check silhouette continuity and required contact details on the actual drawing.",
+      "reason": "The existing dynamic-action guidance already applies to this scene and other page layouts."
     }
   ],
   "checks": [
     {
-      "name": "Scenario and prompt regression",
-      "evidence": "145 targeted Node tests covering dialogue, built prompts and crossing scenes passed, including the requested foreground hand and five fingertips.",
+      "name": "Scenario and drawing prompt round trip",
+      "evidence": "Five Camera cues and localized blur preserved through the published Story Maker finalizer and drawing prompt builder.",
       "result": "passed"
     },
     {
-      "name": "Sleeve and wrist continuity",
-      "evidence": "Contact cases reproduce the missing contour guidance and pass after updating the normal image and review prompts.",
-      "result": "passed"
-    },
-    {
-      "name": "Evidence for required fingertips",
-      "evidence": "The regression rejects a standalone count, incomplete or malformed samples and duplicate positions. Five identified tips in distinct locations pass.",
+      "name": "Bundled skill structure",
+      "evidence": "Quick validation and the local production skill review tests passed.",
       "result": "passed"
     }
   ]

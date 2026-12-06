@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "f69f46177bd984839a3bf009f4f60d8bb3bdad26935e1f043c6ad3b3edbfc4b8",
-  "manualVersion": "8.4.8",
-  "manualSourceSha256": "841d3336dda6cfe25e282f384d0b63b9083010fc06551e16b7efa23dea03f0a1",
+  "manualVersion": "8.4.9",
+  "manualSourceSha256": "3271eabb59273c1b9387bc22f345613eeb76796322f1a76143032b5de23d300c",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "3ed13734eebaae044315d32ede07acea7702350af345b116b9d72ee03c383beb"
+      "sha256": "b3ea963e1751082cb2ff8c4f8aedb9c4b5a25c9326ff0891e52d88849b527b15"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "b3483ff0863009d08a81b686ba2fc9cba6feb3513054225899a9873e06e9f427"
+      "sha256": "05b0d68e3065e366b58e66c3edb395a2bd0286931c6ad1e592f8020054f18854"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "f16ffde9b6b5b0af2940747649d9d0fd73707b9b1291fcf4fc7b775773df3c91"
+      "sha256": "eba315a8244c0696a1638ef5e72f8d040616fa2c80be9009fff7aedbac2d5347"
     }
   ],
-  "readmeSha256": "5357167fd5cf9da4cae4568276a0e5d1b8be993e9702944ae6de1fc178700226",
+  "readmeSha256": "b9c747f46a0395241a9d87710f5bbfd3ed0731c0e134295bada88b7d92e96a73",
   "readmeLanguageGaps": [],
-  "sourceTree": "ff992c6611cf5d78ae10c19cf1db7d9151164383",
-  "publicTree": "22e42ddf6687f5ce290b2f9c6f39ae21aa2c94d1",
-  "packageSha256": "6f9dffcbde07e81ea39ec40d986331ab09bddea794d5d984b63de44be44dee2a",
+  "sourceTree": "d7239366054bf780c4f05c952f919f80a88993fd",
+  "publicTree": "68388384a176d527c0b3f365eea6a5cd2739baad",
+  "packageSha256": "3c1d5ca44b12fae07e5b7d5a5ed5c6b2c1ca10ded0daef5d0a53dde9204e1027",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -45,11 +45,11 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Compared the README body to the v8.4.7 baseline and reviewed the changed directions against the STEP2 and STEP3 UI, prompt composition and image-review code. Both languages describe camera examples, the speech-balloon punctuation switch and staged hand contact. The other README sections and existing link targets were preserved.",
-  "manualFindings": "Checked version and date on all 87 pages across the three PDFs. Compared extracted body text and link annotations to the previous manuals. The only content changes are pages 11 and 20 of the 56-page operating manual; both pages were rasterized and inspected for legibility and spacing.",
+  "findings": "Compared the English and Japanese README with the v8.4.8 source and the updated STEP2 and STEP4 controls. The manual camera example, PNG save entry, optional image review and MCP speech-balloon setting match the candidate paths. The section order and URLs were retained.",
+  "manualFindings": "Compared all 87 PDF pages with v8.4.8. All three display v8.4.9 and retain the same link annotations. The operating manual changes are on pages 11, 25, 27, 41 and 54. Checked the changed layout, placement and bounds against the candidate rendering.",
   "pricingReview": {
-    "version": "8.4.8",
-    "checkedAt": "2026-12-06T00:05:22.3583953Z",
+    "version": "8.4.9",
+    "checkedAt": "2026-12-06T02:40:07.856Z",
     "sourceSha256": "f69f46177bd984839a3bf009f4f60d8bb3bdad26935e1f043c6ad3b3edbfc4b8",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
