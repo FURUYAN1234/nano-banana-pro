@@ -218,6 +218,21 @@ const renderStep4 = props => renderToStaticMarkup(React.createElement(Step4Panel
   isGeneratingImage: true, ...props,
 }));
 
+test('the paid image review toggle is visible beside generation with API settings closed', () => {
+  for (const allowImageQualityRepair of [true, false]) {
+    const html = renderStep4({ allowImageQualityRepair, isGeneratingImage: false });
+    const collapsedSettingsIndex = html.indexOf('id="api-settings-content" hidden=""');
+    const settingsEndIndex = html.indexOf('生成画像には、安全化した制作情報を保存します。');
+    const reviewIndex = html.indexOf('画像検査・自動修正（追加のAPI料金あり）');
+    const generationIndex = html.indexOf('APIで新しい画像を生成する（STEP4）');
+    assert.ok(collapsedSettingsIndex >= 0 && collapsedSettingsIndex < settingsEndIndex);
+    assert.ok(settingsEndIndex < reviewIndex && reviewIndex < generationIndex);
+    assert.equal(html.match(/画像検査・自動修正（追加のAPI料金あり）/g)?.length, 1);
+    const label = html.slice(html.lastIndexOf('<label', reviewIndex), reviewIndex);
+    assert.equal(label.includes('checked=""'), allowImageQualityRepair);
+  }
+});
+
 test('user image-edit surfaces never expose the verification-only AI recheck action', () => {
   for (const selectedEngine of ['gemini', 'openai']) for (const experimentalEnabled of [false, true])
     for (const isGeneratingImage of [false, true]) for (const generatedImage of ['', 'data:image/png;base64,YQ==']) {
@@ -279,10 +294,10 @@ test('initial generation still shows its waiting overlay until an image exists',
   assert.doesNotMatch(result, /alt="Generated Result"/);
 });
 
-test('a retained first drawing offers an explicit retry to the automatic PNG destination', () => {
+test('a retained first drawing has one PNG save control that can also be used again', () => {
   const result = renderImageResult({ generatedImage: 'data:image/png;base64,YQ==' });
-  assert.match(result, /自動保存先にPNGをもう一度送る/);
-  assert.match(result, /PNGを保存（制作情報埋込済）/);
+  assert.equal([...result.matchAll(/PNGを保存（制作情報埋込済）/g)].length, 1);
+  assert.doesNotMatch(result, /自動保存先にPNGをもう一度送る/);
 });
 
 test('a previous image is preserved under the mask while the next image is still being generated', () => {

@@ -21,6 +21,8 @@ test('both API dialogs group the operation and provider PDFs under a deployment 
     for (const provider of ['google', 'openai']) {
       const html = renderToStaticMarkup(React.createElement(ApiKeyModal, {isOpen: true, provider}));
       assert.match(html, /href="https:\/\/platform.openai.com\/api-keys"/);
+      assert.match(html, /ページ内メモリに保持し、認証・API実行時に選択した提供元へ送信します/);
+      assert.doesNotMatch(html, /外部送信なし/);
       const group = html.match(/<nav[^>]*aria-label="使い方・導入ガイド"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
       assert.ok(group, 'PDF guides stay together in their own navigation group');
       const guides = ['super-furu-ai-4koma-full-manual-2026-10-01.pdf', 'openai-api-beginner-guide-2026-09-30.pdf', 'gemini-api-beginner-guide-2026-10-01.pdf'];

@@ -421,27 +421,21 @@ export default function Step4Panel({
   const [displayedImageSize, setDisplayedImageSize] = React.useState(null);
   const [panelOverlayHost, setPanelOverlayHost] = React.useState(null);
 
-  async function saveDisplayedPng(useDefaultDestination) {
+  async function saveDisplayedPng() {
     const session = beginImageSave('png');
     if (!session) return;
     const item = { ...displayedHistory, img: generatedImage };
-    const report = message => setPngNotice({ image: generatedImage, message });
+    const reportIssue = issue => setPngNotice({ image: generatedImage, issue });
     try {
       setPngNotice(null);
       const names = createGeneratedImageNames(item);
       const result = await saveImageToChosenLocation({
         filename: names.filename, source: displayedHistory || generatedImage, signal: session.signal,
         prepare: () => prepareGeneratedImageSave(item, SYSTEM_VERSION, names, session.signal),
-        // A retry uses the same destination as automatic saving and never invokes a file picker.
-        picker: useDefaultDestination ? null : undefined,
       });
-      if (result === 'cancelled') report('PNGの保存をキャンセルしました。');
-      else if (useDefaultDestination) {
-        report(result === 'saved' ? '自動保存先へのPNGの書き込みを確認しました。'
-          : 'PNGのダウンロードを要求しました。ブラウザーのダウンロード先で確認してください。');
-      }
+      if (result === 'cancelled') reportIssue('PNGの保存をキャンセルしました。');
     } catch (error) {
-      report(session.signal.aborted ? 'PNGの保存を中止しました。'
+      reportIssue(session.signal.aborted ? 'PNGの保存を中止しました。'
         : error instanceof Error ? error.message : '制作情報を画像へ保存できませんでした。');
     } finally {
       finishImageSave(session);
@@ -1340,19 +1334,6 @@ No explanations. No partial results.`;
                   {openAIImageVerificationWarning && <p role="alert" className="mt-2 rounded-lg border border-amber-500/40 bg-amber-950/30 p-3 text-sm text-amber-200">{openAIImageVerificationWarning}</p>}
                 </div>
               )}
-              <label className="step4-help-copy mt-3 flex items-start gap-2 text-slate-300">
-                <input type="checkbox" checked={allowImageQualityRepair} onChange={event => setAllowImageQualityRepair(event.target.checked)} disabled={isGeneratingImage || isFixingPolicy} />
-                自動修正（OFF：検査せず生成画像を保存。ON：総合検査1回で問題を確認し、必要な修正をまとめて最大1回反映。追加のAPI料金が発生します。残る修正は自由入力・コマ修正で行えます）
-              </label>
-              {(isGeneratingImage || policyAutoRetrying) && allowImageQualityRepair && (
-                <button
-                  type="button"
-                  onClick={stopQualityRetries}
-                  className="mt-3 mb-1 inline-flex min-h-10 items-center rounded-lg border border-amber-400/50 bg-amber-950/40 px-4 py-2 text-xs font-black text-amber-100 shadow-sm transition-colors hover:bg-amber-900/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 active:bg-amber-900/70"
-                >
-                  自動修正を停止（現在の応答後）
-                </button>
-              )}
               {!isOpenAIImageMode && (
                 <div className="mt-1 rounded-lg border border-cyan-500/20 bg-cyan-950/20 p-3 text-[11px] leading-relaxed text-slate-300">
                   <p className="m-0 font-bold text-cyan-200">{formatGeminiImageSettingsSummary()}</p>
@@ -1372,6 +1353,19 @@ No explanations. No partial results.`;
               <p className="mt-1.5 mb-3 px-1 text-[10px] leading-snug text-slate-400">
                 生成画像には、安全化した制作情報を保存します。生成時点の素材番号・認識内容・人物設定・360°背景設定を記録し、後からの素材変更で書き換えません。APIキー・参照画像本体・解析ログは保存しません。
               </p>
+              <label className="step4-help-copy mb-2 flex items-start gap-2 px-1 text-slate-300">
+                <input type="checkbox" checked={allowImageQualityRepair} onChange={event => setAllowImageQualityRepair(event.target.checked)} disabled={isGeneratingImage || isFixingPolicy} />
+                <span>画像検査・自動修正（追加のAPI料金あり）<br />ONでは画像を1回検査し、必要な場合に最大1回修正します。OFFでは生成画像を保存します。</span>
+              </label>
+              {(isGeneratingImage || policyAutoRetrying) && allowImageQualityRepair && (
+                <button
+                  type="button"
+                  onClick={stopQualityRetries}
+                  className="mb-2 inline-flex min-h-10 items-center rounded-lg border border-amber-400/50 bg-amber-950/40 px-4 py-2 text-xs font-black text-amber-100 shadow-sm transition-colors hover:bg-amber-900/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 active:bg-amber-900/70"
+                >
+                  自動修正を停止（現在の応答後）
+                </button>
+              )}
               <button
                 ref={imageActionRef}
                 style={{ display: 'flex', width: '100%', boxSizing: 'border-box', marginBottom: 0 }}
@@ -1558,14 +1552,12 @@ No explanations. No partial results.`;
               <div className="w-full px-8" style={{ marginTop: '24px' }}>
                 <button
                   type="button" aria-busy={savingFormat === 'png'}
-                  onClick={() => saveDisplayedPng(false)}
+                  onClick={saveDisplayedPng}
                   className="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg border border-white/20 active:scale-95"
                 >
                   <Download size={20} /> PNGを保存（制作情報埋込済）{savingFormat === 'png' && '・準備中'}
                 </button>
-                <button type="button" className="mt-2 text-sm text-cyan-200 underline" disabled={Boolean(savingFormat)}
-                  onClick={() => saveDisplayedPng(true)}>自動保存先にPNGをもう一度送る</button>
-                {pngNotice?.image === generatedImage && <p role="status" className="mt-2 text-sm text-white">{pngNotice.message}</p>}
+                {pngNotice?.image === generatedImage && pngNotice.issue && <p role="status" className="mt-2 text-sm text-white">{pngNotice.issue}</p>}
                 <LayeredSvgSaveButton key={displayedHistory?.id || generatedImage} source={generatedImage} historyItem={displayedHistory}
                   appVersion={SYSTEM_VERSION}
                   castList={castList} provider={isOpenAIImageMode ? 'openai' : 'gemini'} quality={openAIImageQuality} busy={imageEditorBusy}

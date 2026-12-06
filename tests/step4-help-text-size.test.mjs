@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const readSource = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('STEP4 API settings explanations use the same compact scale as the video and safety guides', async () => {
+test('STEP4 API settings and image review explanations use the compact help scale', async () => {
   const [source, css] = await Promise.all([
     readSource('src/components/Step4Panel.jsx'),
     readSource('src/index.css'),
@@ -14,7 +14,7 @@ test('STEP4 API settings explanations use the same compact scale as the video an
 
   assert.match(apiHelp, /<p className="step4-help-copy mt-2 text-slate-400">/);
   assert.match(apiHelp, /<p className="step4-help-copy mt-2 text-slate-300">/);
-  assert.match(apiHelp, /<label className="step4-help-copy mt-3 flex items-start gap-2 text-slate-300">/);
+  assert.match(apiHelp, /<label className="step4-help-copy\b[^\"]*">\s*<input[^>]*checked=\{allowImageQualityRepair\}[^>]*>/);
   assert.match(css, /\.step4-help-copy\s*\{[\s\S]*?font-size:\s*11px;[\s\S]*?line-height:\s*1\.65;/);
 });
 

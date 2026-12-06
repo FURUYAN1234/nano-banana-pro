@@ -102,7 +102,7 @@ const ApiKeyModal = ({ isOpen, onSave, onClose, provider = "google" }) => {
               </div>
               <div>
                 <p className="text-sm font-bold text-white">{title}</p>
-                <p className="text-[10px] text-slate-500">ブラウザメモリ内のみ保持・外部送信なし</p>
+                <p className="text-[10px] text-slate-500">APIキーはページ内メモリに保持し、認証・API実行時に選択した提供元へ送信します。</p>
               </div>
             </div>
 
