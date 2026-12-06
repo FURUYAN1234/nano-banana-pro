@@ -1,3 +1,7 @@
+# v8.4.9 release candidate
+
+STEP4 uses one PNG save button and shows the image review option beside the generation control. The production skill preserves authored camera directions and chooses techniques suited to panels without explicit directions. See the [v8.4.9 release notes](docs/releases/v8.4.9.md).
+
 # v8.4.8 release candidate
 
 STEP2 adds camera and composition examples. STEP3 can set punctuation for printed speech balloons while retaining the submitted scenario and previously prepared framing. For a shared hand contact, the sleeve, wrist and hand form one continuous foreground contour, with the wrist narrowing gradually and the specified fingertips visible in front of the contact surface. See [release notes](docs/releases/v8.4.8.md).
