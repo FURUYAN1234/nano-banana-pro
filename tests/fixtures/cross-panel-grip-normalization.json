@@ -8,11 +8,11 @@
     "HAND / PROP KINEMATICS LOCK: anatomical LEFT and RIGHT subject-relative, not viewer-left/viewer-right. One simultaneous role/contact per hand; one owning actor per prop; never cross ownership between characters. Final described state; overbooked: final explicit sides only, never third hand. Trace shoulder>elbow>wrist>hand; palm/dorsum with thumb, finger and wrist aligned to actual contact target, never reversed/mirrored. Foreshortening enlarges near hand but compresses, never lengthens, upper/forearm; shoulder-elbow-wrist proportions plausible. Released objects remain physically supported."
   ],
   [
-    "腕・脚は元の身体と画角で届く長さに。枠越えで届かなければ、手足を伸ばさず支点を寄せる。物の形・向きに沿って掌と指の接点を描き、縁に回る指先や爪はカメラから見える分だけ示す。短縮・遮蔽・意図した誇張は保つ。 動作や構図を変えない。",
+    "手足は元の長さと向きで枠に重ねる。前腕と掌・親指の向きをつなぐ。握るときは物の形に沿い、指先と爪は見える分だけ。自然な短縮・遮蔽・誇張を保つ。 動作や構図を変えない。",
     "仕上げ前に所有/接続の曖昧さだけを直し、動作や構図を変えない。"
   ],
   [
-    "腕・脚は元の身体と画角で届く長さに。枠越えで届かなければ、手足を伸ばさず支点を寄せる。物の形・向きに沿って掌と指の接点を描き、縁に回る指先や爪はカメラから見える分だけ示す。短縮・遮蔽・意図した誇張は保つ。 情報操作面",
+    "手足は元の長さと向きで枠に重ねる。前腕と掌・親指の向きをつなぐ。握るときは物の形に沿い、指先と爪は見える分だけ。自然な短縮・遮蔽・誇張を保つ。 情報操作面",
     "情報操作面"
   ],
   [

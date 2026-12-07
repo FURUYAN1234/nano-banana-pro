@@ -133,7 +133,7 @@ try {
     assert.equal(issue.type,'anatomy');
     assert.equal(issue.panel,4);
     assert.match(issue.reason,/肩幅/);
-    assert.match(issue.correction,/付け根.*接点/);
+    assert.match(issue.correction,/付け根.*先端/);
     const extraLeg={subject:'ミオの脚',location:'切り返した次のコマの足元',body_geometry:{verdict:'duplicate_part',
       landmarks:['床の上へ伸びる同じズボンの右脚が一方にある。','別の右靴が同じ向きでその右脇に付く。'],evidence:'同じ右脚が二本あり、踏み込んだ足の接地が読めない。'}};
     const neck={subject:'ミオの首',location:'上枠と下枠の共有辺',body_geometry:{verdict:'wrong_attachment',

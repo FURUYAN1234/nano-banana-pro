@@ -181,7 +181,7 @@ const validateScenarioForRetry = ({
   const checks = [
     ['PANEL_STRUCTURE_CONTRACT', () => assertScenarioPanelStructure(scenario.scenario, { scenarioMode })],
     ['PAGE_COMPOSITION_CONTRACT', () => {
-      if(isNativePageMode(scenarioMode))assertGeneratedPageComposition(scenario.scenario,getScenarioPanelBlocks(scenario.scenario).length,{scenarioMode});
+      if(isNativePageMode(scenarioMode))assertGeneratedPageComposition(scenario.scenario,getScenarioPanelBlocks(scenario.scenario).length,{scenarioMode,sourceDirection:manualTopic || ''});
     }],
     ['CAMERA_CONTRACT', () => assertGeneratedScenarioCameraContract(scenario.scenario, manualTopic, { scenarioMode })],
     ['STYLE_CONTRACT', () => assertGeneratedScenarioStyleContract(scenario.scenario, { scenarioMode })],

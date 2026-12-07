@@ -46,6 +46,26 @@ try {
   const inputFor=(c=composition)=>({enabled:true,scenarioMode:'experimental-manga',castList:'## ユウ',colorMode:'monochrome',scenario:(c?`PageComposition: ${JSON.stringify(c)}\n`:'')+body});
   const planFor=source=>({count:5,layout:'two_columns',reason:'全体の動作を読む',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',camera:p.camera,action:'ユウが幕を支える。',dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))});
 
+  test('a generated breakout cannot invent a physical target across the border',()=>{
+    const link={panel:3,into:1,part:'ユウの右手',timing:'same_action',contact:'取っ手'};
+    const draft=b=>inputFor({...composition,breakouts:[b]}).scenario;
+    const validate=(b,sourceDirection)=>c.assertGeneratedPageComposition(draft(b),5,{sourceDirection});
+    assert.throws(()=>validate(link,'作業台の取っ手を握って話す。'),/contact/);
+    assert.throws(()=>validate(link,''),/contact/);
+    const request='P3から隣のコマの取っ手を握る。';
+    assert.doesNotThrow(()=>validate({...link,contactCue:request},request));
+    assert.throws(()=>validate({...link,contactCue:request},'笑って手を振る。'),/contact/);
+    assert.throws(()=>validate({...link,contactCue:'取っ手'},'作業台の取っ手を握って話す。'),/contact/);
+    assert.throws(()=>validate({...link,contactCue:'5コマの漫画'},'5コマの漫画で取っ手を握る。'),/contact/);
+    for (const brief of ['隣のコマに手を重ねる。','隣のコマの手すりは握らないで。']) {
+      assert.throws(()=>validate({...link,contactCue:brief},brief),/contact/);
+    }
+    assert.doesNotThrow(()=>c.readPageComposition(draft(link),5),'previously authored contact is preserved');
+    for(const part of ['ユウの手','ユウの靴先','ユウの頭']){
+      assert.doesNotThrow(()=>validate({panel:3,into:1,part},''));
+    }
+  });
+
   test('first-pass contact blocking shares the exact seam and target used in both frame directions',()=>{
     const frames=[{x:.52,y:0,w:.48,h:1},{x:0,y:0,w:.52,h:1}];
     const link={panel:1,into:2,part:'ユウの靴先',timing:'same_action',at:.7,contact:'踏板'};
@@ -387,9 +407,10 @@ try {
     const result=await m.prepareExperimentalManga(input,async()=>JSON.stringify(planFor(source)));
     assert.match(result.prompt,/PAGE FOREGROUND F1:.*P3.*P1/);
     assert.match(result.prompt,/ONE physical body.*ONE head/);
-    assert.match(result.prompt,/action endpoint within natural reach near the shared edge/);
+    assert.doesNotMatch(result.prompt,/Place the action endpoint/);
+    assert.match(result.prompt,/Keep the source pose/);
     assert.match(result.prompt,/Show the named part beyond the edge; hide BOTH frame line and gutter/);
-    assert.match(result.prompt,/single crossing body perform the action once/);
+    assert.equal(c.pageContactGuide(result.plan,source.panels),null);
     assert.match(result.prompt,/SOURCE MEDIUM: NORMAL/);
     assert.match(result.prompt,/FRAME MEDIUM P1[^\n]*LOCAL ACTORS ONLY/);
     assert.match(result.prompt,/receiving-panel Camera.*do not reproject/);

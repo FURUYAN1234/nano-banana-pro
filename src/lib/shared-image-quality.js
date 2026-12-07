@@ -88,7 +88,7 @@ export function gestureDrawingDirection(actions) {
   return directions.join('');
 }
 
-export const LIMB_REACH_AND_GRIP = '腕・脚は元の身体と画角で届く長さに。枠越えで届かなければ、手足を伸ばさず支点を寄せる。物の形・向きに沿って掌と指の接点を描き、縁に回る指先や爪はカメラから見える分だけ示す。短縮・遮蔽・意図した誇張は保つ。';
+export const LIMB_REACH_AND_GRIP = '手足は元の長さと向きで枠に重ねる。前腕と掌・親指の向きをつなぐ。握るときは物の形に沿い、指先と爪は見える分だけ。自然な短縮・遮蔽・誇張を保つ。';
 
 export const LIMB_OWNERSHIP_CHECK = 'LIMB OWNERSHIP CHECK (internal; never print): For each person in every panel, account for left/right arms, hands, legs and feet as visible, naturally occluded or outside the frame. Trace each visible hand via wrist/elbow to its own shoulder, and each foot via ankle/knee to its own hip; hidden segments must connect plausibly. No ownerless, extra, fused, detached or inexplicably missing limbs; no stray hand/foot emerging from furniture or another body. Preserve scripted anatomy, pose, contact, Camera/crop and foreshortening; do not expose naturally hidden limbs or force full-body framing. Before finishing, correct unclear ownership/connections without changing the action or composition.';
 

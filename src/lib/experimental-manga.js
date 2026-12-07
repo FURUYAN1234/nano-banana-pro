@@ -190,7 +190,7 @@ Schema: {count:INTEGER ${count},layout:compatible catalog ID,reason:concise Japa
 Use the authored free frames when supplied; otherwise choose catalog rectangles. Their proportions guide staging, not pixel-exact acceptance. Stage each action inside its assigned frame without repeating recipes, dialogue or global rules. Preserve every required visible prop and relationship. Fit the FRAME to the Camera, never weaken the Camera to fit a frame: wide frames can contain full-body depth; tall frames are optional unless explicitly assigned in the accepted Camera. Keep intentional crops and hidden body parts. If a layout cannot fit the source shot, choose another compatible layout, never remove a scenario panel or an explicit frame requirement.
 CATALOG: ${JSON.stringify(layouts)}. Right-to-left within rows, then downward. Recent geometries are context, not quotas: ${JSON.stringify(recentLayouts)}.
 ${source.composition?`AUTHORED PAGE COMPOSITION (required, already designed in STEP2): ${JSON.stringify(source.composition)}. Use its layout and preserve its hero scale, connected breakouts and full bleed. Do not treat these as optional. Stage required poses concretely. Other effects remain optional.`:''}
-Optional breakout only when it helps the action: {part:specific body part,into:adjacent panel number}. One connected silhouette retains its owner; no covering neighboring faces, hands, props or text. Otherwise null.
+A breakout is a visual overlap of the existing pose. Keep each scene’s actions independent; never add a pointing gesture, grip or other interaction just to bridge the panels. Optional breakout only when it helps the action: {part:specific body part,into:adjacent panel number}. One connected silhouette retains its owner; no covering neighboring faces, hands, props or text. Otherwise null.
 Choose zero to three unique visualEffects IDs (catalog keys, not labels or objects) per panel, only when supported by its source action and medium. Use [] if unsure. silentOnly effects require the source panel to contain no dialogue. match_cut connects motivated shapes in adjacent scenario panels. No effect may replace Camera/style/facts or add lettering, nested frames, events or characters.
 VISUAL EFFECTS: ${JSON.stringify(EXPERIMENTAL_VISUAL_EFFECTS)}
 ${buildScriptedReferenceRoleInstruction(resolveScriptedReferenceRoles(source.castList,source.panels.map(panel=>panel.text).join('\n'),(source.composition?.foregrounds||[]).map(f=>f.character)))}
@@ -814,13 +814,13 @@ function actionClimaxDirection(plan,source) {
     const a=rects[hero-1],b=rects[target-1];
     const dx=(b.x+b.w/2)-(a.x+a.w/2),dy=(b.y+b.h/2)-(a.y+a.h/2);
     const toward=(Math.abs(dy)>.08?(dy<0?'上':'下'):'')+(Math.abs(dx)>.08?(dx<0?'左':'右'):'');
-    crossing=` P${hero} → P${target}: 元の時点はP${hero}、突き出す輪郭を${toward||'受け側'}のP${target}の空間へ置く。既定のplacementどおり輪郭が隣の絵の上を覆い、その背後で枠と白い溝が途切れて両側で再開する。先にこのシルエットを決めてから小コマの顔・台詞を脇へ配置する。`;
+    crossing=` P${hero} → P${target}: 元の時点はP${hero}、元のポーズの輪郭を${toward||'受け側'}のP${target}の空間へ置く。既定のplacementどおり輪郭が隣の絵の上を覆い、その背後で枠と白い溝が途切れて両側で再開する。先にこのシルエットを決めてから小コマの顔・台詞を脇へ配置する。`;
   }
   const panel = source.panels[hero-1].text;
-  const streaks = allowsPanelSpeedLines(panel,source.context) ? ' 背後に長短・太細のついた流線の束を走らせ、先端の輪郭と接点には紙白を残す。' : '';
+  const streaks = allowsPanelSpeedLines(panel,source.context) ? ' 背後に長短・太細のついた流線の束を走らせ、動く輪郭には紙白を残す。' : '';
   const sound = buildMangaSfxLettering(`${source.context}\n${panel}`,{actionClimax:true}) ? ' 台本の音源のすぐ横へ、力の向きと強さを筆圧で見せる描き文字を置く。指定の音は原文どおり一度。' : '';
   const closest=breakout
-    ? `最前面は${breakout.part}。P${hero}.${breakoutEdge(rects[hero-1],rects[target-1])} から P${target}.${breakoutEdge(rects[target-1],rects[hero-1])} へ、指定の部位の付け根から受入枠まで一枚の輪郭を通す。指定部位の接点は鮮明に保ち、別の手足や受入枠の頭で越境を代用しない。`
+    ? `最前面は${breakout.part}。P${hero}.${breakoutEdge(rects[hero-1],rects[target-1])} から P${target}.${breakoutEdge(rects[target-1],rects[hero-1])} へ、指定の部位の付け根から受入枠まで一枚の輪郭を通す。指定部位の輪郭は鮮明に保ち、別の手足や受入枠の頭で越境を代用しない。`
     : '最接近の部位は奥の頭が数個入る大きさでレンズに迫り、縁で大胆に見切れてよい。';
   return `ACTION CLIMAX P${hero}: 力の起点は奥に小さく。台本の動作の最中、支持点から重心が移る瞬間を選ぶ。腰と肩をずらし、胴の傾きと手前へ重なる形で一続きの強い斜線を描く。輪郭だけでも起点・進行方向・接近が読める姿勢にする。${closest}${streaks}${sound} 山場だけ筆圧と黒、カラーなら明暗と色の差を強める。前後の溜めと静止を残す。${crossing}`;
 }
@@ -1077,7 +1077,7 @@ ${contactDetails[i]?'':buildMonochromePanelInkLock(orig.text,monochromeIdentity)
 ${castRules[i].filter(rule=>(commonCast.get(rule)?.length??0)<2).join('\n')}
 Dialogue: ${p.dialogueIds.length?compactDialogue[i]:'SILENT'}${frameLettering(orig.text)}
 ${incoming.join('\n')}${edge?`\nCROSSING EDGE: P${i+1}.${edge} -> P${p.breakout.into}.${opposite[edge]}. 指定部位を共有辺へ。`:''}
-${p.breakout?`${p.breakout.required?'REQUIRED BREAKOUT: ':''}${p.breakout.part} of P${i+1} crosses into P${p.breakout.into}. One connected source-owned silhouette; gutter stops behind it and resumes. Preserve adjacent faces, hands, props and dialogue. ${p.breakout.required?'Keep authored crossing; adjust negative space, never sever or omit.':'If impossible keep body inside source frame.'}`:''}
+${p.breakout?`${p.breakout.required?'REQUIRED BREAKOUT: ':''}${p.breakout.part} of P${i+1} crosses into P${p.breakout.into}. One connected source-owned silhouette; gutter stops behind it and resumes. Keep the source pose and the other scene independent unless the script explicitly links their action. Preserve adjacent faces, hands, props and dialogue. ${p.breakout.required?'Keep authored crossing; adjust negative space, never sever or omit.':'If impossible keep body inside source frame.'}`:''}
 [END PAGE FRAME P${i+1}]`;
     }).join('\n');
     const storyFacts=`SOURCE FACTS (not captions): ${renderedContext}\n`;
@@ -1346,7 +1346,7 @@ function independentlyObservedCompositionIssues(review,plan) {
     if(check.id.startsWith('hero:')&&(sourceRecords.length!==1||!concrete(sourceRecords[0].story)
       ||validationErrors.some(error=>error.startsWith(`evidence[${check.panel}].`))))return [];
     const borderSide=check.id.startsWith('border:')?check.id.split(':')[2]:null;
-    const expected=b?`P${b.panel}の${b.part}を同じ身体のままP${b.into}へ接続して越境させる。接点を共有辺の近くに置き、元Cameraの奥行きに合う部位の比率と関節を保つ。届く距離へ身体と余白を配置し直す。同じ瞬間の動作は越境した一身体で一度だけ描く。${check.requiresFingertips?'接触面の手前で親指を含む5本の指先が一つずつ読めるようにする。':''}`
+    const expected=b?`P${b.panel}の${b.part}を同じ身体のままP${b.into}へ接続して越境させる。元Cameraの奥行きに合う部位の比率・手首と掌の向きを保ち、元のポーズの背後に共有辺を置く。${b.contact && breakoutTiming(b,plan.panels?.[b.into-1]?.action)==='same_action' ? `台本指定の「${b.contact}」との接触だけを自然に届く位置に保つ。` : '隣の場面への指差しや接触を加えない。'}同じ瞬間の動作は越境した一身体で一度だけ描く。${check.requiresFingertips?'接触面の手前で親指を含む5本の指先が一つずつ読めるようにする。':''}`
       :f?`P${f.panel}の${f.character}を同じ一身体のまま${f.over.map(n=>`P${n}`).join('・')}へ連続して重ねる。${f.placement} ${authoredCrossingRoute(plan,f.panel,f.over)}`
       :check.id.startsWith('inset:')?pageCompositionRendering(plan).split('\n').find(line=>line.startsWith('INSET P'+check.panel+' '))+ ' Keep the inset distinct and preserve both scenes.'
       :check.id.startsWith('slant:')?pageCompositionRendering(plan).split('\n').find(line=>line.startsWith('SLANTED FRAME P'+check.panel+':'))+' Preserve connected figures across the edge.'
@@ -1379,7 +1379,7 @@ export function observedGestureIssues(evidence, count) {
       let geometryIssue;
       if (geometry?.verdict==='distorted_proportion' && landmarks.length>=3) geometryIssue = {
         impactReason:'見えている付け根・関節・先端の位置関係が崩れ、元の身体の動作として成立しない。',
-        correction:'付け根から接点まで、関節の位置と部位の長さ・太さを本人の身体と元の画角に合わせる。枠越えがある時は、身体の位置や共有辺の余白を調整して同じ輪郭を通す。',
+        correction:'付け根から見える先端まで、関節の向きと部位の長さ・太さを本人の身体と元の画角に合わせる。枠越えがある時は、身体の位置や共有辺の余白を調整して同じ輪郭を通す。',
       };
       if (geometry?.verdict==='duplicate_part' && landmarks.length>=2) geometryIssue = {
         impactReason:'同じ身体の部位が重複し、動作の接点やつながりを判別できない。',
