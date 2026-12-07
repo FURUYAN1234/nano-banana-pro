@@ -112,6 +112,8 @@ const stackFrames = value => String(value || '').split('\n').slice(1, 9).map(lin
 export function summarizeDiagnosticError(error) {
   const text = String(error?.message ?? error ?? '').toLowerCase();
   const errorKind = /処理を(?:強制停止|中断)しました/.test(text) ? 'cancelled'
+    : /^resizeobserver loop (?:limit exceeded|completed with undelivered notifications)\.?$/.test(text) ? 'resize_observer'
+    : /^script error\.?$/.test(text) ? 'script_error'
     : /timeout|timed out/.test(text) ? 'timeout' : /fetch|network|connection/.test(text) ? 'network'
     : /api.?key|unauthorized|authentication/.test(text) ? 'authentication'
       : /policy|safety|blocked/.test(text) ? 'policy' : /json|parse|syntax/.test(text) ? 'format'
@@ -132,6 +134,12 @@ export function makeDiagnosticEvent(event, details = {}, {now = Date.now(), sess
   }
   if (event==='panel.frames') {
     for (const key of ['frameCount','width','height']) if (Number.isSafeInteger(details[key]) && details[key]>=0) row[key]=details[key];
+  }
+  if (event === 'runtime.error') {
+    if (['window.error', 'unhandledrejection'].includes(details.runtimeSource)) row.runtimeSource = details.runtimeSource;
+    for (const key of ['sourceLine', 'sourceColumn']) {
+      if (Number.isSafeInteger(details[key]) && details[key] > 0) row[key] = details[key];
+    }
   }
   for (const key of ['requestedModel', 'responseModel', 'analysisModel', 'scenarioModel', 'promptModel']) {
     const value = safeModel(details[key]);
@@ -404,8 +412,17 @@ export const diagnosticConsole = Object.fromEntries(['log', 'warn', 'error'].map
 export function installDiagnostics({version, target = globalThis.window} = {}) {
   appVersion = safeToken(version) || 'unknown';
   void recordDiagnostic('session.start');
-  const onError = event => { void recordDiagnostic('runtime.error', summarizeDiagnosticError(event.error)); };
-  const onRejection = event => { void recordDiagnostic('runtime.error', summarizeDiagnosticError(event.reason)); };
+  const onError = event => {
+    // Browser-generated ErrorEvents can carry a message with no Error object.
+    // Use it for classification only; raw messages and URLs may contain private data.
+    void recordDiagnostic('runtime.error', {
+      ...summarizeDiagnosticError(event.error ?? event.message),
+      runtimeSource: 'window.error', sourceLine: event.lineno, sourceColumn: event.colno,
+    });
+  };
+  const onRejection = event => {
+    void recordDiagnostic('runtime.error', {...summarizeDiagnosticError(event.reason), runtimeSource: 'unhandledrejection'});
+  };
   target?.addEventListener('error', onError);
   target?.addEventListener('unhandledrejection', onRejection);
   // Prune while the app is open, even if the user is not making requests.

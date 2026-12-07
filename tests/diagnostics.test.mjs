@@ -5,7 +5,35 @@ import {
   createDiagnosticFetch, getDiagnosticRequest, summarizeDiagnosticError,
   beginDiagnosticRun, beginDiagnosticAction, getDiagnosticContext, endDiagnosticRun, readDiagnostics,
   observeDiagnosticRun,
+  installDiagnostics,
 } from '../src/lib/diagnostics.js';
+
+test('browser errors without an Error object retain a safe cause and numeric location', async () => {
+  const handlers = new Map();
+  const target = {
+    addEventListener: (type, fn) => handlers.set(type, fn),
+    removeEventListener: type => handlers.delete(type),
+    setInterval: () => 1,
+    clearInterval: () => {},
+  };
+  const uninstall = installDiagnostics({version:'test', target});
+  try {
+    const onError = handlers.get('error');
+    onError({error:null, message:'ResizeObserver loop completed with undelivered notifications.'});
+    onError({error:null, message:'Failed to fetch private story', filename:'https://example.org/private.js?key=private', lineno:21, colno:8});
+    onError({error:null, message:'Script error.'});
+    handlers.get('unhandledrejection')({reason:new TypeError('private story')});
+    const rows = (await readDiagnostics()).events.filter(row => row.event === 'runtime.error').slice(-4);
+    assert.deepEqual(rows.map(row => row.errorKind), ['resize_observer','network','script_error','unknown']);
+    assert.equal(rows[0].runtimeSource, 'window.error');
+    assert.deepEqual([rows[1].sourceLine, rows[1].sourceColumn], [21, 8]);
+    assert.equal(rows[3].runtimeSource, 'unhandledrejection');
+    assert.equal(rows[3].errorName, 'TypeError');
+    assert.doesNotMatch(JSON.stringify(rows), /private|example\.org/);
+  } finally {
+    uninstall();
+  }
+});
 
 test('lettering application and skip reasons survive diagnostic export without text or credentials',()=>{
   const event=makeDiagnosticEvent('image.lettering',{applied:false,reason:'unresolved_frames',version:1,

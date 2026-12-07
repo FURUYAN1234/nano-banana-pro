@@ -98,14 +98,24 @@ test('common character field keeps its base height while open material descripti
   const listeners=new Map(),fields=[{style:{height:'original'},scrollHeight:120},{style:{height:'original'},scrollHeight:60}];
   const details={open:false,clientWidth:400,querySelectorAll:selector=>{assert.equal(selector,'textarea');return fields;},addEventListener:(type,callback)=>listeners.set(type,callback),removeEventListener:type=>listeners.delete(type)};
   let resized,disconnected=false;
-  const cleanup=new Function('materialDetailsRef','ResizeObserver',effects[1][1])({current:details},class {constructor(fn){resized=fn;}observe(node){assert.equal(node,details);}disconnect(){disconnected=true;}});
+  let nextFrame = null, frameCount = 0;
+  const requestFrame = callback => { nextFrame = callback; return ++frameCount; };
+  const cancelFrame = id => { assert.equal(id, frameCount); nextFrame = null; };
+  const cleanup=new Function('materialDetailsRef','ResizeObserver','requestAnimationFrame','cancelAnimationFrame',effects[1][1])(
+    {current:details},class {constructor(fn){resized=fn;}observe(node){assert.equal(node,details);}disconnect(){disconnected=true;}},
+    requestFrame,cancelFrame);
   assert.equal(fields[0].style.height,'original','closed contents are not measured at zero height');
   new Function('materialDetailsRef','hasRecognizedMaterials',effects[0][1])({current:details},true);
   listeners.get('toggle')();assert.deepEqual(fields.map(f=>f.style.height),['122px','62px']);
-  fields[0].scrollHeight=210;details.clientWidth=250;resized();assert.equal(fields[0].style.height,'212px');
+  fields[0].scrollHeight=210;details.clientWidth=250;resized();
+  details.clientWidth=240;resized();
+  assert.equal(frameCount,1);
+  assert.equal(fields[0].style.height,'122px','the observer must not resize its own container during delivery');
+  nextFrame();assert.equal(fields[0].style.height,'212px');
   details.open=false;fields[0].scrollHeight=0;listeners.get('toggle')();assert.equal(fields[0].style.height,'212px');
   assert.doesNotMatch(effects[0][2],/referenceAssets|castList|castEditorText/,'ordinary edits do not force a manually closed list open');
   assert.match(effects[0][2],/images/);assert.match(effects[0][2],/materialReadyState/);
   new Function('materialDetailsRef','hasRecognizedMaterials',effects[0][1])({current:details},false);assert.equal(details.open,false,'removing recognized images closes the list');
-  cleanup();assert.equal(listeners.size,0);assert.equal(disconnected,true);
+  details.clientWidth=400;resized();
+  cleanup();assert.equal(nextFrame,null);assert.equal(listeners.size,0);assert.equal(disconnected,true);
 });

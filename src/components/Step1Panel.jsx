@@ -73,14 +73,25 @@ export default function Step1Panel({
     fit();
     container.addEventListener('toggle', fit);
     let width = container.clientWidth;
+    let pendingFit = null;
     const observer = new ResizeObserver(() => {
-      if (container.clientWidth !== width) {
-        width = container.clientWidth;
-        fit();
+      const nextWidth = container.clientWidth;
+      if (nextWidth === width) return;
+      width = nextWidth;
+      // Resizing these fields changes the observed container's height.
+      if (pendingFit === null) {
+        pendingFit = requestAnimationFrame(() => {
+          pendingFit = null;
+          fit();
+        });
       }
     });
     observer.observe(container);
-    return () => { container.removeEventListener('toggle', fit); observer.disconnect(); };
+    return () => {
+      observer.disconnect();
+      if (pendingFit !== null) cancelAnimationFrame(pendingFit);
+      container.removeEventListener('toggle', fit);
+    };
   }, [images, referenceAssets, bg360Analysis, bg360Enabled, isAnalyzing]);
   const canCopyRecognition = !isAnalyzing && Boolean(recognitionText.trim()) && !referenceEditorError
     && images.every(image => referenceAssets.some(asset => asset.image === image
