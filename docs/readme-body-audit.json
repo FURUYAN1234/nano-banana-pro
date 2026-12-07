@@ -1,7 +1,7 @@
 {
-  "pricingSourceSha256": "f69f46177bd984839a3bf009f4f60d8bb3bdad26935e1f043c6ad3b3edbfc4b8",
+  "pricingSourceSha256": "fd18683c9ce976911052a53b901a13eee8a0109bb0faea56a48664b1805febb9",
   "manualVersion": "8.5.1",
-  "manualSourceSha256": "c45164a846f11442b1342cefdb80a550b64a9e4e1a3eb35dbcc16cb08ba594f2",
+  "manualSourceSha256": "469bf3d000f181d83feb8fd521d4d255050d2e8a3929dc962eb6495006e73217",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -13,13 +13,13 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "abf6d00656e45c104f1c0d66851ed9a542da067aa235f9932b6b39592dbb06f1"
+      "sha256": "eeac90da3d9875d4c14ca020811913a7168bc6f64ca5f789cceb2f46f6dd36f6"
     }
   ],
-  "readmeSha256": "971ee607c854629c0caae5c8e6c70dac1312776b7c398ae48a09f4c5a0d62b76",
+  "readmeSha256": "933bb69e391345403ce89a4aba998c78a3da5bc2a076f5d53bd9f30359838570",
   "readmeLanguageGaps": [],
-  "sourceTree": "2254545b1be3299937040485e84c59bb7404382b",
-  "publicTree": "0109e720e71f7927d73ed506e8de830cb35afa3b",
+  "sourceTree": "0aa987381ee945181eb8c9a8667740268401ba53",
+  "publicTree": "129aec5429b00109f4838722fd8f40c95e73feb3",
   "packageSha256": "da691b55d37ad0bfc6d6f748143922722a91aaf96a997635ceeb86521435c9d0",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
@@ -45,18 +45,18 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Reviewed the English and Japanese operating instructions for panel overlaps, explicit interactions, and automatic Windows CLIP preparation against the updated implementations and the first-start CLIP file. The existing samples, separate workflows, API settings and price information are retained.",
-  "manualFindings": "Compared the text and links of the 57-page operating manual and both API guides (88 pages total). The CLIP instructions on page 43 explain the first-run launcher. The three PDFs identify v8.5.1. Reviewed rendered pages 20 and 43 of the operating manual and the opening Gemini guide page.",
+  "findings": "Reviewed the English and Japanese operating instructions for panel overlaps, explicit interactions, and automatic Windows CLIP preparation against the implementations and first-start CLIP file. Checked the STEP1 width-change fix and browser diagnostic fields against the source and the guide. Existing samples, separate workflows, API settings, and unchanged prices are retained.",
+  "manualFindings": "Compared the text and all links of the 57-page operating manual and both API guides (88 pages total). All pages identify v8.5.1. In the operating manual only page 34 adds a browser diagnostic sentence and adjusts line spacing. Page 43 documents automatic first-launch CLIP setup. Rendered and inspected both pages, with no clipped or overlapping text.",
   "pricingReview": {
     "version": "8.5.1",
-    "checkedAt": "2026-12-06T13:20:02.899Z",
-    "sourceSha256": "f69f46177bd984839a3bf009f4f60d8bb3bdad26935e1f043c6ad3b3edbfc4b8",
+    "checkedAt": "2026-12-07T04:19:28.765Z",
+    "sourceSha256": "fd18683c9ce976911052a53b901a13eee8a0109bb0faea56a48664b1805febb9",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://developers.openai.com/api/docs/models/gpt-6-luna",
       "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Rechecked December Standard rates against the OpenAI and Google pricing pages. GPT-6 Luna short-context remains $0.10 input, $0.01 cached input, and $0.50 output per million. GPT Image 2.6 Sunburst image remains $8 input, $2 cached input, and $30 output per million. Gemini 3.8 Flash remains $0.75 input and $3.75 output per million through December. Nano Banana 2.1 remains $1.50 input and $7.50 text/thinking output per million, with 1K image output listed at $0.0336. Batch rates and the future January rates are distinct. The application rates and generation behavior are unchanged."
+    "findings": "Rechecked the December Standard rates against provider documentation. GPT-6 Luna short-context remains $0.10 input, $0.01 cached input, and $0.50 output per million tokens. GPT Image 2.6 Sunburst remains $8 input, $2 cached input, and $30 output per million image tokens. Gemini 3.8 Flash remains $0.75 input and $3.75 output per million through December. Nano Banana 2.1 remains $1.50 input, $7.50 text/thinking output per million, and $0.0336 per 1K image. Batch discounts and scheduled January rates are separate. Only the displayed review date changes."
   }
 }

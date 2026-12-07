@@ -1,53 +1,53 @@
 {
   "format": 1,
-  "version": "8.5.0",
-  "skillSha256": "64b1599cc66a2766ba4695a63c473863ff54fcd7fa6ea08fd3407c1fe7b7a008",
-  "reviewedAt": "2026-12-06T17:15:12.984Z",
-  "reviewedSince": "2026-12-06T13:20:02.899Z",
+  "version": "8.5.1",
+  "skillSha256": "f0f298b96891b16e057863dcb9015256d5706e430a04022be9260d4e51a9e833",
+  "reviewedSince": "2026-12-06T17:15:12.984Z",
+  "reviewedAt": "2026-12-07T04:19:28.765Z",
   "sources": [
-    "Reviewed author feedback on head, arms and leg overlaps, panel camera staging and motion effects. Reviewed the manual STEP4 export and the MCP output contract.",
-    "Reviewed the standalone and five-app production skill distributions against the saved standalone MCP and bilingual five-app workflows."
+    "Compared the author feedback on preserving the original hand, foot, and head gesture with the actual solo render and its repaired version. Checked earlier multiple-page workflow guidance and the current frame-crossing implementation.",
+    "Reviewed the Windows CLIP first-launch behavior and the follow-up browser error diagnostic against the operation manual and bundled skill references."
   ],
   "findings": [
     {
-      "disposition": "already_covered",
-      "observation": "A panel crossing must follow the cut, preserve body continuity and contribute to the action.",
-      "rule": "Review illustrated action continuity and preserve authored camera and motion effects.",
-      "reason": "The existing page staging, continuity and source-script guidance covers it."
-    },
-    {
-      "disposition": "not_generalized",
-      "observation": "CLIP is a Windows STEP4 save option and the five-app handoff continues to use its existing contracted outputs.",
-      "rule": "Describe the native file option in the operating instructions.",
-      "reason": "The save feature does not impose a new requirement on story creation or connected clients."
+      "disposition": "updated",
+      "observation": "A hand drawn across a border can target an unrelated object in the adjacent scene.",
+      "rule": "Preserve the original pose and prop ownership across the border. Reserve touching or pointing into the adjacent scene for a direction in the approved script.",
+      "reason": "The result applies to different poses and should preserve deliberate interactions."
     },
     {
       "disposition": "updated",
-      "observation": "The standalone workflow had overlapping cast and frame-crossing checks, including an author-specific label.",
-      "rule": "Compare storyboard staging against the final drawing prompt before rendering. Use the shared action reference for camera, anatomy, frame overlap and motion effects.",
-      "reason": "The checks apply to any user and the final output needs visual confirmation."
+      "observation": "A browser layout error can be logged after drawing has finished.",
+      "rule": "Check the browser error source, available location, job completion, and saved files before deciding whether drawing failed.",
+      "reason": "A completed artwork can be reviewed without a duplicate generation request."
+    },
+    {
+      "disposition": "already_covered",
+      "observation": "The Windows launcher prepares CLIP support on the first startup.",
+      "rule": "Use the documented launch and export routes, then read back the saved result.",
+      "reason": "Installing the export environment requires no new creative workflow."
     },
     {
       "disposition": "not_generalized",
-      "observation": "Account-specific posting routes, default signatures and delivery order belong to user preferences.",
-      "rule": "Present the approved manuscript and ask about posting when the user has not specified their preference.",
-      "reason": "The same public skill can be used with different storage and publication destinations."
+      "observation": "Publication choices and production directories are specific to each user.",
+      "rule": "Present the approved pages and ask about posting when the user has not chosen a destination.",
+      "reason": "The public skill applies across projects and accounts."
     }
   ],
   "checks": [
     {
-      "name": "Windows save-button integration",
-      "evidence": "Same 2240 × 3168 original saved through PNG, SVG, PSD and CLIP with the option on and off.",
+      "name": "Frame-crossing production review",
+      "evidence": "Compared the original and repaired saved API images with the approved hand pose and the adjacent scene.",
       "result": "passed"
     },
     {
-      "name": "Standalone and linked proof of drawing",
-      "evidence": "Existing actual API records were read back for a successful solo render and the five-app Japanese and English saved outputs.",
+      "name": "CLIP first-install save and readback",
+      "evidence": "A fresh Windows MCP ZIP launch prepared the local environment and produced a native CLIP with editable speech, source artwork and editable vectors. The repeat launch reused the running instance and saved a second CLIP.",
       "result": "passed"
     },
     {
-      "name": "Skill package checks",
-      "evidence": "The extracted standalone skill passed its strict hash manifest check. The packaging and review tests passed.",
+      "name": "Review against operating guide and diagnostics",
+      "evidence": "Reviewed the source of the safe runtime diagnostic fields and rendered manual pages 34 and 43. The change preserves the documented workflow and separates job status from display errors.",
       "result": "passed"
     }
   ]
