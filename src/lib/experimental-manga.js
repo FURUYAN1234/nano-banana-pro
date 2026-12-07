@@ -40,7 +40,7 @@ const cancelled = signal => { if (signal?.aborted) throw new DOMException('実�
 const direction = (text, name) => String(text).match(new RegExp(`\\[${name}:\\s*([^\\]]+)\\]`, 'i'))?.[1]?.trim() || '';
 
 export const EXPERIMENTAL_PROMPT_REVISION = 82;
-const EXPERIMENTAL_INSPECTION_VERSION = 13;
+const EXPERIMENTAL_INSPECTION_VERSION = 12;
 const EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS = 15000;
 const READING_FLOW_DIRECTION = `READING FLOW WITH ACTING: preserve camera strength, drawing quality, style, expression and dramatic energy. 最初の吹き出し→主動作/反応→次コマへ、場面に根拠のある視線・身振り・道具の向き・奥行き・明暗・余白で誘導。矢印、強制左向き整列、同一ポーズは禁止。読みやすさのために遠近や演技を弱めず、後ろ姿を振り向かせず、必要人物/道具を消さず、全コマを静かにしない。焦点の大胆な強調と明瞭なコマ間を両立。{cameraRule}Characters never look at the viewer or camera lens; 視線は場面内の人/物/出来事へ。正面顔だけでカメラ目線と判定せず、動機のある首向き/表情、隠れた目、手元接写を保持。任意の誘導が物語と競合したら誘導を省き、物語の勢いは残す。`;
 export const EXPERIMENTAL_VISUAL_EFFECTS = Object.freeze({
@@ -878,6 +878,8 @@ function withoutRepeatedForeground(text, figures) {
     if (/[「『"]/u.test(clause)) return true;
     const overlay = /(?:(?:一部|輪郭|腕|手|脚|靴|膝|頭|肩|胴|衣装)[^、。！？\n]{0,24}前景|共有辺|枠|溝|コマ)[^、。！？\n]{0,28}(?:重な|越|はみ出|またぐ)|\b(?:border|gutter|panel)\b.{0,26}\b(?:cross(?:es|ing)?|overlap(?:s|ping)?)\b/iu;
     if (!overlay.test(clause)) return true;
+    // Receiver prose may reserve empty room for the same silhouette.
+    if (/(?:余白|空間|場所|位置)(?:を|は)[^、。！？\n]{0,24}(?:空け|確保|残す)|\b(?:reserve|leave|keep)\b.{0,42}\b(?:room|space|margin|area)\b/iu.test(clause)) return true;
     return !figures.some(({panel,character}) => clause.includes(character)
       || clause.includes('P'+panel+'から') || clause.includes(panel+'コマ目から'));
   }).join('').trim();
