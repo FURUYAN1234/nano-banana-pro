@@ -8,7 +8,8 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, __version__ as pillow_version
+from packaging.version import Version
 from scipy import ndimage
 
 HERE = Path(__file__).resolve().parent
@@ -165,6 +166,8 @@ def export_page(source, destination):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--probe"]:
+        if Version(pillow_version) < Version("12.3.0"):
+            raise SystemExit("CLIP export requires Pillow 12.3.0 or newer.")
         print("ready")
     else:
         try:

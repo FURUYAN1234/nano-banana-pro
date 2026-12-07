@@ -1,8 +1,8 @@
 import {execFile} from 'node:child_process';
 import {constants} from 'node:fs';
-import {access, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {access, lstat, mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {isAbsolute, join} from 'node:path';
+import {delimiter, isAbsolute, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 
@@ -31,6 +31,23 @@ export async function verifyClip(file, length) {
     throw problem(400, 'EXPORT_FORMAT_INVALID');
 }
 
+async function clipPythonCandidates(local) {
+  const nazori = join(local, 'NazoriKun');
+  const nazoriRuntimes = await readdir(nazori, {withFileTypes: true}).catch(() => []);
+  const installed = (process.env.PATH || '').split(delimiter)
+    .map(directory => directory.trim().replace(/^"(.*)"$/, '$1'))
+    .filter(directory => isAbsolute(directory) && !/[\\/]WindowsApps(?:[\\/]|$)/i.test(directory))
+    .map(directory => join(directory, 'python.exe'));
+  return new Set([
+    join(local, 'SuperFURU-Manga', 'clip-runtime-v2', 'tools', 'python.exe'),
+    ...nazoriRuntimes.filter(entry => entry.isDirectory() && /^clip-runtime-3[.]13[.]\d+-\d+$/.test(entry.name))
+      .sort((a, b) => b.name.localeCompare(a.name, 'en', {numeric: true}))
+      .map(entry => join(nazori, entry.name, 'python.exe')),
+    ...['SuperFURU-Manga', 'NazoriKun'].map(app => join(local, app, 'clip-runtime-v1', 'Scripts', 'python.exe')),
+    ...installed,
+  ]);
+}
+
 export function createClipConverter() {
   let active = false;
   let verified;
@@ -39,11 +56,10 @@ export function createClipConverter() {
     if (process.platform !== 'win32' || !local || !isAbsolute(local)) return null;
     if (verified && await access(verified, constants.F_OK).then(() => true, () => false)) return verified;
     let probeTimedOut = false;
-    for (const python of [
-      join(local, 'SuperFURU-Manga', 'clip-runtime-v2', 'tools', 'python.exe'),
-      ...['SuperFURU-Manga', 'NazoriKun'].map(app => join(local, app, 'clip-runtime-v1', 'Scripts', 'python.exe')),
-    ]) {
+    for (const python of await clipPythonCandidates(local)) {
       try {
+        signal.throwIfAborted();
+        if (!(await lstat(python)).isFile()) continue;
         const {stdout} = await argument(python, ['--probe'], {signal, timeout: 120_000});
         if (stdout.trim() === 'ready') return (verified = python);
       } catch (error) {

@@ -58,10 +58,24 @@ try {
         Write-MangaStatus 'CLIP runtime is ready.'
         exit 0
     }
-    foreach ($app in @('SuperFURU-Manga', 'NazoriKun')) {
-        $existing = Join-Path $env:LOCALAPPDATA "$app/clip-runtime-v1/Scripts/python.exe"
-        if (Test-ClipRuntime $existing) {
-            Write-MangaStatus "Reusing the compatible $app CLIP runtime."
+    $nazoriHome = Join-Path $env:LOCALAPPDATA 'NazoriKun'
+    $otherRuntimes = @(
+        Get-ChildItem -LiteralPath $nazoriHome -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^clip-runtime-3[.]13[.][0-9]+-[0-9]+$' -and
+                -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } |
+            Sort-Object Name -Descending |
+            ForEach-Object { Join-Path $_.FullName 'python.exe' }
+        foreach ($app in @('SuperFURU-Manga', 'NazoriKun')) {
+            Join-Path $env:LOCALAPPDATA "$app/clip-runtime-v1/Scripts/python.exe"
+        }
+        Get-Command python.exe -CommandType Application -All -ErrorAction SilentlyContinue |
+            Where-Object { $_.Source -notmatch '[\\/]WindowsApps[\\/]' } |
+            ForEach-Object Source
+    )
+    foreach ($existing in ($otherRuntimes | Select-Object -Unique)) {
+        try { $compatible = Test-ClipRuntime $existing } catch { $compatible = $false }
+        if ($compatible) {
+            Write-MangaStatus 'Reusing an installed Python with compatible CLIP libraries.'
             exit 0
         }
     }
