@@ -2,8 +2,8 @@
   "format": 1,
   "version": "8.5.2",
   "skillSha256": "df946ba005b2763519335cb7668b65c349e2bfd6e736adf5e52d09c750648c2a",
-  "reviewedSince": "2026-12-07T04:34:26.880Z",
-  "reviewedAt": "2026-12-07T12:39:13.451Z",
+  "reviewedSince": "2026-12-07T12:39:13.451Z",
+  "reviewedAt": "2026-12-07T12:50:51.090Z",
   "sources": [
     "Compared production feedback about disconnected and duplicated limbs with the saved originals, the final real API PNG and the revised STEP3 compiler.",
     "Reviewed automatic Windows installation and native export readbacks with the public production references and operating manual."
