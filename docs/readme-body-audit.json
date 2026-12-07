@@ -1,25 +1,25 @@
 {
-  "pricingSourceSha256": "fd18683c9ce976911052a53b901a13eee8a0109bb0faea56a48664b1805febb9",
+  "pricingSourceSha256": "8eb1fa04260fc756da77fafea8721f55e959a3a703b71c7337ba12b2748ac0d7",
   "manualVersion": "8.5.3",
-  "manualSourceSha256": "72159368035cd6a9d92f641795092ea754a84d8e0466020b4c866e67c734cf18",
+  "manualSourceSha256": "231a6647705eded75efad56baf9dd9bcf87b5545aac435db9e6608a6a096a2ae",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "db6dffd57547d4012dfbe4f49994d379b0c224e0e18e5772f6ea5079152320f6"
+      "sha256": "d4195226ebb94241bed2bf99cff3930529563456ef5b106df61a7ba431a223db"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "19a9e61924ffdab5a04779f9750202b1e5813b0c9edcd723213e7c2d31ce7672"
+      "sha256": "e7fb6770e95960f73fb6c7a13794b8779643c65b051d4e87e8dcc2fc9c38f64b"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "630ddcc4e7de8617aa68b0106f8e054fb400ee556011bf7c623f5955de59ae83"
+      "sha256": "afbf4013893c3fb7a0786470635e98d6b927d307026a85ad81759ccaad6c7972"
     }
   ],
-  "readmeSha256": "a0f6bbaa943440b0d45eb29ac7d5603b4bab261e86abbc4680a9f8d442367875",
+  "readmeSha256": "566ea24a034ee5b3eafb67160919762815a3ba7d817d27311463141c8db7e75d",
   "readmeLanguageGaps": [],
-  "sourceTree": "1a31dfcdfb029ca245a0eee2ed06532ec50ab196",
-  "publicTree": "24c228d24a87b83a966f04adfd0762ae9097227f",
+  "sourceTree": "33328a66a3e2d78e62767c3432042894867169b8",
+  "publicTree": "2e29335e8a2deb9753fc95f45e263eaef70ade43",
   "packageSha256": "ce3cbc53b1ba515543b5dbcd3bfe6fb7ac9480f47e5003cae468e782369d3b49",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
@@ -45,18 +45,18 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Compared all current README headings and the content diff against v8.5.2. Only the current version, CLIP runtime reuse instructions, and version history changed. The setup, editor and save steps, repository links, usage terms, and examples retained their existing text.",
-  "manualFindings": "Rebuilt and checked all three PDF files for the candidate version. The body text of both API guides matches the v8.5.2 PDF guides after version normalization. In the 57-page operating manual the only substantive text change is on page 43, where the Windows setup now describes how a compatible existing Python environment is reused. Page counts, link annotation counts, and the shape and lettering instructions remain present.",
+  "findings": "Compared all current README headings and the content diff against v8.5.2. Only the current version, CLIP runtime reuse instructions, version history, and pricing verification date changed. The setup, editor and save steps, repository links, usage terms, and examples retained their existing text.",
+  "manualFindings": "Rebuilt and checked all three PDF files for the candidate version. The body text of both API guides matches the v8.5.2 PDF guides after version and date normalization. In the 57-page operating manual the only substantive text change is on page 43, where the Windows setup now describes how a compatible existing Python environment is reused. Page counts, link annotation counts, and the shape and lettering instructions remain present.",
   "pricingReview": {
     "version": "8.5.3",
-    "checkedAt": "2026-12-07T21:26:58.537Z",
-    "sourceSha256": "fd18683c9ce976911052a53b901a13eee8a0109bb0faea56a48664b1805febb9",
+    "checkedAt": "2026-12-07T22:27:22.391Z",
+    "sourceSha256": "8eb1fa04260fc756da77fafea8721f55e959a3a703b71c7337ba12b2748ac0d7",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://developers.openai.com/api/docs/models/gpt-6-luna",
       "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Compared the standard December provider prices for the default models. GPT-6 Luna short context is $0.10 input, $0.01 cached input, and $0.50 output per million. GPT Image 2.6 Sunburst is $8 image input, $2 cached image input, $30 image output, $5 text input and $1.25 cached text input per million. Gemini 3.8 Flash lists $0.75 input and $3.75 output per million through December. Nano Banana 2.1 lists $1.50 input and $7.50 text or thinking output per million and $0.0336 at 1K. Batch discounts and January Gemini rates are separate. The verified pricing configuration is unchanged."
+    "findings": "Compared the standard December provider prices for the default models. GPT-6 Luna short context is $0.10 input, $0.01 cached input, and $0.50 output per million. GPT Image 2.6 Sunburst is $8 image input, $2 cached image input, $30 image output, $5 text input and $1.25 cached text input per million. Gemini 3.8 Flash lists $0.75 input and $3.75 output per million through December. Nano Banana 2.1 lists $1.50 input and $7.50 text or thinking output per million and $0.0336 at 1K. Batch discounts and January Gemini rates are separate. Provider rates are unchanged. The recorded verification date is 2026-12-08 JST."
   }
 }
