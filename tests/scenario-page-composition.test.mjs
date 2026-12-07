@@ -61,6 +61,13 @@ try {
       assert.throws(()=>validate({...link,contactCue:brief},brief),/contact/);
     }
     assert.doesNotThrow(()=>c.readPageComposition(draft(link),5),'previously authored contact is preserved');
+    const neutral = draft({panel:3,into:1,part:'ユウの手'});
+    const withAction = action => neutral+'\n'+action;
+    for (const action of ['状況: 隣のコマの端末を指差す。','[Camera: 下のコマの紙を指し示す。]']) {
+      assert.throws(()=>c.assertGeneratedPageComposition(withAction(action),5,{sourceDirection:'手を軽く上げる。'}),/指差し/);
+      assert.doesNotThrow(()=>c.assertGeneratedPageComposition(withAction(action),5,{sourceDirection:action}));
+    }
+    assert.doesNotThrow(()=>c.assertGeneratedPageComposition(withAction('状況: 隣のコマに袖が重なる。手元の書類を指す。'),5,{sourceDirection:''}));
     for(const part of ['ユウの手','ユウの靴先','ユウの頭']){
       assert.doesNotThrow(()=>validate({panel:3,into:1,part},''));
     }

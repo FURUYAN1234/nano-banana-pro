@@ -248,6 +248,16 @@ export function readPageComposition(scenario, count) {
   return {layout:c.layout,...(c.layout==='free'?{frames:rects}:{}),reason:c.reason,heroPanels:c.heroPanels,breakouts:c.breakouts,...(c.foregrounds?{foregrounds:c.foregrounds}:{}),bleed:c.bleed,...(c.restraintReason?{restraintReason:c.restraintReason.trim()}:{})};
 }
 
+// Match an explicit cross-panel pointing target in staging text, separate
+// from overlap or an actor pointing at an object in their own scene.
+function directsPointAtAnotherPanel(text) {
+  const target = /(?:(?:隣(?:接)?|別|次|前|上|下|左|右)(?:側|段)?(?:の|する)?(?:コマ|枠))(?:内)?(?:の[^、。！？\n]{1,45}?[をへに]|(?:へ|に)(?:向けて|向かって)?)[^、。！？\n]{0,9}?(?:指(?:を)?(?:さす|差す|す)|指し示す)|\bpoints?\s+(?:at|to|towards?)\s+(?:[^.,!?\n]{0,55}\s+in\s+)?(?:the\s+)?(?:adjacent|next|previous|other)\s+panel\b/iu;
+  return text.split(/[。！？!?\n]/u).some(sentence => {
+    if (/(?:指さし|指差し|指し示し)(?:ない|ません)|(?:指差す|指さす|指す|指し示す)(?:な[。！]|な$|ことを禁止)|\b(?:do not|does not|never|without)\s+point/i.test(sentence)) return false;
+    return target.test(sentence);
+  });
+}
+
 function requestedPanelContact(brief, cue) {
   if (!cue || !brief.includes(cue)) return false;
   const crosses = /(?:隣|隣接|別|次|前|受け|上|下|左|右)(?:側|段)?(?:の|する)?(?:コマ|こま|枠)|(?:コマ|枠)(?:越し|を?(?:また|跨|越|超))|越境|受け側|(?:[Pp][1-8]|[1-8一二三四五六七八]コマ目)(?:へ|から|の)|\b(?:across|into|other|next|adjacent|receiving|previous)\s+(?:(?:the|an?)\s+)?(?:panels?|frames?|gutter)|\bpanel\s+[1-8]\b/iu;
@@ -264,6 +274,12 @@ export function assertGeneratedPageComposition(scenario,count,{scenarioMode,sour
   // scripts already specify their own choreography and keep their original schema.
   if (sourceDirection !== undefined) {
     const brief = sourceDirection.normalize('NFKC');
+    if (!directsPointAtAnotherPanel(brief)) {
+      const staging = scenario.split(/\r?\n/).filter(line => /^\s*(?:状況\s*[:：]|\[Camera\s*[:：])/iu.test(line));
+      if (staging.some(line => directsPointAtAnotherPanel(line.normalize('NFKC')))) {
+        compositionError('状況・Cameraに原入力にない隣コマへの指差しがあります。元の場面の演技に戻し、輪郭だけを枠に重ねてください。');
+      }
+    }
     for (const breakout of c.breakouts) {
       if (!breakout.contact) continue;
       const cue = typeof breakout.contactCue === 'string' ? breakout.contactCue.normalize('NFKC').trim() : '';
