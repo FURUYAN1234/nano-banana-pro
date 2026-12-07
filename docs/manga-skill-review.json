@@ -1,47 +1,36 @@
 {
   "format": 1,
-  "version": "8.5.2",
+  "version": "8.5.3",
   "skillSha256": "df946ba005b2763519335cb7668b65c349e2bfd6e736adf5e52d09c750648c2a",
-  "reviewedSince": "2026-12-07T12:39:13.451Z",
-  "reviewedAt": "2026-12-07T12:50:51.090Z",
+  "reviewedSince": "2026-12-07T12:50:51.090Z",
+  "reviewedAt": "2026-12-07T21:26:58.569Z",
   "sources": [
-    "Compared production feedback about disconnected and duplicated limbs with the saved originals, the final real API PNG and the revised STEP3 compiler.",
-    "Reviewed automatic Windows installation and native export readbacks with the public production references and operating manual."
+    "Reviewed the connected panel-break and independent lettering layer findings accepted for v8.5.2.",
+    "Reviewed the Windows bootstrap, CLIP conversion and both directions of cross-app runtime reuse against the maintained production skill."
   ],
   "findings": [
     {
-      "disposition": "updated",
-      "observation": "A desk hid the projecting leg in one draft and repeated receiving prose led to a third leg in another.",
-      "rule": "Design one leg or arm from its source joint through both sides of the frame. Reserve room for one continuous contour, keep receiving-scene actions local, and retain distinct later reappearances.",
-      "reason": "This makes large overlaps readable without prescribing a particular pose or forcing cross-scene contact."
-    },
-    {
       "disposition": "already_covered",
-      "observation": "The approved drawing uses a large shoe and hair overlap and keeps the hand on a prop in its source panel.",
-      "rule": "Judge acting, continuity and readability in the rendered page. Keep harmless variations in edge or composition.",
-      "reason": "The overlap can retain its impact when the API chooses the other side of a suitable empty area."
+      "observation": "The latest production issue concerns selection of a Windows Python runtime before CLIP export.",
+      "rule": "Use the documented Windows launcher to prepare the local app and use the regular STEP4 export flow.",
+      "reason": "Runtime discovery does not change the user-facing procedure, the production contract, or the CLI and MCP entry points."
     },
     {
-      "disposition": "updated",
-      "observation": "CLIP balloon shape and printed lettering need separate editing controls.",
-      "rule": "Verify each shape and lettering layer in the saved file, and preserve the editable pen strokes. Use PSD or SVG for direct text editing.",
-      "reason": "Users can move raster CLIP parts independently and still access editable text when needed."
+      "disposition": "not_generalized",
+      "observation": "The original check used runtime already prepared by a second application on the same PC.",
+      "rule": "Keep optional app-to-app runtime discovery an implementation detail of Windows setup.",
+      "reason": "The production skill must also work with a fresh standalone installation."
     }
   ],
   "checks": [
     {
-      "name": "Real API connected foreground",
-      "evidence": "Read the saved 2240 by 3168 final PNG. The two legs attach to the source pose, the front shoe crosses the gutter, and the hand stays with the source prop. Five panels and five speeches remain visible.",
+      "name": "Installed runtime reuse and retained CLIP export",
+      "evidence": "The repair was exercised in both directions with native Windows launchers. The resulting CLIP files were saved and read back, and the application defaults did not change.",
       "result": "passed"
     },
     {
-      "name": "Layer and native autosave readback",
-      "evidence": "Read back four balloon shapes and four lettering layers in CLIP, PSD and SVG from the live image. A fresh 8.5.2 Windows ZIP first launch prepared CLIP and saved the real PNG bytes through the native route.",
-      "result": "passed"
-    },
-    {
-      "name": "Scope and individual skill checks",
-      "evidence": "Compared the dynamic action and MCP production references, tested connected and intentionally separate poses, and checked that unrelated prose and explicit scene contacts are preserved.",
+      "name": "Distributed production entry points",
+      "evidence": "The candidate skill content hash matches the checked v8.5.2 skill, including its Windows startup helpers and MCP compatibility contract.",
       "result": "passed"
     }
   ]
