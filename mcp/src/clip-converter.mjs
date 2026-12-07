@@ -38,17 +38,20 @@ export function createClipConverter() {
     const local = process.env.LOCALAPPDATA;
     if (process.platform !== 'win32' || !local || !isAbsolute(local)) return null;
     if (verified && await access(verified, constants.F_OK).then(() => true, () => false)) return verified;
+    let probeTimedOut = false;
     for (const python of [
       join(local, 'SuperFURU-Manga', 'clip-runtime-v2', 'tools', 'python.exe'),
       ...['SuperFURU-Manga', 'NazoriKun'].map(app => join(local, app, 'clip-runtime-v1', 'Scripts', 'python.exe')),
     ]) {
       try {
-        const {stdout} = await argument(python, ['--probe'], {signal, timeout: 30_000});
+        const {stdout} = await argument(python, ['--probe'], {signal, timeout: 120_000});
         if (stdout.trim() === 'ready') return (verified = python);
-      } catch {
+      } catch (error) {
         signal.throwIfAborted();
+        probeTimedOut ||= error.killed === true;
       }
     }
+    if (probeTimedOut) throw problem(503, 'CLIP_RUNTIME_TIMEOUT');
     return null;
   }
 

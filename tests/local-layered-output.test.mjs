@@ -78,6 +78,13 @@ test('consumes only the ticket before starting a session and waits for it before
   assert.deepEqual(phases, ['保存先を確認中', 'ダウンロードフォルダーに保存中']);
 });
 
+test('a CLIP runtime probe timeout asks the user to retry the save', async () => {
+  const {output, calls} = launch(path => path.endsWith('/session') ? response({token})
+    : protocolFailure('CLIP_RUNTIME_TIMEOUT', 503));
+  await assert.rejects(output.ensureClipReady(new AbortController().signal), /しばらくしてから保存/);
+  assert.deepEqual(calls.slice(2).map(({path, options}) => [path, options.method]), [['/local-export/clip', 'GET']]);
+});
+
 test('a refused session allows the browser path and never uploads the artwork', async () => {
   const {output, calls} = launch(() => response({}, 401));
   assert.equal(await output.save('svg', 1, svg, new AbortController().signal), null);

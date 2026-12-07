@@ -18,7 +18,7 @@
   ],
   "readmeSha256": "933bb69e391345403ce89a4aba998c78a3da5bc2a076f5d53bd9f30359838570",
   "readmeLanguageGaps": [],
-  "sourceTree": "0aa987381ee945181eb8c9a8667740268401ba53",
+  "sourceTree": "4da7f188f149298597056e13b391fc325a580d07",
   "publicTree": "129aec5429b00109f4838722fd8f40c95e73feb3",
   "packageSha256": "da691b55d37ad0bfc6d6f748143922722a91aaf96a997635ceeb86521435c9d0",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -49,7 +49,7 @@
   "manualFindings": "Compared the text and all links of the 57-page operating manual and both API guides (88 pages total). All pages identify v8.5.1. In the operating manual only page 34 adds a browser diagnostic sentence and adjusts line spacing. Page 43 documents automatic first-launch CLIP setup. Rendered and inspected both pages, with no clipped or overlapping text.",
   "pricingReview": {
     "version": "8.5.1",
-    "checkedAt": "2026-12-07T04:19:28.765Z",
+    "checkedAt": "2026-12-07T04:34:26.880Z",
     "sourceSha256": "fd18683c9ce976911052a53b901a13eee8a0109bb0faea56a48664b1805febb9",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
