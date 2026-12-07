@@ -1,53 +1,47 @@
 {
   "format": 1,
-  "version": "8.5.1",
-  "skillSha256": "f0f298b96891b16e057863dcb9015256d5706e430a04022be9260d4e51a9e833",
-  "reviewedSince": "2026-12-07T04:19:28.765Z",
-  "reviewedAt": "2026-12-07T04:34:26.880Z",
+  "version": "8.5.2",
+  "skillSha256": "df946ba005b2763519335cb7668b65c349e2bfd6e736adf5e52d09c750648c2a",
+  "reviewedSince": "2026-12-07T04:34:26.880Z",
+  "reviewedAt": "2026-12-07T12:39:13.451Z",
   "sources": [
-    "Compared the author feedback on preserving the original hand, foot, and head gesture with the actual solo render and its repaired version. Checked earlier multiple-page workflow guidance and the current frame-crossing implementation.",
-    "Reviewed the Windows CLIP first-launch behavior and the follow-up browser error diagnostic against the operation manual and bundled skill references."
+    "Compared production feedback about disconnected and duplicated limbs with the saved originals, the final real API PNG and the revised STEP3 compiler.",
+    "Reviewed automatic Windows installation and native export readbacks with the public production references and operating manual."
   ],
   "findings": [
     {
       "disposition": "updated",
-      "observation": "A hand drawn across a border can target an unrelated object in the adjacent scene.",
-      "rule": "Preserve the original pose and prop ownership across the border. Reserve touching or pointing into the adjacent scene for a direction in the approved script.",
-      "reason": "The result applies to different poses and should preserve deliberate interactions."
-    },
-    {
-      "disposition": "updated",
-      "observation": "A browser layout error can be logged after drawing has finished.",
-      "rule": "Check the browser error source, available location, job completion, and saved files before deciding whether drawing failed.",
-      "reason": "A completed artwork can be reviewed without a duplicate generation request."
+      "observation": "A desk hid the projecting leg in one draft and repeated receiving prose led to a third leg in another.",
+      "rule": "Design one leg or arm from its source joint through both sides of the frame. Reserve room for one continuous contour, keep receiving-scene actions local, and retain distinct later reappearances.",
+      "reason": "This makes large overlaps readable without prescribing a particular pose or forcing cross-scene contact."
     },
     {
       "disposition": "already_covered",
-      "observation": "The Windows launcher prepares CLIP support on the first startup.",
-      "rule": "Use the documented launch and export routes, then read back the saved result.",
-      "reason": "Installing the export environment requires no new creative workflow."
+      "observation": "The approved drawing uses a large shoe and hair overlap and keeps the hand on a prop in its source panel.",
+      "rule": "Judge acting, continuity and readability in the rendered page. Keep harmless variations in edge or composition.",
+      "reason": "The overlap can retain its impact when the API chooses the other side of a suitable empty area."
     },
     {
-      "disposition": "not_generalized",
-      "observation": "Publication choices and production directories are specific to each user.",
-      "rule": "Present the approved pages and ask about posting when the user has not chosen a destination.",
-      "reason": "The public skill applies across projects and accounts."
+      "disposition": "updated",
+      "observation": "CLIP balloon shape and printed lettering need separate editing controls.",
+      "rule": "Verify each shape and lettering layer in the saved file, and preserve the editable pen strokes. Use PSD or SVG for direct text editing.",
+      "reason": "Users can move raster CLIP parts independently and still access editable text when needed."
     }
   ],
   "checks": [
     {
-      "name": "Frame-crossing production review",
-      "evidence": "Compared the original and repaired saved API images with the approved hand pose and the adjacent scene.",
+      "name": "Real API connected foreground",
+      "evidence": "Read the saved 2240 by 3168 final PNG. The two legs attach to the source pose, the front shoe crosses the gutter, and the hand stays with the source prop. Five panels and five speeches remain visible.",
       "result": "passed"
     },
     {
-      "name": "CLIP first-install save and readback",
-      "evidence": "A fresh Windows MCP ZIP launch prepared the local environment and produced a native CLIP with editable speech, source artwork and editable vectors. The repeat launch reused the running instance and saved a second CLIP.",
+      "name": "Layer and native autosave readback",
+      "evidence": "Read back four balloon shapes and four lettering layers in CLIP, PSD and SVG from the live image. A fresh 8.5.2 Windows ZIP first launch prepared CLIP and saved the real PNG bytes through the native route.",
       "result": "passed"
     },
     {
-      "name": "Review against operating guide and diagnostics",
-      "evidence": "Reviewed the source of the safe runtime diagnostic fields and rendered manual pages 34 and 43. The change preserves the documented workflow and separates job status from display errors.",
+      "name": "Scope and individual skill checks",
+      "evidence": "Compared the dynamic action and MCP production references, tested connected and intentionally separate poses, and checked that unrelated prose and explicit scene contacts are preserved.",
       "result": "passed"
     }
   ]
