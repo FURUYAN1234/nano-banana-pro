@@ -78,9 +78,14 @@ test('book foreground selection preserves a dominant body through normal and com
   assert.match(guidance,/前景を毎ページ強制しない/);
   assert.match(guidance,/頭と肩が上辺、手前へ踏み出す膝から靴が下辺/);
   assert.match(guidance,/placementに部位・越える辺・空ける背景を記す/);
+  assert.match(guidance,/共有辺の内外で同じ輪郭が見える場所を先に確保する/);
+  assert.match(guidance,/机や作業物がその経路を隠す場合/);
   assert.equal(composition.scenarioPageCompositionInstruction('normal'),composition.SCENARIO_PAGE_COMPOSITION);
   const c={...layoutFor(3),breakouts:[],foregrounds:[{panel:2,character:'ユウ',over:[1,3],placement:'全身を一続きに置き、頭と肩を上辺からP1、踏み込む膝と靴を下辺からP3の空いた背景へ重ねる。手は元コマで手すりを握り、P1とP3の顔や台詞を空ける'}],bleed:[{panel:2,edges:['left','top','bottom']}]};
-  const input={enabled:true,scenarioMode:'book-page-3-continue',castList:'## ユウ',colorMode:'monochrome',scenario:scenarioFor(3,c)};
+  const scenario=scenarioFor(3,c).replace(/(\[3コマ目\]\n[\s\S]*?\[Camera:[^\]]+)\]/u,
+    '$1。ユウの踏み込み姿勢の一部は前景で左上に重なり、用紙を読める位置に置く。]');
+  assert.match(scenario,/踏み込み姿勢の一部は前景で左上に重なり/);
+  const input={enabled:true,scenarioMode:'book-page-3-continue',castList:'## ユウ',colorMode:'monochrome',scenario};
   const source=native.readExperimentalSource(input);
   const {plan}=await native.prepareExperimentalManga(input,async()=>JSON.stringify({count:3,layout:'vertical_page',reason:'原案を保持',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',camera:p.camera,action:extractAction(p.text),dialogueIds:p.dialogueIds}))}));
   for(const promptMaxChars of [32000,15000]){
@@ -89,6 +94,11 @@ test('book foreground selection preserves a dominant body through normal and com
     assert.match(prompt,/頭と肩を上辺からP1、踏み込む膝と靴を下辺からP3/);
     assert.match(prompt,/手は元コマで手すりを握り/);
     assert.match(prompt,/奥にあるコマの空いた絵の中にもはっきり続く/);
+    assert.match(prompt,/共有辺のすぐ内外で、同じ部位の輪郭と向き/);
+    assert.match(prompt,/机・道具・衣装の遮蔽は、辺をまたぐ輪郭を隠さない配置/);
+    assert.doesNotMatch(prompt,/踏み込み姿勢の一部は前景で左上に重なり/);
+    assert.match(prompt,/用紙を読める位置に置く/);
+    assert.match(prompt,/越える脚も元の同じ身体の左右二本に含め/);
     assert.match(prompt,/奥の別場面の人や物との指差し・接触・受け渡しは作らない/);
     assert.match(prompt,/元場面のCamera・姿勢・道具とSOURCE MEDIUM/);
     assert.match(prompt,/越境部分もP2の身体で、受入場面の新たな人物ではない/);

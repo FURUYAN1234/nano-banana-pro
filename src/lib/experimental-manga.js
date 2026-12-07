@@ -39,8 +39,8 @@ const fail = message => { throw new Error(`実験的コマ割り: ${message}`); 
 const cancelled = signal => { if (signal?.aborted) throw new DOMException('実験を停止しました。', 'AbortError'); };
 const direction = (text, name) => String(text).match(new RegExp(`\\[${name}:\\s*([^\\]]+)\\]`, 'i'))?.[1]?.trim() || '';
 
-export const EXPERIMENTAL_PROMPT_REVISION = 81;
-const EXPERIMENTAL_INSPECTION_VERSION = 12;
+export const EXPERIMENTAL_PROMPT_REVISION = 82;
+const EXPERIMENTAL_INSPECTION_VERSION = 13;
 const EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS = 15000;
 const READING_FLOW_DIRECTION = `READING FLOW WITH ACTING: preserve camera strength, drawing quality, style, expression and dramatic energy. 最初の吹き出し→主動作/反応→次コマへ、場面に根拠のある視線・身振り・道具の向き・奥行き・明暗・余白で誘導。矢印、強制左向き整列、同一ポーズは禁止。読みやすさのために遠近や演技を弱めず、後ろ姿を振り向かせず、必要人物/道具を消さず、全コマを静かにしない。焦点の大胆な強調と明瞭なコマ間を両立。{cameraRule}Characters never look at the viewer or camera lens; 視線は場面内の人/物/出来事へ。正面顔だけでカメラ目線と判定せず、動機のある首向き/表情、隠れた目、手元接写を保持。任意の誘導が物語と競合したら誘導を省き、物語の勢いは残す。`;
 export const EXPERIMENTAL_VISUAL_EFFECTS = Object.freeze({
@@ -870,7 +870,43 @@ export function buildScriptRedrawPrompt({scenario,castList,finalPrompt,colorMode
   return assertImagePromptBudget(prompt);
 }
 
+// A page foreground has a source camera and a single body. Local scene prose
+// may repeat its compositing note, so keep that note only in PageComposition.
+function withoutRepeatedForeground(text, figures) {
+  if (!text) return text;
+  return text.split(/(?<=[、。！？!?])|(?<=\n)/u).filter(clause => {
+    if (/[「『"]/u.test(clause)) return true;
+    const overlay = /(?:(?:一部|輪郭|腕|手|脚|靴|膝|頭|肩|胴|衣装)[^、。！？\n]{0,24}前景|共有辺|枠|溝|コマ)[^、。！？\n]{0,28}(?:重な|越|はみ出|またぐ)|\b(?:border|gutter|panel)\b.{0,26}\b(?:cross(?:es|ing)?|overlap(?:s|ping)?)\b/iu;
+    if (!overlay.test(clause)) return true;
+    return !figures.some(({panel,character}) => clause.includes(character)
+      || clause.includes('P'+panel+'から') || clause.includes(panel+'コマ目から'));
+  }).join('').trim();
+}
+
+function stripReceivingForegroundProse(plan,source) {
+  const foregrounds=plan.composition?.foregrounds;
+  if (!foregrounds?.length) return {plan,source};
+  const receivers=panel=>foregrounds.filter(figure=>figure.over.includes(panel));
+  const sourcePanels=source.panels.map(panel=>{
+    const incoming=receivers(panel.id);
+    if (!incoming.length) return panel;
+    const text=panel.text
+      .replace(/^([ \t]*\[Camera[ \t]*[:：][ \t]*)([^\]\r\n]*)(\])/gim,
+        (_,label,description,close)=>label+withoutRepeatedForeground(description,incoming)+close)
+      .replace(/^([ \t]*(?:状況|Action)[ \t]*[:：][ \t]*)([^\r\n]*)/gim,
+        (_,label,description)=>label+withoutRepeatedForeground(description,incoming));
+    return {...panel,text,camera:withoutRepeatedForeground(panel.camera,incoming)||panel.camera};
+  });
+  const plannedPanels=plan.panels.map(panel=>{
+    const incoming=receivers(panel.sourcePanel);
+    if (!incoming.length) return panel;
+    return {...panel,camera:withoutRepeatedForeground(panel.camera,incoming)||panel.camera,action:withoutRepeatedForeground(panel.action,incoming)};
+  });
+  return {plan:{...plan,panels:plannedPanels},source:{...source,panels:sourcePanels}};
+}
+
 export function buildExperimentalImagePrompt(plan, source, options={}) {
+  ({plan,source}=stripReceivingForegroundProse(plan,source));
   const presentation=options.bookPresentation?buildBookPresentation(options.bookPresentation):'';
   const dial=clockDialDirection(source.panels.map(panel=>authoredPanelAction(panel,source.castList)).join('\n'));
   const guide=pageContactGuide(plan,source.panels);
@@ -1347,7 +1383,7 @@ function independentlyObservedCompositionIssues(review,plan) {
       ||validationErrors.some(error=>error.startsWith(`evidence[${check.panel}].`))))return [];
     const borderSide=check.id.startsWith('border:')?check.id.split(':')[2]:null;
     const expected=b?`P${b.panel}の${b.part}を同じ身体のままP${b.into}へ接続して越境させる。元Cameraの奥行きに合う部位の比率・手首と掌の向きを保ち、元のポーズの背後に共有辺を置く。${b.contact && breakoutTiming(b,plan.panels?.[b.into-1]?.action)==='same_action' ? `台本指定の「${b.contact}」との接触だけを自然に届く位置に保つ。` : '隣の場面への指差しや接触を加えない。'}同じ瞬間の動作は越境した一身体で一度だけ描く。${check.requiresFingertips?'接触面の手前で親指を含む5本の指先が一つずつ読めるようにする。':''}`
-      :f?`P${f.panel}の${f.character}を同じ一身体のまま${f.over.map(n=>`P${n}`).join('・')}へ連続して重ねる。${f.placement} ${authoredCrossingRoute(plan,f.panel,f.over)}`
+      :f?`P${f.panel}の${f.character}を同じ一身体のまま${f.over.map(n=>`P${n}`).join('・')}へ連続して重ねる。${f.placement} ${authoredCrossingRoute(plan,f.panel,f.over)} 受け側にすでにある分離片を消す。越える身体の輪郭を元コマ内の読める関節から共有辺のすぐ内外まで一筆で追える位置に描き直す。脚なら腰・膝・足首へ向かう線と衣装の縁を元のCameraでつなぐ。机などが境界付近を隠すときはその元コマ内で身体と道具の重なりを組み直し、指定された手と小道具の接触を保つ。`
       :check.id.startsWith('inset:')?pageCompositionRendering(plan).split('\n').find(line=>line.startsWith('INSET P'+check.panel+' '))+ ' Keep the inset distinct and preserve both scenes.'
       :check.id.startsWith('slant:')?pageCompositionRendering(plan).split('\n').find(line=>line.startsWith('SLANTED FRAME P'+check.panel+':'))+' Preserve connected figures across the edge.'
       :borderSide?renderExpressiveBorder(check.panel,borderSide,plan.composition.frames[check.panel-1].borders[borderSide])
