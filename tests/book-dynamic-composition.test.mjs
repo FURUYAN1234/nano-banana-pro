@@ -76,14 +76,20 @@ test('book foreground selection preserves a dominant body through normal and com
   const guidance=composition.scenarioPageCompositionInstruction('book-page-3-continue');
   assert.match(guidance,/腕・剣・足先だけのbreakoutsを、人物全体を大きく見せる前景の代用にしない/);
   assert.match(guidance,/前景を毎ページ強制しない/);
+  assert.match(guidance,/頭と肩が上辺、手前へ踏み出す膝から靴が下辺/);
+  assert.match(guidance,/placementに部位・越える辺・空ける背景を記す/);
   assert.equal(composition.scenarioPageCompositionInstruction('normal'),composition.SCENARIO_PAGE_COMPOSITION);
-  const c={...layoutFor(3),breakouts:[],foregrounds:[{panel:2,character:'ユウ',over:[1,3],placement:'大きな全身を一続きに配置し、右の小コマと台詞の余白を周囲へ確保する'}],bleed:[{panel:2,edges:['left','top','bottom']}]};
+  const c={...layoutFor(3),breakouts:[],foregrounds:[{panel:2,character:'ユウ',over:[1,3],placement:'全身を一続きに置き、頭と肩を上辺からP1、踏み込む膝と靴を下辺からP3の空いた背景へ重ねる。手は元コマで手すりを握り、P1とP3の顔や台詞を空ける'}],bleed:[{panel:2,edges:['left','top','bottom']}]};
   const input={enabled:true,scenarioMode:'book-page-3-continue',castList:'## ユウ',colorMode:'monochrome',scenario:scenarioFor(3,c)};
   const source=native.readExperimentalSource(input);
   const {plan}=await native.prepareExperimentalManga(input,async()=>JSON.stringify({count:3,layout:'vertical_page',reason:'原案を保持',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',camera:p.camera,action:extractAction(p.text),dialogueIds:p.dialogueIds}))}));
   for(const promptMaxChars of [32000,15000]){
     const prompt=native.buildExperimentalImagePrompt(plan,source,{providerFamily:'chatgpt',colorMode:'monochrome',showTitle:false,promptMaxChars});
-    assert.match(prompt,/PAGE DOMINANT FIGURE F1: ユウ/);
+    assert.match(prompt,/PAGE DOMINANT FIGURE F1: ユウ, source=P2, overlapping P1, P3/);
+    assert.match(prompt,/頭と肩を上辺からP1、踏み込む膝と靴を下辺からP3/);
+    assert.match(prompt,/手は元コマで手すりを握り/);
+    assert.match(prompt,/奥にあるコマの空いた絵の中にもはっきり続く/);
+    assert.match(prompt,/奥の別場面の人や物との指差し・接触・受け渡しは作らない/);
     assert.match(prompt,/元場面のCamera・姿勢・道具とSOURCE MEDIUM/);
     assert.match(prompt,/越境部分もP2の身体で、受入場面の新たな人物ではない/);
     assert.match(prompt,/Explicit FULL BLEED edges extend artwork/);

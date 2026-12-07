@@ -288,9 +288,10 @@ export const getPanelShotExecution = (camera = '', { compact = false, breakout =
   if (isPullbackShot(text)) cues.push(telephoto
     ? '望遠の引き: 撮影距離を離して指定範囲を収め、手前の手足だけを巨大化しない。人物間の距離は床上位置と重なりで示し、奥の人物を豆粒化しない。指定体格/切取りを保持'
     : compact ? '引き: 身体範囲/場の連続で距離を示す。前景大/遠景小は可。バスト化/一律縮小禁止、指定尺度/切取り優先' : 'wide framing: body extent and continuous setting reveal actor distances; foreground may stay large, receding actors smaller; not a bust portrait. Explicit scale/crop wins; no uniform shrinking to a fixed ratio');
+  const crossesPanelEdge = Boolean(foreground || breakout);
   if (elevation === 'high') cues.push(compact
-    ? `俯瞰: 指定高から頭/肩の上面・胴の短縮・道具上面/床/卓面を可視範囲で投影。人物/場は同じ俯角、背景省略時も維持。${close ? '' : '頭上余白、枠は髪の後ろ、頭の切断禁止。'}指定角を弱めず強めない`
-    : `${HIGH_SHOT_PROJECTION}; actors and setting share downward projection; ${close ? '' : 'headroom/breakout; border behind hair; intact; '}keep projection even with omitted BG; 指定角を弱めず強めない`);
+    ? `俯瞰: 指定高から頭/肩の上面・胴の短縮・道具上面/床/卓面を可視範囲で投影。人物/場は同じ俯角、背景省略時も維持。${close ? '' : crossesPanelEdge ? '指定の越境を保ち、重なる枠は身体の後ろに隠す。' : '頭上余白、枠は髪の後ろ、頭の切断禁止。'}指定角を弱めず強めない`
+    : `${HIGH_SHOT_PROJECTION}; actors and setting share downward projection; ${close ? '' : crossesPanelEdge ? 'preserve the planned crossing and hide the border behind the continuous body; ' : 'headroom/breakout; border behind hair; intact; '}keep projection even with omitted BG; 指定角を弱めず強めない`);
   else if (elevation === 'low') cues.push(compact
     ? `${floor ? '床付近' : '低所'}: 座位/ちびの顔より下。${horizontal ? '水平を保ち低い地平線' : '見上げて顎/道具下面、後退する額、顔より低い地平線と上方収束。顔/体/場を同じ仰角にし、背景だけ傾けない'}。指定高/角度/体格を保持`
     : `${floor ? 'floor-level' : 'low'} camera below faces including crouched/chibi; ${horizontal ? 'keep horizontal aim and a low horizon' : 'look up: chin/jaw undersides, prop undersides from below; forehead recedes, horizon below faces, upward convergence; facial planes, body and setting share projection, not frontal faces on a tilted background'}; preserve scripted height/pitch/proportions`);

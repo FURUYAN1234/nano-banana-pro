@@ -66,3 +66,16 @@ test('motion blur follows existing action while retaining readable focal contact
   assert.match(EXPRESSIVE_DIRECTION, /focal action.*contact.*text.*readable/i);
   assert.match(EXPRESSIVE_DIRECTION, /never invent motion.*still/i);
 });
+
+test('high-angle framing gives authored foregrounds and breakouts priority over headroom', () => {
+  const camera = '左上からの俯瞰で全身を捉え、両靴まで見せる';
+  for (const compact of [true, false]) {
+    assert.match(getPanelShotExecution(camera, { compact }), /頭上余白|headroom/);
+    for (const effect of [{ foreground: { over: [1, 3] } }, { breakout: { part: '頭と肩', into: 1 } }]) {
+      const shot = getPanelShotExecution(camera, { compact, ...effect });
+      assert.match(shot, /指定の越境を保ち|preserve the planned crossing/);
+      assert.doesNotMatch(shot, /頭上余白|headroom/);
+      assert.match(shot, /同じ俯角|share downward projection/);
+    }
+  }
+});
