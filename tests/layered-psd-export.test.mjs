@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {encode} from 'fast-png';
+import {decode, encode} from 'fast-png';
 import {readPsd, initializeCanvas} from 'ag-psd';
 import {photoshopShape} from '../src/lib/manga-psd-path.js';
-import {buildMangaPsd} from '../src/lib/manga-psd.js';
+import {buildClipPayload, buildMangaPsd} from '../src/lib/manga-psd.js';
 
 initializeCanvas(() => { throw Error('Unexpected canvas'); },
   (width, height) => ({width, height, data: new Uint8ClampedArray(width * height * 4)}));
@@ -87,4 +87,38 @@ test('matched Japanese dialogues have unique Photoshop story indices across inte
     [['甲\n乙', 'vertical', true], ['海へ！', 'horizontal', true]]);
   assert.equal(result.editableTextCount, 2);
   assert.equal(balloons[1].children.some(layer => layer.text), false);
+});
+
+test('CLIP stores the balloon shape and lettering as two ordered, independent layers', async () => {
+  const preview = svg => {
+    const image = transparentPreview(svg);
+    const shade = svg.includes('fill="#101010"') ? 16 : 255;
+    for (let pixel = 0; pixel < image.data.length; pixel += 4) {
+      image.data.set([shade, shade, shade, 255], pixel);
+    }
+    return image;
+  };
+  const bytes = Buffer.from(await buildClipPayload(input(true, true), preview).arrayBuffer());
+  const end = 4 + bytes.readUInt32LE(0);
+  const {records} = JSON.parse(bytes.subarray(4, end).toString('utf8'));
+  assert.equal(records.length, 3);
+  assert.match(records[0].name, /フキダシなし/);
+  assert.match(records[1].name, /｜セリフ$/);
+  assert.match(records[2].name, /｜形$/);
+  assert.equal(records[1].name.split('｜')[0], records[2].name.split('｜')[0]);
+  const startOfLettering = end + records[0].bytes;
+  const startOfShape = startOfLettering + records[1].bytes;
+  const lettering = decode(bytes.subarray(startOfLettering, startOfShape));
+  const shape = decode(bytes.subarray(startOfShape, startOfShape + records[2].bytes));
+  assert.deepEqual([...lettering.data.subarray(0, 4)], [16, 16, 16, 255]);
+  assert.deepEqual([...shape.data.subarray(0, 4)], [255, 255, 255, 255]);
+  assert.ok(lettering.width < shape.width);
+});
+
+test('CLIP keeps an intentional blank balloon without adding an empty lettering layer', async () => {
+  const source = input(true, false).replace('id="balloon-1-lettering">' + letter, 'id="balloon-1-lettering">');
+  const bytes = Buffer.from(await buildClipPayload(source, transparentPreview).arrayBuffer());
+  const {records} = JSON.parse(bytes.subarray(4, 4 + bytes.readUInt32LE(0)).toString('utf8'));
+  assert.equal(records.length, 2);
+  assert.match(records[1].name, /｜形$/);
 });

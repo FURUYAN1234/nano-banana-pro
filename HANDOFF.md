@@ -1,3 +1,7 @@
+# v8.5.2 release candidate
+
+STEP4 saves each CLIP balloon as independent shape and lettering layers. The pen-line editing layers remain available. SVG keeps separate balloon groups, and PSD includes the separated layers and editable text where available. See the [v8.5.2 release notes](docs/releases/v8.5.2.md) and page 43 of the operating guide.
+
 # v8.5.1 release candidate
 
 This version preserves the source pose across panel borders, prepares the CLIP export environment on the first Windows launch, and records the category and origin of browser errors. See the [v8.5.1 release notes](docs/releases/v8.5.1.md) and the updated operating manual.

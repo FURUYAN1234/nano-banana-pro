@@ -218,7 +218,7 @@ export default function LayeredSvgSaveButton({
     <section className="manga-psd-open-help" aria-label="クリスタでCLIPを開くとき">
       <p><strong>クリスタでCLIPを開くとき</strong></p>
       <ul>
-        <li>各フキダシはセリフと一緒に独立したレイヤーで移動できます。</li>
+        <li>各フキダシの形とセリフは、別々のレイヤーで移動・表示切替ができます。セリフは画像として保存します。</li>
         <li>線を編集するには「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」を表示します。</li>
       </ul>
       {!localOutput && <p>CLIP保存はWindows版を start_app.bat から起動すると利用できます。</p>}

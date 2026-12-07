@@ -152,10 +152,15 @@ export function buildClipPayload(source, render) {
   const renders = [{name: '絵（フキダシなし・原寸）', left: 0, top: 0, imageData: base}];
   for (const bubble of elements(byId(groups, 'balloons'))) {
     const {body, lettering} = readBalloon(bubble, byId);
-    const shapes = [...Array.from(body.getElementsByTagName('path')), ...Array.from(lettering.getElementsByTagName('path'))]
-      .map(node => nativeShape(node, '', render, width, height)).filter(Boolean);
-    if (!shapes.length) throw Error(nameOf(bubble) + 'を保存用のレイヤーに変換できませんでした。');
-    renders.push({name: nameOf(bubble), ...compositeShapes(shapes)});
+    const name = nameOf(bubble);
+    const countBefore = renders.length;
+    // The CLIP writer stacks successive records below each other.
+    for (const [label, group] of [['セリフ', lettering], ['形', body]]) {
+      const shapes = Array.from(group.getElementsByTagName('path'))
+        .map(node => nativeShape(node, '', render, width, height)).filter(Boolean);
+      if (shapes.length) renders.push({name: name + '｜' + label, ...compositeShapes(shapes)});
+    }
+    if (renders.length === countBefore) throw Error(name + 'を保存用のレイヤーに変換できませんでした。');
   }
   const images = renders.map(({imageData}) => encodePng({
     ...imageData, data: new Uint8Array(imageData.data.buffer, imageData.data.byteOffset, imageData.data.byteLength),

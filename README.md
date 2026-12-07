@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.5.1** / 現在のソース版: **v8.5.1**
+> Current source version: **v8.5.2** / 現在のソース版: **v8.5.2**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -695,7 +695,7 @@ Select a finished page in STEP4. The SVG button sits directly below PNG and show
 
 On Windows, extract the entire distribution ZIP and double-click \`start_app.bat\`. First startup installs the bundled app and prepares CLIP export in your user profile. If needed, it downloads the verified Python runtime and dependencies from official sources, so stay connected during setup. Setup needs no administrator access or manual Python or Python Launcher installation. Compatible existing CLIP runtimes, including Nazori-kun's, can be reused. If a download fails, restore your connection and open \`start_app.bat\` again. / Windowsでは配布ZIP全体を展開し、\`start_app.bat\` をダブルクリックしてください。初回起動で同梱のアプリを導入し、ユーザー領域にCLIP保存の環境を準備します。必要なPythonと依存ライブラリは公式配布元から取得して検証するため、初回はインターネットに接続してください。管理者権限やPython・Python Launcherの手動インストールは不要です。対応するCLIP実行環境がすでにある場合は、なぞり君の環境も再利用できます。通信が途切れた場合は、接続を確認して \`start_app.bat\` を開き直してください。
 
-In STEP4, choose **CLIPを保存** below PSD. In Clip Studio Paint, each speech balloon can be moved as its own layer with its printed lettering. The default artwork is a full-resolution raster with the balloons removed. To edit individual strokes, hide the original artwork layer and show both the editable underdrawing and native vector pen layers. / STEP4でPSDの下の「CLIPを保存」を押します。クリスタでは、フキダシを台詞と一緒に個別レイヤーとして動かせます。通常表示はフキダシを除去した原寸の絵です。線を一本ずつ編集するときは「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」の両方を表示します。フキダシの印刷字形はラスターレイヤーに含まれます。
+In STEP4, choose **CLIPを保存** below PSD. In Clip Studio Paint, each balloon has separate raster layers for its shape and printed lettering. Select one layer to move it independently, or select both to move the whole balloon. The default artwork is a full-resolution raster with the balloons removed. To edit individual strokes, hide the original artwork layer and show both the editable underdrawing and native vector pen layers. Use the editable text in PSD or SVG to retype dialogue. / STEP4でPSDの下の「CLIPを保存」を押します。クリスタでは、フキダシごとに「形」と「セリフ」が別々のラスターレイヤーになります。片方だけを動かす場合はそのレイヤーを、フキダシごと動かす場合は両方を選びます。通常表示はフキダシを除去した原寸の絵です。線を一本ずつ編集するときは「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」の両方を表示します。「セリフ」レイヤーには印刷字形を保存します。文字の打ち替えにはPSDの編集用テキストかSVGのテキストを使えます。
 
 The checkbox above PNG controls production metadata for all four formats and starts checked. With it off, every button shows **制作情報埋込無し**. In CLIP, the production record is stored in a hidden layer. / PNGの上の「制作情報を画像ファイルに埋め込む」は初期設定でオンです。オフにするとPNG・SVG・PSD・CLIPすべてが「制作情報埋込無し」になり、制作情報を格納せずに保存します。CLIPでは制作情報を非表示レイヤーに格納します。
 
@@ -1196,6 +1196,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.5.2 (2026-12-07)
+- **[Fix & UX]** CLIP export saves the speech balloon shape and lettering on separate layers. / CLIP書き出しで、フキダシの形とセリフを別々のレイヤーに保存します。
 
 ### v8.5.1 (2026-12-07)
 - **[Fix & UX]** Panel breakouts preserve the original pose and wrist orientation. Cross-panel contact follows explicit story direction. / 手・足・頭の枠越えで元コマの姿勢と手首の向きを保ち、隣のコマへの接触は原案に指定がある場合だけ扱います。
