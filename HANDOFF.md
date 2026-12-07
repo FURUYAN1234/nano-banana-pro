@@ -1,3 +1,7 @@
+# v8.5.3 release candidate
+
+The Windows launcher checks for a working Python environment before preparing CLIP export. It can reuse a verified environment installed by AI Tracer Nazori-kun. Users can start the Windows distribution with the regular batch file and save CLIP files through STEP4. See the [v8.5.3 release notes](docs/releases/v8.5.3.md).
+
 # v8.5.2 release candidate
 
 STEP4 saves each CLIP balloon as independent shape and lettering layers. The pen-line editing layers remain available. SVG keeps separate balloon groups, and PSD includes the separated layers and editable text where available. See the [v8.5.2 release notes](docs/releases/v8.5.2.md) and page 43 of the operating guide.
