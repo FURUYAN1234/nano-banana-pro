@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.5.0** / 現在のソース版: **v8.5.0**
+> Current source version: **v8.5.1** / 現在のソース版: **v8.5.1**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -120,7 +120,7 @@ The production skill also supports a single manga page. When a manga request lea
 
 The skill includes storytelling and revision guidance derived from Story Maker: reader expectations, motivation, setup and payoff, visible acting, and preserving successful drafts. It presents panel-by-panel proposals and uses the manga application's planning pipeline; Story Maker installation or extra provider calls are not required. / Story Makerの実装から抽出した、読者の期待、人物の動機、仕込みと回収、絵で伝わる演技、成立した案を保つ推敲の手順を同梱しています。コマごとのシナリオを提示し、漫画アプリの構成処理へつなぎます。Story Makerの導入や追加API呼び出しは不要です。
 
-When image production is also requested, the scenario skill carries conditional composition checks into the handoff: place the principal body action before surrounding beats when suitable, distinguish its crossing silhouette from later actors, check leg→shoe→contact continuity, and correct material defects while retaining a strong layout. It imposes no fixed coordinates, cast, drawing style or per-page crossing quota. / 画像制作も依頼された場合の引継ぎでは、場面に適すれば主動作の身体を先に置いて周辺場面を組み、越境身体と別時点の人物を区別し、脚→靴→接触面を確認します。強い構図を保って実害のある箇所だけを直し、固定座標・人物・画風や毎ページの枠越えを課しません。
+When image production is also requested, the scenario skill carries conditional composition checks into the handoff: place the principal body action before surrounding beats when suitable, distinguish its crossing silhouette from later actors, check the connection from leg to shoe and any contact specified in the brief, and correct material defects while retaining a strong layout. It imposes no fixed coordinates, cast, drawing style or per-page crossing quota. / 画像制作も依頼された場合の引継ぎでは、場面に適すれば主動作の身体を先に置いて周辺場面を組み、越境身体と別時点の人物を区別し、脚から靴のつながりと、原案で指定された接触面を確認します。強い構図を保って実害のある箇所だけを直し、固定座標・人物・画風や毎ページの枠越えを課しません。
 
 For a handoff across a horizontal or vertical gutter, place the figures within reach at the source camera angle. Show the fingers that wrap into view around the object. A later panel can show the recipient already holding it. The original holder’s name on that object does not add another body. The Web copy and API drawing instructions use the same staging. / 手渡しを上下・左右の枠にまたがって描くときは、元の画角で腕が届く位置を決めます。物の縁に掛けた指は、カメラから見える部分を描きます。次の瞬間を描くコマでは、受け手が既に持っていて構いません。物の持ち主の名前だけで、その人物をコマに追加しません。Web貼り付けとAPI作画に共通の指示です。
 
@@ -595,7 +595,7 @@ STEP2 uses the existing panel actions to describe when readers first see a clue,
 
 When a character touches an object before its reveal, the drawing prompt keeps the contact visible while hiding the part that would give away the answer. For a connected body crossing, the prompt gives the approved layout priority if a panel description names a different edge. A wide-angle action climax keeps the specified crossing limb closest to the reader while preserving the camera. / 人物が正体を明かす前に物に触れる場合、作画指示では接触を残し、正体が分かる面だけを隠します。同じ身体が枠を越えるとき、状況欄に別の辺の記述があっても、確定したコマ配置の共有辺を優先します。広角で動きを強調する山場では、指定の画角を保って、枠を越える部位を手前に置きます。
 
-For frame crossings, the prompt places the action within natural reach of the shared edge and keeps the source shot. The image review checks visible landmarks for distorted proportions, repeated body parts and connections to the wrong body. / 枠越えでは接点を共有辺の近くに置き、元の画角で自然に届く構図を指示します。実画像の検査では見える部位を手掛かりに、比率の崩れ、同じ部位の重複、別の身体への誤接続を確認します。
+Hands, feet and heads can overlap a panel border in their original pose. Pointing at or touching something in a neighboring scene requires explicit story direction. The image review checks visible landmarks for distorted proportions, repeated body parts and connections to the wrong body. / 手・足・頭は元コマの姿勢のまま枠に重ねられます。隣の場面の物を指す・触る演出は原案に指定があるときに使います。実画像の検査では見える部位を手掛かりに、比率の崩れ、同じ部位の重複、別の身体への誤接続を確認します。
 
 STEP2 records whether the crossing shows one continuous action or a separate moment. STEP3 places the same crossing point in both shots. A continuous actor counts once even if the next shot mentions them or contains their dialogue. A later appearance keeps its own action and camera. / STEP2で枠越えが同じ瞬間の動作か、別の時点への重なりかを決めます。STEP3では両コマの画角に同じ通過点を渡します。同じ瞬間なら、受け側に名前や台詞があっても人物は一体です。別の時点の再登場には、その場面の動作と画角を使います。
 
@@ -605,7 +605,7 @@ For an unedited first drawing with a continuous contact across two panels, the a
 
 For a shoe tip or reaching hand, the guide shows how the ankle enters the shoe or the forearm leads to the hand. If the receiving frame shows only that detail, its camera and drawing style describe the contact surface and background. / 靴先や手が物に触れる場面では、下図に靴の履き口と足首、または前腕から手までのつながりを示します。受け側が手元・足元だけのコマなら、そのコマの画角と画風を接触面や背景に適用します。
 
-When a hand, shoe or prop makes contact across a shared border, the two panels carry a single action. STEP4 keeps the original pose and camera in the sending panel and places the contact point in the receiving panel. An authored concealment identifies which panels show only a clue. For a lagging second hand, a conventional clock shows the delayed mark counterclockwise from the reference until it catches up. / 手・靴・小道具が枠を越えて物に触れる場合、二つのコマで一つの動作を描きます。STEP4は送り側に台本の姿勢と画角を残し、接点を受け側に置きます。正体を伏せる指定があるコマでは、見せる手掛かりと全体像を分けます。通常の時計で秒針だけが遅れる場面は、追いつくまで基準位置の反時計回り側にある目盛を使います。
+When the brief explicitly directs a hand, shoe or prop to make contact across a shared border, the two panels carry a single action. STEP4 keeps the original pose and camera in the sending panel and places the contact point in the receiving panel. An authored concealment identifies which panels show only a clue. For a lagging second hand, a conventional clock shows the delayed mark counterclockwise from the reference until it catches up. / 原案で手・靴・小道具がコマを越えて物に触れるよう指定された場合、二つのコマで一つの動作を描きます。STEP4は送り側に台本の姿勢と画角を残し、接点を受け側に置きます。正体を伏せる指定があるコマでは、見せる手掛かりと全体像を分けます。通常の時計で秒針だけが遅れる場面は、追いつくまで基準位置の反時計回り側にある目盛を使います。
 
 STEP2 keeps the material story, acting and camera audit. For balloon-only defects it requests only existing BalloonLayout/Camera/situation field edits, validates their schema and speaker/order mapping locally, and re-audits the resulting scenario. Invalid edits retain the previous candidate; unchanged repairs stop without another audit. / STEP2は物語・演技・カメラの重大欠陥の監査を維持します。吹き出しだけの問題は既存のBalloonLayout・Camera・状況への差分だけを依頼し、書式・話者・読順をローカル検査してから修正後の台本を再監査します。不正な変更は前候補を保持し、無変更の修正案は追加監査せず停止します。処理時間の短縮や最終画像の正確さを保証するものではありません。
 
@@ -1194,6 +1194,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.5.1 (2026-12-07)
+- **[Fix & UX]** Panel breakouts preserve the original pose and wrist orientation. Cross-panel contact follows explicit story direction. / 手・足・頭の枠越えで元コマの姿勢と手首の向きを保ち、隣のコマへの接触は原案に指定がある場合だけ扱います。
 
 ### v8.5.0 (2026-12-06)
 - **[Fix & UX]** Add native CLIP export and optional production metadata for PNG, SVG, PSD, and CLIP / クリスタのCLIP保存と、PNG・SVG・PSD・CLIPの制作情報切り替えを追加

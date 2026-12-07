@@ -1,26 +1,26 @@
 {
   "pricingSourceSha256": "f69f46177bd984839a3bf009f4f60d8bb3bdad26935e1f043c6ad3b3edbfc4b8",
-  "manualVersion": "8.5.0",
-  "manualSourceSha256": "6a5c38e533616dc7fe9128d1866df7f4629c0f6fcbbe8d3c145ca41b534eef71",
+  "manualVersion": "8.5.1",
+  "manualSourceSha256": "c45164a846f11442b1342cefdb80a550b64a9e4e1a3eb35dbcc16cb08ba594f2",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "39c239e38628b6b2f98b2ea796ae8facd0245ec2aa68ba295d0c04ffcd55d67a"
+      "sha256": "2524fdda94fbdefd1f87bd4e3e1581ffeab894fa83191f2e0eba46e56064b04d"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "c7262836b4ea30a4791c67a6078bf49ac4368234083b3edf491918dacbe32ddb"
+      "sha256": "36db1c79b14d8dc5df1913f1f9d42b9ea345b1741e7add36f3a59a225607184a"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "40e7d1127449b57281521db3d487604b92372cba588c7b1c65787bc903896237"
+      "sha256": "abf6d00656e45c104f1c0d66851ed9a542da067aa235f9932b6b39592dbb06f1"
     }
   ],
-  "readmeSha256": "219477d5bfad9f017ea08ebf84552ae6137f5f2cb7052c192336b3e3798a628c",
+  "readmeSha256": "971ee607c854629c0caae5c8e6c70dac1312776b7c398ae48a09f4c5a0d62b76",
   "readmeLanguageGaps": [],
-  "sourceTree": "1153774f1d95d67727d8b5d09e10491dfeca52c7",
-  "publicTree": "2f9815ba63c61a1b8b9fd64a04be15f702fa5993",
-  "packageSha256": "ff643b434989f072c9a027e132f7b506dca94f7d82e4cf81c9fd242b98c9e604",
+  "sourceTree": "4b2dbd9dc773e23e06857bb163ac25810a071391",
+  "publicTree": "0109e720e71f7927d73ed506e8de830cb35afa3b",
+  "packageSha256": "da691b55d37ad0bfc6d6f748143922722a91aaf96a997635ceeb86521435c9d0",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -45,10 +45,10 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Reviewed current English and Japanese STEP4 save guidance against the Windows workflow, the metadata switch and the verified output files. The CLIP instructions document its Python setup, individual balloon layers, editable pen strokes, and reuse of the recovered artwork with SVG and PSD. Existing sections and illustration sources were retained. Regenerated both README workflow diagrams so their displayed version matches the candidate.",
-  "manualFindings": "The 57-page operating manual adds a CLIP procedure and updates the four-format save guidance. The packaged 12-page Gemini and 19-page OpenAI guides identify v8.5.0. Their generated PDFs pass text bounds, naming, privacy and link checks. The new operating-manual page was inspected visually.",
+  "findings": "Reviewed the English and Japanese operating instructions for panel overlaps, explicit interactions, and automatic Windows CLIP preparation against the updated implementations and the first-start CLIP file. The existing samples, separate workflows, API settings and price information are retained.",
+  "manualFindings": "Compared the text and links of the 57-page operating manual and both API guides (88 pages total). The CLIP instructions on page 43 explain the first-run launcher. The three PDFs identify v8.5.1. Reviewed rendered pages 20 and 43 of the operating manual and the opening Gemini guide page.",
   "pricingReview": {
-    "version": "8.5.0",
+    "version": "8.5.1",
     "checkedAt": "2026-12-06T13:20:02.899Z",
     "sourceSha256": "f69f46177bd984839a3bf009f4f60d8bb3bdad26935e1f043c6ad3b3edbfc4b8",
     "sources": [
