@@ -80,7 +80,8 @@ Write-Output 'BOOTSTRAP_REPARSE_VERIFIED cloud-readonly/link-rejection/ownership
 });
 
 test('Windows launcher lifecycle preserves installed versions and active sessions',{skip:process.platform!=='win32'},()=>{
- const result=spawnSync('powershell.exe',['-NoProfile','-File',fileURLToPath(new URL('./bootstrap-lifecycle-fixtures.ps1',import.meta.url)),'-TestRoot',process.env.MANGA_MCP_TEST_ROOT||tmpdir()],{encoding:'utf8',windowsHide:true,timeout:120000});
+ const result=spawnSync('powershell.exe',['-NoProfile','-File',fileURLToPath(new URL('./bootstrap-lifecycle-fixtures.ps1',import.meta.url)),'-TestRoot',process.env.MANGA_MCP_TEST_ROOT||tmpdir()],{encoding:'utf8',windowsHide:true,timeout:300000});
+ assert.ifError(result.error);
  assert.equal(result.status,0,result.stderr||result.stdout);
  assert.match(result.stdout,/BOOTSTRAP_LIFECYCLE_VERIFIED/);
 });

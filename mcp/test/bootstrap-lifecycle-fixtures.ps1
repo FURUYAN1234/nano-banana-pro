@@ -3,6 +3,11 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot '../skills/manga-book-production/bootstrap.ps1') -LibraryOnly
 $root=Join-Path ([IO.Path]::GetFullPath($TestRoot)) ('bootstrap-lifecycle-'+[Guid]::NewGuid())
 New-Item -ItemType Directory -Path $root|Out-Null
+# These fixture packages contain no dependencies. Keep their npm calls isolated
+# from the registry while the actual distribution test exercises live downloads.
+$env:npm_config_cache=Join-Path $root 'npm-cache'
+$env:npm_config_audit='false'
+$env:npm_config_offline='true'
 $node=(Get-Command node.exe).Source
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $script:FixtureVersion='8.0.0';$script:Offline=$false;$script:Downloads=0;$script:Lookups=0
@@ -40,6 +45,25 @@ $same=Install-OfficialRelease $install $node
 if($same -ne $first -or $script:Downloads -ne 1){throw 'Same version was reinstalled'}
 $script:FixtureVersion='8.0.1';$second=Install-OfficialRelease $install $node
 if($second -eq $first -or -not(Read-VerifiedInstall $second) -or (Get-FileHash -LiteralPath (Join-Path $first 'verified-install.json')).Hash -ne $firstHash){throw 'Update changed old version'}
+$bundle=Join-Path $root 'source-8.0.1'
+$inventory=[ordered]@{}
+foreach($file in (Get-ChildItem -LiteralPath $bundle -Recurse -File)){
+ $key=$file.FullName.Substring($bundle.Length+1).Replace('\','/')
+ $inventory[$key]=(Get-FileHash -LiteralPath $file.FullName).Hash.ToLowerInvariant()
+}
+$bundleManifest=Join-Path $bundle 'SHA256SUMS.json'
+@{schemaVersion=1;algorithm='sha256';files=$inventory}|ConvertTo-Json -Depth 4|Set-Content -LiteralPath $bundleManifest -Encoding UTF8
+$bundledRoot=Join-Path $root 'bundled-install';$bundleIndex=Join-Path $bundle 'dist/index.html'
+$originalIndex=[IO.File]::ReadAllBytes($bundleIndex)
+Add-Content -LiteralPath $bundleIndex -Value 'tampered'
+$rejected=$false
+try{Install-BundledRelease $bundledRoot $node $bundle}catch{$rejected=$_.Exception.Message -like '*failed its SHA-256 check*'}
+if(-not $rejected -or @(Get-ChildItem -LiteralPath (Join-Path $bundledRoot 'versions')).Count){throw 'A changed extracted ZIP was installed or left an incomplete version'}
+[IO.File]::WriteAllBytes($bundleIndex,$originalIndex)
+$beforeDownloads=$script:Downloads;$beforeLookups=$script:Lookups
+$bundled=Install-BundledRelease $bundledRoot $node $bundle
+if(-not(Read-VerifiedInstall $bundled) -or $bundled -ne (Install-BundledRelease $bundledRoot $node $bundle) -or
+   $script:Downloads -ne $beforeDownloads -or $script:Lookups -ne $beforeLookups){throw 'A retry with the intact extracted ZIP failed or used GitHub'}
 $script:InstallRoot=$install;$script:Workspace=Join-Path $root 'workspace';$script:NoOpen=$true;$script:NoShortcut=$true;$script:InstallOnly=$true;$script:Offline=$true
 Start-MangaLauncher
 if(-not(Test-Path -LiteralPath (Join-Path $install 'launcher/Launch-Manga.cmd'))){throw 'Offline fallback failed'}
@@ -77,4 +101,4 @@ $script:InstallRoot=Join-Path $root 'empty-stdio'
 $rejected=$false
 try{Start-MangaLauncher}catch{$rejected=$_.Exception.Message -like '*Install the official app*'}
 if(-not $rejected -or $script:Lookups -ne $before -or $script:FixtureService){throw 'Automatic startup attempted first-time installation'}
-Write-Output ('BOOTSTRAP_LIFECYCLE_VERIFIED empty-install/same-version/update/old-preserved/offline/empty-offline-rejected/active-preserved root='+$root)
+Write-Output ('BOOTSTRAP_LIFECYCLE_VERIFIED empty-install/same-version/update/old-preserved/offline/empty-offline-rejected/active-preserved/verified-bundled-retry root='+$root)

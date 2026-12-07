@@ -20,7 +20,7 @@ test('release inputs support normal startup, original CSS/build/lint configurati
  for(const name of ['.npmrc','scripts/tool-glob/package.json','scripts/tool-glob/index.cjs','scripts/tool-glob/lib/scan.js','scripts/tool-glob/lib/utils.js','scripts/tool-glob/lib/constants.js','scripts/tool-glob/LICENSE.picomatch'])assert.ok(names.has(name),name);
 
  for(const name of ['start_app.bat','vite.config.js','postcss.config.js','tailwind.config.js','eslint.config.js','scripts/install_mcp_dependencies.mjs','scripts/generate_workflow_diagram.mjs','scripts/prepare-svg-export-assets.mjs','scripts/web-security.mjs','mcp/test/stdio.test.mjs','mcp/test/bootstrap-fixtures.ps1','mcp/test/bootstrap-concurrent-worker.ps1','mcp/test/bootstrap-lifecycle-fixtures.ps1','mcp/skills/manga-book-production/bootstrap.ps1','mcp/skills/manga-book-production/Launch-Manga.cmd','mcp/skills/manga-book-production/SKILL.md','mcp/skills/manga-book-production/compatibility.json'])assert.ok(names.has(name),`Missing usable release input: ${name}`);
- for(const name of ['mcp/clip/setup.ps1','mcp/clip/export_page.py','mcp/clip/requirements.txt','mcp/clip/clipvec/clipvec/templates/empty_vector.clip'])assert.ok(names.has(name),name);
+ for(const name of ['mcp/clip/setup.ps1','mcp/clip/export_page.py','mcp/clip/requirements.txt','mcp/clip/runtime.json','mcp/clip/clipvec/clipvec/templates/empty_vector.clip'])assert.ok(names.has(name),name);
  assert.equal(files.some(file=>/(?:^|\/)(?:node_modules|\.git|\.env|workspace|objects|jobs)(?:\/|$)/.test(file.name)),false);
  assert.equal(files.some(file=>/(?:^|\/)(?:local-service|project|credentials|api-key)\.json$/i.test(file.name)),false);
  for(const file of files.filter(item=>/\.(?:mjs|js|jsx)$/.test(item.name))){

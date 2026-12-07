@@ -404,7 +404,7 @@ SYSTEM.append(page('絵とフキダシを分けてSVGを保存する',
  ('body','台本との対応を確認できた台詞には編集用テキストが付きます。その他の字は見た目を保ったパスとして編集できます。題字や看板の文字は絵のレイヤーに含まれます。'),
  ('body','SVGからクリスタへ渡す場合は、Inkscapeでベクターの「線」だけを表示し、原寸の透明PNGに書き出します。クリスタで開いて「レイヤーの変換」からベクターレイヤーを選びます。')))
 SYSTEM.append(page('クリスタで編集できるCLIPを保存する',
- ('body','Windows版のCLIP保存は、ZIPを展開して start_app.bat から起動します。初回は64ビット版Python 3.10〜3.13とPython Launcherを用意し、同じフォルダーで start_app.bat -SetupClip を実行します。対応するなぞり君の実行環境があれば共用できます。'),
+ ('body','Windows版は配布ZIPを全体展開し、start_app.bat をダブルクリックします。初回起動でCLIP保存に必要なPythonとライブラリを公式配布元から取得・検証するため、インターネットに接続してください。管理者権限や手動の導入操作は不要です。対応するなぞり君の実行環境があれば再利用します。通信が途切れた場合は、接続を確認して同じバッチを開き直してください。'),
  ('body','STEP4で「CLIPを保存」を押します。フキダシを移動すると、台詞も同じレイヤーで動きます。線を修正するときは「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」を表示します。フキダシの裏の復元結果はSVG・PSD・CLIPで共用します。'),
  ('body','PNGの上の「制作情報を画像ファイルに埋め込む」は初期状態でオンです。チェックを外すと、PNG・SVG・PSD・CLIPの制作情報を省いて保存します。')))
 SYSTEM.append(page('SVGを拡大して輪郭を確認する',
@@ -519,7 +519,7 @@ SYSTEM.append(page('入稿前に絵と文字を照合する',
 class Book:
  def __init__(self,path,title,pages):
   self.path=path; self.pages=pages; self.c=canvas.Canvas(str(path),pagesize=A4,pageCompression=1)
-  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-06')
+  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-07')
   self.y=0;self.number=0;self.layout=[]
  def para(self,text,style='body',gap=10):
   p=Paragraph(text,STYLES[style]);_,h=p.wrap(CW,1000)
@@ -571,7 +571,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月6日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月7日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -614,7 +614,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月6日更新' in p.extract_text() for p in r.pages)
+ assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月7日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:

@@ -90,7 +90,7 @@ export function createLocalLayeredOutput(browser) {
     if (!response.ok) {
       const code = (await response.json().catch(() => null))?.error?.code;
       const reason = {
-        CLIP_SETUP_REQUIRED: 'CLIPの初回設定が必要です。Windowsで start_app.bat -SetupClip を実行してください。',
+        CLIP_SETUP_REQUIRED: 'CLIP保存の準備ができていません。インターネット接続を確認し、Windows版の start_app.bat から起動してください。',
         CLIP_INK_TOO_COMPLEX: '線が複雑なため、ネイティブのベクター線を作成できませんでした。',
         CLIP_BUSY: '別のCLIP変換が進行中です。完了してから保存してください。',
         EXPORT_TOO_LARGE: 'CLIPの変換データが保存上限を超えています。',
