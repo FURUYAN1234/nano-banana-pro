@@ -1350,3 +1350,19 @@ test('cast identity prompt example cannot be accepted as completed observation e
   assert.ok(evaluateScenarioPayoffReview(example, { scenarioMode: 'experimental-manga', panelCount: 6 }).reasonCodes.includes('cast_identity_unverified'));
   assert.match(prompt, /実際の認識設定と台本から/);
 });
+
+
+test('layout review uses the shared edge fraction on a partial edge in the same coordinates as drawing', () => {
+  const frames = [
+    {x:0, y:0, w:1, h:.18},
+    {x:.5, y:.18, w:.5, h:.36},
+    {x:0, y:.38, w:.5, h:.16},
+    {x:0, y:.54, w:1, h:.46},
+  ];
+  const layout = {layout:'free', frames, reason:'手を振る一瞬を見せる', heroPanels:[2], breakouts:[{panel:2, into:3, part:'手', at:.36}], bleed:[]};
+  const panels = frames.map((_,i) => '['+(i+1)+'コマ目]\n状況: 手を振る。').join('\n');
+  const scenario = 'PageComposition: '+JSON.stringify(layout)+'\n'+panels;
+  const prompt = payoffQuality.buildScenarioPayoffReviewPrompt({scenario, scenarioMode:'experimental-manga'});
+  assert.match(prompt, /P2\.left \(0%,72%\) 付近に手の通過点/);
+  assert.match(prompt, /at をページ全体の x・y と比較して範囲外と判定しない/);
+});
