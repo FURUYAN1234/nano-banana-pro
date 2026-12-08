@@ -382,6 +382,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const [isEndlessMode, setIsEndlessMode] = useState(false); // [v2.86] 無限ループ生成フラグ
   const isEndlessModeRef = useRef(false);
   const [fullAutoPanelCount, setFullAutoPanelCount] = useState(null);
+  const [fullAutoQueuedStep, setFullAutoQueuedStep] = useState(0);
+  const manualWorkflowRunRef = useRef(null);
   const [fullAutoStep, setFullAutoStep] = useState(0); // 0=待機, 2=STEP2, 3=STEP3, 4=STEP4
   // eslint-disable-next-line no-unused-vars
   const [fullAutoCountdown, setFullAutoCountdown] = useState(0); // カウントダウン表示用
@@ -506,6 +508,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
   const invalidateScenarioRun = (reason = '中断（入力変更・リセット時点）') => {
     finishScenarioTiming(scenarioRunEpochRef.current, reason);
+    if (manualWorkflowRunRef.current?.queued) setFullAutoQueuedStep(0);
+    manualWorkflowRunRef.current = null;
     scenarioRunEpochRef.resume = null;
     scenarioRunEpochRef.current += 1;
     invalidatePromptAssembly();
@@ -2425,7 +2429,11 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     const workflowSource = { promptAssemblyRun: promptAssemblyRunRef.completedRun, finalPrompt: editablePrompt };
     let pageContract;
     try { pageContract=resolvePageWorkflow({experimentalEnabled:isExperimentalPage(),prepared:promptAssemblyRunRef.experimentalPrepared,prompt:editablePrompt,input:isExperimentalPage()?experimentalInput(generationScenario):undefined}); }
-    catch(error){showStatus(error.message);return false;}
+    catch(error){
+      void recordDiagnostic('workflow.warning', { operation: 'step4', errorCode: error.code || 'PAGE_WORKFLOW_PRECHECK', ok: false });
+      showStatus(error.message);
+      return false;
+    }
     const qualityMode=pageContract.kind;
     const experimentalPrepared=qualityMode==='experimental-manga'?promptAssemblyRunRef.experimentalPrepared:null;
     const currentPrompt = editablePrompt;
@@ -2457,6 +2465,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       assertImageGenerationPrompt(currentPrompt, generationScenario, Boolean(generationOptions.policyAttempt));
     } catch (error) {
       showStatus(error.message);
+      void recordDiagnostic('workflow.warning', { operation: 'step4', errorCode: error.code || 'IMAGE_PROMPT_PRECHECK', ok: false });
       setGenLog(prev => [...prev, `[PROMPT VALIDATION ERROR] ${error.message}`]);
       return false;
     }
@@ -3601,11 +3610,64 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }
   };
 
-  // [v2.78] フルオートトグルハンドラ
-  // castList有 → 即実行 / castList無 → 武装待機（ドロップで自動開始）
-  const handleFullAutoToggle = async () => {
+  const startFullAutoMode = (nextRound = false) => {
+    scenarioRunEpochRef.fullAutoRun = (scenarioRunEpochRef.fullAutoRun || 0) + 1;
+    scenarioRunEpochRef.nextFullAutoRound = nextRound;
+    fullAutoAbortRef.current = false;
+    isFullAutoModeRef.current = true;
+    setIsAborting(false);
+    setIsFullAutoMode(true);
+  };
+
+  const runManualStep = async (step, execute) => {
+    if (manualWorkflowRunRef.current?.queued) return null;
+    const resultPromise = execute();
+    // STEP2 reserves a new epoch synchronously when the manual request starts.
+    const run = { step, epoch: scenarioRunEpochRef.current, queued: false };
+    manualWorkflowRunRef.current = run;
+    let result;
+    try {
+      result = await resultPromise;
+      return result;
+    } finally {
+      if (manualWorkflowRunRef.current === run) {
+        manualWorkflowRunRef.current = null;
+        if (run.queued) {
+          setFullAutoQueuedStep(0);
+          const accepted = Boolean(result) && run.epoch === scenarioRunEpochRef.current;
+          void recordDiagnostic('ui.action', { operation: 'step' + step,
+            outcome: accepted ? 'full-auto-handoff' : 'full-auto-handoff-ended', ok: accepted, step });
+          if (accepted) {
+            const nextRound = step === 4 && isEndlessModeRef.current;
+            if (step < 4 || nextRound) {
+              startFullAutoMode(nextRound);
+              setTriggerFullAuto(prev => prev + 1);
+            } else {
+              showStatus('画像生成が完了しました。フルオートを終了しました。');
+            }
+          }
+        }
+      }
+    }
+  };
+
+  const getManualWorkflowRun = () => manualWorkflowRunRef.current;
+
+  const handleFullAutoToggle = async (requestedRun = null) => {
     if (isFullAutoMode || isFullAutoModeRef.current) {
       stopApiProcessing();
+      return;
+    }
+    const manualRun = manualWorkflowRunRef.current;
+    if (requestedRun && manualRun !== requestedRun) {
+      showStatus('確認中に処理が終了しました。続ける場合は、進捗を確認してフルオートを押してください。');
+      return;
+    }
+    if (manualRun) {
+      manualRun.queued = !manualRun.queued;
+      setFullAutoQueuedStep(manualRun.queued ? manualRun.step : 0);
+      void recordDiagnostic('ui.action', { operation: 'step' + manualRun.step,
+        outcome: manualRun.queued ? 'full-auto-queued' : 'full-auto-queue-cancelled', step: manualRun.step });
       return;
     }
     if (isInspectingPanels || isSearching || isEnhancing || isAssembling
@@ -3613,13 +3675,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       showStatus('処理が終わるか「緊急停止」で停止してから、フルオートを開始してください。');
       return;
     }
-    scenarioRunEpochRef.fullAutoRun = (scenarioRunEpochRef.fullAutoRun || 0) + 1;
-    scenarioRunEpochRef.nextFullAutoRound = false;
-
-    fullAutoAbortRef.current = false;
-    isFullAutoModeRef.current = true;
-    setIsAborting(false);
-    setIsFullAutoMode(true);
+    startFullAutoMode();
     if (isAnalyzing || is360Analyzing || isAnalyzingRef.current) {
       scenarioRunEpochRef.awaitingCast = true;
       showStatus('素材の認識が完了すると、自動でSTEP2に進みます。');
@@ -4067,6 +4123,9 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     generatedImage,
     generationHistory,
     handleFullAutoToggle,
+    fullAutoQueuedStep,
+    getManualWorkflowRun,
+    runManualStep,
     handleSetKey,
     hardReset,
     imageResultRef,

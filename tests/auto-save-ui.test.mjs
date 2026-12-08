@@ -37,7 +37,7 @@ test('mode starts require the guide confirmation; cancellation never starts; sto
   for (const [needle, mode] of [['全自動モード（フルオート） OFF', 'fullAuto'], ['連続ループ生成 OFF', 'endless']]) {
     calls.length = 0; pending = null;
     button(tree(), needle).props.onClick();
-    assert.equal(pending, mode); assert.equal(calls.length, 0);
+    assert.equal(pending?.mode, mode); assert.equal(calls.length, 0);
     descendants(tree()).find(n => n.props?.mode === mode).props.onCancel();
     assert.equal(pending, null); assert.equal(calls.length, 0);
     button(tree(), needle).props.onClick();
@@ -50,6 +50,27 @@ test('mode starts require the guide confirmation; cancellation never starts; sto
   EmergencyStopButton(props).props.onClick();
   assert.equal(pending, null);
   assert.deepEqual(calls, [['auto'], ['endless', false], ['stop']]);
+});
+
+test('a full-auto reservation stays tied to the manual operation selected before save confirmation', t => {
+  let pending = null;
+  t.mock.method(React, 'useState', () => [pending, value => { pending = value; }]);
+  const requests = [];
+  const original = { step: 2 };
+  let current = original;
+  const props = { apiKey: 'fixture-not-a-key', getManualWorkflowRun: () => current,
+    handleFullAutoToggle: run => requests.push(run) };
+  const elements = overrides => descendants(ControlBar({ ...props, ...overrides }));
+  elements().find(n => n.type === 'button' && JSON.stringify(n.props.children).includes('フルオート） OFF')).props.onClick();
+  current = { step: 3 };
+  elements().find(n => n.props?.mode === 'fullAuto').props.onConfirm();
+  assert.deepEqual(requests, [original]);
+  const queued = elements({ fullAutoQueuedStep: 2 }).find(n => n.type === 'button'
+    && JSON.stringify(n.props.children).includes('フルオート予約中（STEP2）'));
+  assert.equal(queued.props['aria-pressed'], true);
+  queued.props.onClick();
+  assert.deepEqual(requests, [original, undefined]);
+  assert.equal(pending, null);
 });
 
 test('mode buttons display their current state rather than the action they would perform', t => {

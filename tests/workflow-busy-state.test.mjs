@@ -64,6 +64,7 @@ function harness(overrides = {}) {
     isAssembling: false, isAnalyzing: false, isInspectingPanels: false, experimentalEnabled: false,
     get scenarioMode() { return this.experimentalEnabled ? 'experimental-manga' : 'four-panel'; },
     scenarioRunEpochRef: { current: 0 }, promptAssemblyRunRef: { current: 0 }, getWorkflowStep,
+    manualWorkflowRunRef: { current: null },
     promptAssemblyAbortRef: { current: null }, fullAutoAbortRef: { current: false },
     isFullAutoModeRef: { current: false }, qualityRetryAbortRef: { current: false },
     fullAutoPanelCount: null,
@@ -110,7 +111,8 @@ function harness(overrides = {}) {
   });
   const bind = name => (state[name] = new Function('scope', `with (scope) { return (${callback(name)}); }`)(scope));
   for (const name of ['cacheCurrentPage', 'finishScenarioTiming', 'invalidateScenarioRun', 'invalidatePromptAssembly',
-    'invalidateScenarioOutput', 'setScenarioFromUser', 'setPunchlineType', 'assertImageGenerationPrompt', 'resetPageCaches']) {
+    'invalidateScenarioOutput', 'setScenarioFromUser', 'setPunchlineType', 'assertImageGenerationPrompt', 'resetPageCaches',
+    'startFullAutoMode']) {
     if (source.includes(`const ${name} = `)) bind(name);
   }
   return { state, bind };

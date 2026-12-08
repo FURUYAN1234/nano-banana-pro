@@ -109,6 +109,9 @@ function App() {
     discardPanelStyleEdit,
     generationHistory,
     handleFullAutoToggle,
+    fullAutoQueuedStep,
+    getManualWorkflowRun,
+    runManualStep,
     handleSetKey,
     hardReset,
     imageResultRef,
@@ -520,6 +523,8 @@ function App() {
         emergencyStopActive={Boolean(savingFormat) || emergencyStopActive}
         onStopApiProcessing={stopActiveWork}
         handleFullAutoToggle={handleFullAutoToggle}
+            fullAutoQueuedStep={fullAutoQueuedStep}
+            getManualWorkflowRun={getManualWorkflowRun}
         isFullAutoMode={isFullAutoMode}
         autoSaveVerified={autoSaveVerified}
         onAutoSaveVerified={() => setAutoSaveCheckStatus('passed')}
@@ -648,7 +653,7 @@ function App() {
               scenarioEnhanceActionRef={scenarioEnhanceActionRef}
               scenarioEnhanceProgressRef={scenarioEnhanceProgressRef}
               enhancementControlsDisabled={isApiProcessing || isFullAutoMode || isAborting}
-              generateScenarioFromNews={generateScenarioFromNews}
+              generateScenarioFromNews={() => runManualStep(2, generateScenarioFromNews)}
               scenarioThought={scenarioThought}
               scenario={scenario}
               setScenario={setScenario}
@@ -672,7 +677,7 @@ function App() {
               enhanceGag={enhanceGag}
               setEnhanceGag={setEnhanceGag}
               isEnhancing={isEnhancing}
-              enhanceScenario={enhanceScenario}
+              enhanceScenario={() => runManualStep(2, enhanceScenario)}
               revertScenario={revertScenario}
               enhanceLog={enhanceLog}
               showStatus={showStatus}
@@ -720,7 +725,7 @@ function App() {
                   is360CameraWorking={is360CameraWorking}
                   experimentEnabled={nativePageModeEnabled}
                   scenarioModeValid={scenarioModeValid}
-                  assemblePrompt={workflow.bookPageContext?.kind==='illustration'?workflow.assembleMcpCover:assemblePrompt}
+                  assemblePrompt={() => runManualStep(3, workflow.bookPageContext?.kind === 'illustration' ? workflow.assembleMcpCover : assemblePrompt)}
                   assembleThought={assembleThought}
                   isAssembling={isAssembling}
                   promptActionRef={step3ActionRef}
@@ -779,7 +784,7 @@ function App() {
               enhanceGag={enhanceGag}
               SYSTEM_VERSION={SYSTEM_VERSION}
               isAssembling={isAssembling}
-               regenerateImage={regenerateImage}
+               regenerateImage={() => runManualStep(4, regenerateImage)}
               openAIImageQuality={openAIImageQuality}
               openAIImageSize={openAIImageSize}
               setOpenAIImageSize={setOpenAIImageSize}

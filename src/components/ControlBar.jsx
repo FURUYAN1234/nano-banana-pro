@@ -38,6 +38,8 @@ export default function ControlBar({
   emergencyStopActive = isApiProcessing,
   onStopApiProcessing,
   handleFullAutoToggle,
+  fullAutoQueuedStep = 0,
+  getManualWorkflowRun,
   isFullAutoMode,
   autoSaveVerified = false,
   onAutoSaveVerified,
@@ -53,7 +55,10 @@ export default function ControlBar({
   };
   const requestMode = mode => {
     if (!apiKey || isAborting || operationLocked) return;
-    if (!autoSaveVerified) setPendingMode(mode);
+    if (!autoSaveVerified) {
+      const manualRun = mode === 'fullAuto' ? getManualWorkflowRun?.() ?? null : null;
+      setPendingMode({ mode, manualRun });
+    }
     else if (mode === 'endless') setEndless(true);
     else handleFullAutoToggle();
   };
@@ -137,9 +142,9 @@ export default function ControlBar({
           {/* フルオートボタン */}
           <button
             disabled={!apiKey || isAborting || operationLocked}
-            aria-pressed={Boolean(isFullAutoMode)}
-            onClick={() => {if(!operationLocked)isFullAutoMode ? handleFullAutoToggle() : requestMode('fullAuto');}}
-            title="途中までの内容があれば未完了のSTEPから再開。生成中に押すと通信と自動進行を中断。1作品の完了後は自動OFFになり、もう一度ONにすると新しい作品を開始します。"
+            aria-pressed={Boolean(isFullAutoMode || fullAutoQueuedStep)}
+            onClick={() => { if (!operationLocked) (isFullAutoMode || fullAutoQueuedStep) ? handleFullAutoToggle() : requestMode('fullAuto'); }}
+            title="手動処理中は、その完了後の全自動を予約できます。予約中に押すと予約を解除します。全自動の実行中に押すと通信と自動進行を中断します。"
             style={{ color: isFullAutoMode ? (isAborting ? '#ffffff' : '#dc2626') : '#ffffff' }}
             className={`min-w-[160px] flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl text-sm font-black tracking-widest transition-all duration-100 border-2 border-b-4 select-none shrink-0 active:border-b-2 active:translate-y-0.5 ${
               isFullAutoMode
@@ -148,7 +153,7 @@ export default function ControlBar({
             } ${!apiKey && !isAborting ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
             {isFullAutoMode ? (isAborting ? <Loader2 size={14} className="animate-spin" /> : <Square size={14} fill="currentColor" />) : <Zap size={14} />}
-            {isFullAutoMode ? (isAborting ? '停止処理中...' : '⚡ 全自動モード（フルオート） ON') : '⚡ 全自動モード（フルオート） OFF'}
+            {fullAutoQueuedStep ? `⚡ フルオート予約中（STEP${fullAutoQueuedStep}）` : isFullAutoMode ? (isAborting ? '停止処理中...' : '⚡ 全自動モード（フルオート） ON') : '⚡ 全自動モード（フルオート） OFF'}
           </button>
           
 
@@ -159,7 +164,7 @@ export default function ControlBar({
             <span className="whitespace-normal text-slate-300 font-bold">💡 全自動モード（フルオート）の使い方：</span>
             <span className="whitespace-normal">・全自動をONにしてキャラシートを追加するか、人物設定を貼り付けて欄の外を押すと、STEP2が始まります。素材の認識中や認識後にもONにできます。</span>
             <span className="whitespace-normal">・新しい作品はニュースから生成します。OpenAIではSTEP2の「全自動のコマ数」で「自動」か4〜8コマを選びます。Geminiは4コマです。</span>
-            <span className="whitespace-normal">・同じボタンで停止し、再度ONにすると未完了のSTEPから再開します。手動で進めた台本・プロンプトも引き継ぎます。</span>
+            <span className="whitespace-normal">・手動のSTEP2・3・4の実行中にONにすると、完了を待って引き継ぎます。予約中に同じボタンを押すと予約を解除できます。</span>
             <span className="whitespace-normal">・台本まであればSTEP3、プロンプトまであればSTEP4へ進みます。通信を止めた工程は再実行し、STEP2の再開では入力した題材・設定を保持します。</span>
             <span className="whitespace-normal">・1作品の完了後に再度ONにすると新しい作品を開始します。途中から新しく作り直す場合は「シナリオ（STEP2）からやり直す」を使います。</span>
             <span className="whitespace-normal">・「連続ループ生成」をONにすると、自動生成完了後に自動で次の作品（別のシナリオ）を永遠に作り続けます。</span>
@@ -169,13 +174,13 @@ export default function ControlBar({
       
       <FallbackChainViewer analysisModelId={analysisModelId} scenarioModelId={scenarioModelId} promptModelId={promptModelId}
         isOpen={showFallbackChain} onClose={() => setShowFallbackChain(false)} />
-      {pendingMode && <AutoSaveStartDialog mode={pendingMode} onCancel={() => setPendingMode(null)} onConfirm={() => {
-        const mode = pendingMode;
+      {pendingMode && <AutoSaveStartDialog mode={pendingMode.mode} onCancel={() => setPendingMode(null)} onConfirm={() => {
+        const { mode, manualRun } = pendingMode;
         setPendingMode(null);
         if (!apiKey || isAborting || operationLocked) return;
         onAutoSaveVerified?.();
         if (mode === 'endless') setEndless(true);
-        else if (!isFullAutoMode) handleFullAutoToggle();
+        else if (!isFullAutoMode) handleFullAutoToggle(manualRun);
       }} />}
 
     </div>
