@@ -1,3 +1,7 @@
+# v8.5.4 release candidate
+
+Full Auto can be queued during manual STEP2, STEP3 and STEP4 operations. It continues with the completed scenario or drawing prompt, or saves the current image once. See the [v8.5.4 release notes](docs/releases/v8.5.4.md) and page 29 of the operating guide.
+
 # v8.5.3 release candidate
 
 The Windows launcher checks for a working Python environment before preparing CLIP export. It can reuse a verified environment installed by AI Tracer Nazori-kun. Users can start the Windows distribution with the regular batch file and save CLIP files through STEP4. See the [v8.5.3 release notes](docs/releases/v8.5.3.md).
