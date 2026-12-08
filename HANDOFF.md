@@ -1,3 +1,7 @@
+# v8.5.5 release candidate
+
+The toolbar has distinct standalone and five-app skill menus. Both expose their ZIP and Japanese installation and use guide. The five-app menu lists the participating apps and roles. See the [release notes](docs/releases/v8.5.5.md) and the two production skill guides in the README.
+
 # v8.5.4 release candidate
 
 Full Auto can be queued during manual STEP2, STEP3 and STEP4 operations. It continues with the completed scenario or drawing prompt, or saves the current image once. See the [v8.5.4 release notes](docs/releases/v8.5.4.md) and page 29 of the operating guide.
