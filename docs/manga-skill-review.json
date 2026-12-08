@@ -1,36 +1,36 @@
 {
   "format": 1,
-  "version": "8.5.3",
+  "version": "8.5.4",
   "skillSha256": "df946ba005b2763519335cb7668b65c349e2bfd6e736adf5e52d09c750648c2a",
-  "reviewedSince": "2026-12-07T12:50:51.090Z",
-  "reviewedAt": "2026-12-07T21:26:58.569Z",
+  "reviewedSince": "2026-12-07T21:26:58.569Z",
+  "reviewedAt": "2026-12-08T03:46:54.242Z",
   "sources": [
-    "Reviewed the connected panel-break and independent lettering layer findings accepted for v8.5.2.",
-    "Reviewed the Windows bootstrap, CLIP conversion and both directions of cross-app runtime reuse against the maintained production skill."
+    "Reviewed the STEP2 verified category handoff and related checks for manual and ongoing browser operations.",
+    "Compared the production skill use of accepted scenario, ordered pages and saved manuscript with the changed interactive workflow."
   ],
   "findings": [
     {
       "disposition": "already_covered",
-      "observation": "The latest production issue concerns selection of a Windows Python runtime before CLIP export.",
-      "rule": "Use the documented Windows launcher to prepare the local app and use the regular STEP4 export flow.",
-      "reason": "Runtime discovery does not change the user-facing procedure, the production contract, or the CLI and MCP entry points."
+      "observation": "A queued browser Full Auto operation advances the current work after a manual STEP2 or STEP3 operation succeeds.",
+      "rule": "Use the accepted scenario and avoid generating the same proposal twice.",
+      "reason": "The skill already requires a single accepted scenario and prevents duplicate generation. The changed manual control is explained in the operating manual."
     },
     {
       "disposition": "not_generalized",
-      "observation": "The original check used runtime already prepared by a second application on the same PC.",
-      "rule": "Keep optional app-to-app runtime discovery an implementation detail of Windows setup.",
-      "reason": "The production skill must also work with a fresh standalone installation."
+      "observation": "The reported case started from two particular news categories, while the same control is available for manual generation with other inputs.",
+      "rule": "Keep category choice and scenario evidence specific to the requested work.",
+      "reason": "The bug and repair concerned the action timing, independent of the selected categories or story."
     }
   ],
   "checks": [
     {
-      "name": "Installed runtime reuse and retained CLIP export",
-      "evidence": "The repair was exercised in both directions with native Windows launchers. The resulting CLIP files were saved and read back, and the application defaults did not change.",
+      "name": "Production path and state tests",
+      "evidence": "Existing MCP and workflow tests on the isolated c601d625 full-auto change passed. Browser OpenAI run 0936169a transferred a successful scenario through one STEP3 and one STEP4 run.",
       "result": "passed"
     },
     {
-      "name": "Distributed production entry points",
-      "evidence": "The candidate skill content hash matches the checked v8.5.2 skill, including its Windows startup helpers and MCP compatibility contract.",
+      "name": "Bundled skill source",
+      "evidence": "The normalized skill content and supporting resource digest match the v8.5.3 reviewed skill.",
       "result": "passed"
     }
   ]
