@@ -76,13 +76,13 @@ The monochrome sample uses open floor to lead the eye from the people to the cab
 
 ## Introduction video / 紹介動画
 
-**v8.4.2 full narrated guide, 21 chapters, 19 min 26 sec / v8.4.2 ナレーション付き全機能ガイド、全21章・19分26秒**
+**Windows v8.5.2 full narrated guide, 23 chapters, 20 min 50 sec / Windows版 v8.5.2 対応のナレーション付き全機能ガイド、全23章・20分50秒**
 
-[Watch the v8.4.2 guide on YouTube / v8.4.2の全機能ガイドをYouTubeで見る](https://youtu.be/gduu22f3zFc)
+[Watch the Windows v8.5.2 guide on YouTube / Windows版 v8.5.2 の全機能ガイドをYouTubeで見る](https://www.youtube.com/watch?v=4063CDrdPUo)
 
-The guide follows a page from character setup and the STEP2 panel-count choice through drawing, review, and saving. It shows how to verify a Windows launcher save and how to confirm the finished PNG in the browser's download folder. Later chapters cover layered SVG and PSD, multipage MCP production, and optional integrations. / 人物の登録、STEP2のコマ数指定から、作画・原稿の確認・保存までを追います。Windowsランチャーでの直接保存と、ブラウザーのダウンロード先で完成PNGを確認する手順を紹介します。後半はレイヤー付きSVG・PSDや、MCPでの複数ページ制作、必要に応じたアプリ連携を扱います。
+The guide follows the app from the first Windows launch and character setup through scenario, drawing, review, and export. It shows how to save PNG, layered SVG and PSD, and CLIP, then edit the saved page in CLIP STUDIO PAINT. The later chapters cover full automation, multipage MCP production, and the five-app workflow. / Windows版の初回起動と人物・素材の登録から、台本、作画、見直し、保存までを実画面で紹介します。PNG・レイヤー付きSVG・PSD・CLIPの保存とCLIP STUDIO PAINTでの編集を解説します。後半は全自動、MCPでの複数ページ制作、5アプリ連携を扱います。
 
-[1:13 Check the save method / 保存方法の確認](https://www.youtube.com/watch?v=gduu22f3zFc&t=73s) · [5:41 Draft the scenario / STEP2の台本作成](https://www.youtube.com/watch?v=gduu22f3zFc&t=341s) · [12:14 Check the finished PNG / 完成PNGの確認](https://www.youtube.com/watch?v=gduu22f3zFc&t=734s) · [14:03 Full-auto panel count / 全自動のコマ数指定](https://www.youtube.com/watch?v=gduu22f3zFc&t=843s)
+[2:37 Check where files are saved / 保存先の確認](https://www.youtube.com/watch?v=4063CDrdPUo&t=157s) · [4:58 Write a scenario / STEP2の台本作成](https://www.youtube.com/watch?v=4063CDrdPUo&t=298s) · [9:21 Review the finished page / 完成原稿の確認](https://www.youtube.com/watch?v=4063CDrdPUo&t=561s) · [15:47 Windows setup and CLIP export / Windowsの初回起動とCLIP保存](https://www.youtube.com/watch?v=4063CDrdPUo&t=947s) · [16:35 Edit in CLIP STUDIO PAINT / クリスタで編集](https://www.youtube.com/watch?v=4063CDrdPUo&t=995s) · [17:35 Generate a page automatically / 全自動で1ページを作る](https://www.youtube.com/watch?v=4063CDrdPUo&t=1055s)
 
 **Previous full narrated guide, 30 chapters, 12 min 55 sec / 旧版のナレーション付き全機能ガイド、全30章・12分55秒**
 

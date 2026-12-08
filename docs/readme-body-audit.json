@@ -16,7 +16,7 @@
       "sha256": "10ba395fbca083997a9fc500d4f849be44450c607850fd5094f503efa8783f28"
     }
   ],
-  "readmeSha256": "97c7d4e78bb0c61c8eb200e0a63424034425f9b6aef4bb448b9a3e4fad2847f8",
+  "readmeSha256": "1a58f963732920946909da198fadcddbe1cc9a4f21a51bb8602b2fd5e30994ee",
   "readmeLanguageGaps": [],
   "sourceTree": "48c18e7c28cb3d2efbc16c7bee9016184a4473fd",
   "publicTree": "62bd77a622768349a9ffd3a8292c19b3f416c07a",
@@ -45,7 +45,7 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Reviewed all bilingual README section headings and the full 8.5.2 body diff. The placement example assigns the projecting outline to its source pose and preserves receiving actions and dialogue. Windows instructions explain separate CLIP balloon shape and raster lettering, plus editable PSD and SVG text. Existing examples, setup sequence, and pricing sources are retained.",
+  "findings": "Reviewed all bilingual README section headings and the full 8.5.2 body diff. The placement example assigns the projecting outline to its source pose and preserves receiving actions and dialogue. Windows instructions explain separate CLIP balloon shape and raster lettering, plus editable PSD and SVG text. Existing examples, setup sequence, and pricing sources are retained. The current introduction linked from the README is the published 23-chapter Windows v8.5.2 guide. The timestamps were checked against the delivered video, and the older guides, existing links and other sections were retained.",
   "manualFindings": "Reviewed all three 8.5.2 PDF deliverables and version labels during layer export QA. The operating manual records separate balloon shape and lettering and how to select both for grouped movement. Its nearby Windows setup, artwork layers and metadata steps remain present. The two API setup guides retain their procedure.",
   "pricingReview": {
     "version": "8.5.2",
