@@ -6,12 +6,14 @@ const manuals = [
   ['full-manual', 'super-furu-ai-4koma-full-manual-2026-10-01.pdf'],
   ['openai-api-guide', 'openai-api-beginner-guide-2026-09-30.pdf'],
   ['gemini-api-guide', 'gemini-api-beginner-guide-2026-10-01.pdf'],
+  ['manga-standalone-skill-guide', 'manga-standalone-skill-guide-ja.pdf'],
+  ['manga-five-app-skill-guide', 'manga-five-app-skill-guide-ja.pdf'],
 ];
 
-test('README has exactly three image buttons that open the corresponding PDF', () => {
+test('README has an image button that opens the PDF for each public manual', () => {
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-  const buttons = [...readme.matchAll(/\[!\[([^\]]+)\]\((docs\/assets\/(?:full-manual|openai-api-guide|gemini-api-guide)-button\.png)\)\]\(([^)]+)\)/g)];
-  assert.equal(buttons.length, 3);
+  const buttons = [...readme.matchAll(/\[!\[([^\]]+)\]\((docs\/assets\/(?:full-manual|openai-api-guide|gemini-api-guide|manga-standalone-skill-guide|manga-five-app-skill-guide)-button\.png)\)\]\(([^)]+)\)/g)];
+  assert.equal(buttons.length, manuals.length);
   for (const [slug, filename] of manuals) {
     const button = buttons.find(([, , asset]) => asset === `docs/assets/${slug}-button.png`);
     assert.ok(button, `${slug} image button exists`);

@@ -57,7 +57,7 @@ export function collectReadmeEvidenceForArchive(appRoot,archive) {
   return {
     pricingSourceSha256: sha256(['src/lib/openai-image-settings.js', 'src/lib/gemini-image-settings.js', 'src/config/openai-scenario-models.json', 'src/lib/gemini-model-routes.js'].map((name) => readFileSync(join(root, name), 'utf8')).join('\n')),
     manualVersion: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version,
-    manualSourceSha256: sha256(['docs/manuals/build_manuals.py', 'docs/manuals/build_openai_guide.py'].map((name) => readFileSync(join(root, name), 'utf8')).join('\n')),
+    manualSourceSha256: sha256(['docs/manuals/build_manuals.py', 'docs/manuals/build_openai_guide.py', 'docs/manuals/build_skill_guides.py', 'docs/manuals/skill-guides-ja.json'].map((name) => readFileSync(join(root, name), 'utf8')).join('\n')),
     manualFiles: readdirSync(join(root, 'public/downloads')).filter((name) => /(?:guide|manual).*\.pdf$/.test(name)).sort().map((name) => ({ name, sha256: sha256(readFileSync(join(root, 'public/downloads', name))) })),
     readmeSha256: sha256(readme),
     readmeLanguageGaps: findReadmeLanguageGaps(readme),

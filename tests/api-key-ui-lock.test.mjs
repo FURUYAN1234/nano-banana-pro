@@ -33,11 +33,21 @@ test('both API dialogs group the operation and provider PDFs under a deployment 
       assert.match(group,/漫画シナリオ制作スキルを取得/);
       assert.match(group,/1ページ〜長編のシナリオをAIと相談するためのスキルです。通常の手動制作には必須ではありません。/);
       assert.doesNotMatch(group,/単ページ制作には不要/);
-      assert.equal((group.match(/<a /g) || []).length, guides.length+1);
+      const skillPdf = 'manga-standalone-skill-guide-ja.pdf';
+      assert.ok(group.includes(`href="/nano-banana-pro/downloads/${skillPdf}" download="${skillPdf}"`));
+      assert.equal((group.match(/<a /g) || []).length, guides.length + 2);
       assert.ok(group.indexOf(guides[0]) < group.indexOf(guides[1]));
       assert.ok(group.indexOf(guides[1]) < group.indexOf(guides[2]));
       assert.ok(group.indexOf(guides[2]) < group.indexOf('SuperFURU-Manga-Skill.zip'));
     }
+    const { FiveAppSkillDownloadLink } = await server.ssrLoadModule('/src/components/MangaSkillDownloadLink.jsx');
+    const five = renderToStaticMarkup(React.createElement(FiveAppSkillDownloadLink));
+    for (const name of ['物語バズメーカー', 'AI Story Maker', 'AI Character Sheet Maker', 'Super FURU AI 4-koma System', 'AI Comic Translation Tool']) {
+      assert.ok(five.includes(name));
+    }
+    const zip = five.indexOf('https://drive.google.com/file/d/1cX8apE5aQYUSWFZt4WlA2XmlQBr7xMsd/view');
+    const pdfLink = five.indexOf('href="/nano-banana-pro/downloads/manga-five-app-skill-guide-ja.pdf" download="manga-five-app-skill-guide-ja.pdf"');
+    assert.ok(zip >= 0 && pdfLink > zip, 'five-app PDF is below the ZIP and downloads under the deployment base path');
     const pdf = await readFile(new URL('../public/downloads/openai-api-beginner-guide-2026-09-30.pdf', import.meta.url));
     assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
   } finally {

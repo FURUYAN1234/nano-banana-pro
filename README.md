@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.5.4** / 現在のソース版: **v8.5.4**
+> Current source version: **v8.5.5** / 現在のソース版: **v8.5.5**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -28,6 +28,16 @@ The launcher displays its current stage: checking for updates, downloading, extr
 Demo URL / デモサイト: [https://furuyan1234.github.io/nano-banana-pro/](https://furuyan1234.github.io/nano-banana-pro/)
 
 [![Read the note article: features, examples and getting started / note記事で特徴・作例・始め方を読む](docs/assets/note-article-button.png)](https://note.com/happy_duck780/n/ndf063558c1f5)
+
+### Production skill guides / 制作スキルの説明書（PDF）
+
+Use the standalone skill to draft a scenario or produce pages with this app's local MCP. Use the five-app skill when you want to connect research, scripting, character reference sheets, drawing and translation. Both guides cover installation, the first request, checking accepted pages, and saving. / 台本だけの相談や漫画アプリ単体のMCP作画には単体版、題材調査・台本・人物設定・作画・翻訳をつなぐ場合は5アプリ連携版を使います。両方の説明書で、導入、最初の依頼、採用原稿の確認、保存を案内します。
+
+[![Open the standalone production skill guide PDF / 単体アプリの制作スキル説明書PDFを開く](docs/assets/manga-standalone-skill-guide-button.png)](https://furuyan1234.github.io/nano-banana-pro/downloads/manga-standalone-skill-guide-ja.pdf)
+
+[![Open the five-app production skill guide PDF / 5アプリ連携の制作スキル説明書PDFを開く](docs/assets/manga-five-app-skill-guide-button.png)](https://furuyan1234.github.io/nano-banana-pro/downloads/manga-five-app-skill-guide-ja.pdf)
+
+In the app toolbar, open either skill menu to find its ZIP and PDF. The five-app menu lists each app and its role. / アプリ上部のスキルボタンを開くと、対応するZIPとPDFへ進めます。5アプリ連携版では対象アプリと役割も確認できます。
 
 ### Character text without reference images / 人物参照画像なしの人物設定
 
@@ -1198,6 +1208,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.5.5 (2026-12-08)
+- **[Fix & UX]** Add PDF guides for the standalone and five-app production skills / 単体と5アプリ連携の制作スキル説明書を追加
 
 ### v8.5.4 (2026-12-08)
 - **[Fix & UX]** Full Auto can be queued during manual steps 2, 3 and 4. It continues from the finished scenario or drawing prompt and saves the current image once. / 手動のSTEP2・3・4の処理中にもフルオートを予約できます。STEP2は作成した台本を、STEP3は構築した描画指示を引き継ぎます。STEP4は生成中の画像を一度だけ保存します。

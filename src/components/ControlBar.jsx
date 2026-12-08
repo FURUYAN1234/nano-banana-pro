@@ -4,7 +4,7 @@ import { Check, RefreshCw, Zap, Square, Loader2 } from 'lucide-react';
 import { AutoSaveStartDialog } from './AutoSaveGuide';
 import DiagnosticLogPanel from './DiagnosticLogPanel';
 import FallbackChainViewer from './FallbackChainViewer';
-import MangaSkillDownloadLink from './MangaSkillDownloadLink.jsx';
+import MangaSkillDownloadLink, { FiveAppSkillDownloadLink } from './MangaSkillDownloadLink.jsx';
 
 export function EmergencyStopButton({ isApiProcessing = false, workReady = false, savingFormat, onStopApiProcessing }) {
   if (!workReady && !isApiProcessing) return null;
@@ -72,6 +72,7 @@ export default function ControlBar({
       {typeof document !== 'undefined' && createPortal(<nav className="workflow-document-tools" inert={savingFormat ? true : undefined} aria-label="制作ガイドとスキル">
         <div className="workflow-document-links">
         <MangaSkillDownloadLink />
+        <FiveAppSkillDownloadLink />
         <a href="https://github.com/FURUYAN1234/nano-banana-pro/blob/main/mcp/README.md" target="_blank" rel="noopener noreferrer" className="manga-skill-download-link">MCP導入ガイド</a>
         <a href={`${import.meta.env.BASE_URL}downloads/super-furu-ai-4koma-full-manual-2026-10-01.pdf`}
           target="_blank" rel="noreferrer" className="manual-link-button workflow-manual-link">使い方マニュアル</a>
