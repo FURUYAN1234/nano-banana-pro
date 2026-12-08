@@ -383,7 +383,6 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const isEndlessModeRef = useRef(false);
   const [fullAutoPanelCount, setFullAutoPanelCount] = useState(null);
   const [fullAutoQueuedStep, setFullAutoQueuedStep] = useState(0);
-  const manualWorkflowRunRef = useRef(null);
   const [fullAutoStep, setFullAutoStep] = useState(0); // 0=待機, 2=STEP2, 3=STEP3, 4=STEP4
   // eslint-disable-next-line no-unused-vars
   const [fullAutoCountdown, setFullAutoCountdown] = useState(0); // カウントダウン表示用
@@ -508,8 +507,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
   const invalidateScenarioRun = (reason = '中断（入力変更・リセット時点）') => {
     finishScenarioTiming(scenarioRunEpochRef.current, reason);
-    if (manualWorkflowRunRef.current?.queued) setFullAutoQueuedStep(0);
-    manualWorkflowRunRef.current = null;
+    if (scenarioRunEpochRef.manualRun?.queued) setFullAutoQueuedStep(0);
+    scenarioRunEpochRef.manualRun = null;
     scenarioRunEpochRef.resume = null;
     scenarioRunEpochRef.current += 1;
     invalidatePromptAssembly();
@@ -3620,18 +3619,18 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   };
 
   const runManualStep = async (step, execute) => {
-    if (manualWorkflowRunRef.current?.queued) return null;
+    if (scenarioRunEpochRef.manualRun?.queued) return null;
     const resultPromise = execute();
     // STEP2 reserves a new epoch synchronously when the manual request starts.
     const run = { step, epoch: scenarioRunEpochRef.current, queued: false };
-    manualWorkflowRunRef.current = run;
+    scenarioRunEpochRef.manualRun = run;
     let result;
     try {
       result = await resultPromise;
       return result;
     } finally {
-      if (manualWorkflowRunRef.current === run) {
-        manualWorkflowRunRef.current = null;
+      if (scenarioRunEpochRef.manualRun === run) {
+        scenarioRunEpochRef.manualRun = null;
         if (run.queued) {
           setFullAutoQueuedStep(0);
           const accepted = Boolean(result) && run.epoch === scenarioRunEpochRef.current;
@@ -3651,14 +3650,14 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }
   };
 
-  const getManualWorkflowRun = () => manualWorkflowRunRef.current;
+  const getManualWorkflowRun = () => scenarioRunEpochRef.manualRun;
 
   const handleFullAutoToggle = async (requestedRun = null) => {
     if (isFullAutoMode || isFullAutoModeRef.current) {
       stopApiProcessing();
       return;
     }
-    const manualRun = manualWorkflowRunRef.current;
+    const manualRun = scenarioRunEpochRef.manualRun;
     if (requestedRun && manualRun !== requestedRun) {
       showStatus('確認中に処理が終了しました。続ける場合は、進捗を確認してフルオートを押してください。');
       return;

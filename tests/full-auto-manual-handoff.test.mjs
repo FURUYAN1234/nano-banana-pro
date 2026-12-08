@@ -19,8 +19,7 @@ function setup() {
     isFullAutoMode: false,
     isFullAutoModeRef: { current: false },
     isEndlessModeRef: { current: false },
-    manualWorkflowRunRef: { current: null },
-    scenarioRunEpochRef: { current: 5 },
+    scenarioRunEpochRef: { current: 5, manualRun: null },
     isSearching: false, isEnhancing: false, isAssembling: false, isGeneratingImage: false,
     isInspectingPanels: false, isFixingPolicy: false, is360CameraWorking: false, policyAutoRetrying: false,
     fullAutoAbortRef: { current: false },
@@ -52,7 +51,7 @@ for (const step of [2, 3, 4]) {
     assert.equal(await active, original);
     assert.deepEqual(calls.filter(([kind]) => kind === 'queue'), [['queue', step], ['queue', 0]]);
     assert.equal(calls.filter(([kind]) => kind === 'trigger').length, step === 4 ? 0 : 1);
-    assert.equal(state.manualWorkflowRunRef.current, null);
+    assert.equal(state.scenarioRunEpochRef.manualRun, null);
   });
 }
 
@@ -61,7 +60,7 @@ test('failed, cancelled, superseded and unconfirmed requests cannot start anothe
     const { state, calls } = setup();
     let finish;
     const active = state.runManualStep(2, () => new Promise(resolve => { finish = resolve; }));
-    const requestedRun = state.manualWorkflowRunRef.current;
+    const requestedRun = state.scenarioRunEpochRef.manualRun;
     if (action !== 'late confirmation') await state.handleFullAutoToggle();
     if (action === 'cancelled') await state.handleFullAutoToggle();
     if (action === 'superseded') state.scenarioRunEpochRef.current++;
@@ -69,7 +68,7 @@ test('failed, cancelled, superseded and unconfirmed requests cannot start anothe
     await active;
     if (action === 'late confirmation') await state.handleFullAutoToggle(requestedRun);
     assert.equal(calls.some(([kind]) => kind === 'trigger'), false, action);
-    assert.equal(state.manualWorkflowRunRef.current, null, action);
+    assert.equal(state.scenarioRunEpochRef.manualRun, null, action);
   }
 });
 

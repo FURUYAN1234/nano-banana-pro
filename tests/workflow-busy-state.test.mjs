@@ -64,7 +64,6 @@ function harness(overrides = {}) {
     isAssembling: false, isAnalyzing: false, isInspectingPanels: false, experimentalEnabled: false,
     get scenarioMode() { return this.experimentalEnabled ? 'experimental-manga' : 'four-panel'; },
     scenarioRunEpochRef: { current: 0 }, promptAssemblyRunRef: { current: 0 }, getWorkflowStep,
-    manualWorkflowRunRef: { current: null },
     promptAssemblyAbortRef: { current: null }, fullAutoAbortRef: { current: false },
     isFullAutoModeRef: { current: false }, qualityRetryAbortRef: { current: false },
     fullAutoPanelCount: null,
