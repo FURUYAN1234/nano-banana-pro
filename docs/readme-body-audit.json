@@ -16,7 +16,7 @@
       "sha256": "afbf4013893c3fb7a0786470635e98d6b927d307026a85ad81759ccaad6c7972"
     }
   ],
-  "readmeSha256": "566ea24a034ee5b3eafb67160919762815a3ba7d817d27311463141c8db7e75d",
+  "readmeSha256": "86f04b524b7bfaa95deccb225a7adce94bdcb1bad04a32c58d9bda5c813e5d68",
   "readmeLanguageGaps": [],
   "sourceTree": "33328a66a3e2d78e62767c3432042894867169b8",
   "publicTree": "2e29335e8a2deb9753fc95f45e263eaef70ade43",
@@ -45,7 +45,7 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Compared all current README headings and the content diff against v8.5.2. Only the current version, CLIP runtime reuse instructions, version history, and pricing verification date changed. The setup, editor and save steps, repository links, usage terms, and examples retained their existing text.",
+  "findings": "Compared all current README headings and the content diff against v8.5.2. Only the current version, CLIP runtime reuse instructions, version history, and pricing verification date changed. The setup, editor and save steps, repository links, usage terms, and examples retained their existing text. The introduction and six chapter links were compared with the published 23-chapter Windows v8.5.2 guide. The other guides and existing sections are retained.",
   "manualFindings": "Rebuilt and checked all three PDF files for the candidate version. The body text of both API guides matches the v8.5.2 PDF guides after version and date normalization. In the 57-page operating manual the only substantive text change is on page 43, where the Windows setup now describes how a compatible existing Python environment is reused. Page counts, link annotation counts, and the shape and lettering instructions remain present.",
   "pricingReview": {
     "version": "8.5.3",
