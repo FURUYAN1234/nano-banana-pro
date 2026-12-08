@@ -1,26 +1,34 @@
 {
   "pricingSourceSha256": "8eb1fa04260fc756da77fafea8721f55e959a3a703b71c7337ba12b2748ac0d7",
-  "manualVersion": "8.5.4",
-  "manualSourceSha256": "7a55c968d8c35c585dabb00bc43d877e1632ec687fbdad7ba9d13627cb382a01",
+  "manualVersion": "8.5.5",
+  "manualSourceSha256": "3e6c0e5823b8be28c60e5ebc0fde32f71b4cc0b0458358a9b21ef5ce3245d148",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "43051133c8664762aeb69d293411fc6e2eb685701e9bf527af290c98940a136b"
+      "sha256": "27ecc2767dcc72ec49c25734b50d8e9d68361b64ef658ee85790ca89097f57c8"
+    },
+    {
+      "name": "manga-five-app-skill-guide-ja.pdf",
+      "sha256": "279ffe78f6687def64101953b2e6e9b0414d09fa107cf7a95216f5a087cb6228"
+    },
+    {
+      "name": "manga-standalone-skill-guide-ja.pdf",
+      "sha256": "f783b7e261ce6e321f2207a8a661872ef2bf469290455dd5034ca42a7fa2dc27"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "ab17b49216cdff1b2fdd13c45abf97a08e265c20932fc6c0db0e5f966cca945c"
+      "sha256": "ba4f572a1a76ff2165d60ee71a829c24ba8a55c106710ca6bb5e3a5ed9102f51"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "88e16562b9c0ed2a49109b022e7c8f17038d80bf5a291d897a4bf675e4012151"
+      "sha256": "26242f36903a89191af18b1d7b80217778124c6bfe362fde4df7b84b6f610fef"
     }
   ],
-  "readmeSha256": "2e21bbe9910acd50b0fc5b7a159cef0151cbcdea1069d4d12db7cde209780336",
+  "readmeSha256": "b30d47a996cf780c5a8a969fc91dbf25cc581988818bd4b7b6502b5cdbbf663d",
   "readmeLanguageGaps": [],
-  "sourceTree": "939299250ecd56060cf9ebc5afa3e065bde5f872",
-  "publicTree": "63e3f6b837e65e38ea1bcb2eb7ad9629692a3164",
-  "packageSha256": "930d69afc1ee8eedc1a06fb7c8387f5301de23527f9c6e768deb51ae38fc88aa",
+  "sourceTree": "ed1c855f1580405609956b758104e95817e84f3c",
+  "publicTree": "8c2c2271bd68f6695947a2b6a7b0efde17562653",
+  "packageSha256": "131f9b0874e6ce80458493c3f083771f4d0bd6fdc71cae0419de144078c98a88",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -45,11 +53,11 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Reviewed the 21 README sections and compared the candidate body with v8.5.3. The changed Full Auto controls row explains how to queue and cancel each manual step. The source version and history also changed. The introduction video, all prior README links, the setup path, the Windows CLIP instructions, and the use and export instructions were preserved.",
-  "manualFindings": "Rebuilt three PDFs for v8.5.4. Compared all 88 pages with the v8.5.3 masters for text, page dimensions and link annotations. Page 29 of the operating manual contains the only substantive text change. The page was checked visually for wrapping, spacing and footer version.",
+  "findings": "Reviewed the existing README headings and compared the v8.5.4 body to the candidate. The new production skill section explains the two entry points and adds two bilingual image buttons linked to the public PDF paths. The prior installation, video, app, export and related links were retained.",
+  "manualFindings": "Rebuilt three existing manuals for v8.5.5 and added two Japanese skill guides. Reviewed all 13 guide pages and the new operating-manual page on the toolbar controls. Compared the unchanged Gemini and OpenAI manual content with v8.5.4 after normalizing the version. Checked the PDF download routes from both menus.",
   "pricingReview": {
-    "version": "8.5.4",
-    "checkedAt": "2026-12-08T03:41:33.9069344Z",
+    "version": "8.5.5",
+    "checkedAt": "2026-12-08T12:03:05.788Z",
     "sourceSha256": "8eb1fa04260fc756da77fafea8721f55e959a3a703b71c7337ba12b2748ac0d7",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
@@ -57,6 +65,6 @@
       "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Rechecked official Standard rates versus the app pricing sources. GPT-6 Luna short context is $0.10 input, $0.01 cached input and $0.50 output per million. GPT Image 2.6 Sunburst image input, cached input and output are $8, $2 and $30 per million. Text input is $5, with cached input at $1.25 per million. Gemini 3.8 Flash is $0.75 input and $3.75 output per million through December. Nano Banana 2.1 is $1.50 input, $7.50 text output and $30 image output per million. Batch and January prices are separate. No rates changed in this version."
+    "findings": "Rechecked the official Standard pricing: GPT-6 Luna $0.10 input, $0.01 cached input and $0.50 output; GPT Image 2.6 Sunburst $5 text input and $1.25 cached, $8 image input, $2 cached and $30 image output; Gemini 3.8 Flash $0.75 input and $3.75 output through December; Nano Banana 2.1 $1.50 input, $7.50 text output and $30 image output, per million tokens. Batch and future-date rates are separate. The app pricing source was unchanged."
   }
 }

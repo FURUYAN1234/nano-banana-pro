@@ -1,36 +1,36 @@
 {
   "format": 1,
-  "version": "8.5.4",
+  "version": "8.5.5",
   "skillSha256": "df946ba005b2763519335cb7668b65c349e2bfd6e736adf5e52d09c750648c2a",
-  "reviewedSince": "2026-12-07T21:26:58.569Z",
-  "reviewedAt": "2026-12-08T03:46:54.242Z",
+  "reviewedSince": "2026-12-08T03:46:54.242Z",
+  "reviewedAt": "2026-12-08T12:03:05.788Z",
   "sources": [
-    "Reviewed the STEP2 verified category handoff and related checks for manual and ongoing browser operations.",
-    "Compared the production skill use of accepted scenario, ordered pages and saved manuscript with the changed interactive workflow."
+    "Read the published v8.5.4 standalone skill ZIP and the existing public five-app ZIP from Drive.",
+    "Reviewed the user correction that the PDF download action was below the visible portion of the initial screenshot."
   ],
   "findings": [
     {
       "disposition": "already_covered",
-      "observation": "A queued browser Full Auto operation advances the current work after a manual STEP2 or STEP3 operation succeeds.",
-      "rule": "Use the accepted scenario and avoid generating the same proposal twice.",
-      "reason": "The skill already requires a single accepted scenario and prevents duplicate generation. The changed manual control is explained in the operating manual."
+      "observation": "The standalone and five-app packages already teach installation, explicit skill selection and safe MCP handoff.",
+      "rule": "Keep the public production rules aligned with each released skill package.",
+      "reason": "The new PDF and toolbar make these procedures easier to find without altering the production logic or adding personal defaults."
     },
     {
       "disposition": "not_generalized",
-      "observation": "The reported case started from two particular news categories, while the same control is available for manual generation with other inputs.",
-      "rule": "Keep category choice and scenario evidence specific to the requested work.",
-      "reason": "The bug and repair concerned the action timing, independent of the selected categories or story."
+      "observation": "The PDF button needed an explicit download label and a screenshot including the bottom of the menu.",
+      "rule": "Use an explicit PDF action label for this toolbar.",
+      "reason": "This is a navigation and documentation change. It does not justify changing the production skill or adding a new rule."
     }
   ],
   "checks": [
     {
-      "name": "Production path and state tests",
-      "evidence": "Existing MCP and workflow tests on the isolated c601d625 full-auto change passed. Browser OpenAI run 0936169a transferred a successful scenario through one STEP3 and one STEP4 run.",
+      "name": "Published ZIP contents",
+      "evidence": "Read and CRC-checked both public archives and compared their skill identifiers and documented entry points.",
       "result": "passed"
     },
     {
-      "name": "Bundled skill source",
-      "evidence": "The normalized skill content and supporting resource digest match the v8.5.3 reviewed skill.",
+      "name": "Guide and runtime entry",
+      "evidence": "The 13-page pair was rendered and the two live local toolbar entries each returned the expected PDF. The build-stamped MCP, API modal and destination tests passed 13/13.",
       "result": "passed"
     }
   ]
