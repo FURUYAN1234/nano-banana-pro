@@ -1,3 +1,9 @@
+# v8.5.6 release candidate
+
+The Gemini image route uses Nano Banana 3. Single-page projects accept four to eight panels, and book projects can use one to eight panels on a body page. The Gemini page-layout pass fits the result to A4 portrait and removes excess blank space where it can preserve the drawing and text.
+
+Live testing covered a five-panel page with a low camera and panel crossing, 4–8 panel counts, image edits, and review of a saved four-page book. The posted production skill explains the shared page-planning workflow. See the [README](README.md) for installation and output options.
+
 # v8.5.5 release candidate
 
 The toolbar has distinct standalone and five-app skill menus. Both expose their ZIP and Japanese installation and use guide. The five-app menu lists the participating apps and roles. See the [release notes](docs/releases/v8.5.5.md) and the two production skill guides in the README.
