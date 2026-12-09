@@ -179,7 +179,7 @@ test('workflow reserves, copies and sends the same selected reference medium', (
   const plans = [...source.matchAll(/buildOpenAIReferencePlan\(\{([\s\S]*?)\}\)/g)];
   assert.equal(plans.length, 6); // five page paths plus the separate new-original-asset planner
   for (const [, options] of plans) assert.match(options, /\bcolorMode\b/);
-  assert.match(source,/repairPromptSource: isOpenAIEngine \? stripImageReferenceManifest\(currentPrompt\)/);
+  assert.match(source,/repairPromptSource: stripImageReferenceManifest\(currentPrompt\)/);
   assert.match(source,/repairPromptMaxChars: isOpenAIEngine \? getOpenAIPromptBodyBudget\(repairReferencePlan\)/);
 });
 

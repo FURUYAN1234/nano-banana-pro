@@ -7,6 +7,7 @@ import { orderObservedFrames } from './experimental-manga.js';
 import { hasStructuredFrames, pageCompositionRects } from './manga-page-composition.js';
 import { outlinedRegion, panelRowSpans, outsidePanelMatches, regionsFromVisualContours } from './panel-outline.js';
 import { findRuledEditFrames } from './panel-ruled-frames.js';
+import { convertImageDataUrlToPng } from './generated-image-save.js';
 
 const EDIT_STYLES = new Set(['NORMAL', 'POP_ART', 'WATERCOLOR', 'GEKIGA', 'SKETCH', 'CHIBI_GAG']);
 
@@ -35,28 +36,46 @@ function validateRegion(page, region) {
   return selected;
 }
 
-// The input is the complete native panel, never a tiny inset in a page canvas.
+const GEMINI_PANEL_RATIOS = ['1:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','16:9','21:9','1:4','4:1','1:8','8:1']
+  .map(label => { const [width,height]=label.split(':').map(Number); return {label,width,height}; });
+
+function planGeminiPanelCanvas(width,height) {
+  const distance=ratio=>Math.abs(Math.log((width/height)/(ratio.width/ratio.height)));
+  const ratio=GEMINI_PANEL_RATIOS.reduce((best,candidate)=>distance(candidate)<distance(best)?candidate:best);
+  const canvas= fitsPanel(ratio,{width,height}) ? {width,height} : {
+    width:Math.max(width,Math.round(height*ratio.width/ratio.height)),
+    height:Math.max(height,Math.round(width*ratio.height/ratio.width)),
+  };
+  const edge=[1024,2048,4096].find(size=>size>=Math.max(canvas.width,canvas.height));
+  if(!edge) throw new RangeError('対応していない画像サイズです。');
+  return {canvas,
+    editRegion:{x:Math.floor((canvas.width-width)/2),y:Math.floor((canvas.height-height)/2),width,height},
+    imageOptions:{aspectRatio:ratio.label,imageSize:`${edge/1024}K`}};
+}
+
+function usesGeminiPanelPadding(plan) {
+  return plan.provider==='gemini'&&(plan.editRegion.width!==plan.canvas.width||plan.editRegion.height!==plan.canvas.height);
+}
+
 // Provider output resolution is separate from the fixed page replacement box.
+// The original panel pixels are sent at native size, with padding only when Gemini requires it.
 export function createPanelStyleEditPlan(page, region, requestedSize = DEFAULT_OPENAI_IMAGE_SIZE, provider = 'openai') {
   const selected = validateRegion(page, region);
   if (!['openai', 'gemini'].includes(provider)) throw new RangeError('対応していないプロバイダーです。');
-  const edge = provider === 'gemini' ? [1024, 2048, 4096].find(n => n >= Math.max(region.width, region.height)) : undefined;
-  if (provider === 'gemini' ? !edge : requestedSize !== 'auto'
+  const {width,height}=selected;
+  const transport = provider === 'gemini' ? planGeminiPanelCanvas(width,height) : {
+    canvas:{width,height}, editRegion:{x:0,y:0,width,height},
+  };
+  if (provider === 'openai' && requestedSize !== 'auto'
     && !OPENAI_IMAGE_SIZE_OPTIONS.some(option => option.value === requestedSize)) throw new RangeError('対応していない画像サイズです。');
-  const ratio = region.width / region.height;
-  const aspectRatio = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9']
-    .reduce((best, candidate) => {
-      const distance = value => { const [w, h] = value.split(':').map(Number); return Math.abs(Math.log(ratio / (w / h))); };
-      return distance(candidate) < distance(best) ? candidate : best;
-    });
   return Object.freeze({
     provider,
-    ...(provider === 'gemini' ? { imageOptions: Object.freeze({ aspectRatio, imageSize: `${edge / 1024}K` }) } : {}),
+    ...(transport.imageOptions ? { imageOptions: Object.freeze(transport.imageOptions) } : {}),
     page: Object.freeze({ width: page.width, height: page.height }),
     region: Object.freeze(selected),
     size: 'auto',
-    canvas: Object.freeze({ width: region.width, height: region.height }),
-    editRegion: Object.freeze({ x: 0, y: 0, width: region.width, height: region.height }),
+    canvas: Object.freeze(transport.canvas),
+    editRegion: Object.freeze(transport.editRegion),
   });
 }
 
@@ -75,17 +94,26 @@ export function buildPanelStyleEditRequest(paddedSource, plan, { mode = 'style',
   validatePlan(plan);
   if (!['style', 'free'].includes(mode)) throw new RangeError('編集方法は画風または自由入力を指定してください。');
   if (!['color', 'monochrome'].includes(colorMode)) throw new RangeError('カラーまたは白黒を指定してください。');
+  const padding=usesGeminiPanelPadding(plan);
+  const paddedFrame=padding
+    ? `Image 1 is a ${plan.canvas.width} x ${plan.canvas.height} canvas. The complete editable panel starts at (${plan.editRegion.x}, ${plan.editRegion.y}) and is ${plan.editRegion.width} x ${plan.editRegion.height} pixels. The pure white strips outside that rectangle are temporary protected padding. Keep their position, thickness and white color. Keep all drawn content inside the original panel rectangle; do not zoom, reframe, stretch, or add ink in the strips.`
+    : '';
+  const returnInstruction=padding
+    ? 'Return one full corrected canvas at the specified aspect ratio, with the unchanged white strips. The app removes exactly the verified padding before replacing the selected panel.'
+    : 'Return exactly one complete edited panel filling the image. The app fits the whole returned image into the original panel rectangle.';
   if (mode === 'free') {
     if (style !== undefined) throw new RangeError('自由入力と画風の指定は併用できません。');
     if (typeof instruction !== 'string' || !instruction.trim()) throw new Error('修正したい内容を入力してください。');
     return buildImageEditRequest(paddedSource, [
-      'SELECTED PANEL EDIT: the supplied image is the complete selected panel, edge to edge.',
-      `Its source dimensions are ${plan.canvas.width} x ${plan.canvas.height}. Preserve this aspect ratio and the complete panel bounds.`,
+      ...(padding?['SELECTED PANEL EDIT: edit only the selected panel inside the supplied canvas.',paddedFrame]:[
+        'SELECTED PANEL EDIT: the supplied image is the complete selected panel, edge to edge.',
+        `Its source dimensions are ${plan.canvas.width} x ${plan.canvas.height}. Preserve this aspect ratio and the complete panel bounds.`,
+      ]),
       'Apply requested scene and camera changes inside this panel. Do not add page padding or crop its edges.',
       'When moving to a new camera position within the same room, keep its fixed landmarks in place. Draw the surfaces and overlaps seen from that position; do not mirror the old composition.',
       ...(plan.region.outline ? ['Only the outlined artwork is editable. White outside its silhouette or inset cutouts is protected. Keep the visible contour in place.'] : []),
       'USER PANEL INSTRUCTION:', instruction.trim(),
-      'Return exactly one complete edited panel filling the image. The app fits the whole returned image into the original panel rectangle.',
+      returnInstruction,
     ].join('\n'), {colorMode});
   }
   if (instruction !== undefined) throw new RangeError('画風指定と自由入力は併用できません。');
@@ -94,7 +122,7 @@ export function buildPanelStyleEditRequest(paddedSource, plan, { mode = 'style',
     || 'NORMAL: standard Japanese manga ink drawing. Keep identifying facial features and all acting.';
   return buildImageEditRequest(paddedSource, [
     `SELECTED PANEL STYLE EDIT: ${style}. Change only the drawing medium of the single existing panel.`,
-    `The supplied image is the complete ${plan.canvas.width} x ${plan.canvas.height} selected panel, edge to edge. Preserve its aspect ratio and complete composition.`,
+    padding?paddedFrame:`The supplied image is the complete ${plan.canvas.width} x ${plan.canvas.height} selected panel, edge to edge. Preserve its aspect ratio and complete composition.`,
     'Do not add page padding, expand the scene, move or crop the panel boundaries.',
     'Preserve every character identity, age, defining features, hair, skin, costume, character count, object, and spatial relationship. Translate the drawing construction into the selected medium.',
     'Keep the existing Camera/Action, lens, perspective, foreshortening, expressions, gaze and poses. Do not expose hidden faces, straighten a Dutch angle or zoom in.',
@@ -103,7 +131,7 @@ export function buildPanelStyleEditRequest(paddedSource, plan, { mode = 'style',
     colorMode === 'monochrome' ? 'Maintain monochrome ink/paper and the existing skin base distinctions.' : 'Maintain full color and the characters’ identifying colors.',
     'Apply the selected medium to every visible actor, face, hair, garment, prop and background within this panel, without changing the acting or scene.',
     recipe,
-    'Return exactly one complete edited panel filling the image. The app fits the whole returned image into the original panel rectangle.',
+    returnInstruction,
   ].join('\n'), {colorMode});
 }
 
@@ -277,11 +305,23 @@ export async function readPanelStyleEditFrames(sourceDataUrl, count, options = {
 }
 
 export async function preparePanelStyleEdit(sourceDataUrl, region, options = {}) {
-  const { pixels } = await readPixels(sourceDataUrl);
+  // Gemini art is usually delivered as JPEG. Use the same raster as its normal
+  // PNG save before a read-heavy canvas can decode the JPEG differently.
+  const sourcePng=options.provider==='gemini'?await convertImageDataUrlToPng(sourceDataUrl):sourceDataUrl;
+  const { pixels } = await readPixels(sourcePng);
   const plan = createPanelStyleEditPlan(pixels, region, options.requestedSize, options.provider);
-  const before = await panelCrop(sourceDataUrl, region);
+  const before = await panelCrop(sourcePng, region);
+  let sent=before;
+  if(usesGeminiPanelPadding(plan)) {
+    const {image}=await readPixels(before);
+    const {canvas,context}=canvasFor(plan.canvas.width,plan.canvas.height);
+    context.fillStyle='#ffffff';
+    context.fillRect(0,0,canvas.width,canvas.height);
+    context.drawImage(image,plan.editRegion.x,plan.editRegion.y);
+    sent=canvas.toDataURL('image/png');
+  }
   return { sourceImage: sourceDataUrl, plan, before,
-    request: buildPanelStyleEditRequest(before, plan, options) };
+    request: buildPanelStyleEditRequest(sent, plan, options) };
 }
 
 function uniformEdgeStrip({ data, width }, bounds, axis, reverse) {
@@ -358,15 +398,38 @@ export function findPanelEditArtwork(original, region, returned) {
   return returnedBounds;
 }
 
+function readGeminiPanelArtwork(returned,plan) {
+  if(!fitsPanel(returned,plan.canvas)) return null;
+  const {x,y,width,height}=plan.editRegion;
+  const scaleX=returned.width/plan.canvas.width,scaleY=returned.height/plan.canvas.height;
+  const left=Math.round(x*scaleX), top=Math.round(y*scaleY);
+  const right=Math.round((x+width)*scaleX), bottom=Math.round((y+height)*scaleY);
+  const frame={x:0,y:0,width:returned.width,height:returned.height};
+  const requiredStrips=[
+    ['x',false,left],['x',true,returned.width-right],
+    ['y',false,top],['y',true,returned.height-bottom],
+  ];
+  const verified=requiredStrips.every(([axis,reverse,depth])=>{
+    if(depth<2) return true;
+    const strip=uniformEdgeStrip(returned,frame,axis,reverse);
+    const tolerance=Math.max(2,Math.round(depth*.12));
+    return strip?.tone==='white'&&strip.size>=depth-tolerance;
+  });
+  return verified?{x:left,y:top,width:right-left,height:bottom-top}:null;
+}
+
 export async function composePanelStyleEdit(sourceDataUrl, returnedDataUrl, plan) {
   validatePlan(plan);
-  const { pixels: original } = await readPixels(sourceDataUrl);
+  const sourcePng=plan.provider==='gemini'?await convertImageDataUrlToPng(sourceDataUrl):sourceDataUrl;
+  const { pixels: original } = await readPixels(sourcePng);
   if (original.width !== plan.page.width || original.height !== plan.page.height) throw new RangeError('元画像の寸法が修正開始時と一致しません。');
   const { image: returnedImage, pixels: returned } = await readPixels(returnedDataUrl);
   const { canvas: patchCanvas, context: patchContext } = canvasFor(plan.region.width, plan.region.height);
-  const art = findPanelEditArtwork(original, plan.region, returned);
-  const removedMargins = Boolean(art.x || art.y);
-  if (!fitsPanel(art, plan.region)) throw new Error('返された絵の縦横比が元のコマと合いません。絵を切ったり余白を足したりせず、元画像を保持しました。');
+  const art=usesGeminiPanelPadding(plan)&&!fitsPanel(returned,plan.region)
+    ? readGeminiPanelArtwork(returned,plan)
+    : findPanelEditArtwork(original,plan.region,returned);
+  if (!art || !fitsPanel(art, plan.region)) throw new Error('返された絵の縦横比が元のコマと合いません。絵を切ったり余白を足したりせず、元画像を保持しました。');
+  const removedMargins = art.width !== returned.width || art.height !== returned.height;
   patchContext.imageSmoothingEnabled = true;
   patchContext.imageSmoothingQuality = 'high';
   patchContext.drawImage(returnedImage, art.x, art.y, art.width, art.height, 0, 0, patchCanvas.width, patchCanvas.height);

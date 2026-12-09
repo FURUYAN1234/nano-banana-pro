@@ -38,6 +38,33 @@ try {
     assert.equal(v.resolveAutoScenarioMode({scenario:input.scenario.replace(/^PageComposition:.*\n/m,''),panelCountReason:'四つの出来事で伝わる。'}).scenarioMode,'four-panel','legacy four strips remain supported');
   });
 
+  test('Gemini native pages carry a validated six-scene draft into the image workflow', async () => {
+    const sixScene = Array.from({length: 6}, (_, i) =>
+      `[${i + 1}コマ目]\n[Camera: 斜め上から俯瞰]\n[EMOTION: NORMAL]\n状況: ユウが窓辺を確認する。\nユウ「確認${i + 1}」`).join('\n');
+    const gemini = {...input, scenario: sixScene, providerFamily: 'gemini'};
+    const source = m.readExperimentalSource(gemini);
+    const prepared = await m.prepareExperimentalManga(gemini, async () => JSON.stringify({
+      count: 6, layout: 'two_columns', reason: '六場面を並べる',
+      panels: source.panels.map(panel => ({
+        sourcePanel: panel.id, kind: 'anchor', action: panel.text,
+        dialogueIds: panel.dialogueIds, breakout: null, visualEffects: [],
+      })),
+    }));
+    assert.deepEqual(resolvePageWorkflow({
+      experimentalEnabled: true, prepared, prompt: prepared.prompt, input: gemini,
+    }), {kind: 'experimental-manga', count: 6});
+    for (const prompt of [
+      prepared.prompt.replace('[END PAGE FRAME P6]', ''),
+      prepared.prompt.replace('[PAGE FRAME P6 |', '[PAGE FRAME P1 |'),
+      prepared.prompt.replace(/^\[(?:END )?PAGE FRAME P\d+[^\]]*\]\r?\n?/gm, ''),
+    ]) assert.throws(() => resolvePageWorkflow({
+      experimentalEnabled: true, prepared, prompt, input: gemini,
+    }), /場面の欠落・重複/);
+    assert.throws(() => resolvePageWorkflow({
+      experimentalEnabled: true, prepared, prompt: prepared.prompt, input: {...gemini, scenario: sixScene + '!'},
+    }), /STEP3/);
+  });
+
   test('text-only monochrome leads with this page’s story and frames before generic rendering rules',async()=>{
     const scenario=input.scenario.replace('Title: 朝の発見','Title: 朝の発見\nLogline: 風が散らした手紙を窓辺で拾う。');
     const settings={...input,scenario,providerFamily:'chatgpt',imageReferenceCount:0};
@@ -190,6 +217,39 @@ try {
     bleed:[],
   };
 
+  test('Gemini places the authored shots and required crossing before supporting production rules',async()=>{
+    const low='床すれすれの右前方から見上げる広角、時計回り18度のダッチアングル';
+    const high='人物の左後方から、頭より高い位置で俯瞰、望遠100mm';
+    const scenario=scenarioFor(flexibleComposition)
+      .replace('床から見上げる全身',low)
+      .replace('斜め上から俯瞰',high)
+      .replace('ユウが窓を開ける。','ユウが窓を開ける。右腕が左へ動く。袖口だけにモーションブラーを使う。');
+    const authored={...input,scenario};
+    const source=m.readExperimentalSource(authored);
+    const result=await m.prepareExperimentalManga(authored,async()=>JSON.stringify({count:4,layout:'two_columns',
+      reason:'preserve source',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',
+        action:p.text.match(/^状況: (.*)$/m)[1],dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))}));
+    for(const colorMode of ['color','monochrome']) {
+      const options={colorMode,providerFamily:'gemini',hasCharacterReferences:false,geminiVisualDirection:true};
+      const prompt=m.buildExperimentalImagePrompt(result.plan,result.source,options);
+      const sketch=prompt.indexOf('下描き（非印字）');
+      const frames=prompt.indexOf('[PAGE FRAME P1 ');
+      assert.ok(sketch>=0&&sketch<frames&&frames<prompt.indexOf('[TEXT-ONLY CAST]'));
+      assert.match(prompt.slice(sketch,frames),/指定枠越え P1\.left → P2\.right: ユウの右腕と手.*白溝を輪郭の背後で隠し/);
+      assert.equal(prompt.split('[PAGE FRAME P1 ').length,2);
+      const frameOne=prompt.slice(frames,prompt.indexOf('[END PAGE FRAME P1]'));
+      assert.ok(frameOne.includes(low));
+      assert.match(frameOne,/顎\/道具下面.*近遠の尺度差.*ロール/);
+      const frameTwo=prompt.slice(prompt.indexOf('[PAGE FRAME P2 '),prompt.indexOf('[END PAGE FRAME P2]'));
+      assert.ok(frameTwo.includes(high));
+      assert.match(frameTwo,/頭\/肩の上面.*後方.*遠い撮影位置\+長焦点で奥行圧縮/);
+      assert.match(prompt,/方向ブラー（P1のみ）/);
+      const openAI={...options,providerFamily:'chatgpt'};
+      assert.equal(m.buildExperimentalImagePrompt(result.plan,result.source,openAI),
+        m.buildExperimentalImagePrompt(result.plan,result.source,{...openAI,geminiVisualDirection:false}));
+    }
+  });
+
   test('a dominant body determines the receiving inset border in both prompt tiers',async()=>{
     const planned={...flexibleComposition,breakouts:[],foregrounds:[
       {panel:3,character:'ミオ',over:[4],placement:'ミオの大きな半身から腰を差し込みの左端へ重ね、右の窓辺を空ける。'},
@@ -323,6 +383,69 @@ try {
     const roundedPlan=structuredClone(flexibleComposition);
     roundedPlan.frames[1].corners[1][0]=.993;
     assert.throws(()=>c.readPageComposition(scenarioFor(roundedPlan),4),/凸四角形/);
+  });
+
+  test('Gemini binds a complete inset inventory without a flag, allowing only a slight overhang',async()=>{
+    const evidenceLine='独立した黒い枠線と隣の場面を区切る白い溝が見える。';
+    const bounds=[
+      [.475,.129,.441,.251],[.084,.129,.38,.251],[.084,.392,.832,.364],
+      [.726,.411,.210,.161],[.084,.761,.832,.206],
+    ];
+    const observedFrames=bounds.map((bounds,i)=>({panel:i+1,bounds,edgeEvidence:evidenceLine,insetOf:i===3?3:null}));
+    const plan={
+      count:5,layout:'free',panels:bounds.map((_,i)=>({sourcePanel:i+1,dialogueIds:[]})),
+      expectedCast:[{panel:1,names:['蓮']}],
+      composition:{frames:bounds.map(([x,y,w,h],i)=>({x,y,w:i===3?.16:w,h,...(i===3?{insetOf:3}:{})})),
+        heroPanels:[3],breakouts:[],foregrounds:[],bleed:[]},
+    };
+    assert.throws(()=>m.orderObservedFrames(observedFrames,5,{structured:true}), /コマ境界/);
+    const inspect=async (assessment,allowGeminiGeometry=true,observedReviewFrames) => m.reviewExperimentalImage({
+      image:{mimeType:'image/png',base64Img:'test-only',observedReviewFrames},plan,prompt:'fixture',geminiReview:allowGeminiGeometry,
+    },async(_prompt,_images,_signal,options)=>{
+      if (allowGeminiGeometry) {
+        const gaze = options.responseJsonSchema.properties.evidence.items.properties.physical_bodies.items.properties.gaze.properties;
+        assert.deepEqual(gaze.target.required, ['description', 'position']);
+        assert.deepEqual(gaze.target.properties.description.type, ['string', 'null']);
+      } else assert.equal(options.responseJsonSchema, undefined);
+      return {text:JSON.stringify(assessment)};
+    },{
+      inspect:async()=>({width:1000,height:1000}),crop:async()=>({dataUrl:'data:image/png;base64,mock'}),
+    });
+    const report={observedCount:5,observedFrames,evidence:bounds.map((_,i)=>({panel:i+1,text_regions:[]})),
+      pageContent:{kind:'comic',category:'sequential_art',evidence:'観察できた5つの独立した漫画のコマ枠。'}};
+    const usable=await inspect(report);
+    assert.equal(usable.review.inspectionKind,'whole-page-assessment');
+    assert.deepEqual(usable.review.observedFrames.map(frame=>frame.panel),[1,2,3,4,5]);
+    assert.deepEqual(usable.review.observedFrames[3].bounds,bounds[3],'the reported inset is not moved');
+    const recheck=await inspect(report,true,usable.review.observedFrames);
+    assert.equal(recheck.requests,1);
+    assert.equal(recheck.attachedImages,8,'intact page, five real panel crops, two footer crops');
+    assert.equal(recheck.review.inspectionKind,'whole-page-assessment');
+    const differentFrames=usable.review.observedFrames.map(frame=>frame.panel===4
+      ?{...frame,bounds:[.48,.411,.21,.161]}:frame);
+    const unbound=await inspect(report,true,differentFrames);
+    assert.equal(unbound.review.inspectionKind,'whole-page-geometry');
+    assert.match(unbound.review.issues.join(' '),/拡大範囲.*一致せず/);
+    const {observedFrames:frames,observedCount,...assessment}=report;
+    const nested={...assessment,root_geometry:{observedFrames:frames,observedCount,complete:true}};
+    assert.equal((await inspect(nested)).review.observedCount,5);
+    assert.equal((await inspect({...nested,observedCount:4})).review.status,'unverified');
+    const reportedGaze={direction:'in_scene',eye_visibility:'visible',visibility_basis:'visible_eyes',
+      eye_position:[.761,.189],eye_evidence:'眼鏡の奥の瞳が扉の留め金に向けられている。',
+      target:'扉の留め金 [0.63, 0.22]'};
+    const extraAbsent={name:'蓮',status:'ok',evidence:'画面外',instances:[],observed_count:0};
+    const observed={...nested,evidence:nested.evidence.map(entry=>entry.panel===1
+      ? {...entry,physical_bodies:[{id:'body_1',gaze:reportedGaze}],cast_instances:[extraAbsent]}
+      : entry.panel===4?{...entry,physical_bodies:[],head_inventory:[],cast_instances:[extraAbsent]}:entry)};
+    const observedReview=(await inspect(observed)).review;
+    assert.deepEqual(observedReview.evidence[0].physical_bodies[0].gaze.target,{description:'扉の留め金',position:[.63,.22]});
+    assert.deepEqual(observedReview.evidence[0].cast_instances,[extraAbsent],'an absent required person still needs review');
+    assert.deepEqual(observedReview.evidence[3].cast_instances,[],'a named person claimed offscreen is not a body in an object-only frame');
+    for(const assessment of [{...report,complete:false},{...report,evidence:report.evidence.slice(1)},
+      {...report,observedFrames:observedFrames.map(frame=>frame.panel===4?{...frame,bounds:[.765,.411,.210,.161]}:frame)}]) {
+      assert.equal((await inspect(assessment)).review.status,'unverified');
+    }
+    assert.equal((await inspect(report,false)).review.status,'unverified');
   });
 
   test('invalid corners, accidental overlap and invalid inset parents are rejected',()=>{

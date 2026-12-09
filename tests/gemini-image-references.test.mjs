@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {buildGeminiReferencePlan, buildGeminiImageApiPrompt} from '../src/lib/gemini-image-references.js';
+import {buildGeminiPageReferences, buildGeminiReferencePlan, buildGeminiImageApiPrompt} from '../src/lib/gemini-image-references.js';
 import {generateImageWithImagen} from '../src/lib/imagen.js';
 import {setApiKey} from '../src/lib/gemini.js';
 import {getApiErrorInfo} from '../src/lib/api-errors.js';
@@ -35,9 +35,28 @@ test('missing Gemini image retains response evidence without inventing a paramet
   }
 });
 
-test('Gemini generation combines loaded character sheets with its existing background references', () => {
-  assert.match(workflow, /buildGeminiReferencePlan\(\{ continuityReferences:bookPageContextRef\.current\?\.continuityReferences\|\|\[\], compact: true,\s*characterImages: images,/);
-  assert.match(workflow, /generateImageWithImagen\(apiPrompt, statCallback, referencePlan\.referenceImages, geminiImageOptions\)/);
+test('Gemini page attachments map each of six camera crops to the image and scene numbers', () => {
+  const sheet = image('sheet');
+  const crops = Array.from({length:6}, (_, index) => image(`view-${index + 1}`));
+  const referencePlan = buildGeminiPageReferences({
+    characterImages: [sheet], panorama: image('panorama'), views: crops, frameCount: 6,
+    mediumReference: {imageUrl:image('media'), styles:['GEKIGA']},
+  });
+  assert.deepEqual(referencePlan.referenceImages, [sheet, ...crops, image('media')]);
+  assert.match(referencePlan.rolePrompt, /Image 7: BACKGROUND VIEW for scene 6, MATERIAL M2/);
+  assert.match(referencePlan.rolePrompt, /Image 8: STYLE ONLY/);
+  assert.equal(referencePlan.referenceRoles[7], 'style_reference');
+  const full = Array.from({length:13}, (_, index) => image(`required-${index}`));
+  assert.throws(() => buildGeminiPageReferences({
+    characterImages: full, panorama: image('panorama'), repairSource: image('old-page'),
+  }), /最大14枚/);
+  const repairPlan = buildGeminiPageReferences({
+    characterImages: full.slice(0, 12), panorama: image('panorama'), views: crops, frameCount:6, repairSource:image('old-page'),
+  });
+  assert.equal(repairPlan.referenceImages[0], image('old-page'));
+  assert.equal(repairPlan.referenceRoles[0], 'repair_source');
+  assert.equal(repairPlan.referenceImages.at(-1), image('panorama'));
+  assert.equal(repairPlan.referenceRoles.at(-1), 'background_reference');
 });
 
 // 非productionの入力構造テスト。画質や実API成功の証拠ではない。
@@ -103,21 +122,26 @@ test('real Gemini request builder sends character and background bytes in manife
   setApiKey('test-only-gemini-key');
   globalThis.fetch = async (url, options) => {
     calls.push({url, body: JSON.parse(options.body)});
-    return new Response(JSON.stringify({steps: [{content: [{type: 'image', data: 'b3V0', mime_type: 'image/jpeg'}]}]}));
+    return new Response(JSON.stringify({id:'image-receipt', status:'completed', steps: [
+      {type: 'thought', content: [{type: 'image', data: '/9j/AAAAAA==', mime_type: 'image/jpeg'}]},
+      {type: 'model_output', content: [{type: 'image', data: '/9j/2Q==', mime_type: 'image/jpeg'}]},
+    ]}));
   };
   try {
     const result = await generateImageWithImagen(buildGeminiImageApiPrompt('approved', plan), () => {}, plan.referenceImages);
     assert.equal(calls.length, 1);
     assert.ok(calls[0].url.endsWith('/v1beta/interactions'));
-    assert.equal(calls[0].body.model, 'gemini-nano-banana-2.1');
+    assert.equal(calls[0].body.model, 'gemini-nano-banana-3');
     assert.deepEqual(calls[0].body.input.slice(1), [
       {type: 'image', mime_type: 'image/png', data: sheet.split(',')[1]},
       {type: 'image', mime_type: 'image/jpeg', data: 'Ymc='},
     ]);
     assert.match(calls[0].body.input[0].text, /^approved\n\n\[API IMAGE REFERENCE ROLES\]/);
     assert.equal(calls[0].body.response_format.aspect_ratio, '3:4');
-    assert.equal(result.base64Img, 'b3V0');
-    assert.equal(result.usedModel, 'gemini-nano-banana-2.1');
+    assert.equal(result.base64Img, '/9j/2Q==');
+    assert.equal(result.imageRequest.interactionId, 'image-receipt');
+    assert.deepEqual(calls[0].body.generation_config, {thinking_level:'medium'});
+    assert.equal(result.usedModel, 'gemini-nano-banana-3');
   } finally {
     globalThis.fetch = savedFetch;
     setApiKey('');
@@ -143,6 +167,23 @@ test('Gemini transport preserves source-authorized offscreen voice without intro
     assert.match(result, /Its tail tip touches 乙's mouth or head silhouette\./);
     assert.doesNotMatch(result, /Its tail tip touches 甲's mouth or head silhouette\./);
     assert.ok(result.endsWith(plan.rolePrompt));
+  }
+});
+
+test('Gemini transport accepts large final image data without growing the regex stack', async () => {
+  const savedFetch = globalThis.fetch;
+  const data = '/9j/' + 'A'.repeat(12_000_000);
+  setApiKey('test-only-gemini-key');
+  globalThis.fetch = async () => new Response(JSON.stringify({status: 'completed', steps: [
+    {type: 'model_output', content: [{type: 'image', data, mime_type: 'image/jpeg'}]},
+  ]}));
+  try {
+    const result = await generateImageWithImagen('approved', undefined, [], {imageSize:'8K'});
+    assert.equal(result.base64Img.length, data.length);
+    assert.equal(result.imageRequest.imageSize, '8K');
+  } finally {
+    globalThis.fetch = savedFetch;
+    setApiKey('');
   }
 });
 

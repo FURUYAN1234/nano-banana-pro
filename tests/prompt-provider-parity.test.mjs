@@ -28,7 +28,7 @@ test('web copy and API generation preserve the same prompt body and OpenAI refer
   );
   assert.match(
     workflowSource,
-    /const apiPrompt = repair \? buildGeminiImageApiPrompt\(stripImageReferenceManifest\(prompt\), referencePlan\) : prompt;[\s\S]*?generateImageWithImagen\(apiPrompt,/,
+    /const apiPrompt = repair \|\| additionalGeminiReferences\.length\s*\? buildGeminiImageApiPrompt\(stripImageReferenceManifest\(prompt\), referencePlan\) : prompt;[\s\S]*?generateImageWithImagen\(apiPrompt,/,
     'ordinary Gemini generation preserves the complete final prompt'
   );
 });

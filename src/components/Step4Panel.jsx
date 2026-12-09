@@ -1,5 +1,6 @@
 import React from 'react';
 import { displayableHistoryImage, isRejectedGeneration } from '../lib/generation-history.js';
+import { GEMINI_A4_LAYOUT_VERSION } from '../lib/manga-page-layout.js';
 import { buildRenderOptionsContract, readRenderOptions, readFooterLettering, DEFAULT_LEFT_WATERMARK, NO_PAGE_TITLE, hasMangaBackgroundSimplification, setMangaBackgroundSimplification } from '../lib/render-options.js';
 import {
   Copy,
@@ -44,10 +45,43 @@ import {
   MANGA_MANUSCRIPT_STANDARD,
 } from '../lib/manga-manuscript-format';
 import {
+  DEFAULT_GEMINI_IMAGE_OPTIONS,
+  GEMINI_IMAGE_MODEL_LABEL,
   GEMINI_IMAGE_PRICE_SNAPSHOT_DATE,
+  GEMINI_IMAGE_SIZE_OPTIONS,
+  GEMINI_IMAGE_THINKING_OPTIONS,
   formatGeminiImagePricingSummary,
   formatGeminiImageSettingsSummary,
 } from '../lib/gemini-image-settings';
+
+const geminiIllustrationPrompt = '日本の漫画の一枚絵を描く。題材の中心になる人物と、その場面で動く視線・指先・肩を一つの画面で追えるようにする。指定の撮影位置と構図を保ち、主役と背景を光と明暗で分ける。静かな場面は視線や余白で、速い動作は重心と遠近で伝える。人物資料は外見と衣装の参照だけに使う。指定の文字がある場合だけ、文字を置く余白を残す。';
+const geminiHandDrawnPrompt = geminiIllustrationPrompt + ' 線に筆圧の差をつけ、陰影は紙を残しながら鉛筆またはペンの短い線で重ねる。線のゆらぎや画材の粒は顔の識別点、手や道具の接点、文字を潰さない範囲にとどめる。';
+
+const geminiReferenceLabels = {
+  character_reference: '人物参照', character_sheet: '人物表', expression_sheet: '表情集', turnaround: '三面図',
+  background_reference: '背景', style_reference: '描法見本', previous_page_continuity: '前ページ', page_contact_geometry: '構図下図',
+};
+
+function GeminiReferenceDownloads({getItems}) {
+  const [items, setItems] = React.useState(null);
+  const [error, setError] = React.useState('');
+  return <details onToggle={event => {
+    if (!event.currentTarget.open) return;
+    try { setItems(getItems()); setError(''); }
+    catch (failure) { setItems(null); setError(failure.message); }
+  }} className="mt-2 text-xs text-slate-300">
+    <summary className="cursor-pointer">Gemini Webに添付する素材の順番</summary>
+    {error && <p role="alert">{error}</p>}
+    {items?.length === 0 && <p>今回は人物設定と描画指示を貼り付けます。</p>}
+    {items?.length > 0 && <ol className="mt-2 list-decimal pl-5">
+      {items.map(({dataUrl, role, name}, index) => (
+        <li key={index}><a className="text-cyan-200 underline" href={dataUrl} download={name}>
+          {geminiReferenceLabels[role] || '参照素材'}を保存
+        </a></li>
+      ))}
+    </ol>}
+  </details>;
+}
 
 const COMFYUI_WORKFLOW_FILENAME = 'FourPanel_NonLM_4step_20261023195344.json';
 const COMFYUI_WORKFLOW_DOWNLOAD_URL = `${import.meta.env.BASE_URL}workflows/${COMFYUI_WORKFLOW_FILENAME}`;
@@ -288,6 +322,8 @@ const getDisplayedImageInfo = (size, pageLayout) => {
   const dimensions = `${size.width}×${size.height}`;
   const layout = pageLayout?.layout;
   if (!pageLayout?.applied || layout?.width !== size.width || layout?.height !== size.height) return dimensions;
+  if (pageLayout.trim) return `${dimensions}｜A4縦・タチキリ`;
+  if (pageLayout.margins) return `${dimensions}｜A4縦`;
   return `${dimensions}｜${layout.titleInkHeight === 0 ? '上余白' : 'タイトル'}${layout.titleHeight}px・4コマ全体${layout.panelHeight}px・フッター${layout.footerHeight}px。各コマの高さ配分と書体を保持。`;
 };
 
@@ -298,6 +334,11 @@ export default function Step4Panel({
   beginImageSave = () => new AbortController(),
   finishImageSave = () => {},
   experimentalEnabled = false,
+  geminiImageOptions = DEFAULT_GEMINI_IMAGE_OPTIONS,
+  changeGeminiImageOption,
+  fixedHeaderHeight = 0,
+  retryGeminiImageReview,
+  getGeminiReferenceItems,
   outputRef,
   onNavigateToStep,
   isStepNavigationDisabled = false,
@@ -370,6 +411,7 @@ export default function Step4Panel({
   generationHistory = [],
   historyPanel = null,
   normalizeDisplayedPage,
+  normalizeDisplayedGeminiPage,
   editGeneratedImage,
   preparePanelStyleEditor,
   generatePanelStyleEdit,
@@ -398,6 +440,12 @@ export default function Step4Panel({
     && (generationHistory[0].img === requestedImage || generationHistory[0].metadataContext?.scenario === scenario);
   const isImportedManga = displayedHistory?.metadataContext?.settings?.imported_manga === true;
   const hasFixedPageLayout = displayedHistory?.pageLayout?.applied === true;
+  const layoutVersion = displayedHistory?.pageLayout?.layout?.version
+    ?? displayedHistory?.metadataContext?.settings?.gemini_page_layout?.version;
+  const canFitGeminiPage = !isOpenAIImageMode && layoutVersion !== GEMINI_A4_LAYOUT_VERSION
+    && displayedHistory?.metadataContext?.provider === 'gemini'
+    && (Boolean(displayedHistory.experimentalPlan)
+      || ['four-panel','experimental-manga'].includes(displayedHistory.metadataContext.settings?.page_kind));
   const isFourPanelPage = !isImportedManga && !experimentalEnabled && inferImageQualityMode(finalPrompt) === 'four-panel';
   const generationWaitLog = genLog.find(log => String(log).startsWith('[WAIT]'));
   const hasImageActivity = Boolean(isGeneratingImage || isFixingPolicy || policyAutoRetrying || showPolicyChoice || genLog.length || generatedImage || rejectedPage);
@@ -418,7 +466,24 @@ export default function Step4Panel({
   const [isVideoGuideOpen, setIsVideoGuideOpen] = React.useState(false);
   const [isImageHelpOpen, setIsImageHelpOpen] = React.useState(false);
   const [isApiSettingsOpen, setIsApiSettingsOpen] = React.useState(false);
+  const toggleApiSettings = event => {
+    const opening = !isApiSettingsOpen;
+    setIsApiSettingsOpen(opening);
+    if (!opening || isOpenAIImageMode) return;
+    const content = event.currentTarget.nextElementSibling;
+    requestAnimationFrame(() => {
+      if (!content?.isConnected || content.hidden) return;
+      const controls = content.firstElementChild;
+      if (!controls) return;
+      const bounds = controls.getBoundingClientRect();
+      const visibleTop = fixedHeaderHeight + 12;
+      if (bounds.top < visibleTop || bounds.bottom > window.innerHeight) {
+        window.scrollBy({ top: bounds.top - visibleTop, behavior: 'instant' });
+      }
+    });
+  };
   const [webMetadataError, setWebMetadataError] = React.useState('');
+  const [geminiCopied, setGeminiCopied] = React.useState('');
   const [pngNotice, setPngNotice] = React.useState(null);
   const [displayedImageSize, setDisplayedImageSize] = React.useState(null);
   const [panelOverlayHost, setPanelOverlayHost] = React.useState(null);
@@ -499,7 +564,7 @@ export default function Step4Panel({
               <p className="step4-help-copy-compact text-slate-500 text-center mt-2 px-2">
                 {isOpenAIImageMode
                   ? 'API生成では、人物・表情集・三面図・通常背景・小物の元画像とAIの認識結果を送信し、有効な360°背景も添付します。素材を極力反映しますが、認識できない場合や描画で取り違える場合もあり、完全再現は保証しません。参照画像がない場合は文章のみで生成します。API料金はChatGPTのサブスク料金とは別です。'
-                  : 'Gemini API生成では、人物・表情集・三面図・通常背景・小物の元画像とAIの認識結果を送信します。有効な360°背景の4コマ分の切り出しがそろっていれば、それらも添付します。人物画像がない場合はSTEP1の人物設定を使って生成します。認識できない場合や描画で取り違える場合もあり、完全再現は保証しません。API料金がかかります。公式Web版の手動生成は下の案内をご利用ください。'}
+                  : 'Gemini API生成では、人物・表情集・三面図・通常背景・小物の元画像とAIの認識結果を送信します。360°背景を使う場合は、必要な方角の切り出しまたはパノラマを添付します。人物画像がない場合はSTEP1の人物設定を使って生成します。認識できない場合や描画で取り違える場合もあり、完全再現は保証しません。API料金がかかります。公式Web版の手動生成は下の案内をご利用ください。'}
               </p>
 
               {/* PRO TIPS FOR EXTERNAL GENERATION */}
@@ -1249,6 +1314,28 @@ No explanations. No partial results.`;
                 </div>
               )}
 
+              {!isOpenAIImageMode && !enableChatGPTMode && (
+                <div className="grid gap-2 mt-2">
+                  {[
+                    ['1枚絵エモーショナルプロンプト', geminiIllustrationPrompt],
+                    ['1枚絵手描き風プロンプト', geminiHandDrawnPrompt],
+                  ].map(([label, text]) => (
+                    <button key={label} type="button" className="step4-action-button w-full rounded-lg border border-cyan-400/40 p-2 text-sm"
+                      onClick={async () => {
+                        try {
+                          await copyTextToClipboard(text);
+                          setWebMetadataError('');
+                          setGeminiCopied(label);
+                          setTimeout(() => setGeminiCopied(''), 2000);
+                        }
+                        catch { setWebMetadataError('クリップボードへのコピーに失敗しました。'); }
+                      }} aria-live="polite">{geminiCopied === label ? 'コピー完了' : `Gemini用 ${label}をコピー`}</button>
+                  ))}
+                </div>
+              )}
+              {!isOpenAIImageMode && finalPrompt && getGeminiReferenceItems && (
+                <GeminiReferenceDownloads getItems={getGeminiReferenceItems} />
+              )}
               {/* コピーボタン下の親切な補足ガイド */}
               {finalPrompt && !isOpenAIImageMode && (
                 <div className="text-[11px] text-slate-400 mt-1 leading-relaxed bg-slate-900/60 p-2.5 rounded-lg border border-white/5">
@@ -1275,7 +1362,7 @@ No explanations. No partial results.`;
                           <div className="border border-yellow-500/30 rounded-lg overflow-hidden" style={{ margin: '0 0 6px' }}>
                             <button style={{ display: 'flex', width: '100%', boxSizing: 'border-box', margin: 0 }} type="button" aria-expanded={isApiSettingsOpen} aria-controls="api-settings-content"
                               className="w-full flex items-center justify-between px-4 py-3 bg-yellow-900/25 hover:bg-yellow-900/50 transition-all duration-150 cursor-pointer disabled:cursor-not-allowed border-l-4 border-yellow-500 hover:border-yellow-400 group/policy-hdr"
-                              onClick={() => setIsApiSettingsOpen(!isApiSettingsOpen)}>
+                              onClick={toggleApiSettings}>
                               <div className="flex min-w-0 items-start gap-2 text-left">
                                 <span className="mt-0.5 shrink-0 text-base">⚙️</span>
                                 <span className="min-w-0">
@@ -1283,7 +1370,7 @@ No explanations. No partial results.`;
                                   <span className="mt-0.5 block text-[11px] leading-snug text-yellow-100/80">
                                     {isOpenAIImageMode
                                       ? `${formatOpenAIImageSettingsSummary(openAIImageQuality, openAIImageSize)}｜任意で変更可能`
-                                      : `Google AI：自動設定｜${formatGeminiImageSettingsSummary()}`}
+                                      : `Google AI｜${formatGeminiImageSettingsSummary(geminiImageOptions)}`}
                                   </span>
                                 </span>
                               </div>
@@ -1337,10 +1424,25 @@ No explanations. No partial results.`;
                 </div>
               )}
               {!isOpenAIImageMode && (
-                <div className="mt-1 rounded-lg border border-cyan-500/20 bg-cyan-950/20 p-3 text-[11px] leading-relaxed text-slate-300">
-                  <p className="m-0 font-bold text-cyan-200">{formatGeminiImageSettingsSummary()}</p>
-                  <p className="mt-1 mb-0">APIへ1K・3:4を明示送信し、生成後に人物や文字を伸縮せずA4比率へ配置します。Google側に品質の選択項目はありません。</p>
-                  <p className="mt-1 mb-0">{formatGeminiImagePricingSummary()}。自動修正・品質解析は実行回数分の追加料金が発生します。</p>
+                <div className="mt-6 border-t border-white/20 pt-4">
+                  <label htmlFor="gemini-image-thinking" className="step4-setting-label block text-slate-300 mb-1">API画像生成の推論</label>
+                  <select id="gemini-image-thinking" value={geminiImageOptions.thinkingLevel}
+                    onChange={event => changeGeminiImageOption?.('thinkingLevel', event.target.value)}
+                    disabled={isGeneratingImage || isFixingPolicy}
+                    className="step4-setting-select w-full rounded border border-white/20 bg-slate-900 text-white disabled:opacity-50">
+                    {GEMINI_IMAGE_THINKING_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                  <label htmlFor="gemini-image-size" className="step4-setting-label block text-slate-300 mt-3 mb-1">API画像サイズ</label>
+                  <select id="gemini-image-size" value={geminiImageOptions.imageSize}
+                    onChange={event => changeGeminiImageOption?.('imageSize', event.target.value)}
+                    disabled={isGeneratingImage || isFixingPolicy}
+                    className="step4-setting-select w-full rounded border border-white/20 bg-slate-900 text-white disabled:opacity-50">
+                    {GEMINI_IMAGE_SIZE_OPTIONS.map(size => <option key={size} value={size}>{size}</option>)}
+                  </select>
+                  <p className="step4-help-copy mt-2 text-slate-400">
+                    APIの既定は1K・3:4と標準の推論です。漫画原稿は外周の白地を詰め、絵と枠の寸法を保ってA4縦で保存します。「構図を重視」は差し込みや人物の重なりが複雑なときに使えます。
+                  </p>
+                  <p className="step4-help-copy text-slate-300">{formatGeminiImagePricingSummary(geminiImageOptions)}。品質検査と修正には実行分の料金がかかります。</p>
                 </div>
               )}
                             </div>
@@ -1359,6 +1461,16 @@ No explanations. No partial results.`;
                 <input type="checkbox" checked={allowImageQualityRepair} onChange={event => setAllowImageQualityRepair(event.target.checked)} disabled={isGeneratingImage || isFixingPolicy} />
                 <span>画像検査・自動修正（追加のAPI料金あり）<br />ONでは画像を1回検査し、必要な場合に最大1回修正します。OFFでは生成画像を保存します。</span>
               </label>
+              {!isOpenAIImageMode && retryGeminiImageReview && (
+                <button
+                  type="button"
+                  onClick={retryGeminiImageReview}
+                  disabled={isGeneratingImage || isFixingPolicy}
+                  className="mb-2 min-h-10 rounded-lg border border-amber-400/50 bg-amber-950/40 px-4 py-2 text-xs font-bold text-amber-100 disabled:opacity-50"
+                >
+                  同じ画像の検査をやり直す（作画なし）
+                </button>
+              )}
               {(isGeneratingImage || policyAutoRetrying) && allowImageQualityRepair && (
                 <button
                   type="button"
@@ -1382,7 +1494,7 @@ No explanations. No partial results.`;
                   {!isGeneratingImage && (
                     <>
                       <span className="text-[10px] font-normal opacity-85">
-                        {isOpenAIImageMode ? formatOpenAIImagePricingSummary(openAIImageQuality) : formatGeminiImagePricingSummary()}
+                        {isOpenAIImageMode ? formatOpenAIImagePricingSummary(openAIImageQuality) : formatGeminiImagePricingSummary(geminiImageOptions)}
                       </span>
                       <span className="text-[9px] font-normal opacity-70">
                         {isOpenAIImageMode ? `OpenAI公式料金 ${OPENAI_IMAGE_PRICE_SNAPSHOT_DATE}時点` : `Google公式料金 ${GEMINI_IMAGE_PRICE_SNAPSHOT_DATE}時点`}
@@ -1440,7 +1552,7 @@ No explanations. No partial results.`;
               >
                 <div className="opacity-50 mb-2 border-b border-white/10 pb-1 flex flex-wrap justify-between gap-x-2 text-[11px]" style={{ position: 'sticky', top: '-12px', opacity: 1, background: '#0d1117', padding: '2px 0', marginBottom: '4px', zIndex: 1 }}>
                   <span>🖥 画像生成ログ (STEP 4)</span>
-                  <span className={isOpenAIImageMode ? "text-emerald-500" : "text-blue-500"}>{isOpenAIImageMode ? resolveOpenAIImageOption(openAIImageQuality).label : 'v1.3.5 (Gemini Native Image)'}</span>
+                  <span className={isOpenAIImageMode ? "text-emerald-500" : "text-blue-500"}>{isOpenAIImageMode ? resolveOpenAIImageOption(openAIImageQuality).label : GEMINI_IMAGE_MODEL_LABEL}</span>
                   {isGeneratingImage && generationWaitLog && <span className="w-full text-green-300">{generationWaitLog.replace(/^\[WAIT\]\s*/, '')}</span>}
                 </div>
                 {genLog.length === 0 ? (
@@ -1511,7 +1623,7 @@ No explanations. No partial results.`;
                   <PanelStyleEditForm image={generatedImage}
                     overlayHost={panelOverlayHost}
                     panelCount={displayedHistory?.metadataContext?.settings?.panel_count}
-                    maxPanelCount={isOpenAIImageMode ? 8 : 4}
+                    maxPanelCount={8}
                     busy={imageEditorBusy}
                     onPrepare={preparePanelStyleEditor}
                     onGenerate={generatePanelStyleEdit}
@@ -1570,7 +1682,8 @@ No explanations. No partial results.`;
                   castList={castList} provider={isOpenAIImageMode ? 'openai' : 'gemini'} quality={openAIImageQuality} busy={imageEditorBusy}
                   beginImageSave={beginImageSave} finishImageSave={finishImageSave} />
 
-                {isFourPanelPage && !hasFixedPageLayout && normalizeDisplayedPage && <button type="button" disabled={isGeneratingImage} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedPage}>ページ比率を揃える（追加課金なし）</button>}
+                {canFitGeminiPage && normalizeDisplayedGeminiPage && <button type="button" disabled={imageEditorBusy} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedGeminiPage}>A4に整えてPNGを保存（追加課金なし）</button>}
+                {isFourPanelPage && !hasFixedPageLayout && normalizeDisplayedPage && !canFitGeminiPage && <button type="button" disabled={isGeneratingImage} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedPage}>ページ比率を揃える（追加課金なし）</button>}
 
                 <div style={{ display: 'flex', marginTop: '16px' }}>
                   <select aria-label="STEPへ移動" defaultValue=""

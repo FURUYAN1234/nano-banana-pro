@@ -74,7 +74,9 @@ for (const isOpenAIEngine of [true, false]) {
       images:[characterSheet], referenceAssetsRef:{current:[]}, bg360Image:null, bg360Enabled:false, colorMode:'monochrome',
       generationScenario:'', styleJson:null, punchlineType:'Auto', getBuiltinPanelMediumReference:()=>null,
       statCallback:()=>{}, resolveOpenAIImageOption:()=>({label:'test'}), openAIImageQuality:'max', openAIImageSize:'auto',
-      geminiReferenceImages:[], geminiImageOptions:{}, generationOptions:{},
+      additionalGeminiReferences:[], currentGeminiImageOptions:{}, generationOptions:{},
+      getGeminiPageReferences:()=>geminiReferences.buildGeminiPageReferences({characterImages:[characterSheet],frameCount:4}),
+      inspectImageDimensions:async()=>({width:1024,height:1365}),
       generateImageWithOpenAI:async (text, _progress, options) => { sent=text; sentReferences=options.imageInputs.map(item=>item.image_url); return {}; },
       generateImageWithImagen:async (text, _progress, references) => { sent=text; sentReferences=references; return {}; },
     };
@@ -143,6 +145,11 @@ test('the normal STEP4 review contract reads the monologue container from the ac
   const original=resolveFinalPromptReviewContract(prepared,prepared.prompt);
   assert.equal(original.plan.expectedDialogue[0].letteringKind,'caption');
   assert.deepEqual(original.plan.panels[0].separateNarration,['翌朝']);
+  const geminiPrompt=geminiReferences.buildGeminiImageApiPrompt(prepared.prompt,geminiReferences.buildGeminiReferencePlan());
+  assert.match(geminiPrompt,/Place the first tailless monologue caption/);
+  const geminiContract=resolveFinalPromptReviewContract(prepared,geminiPrompt);
+  assert.deepEqual(geminiContract.plan.expectedDialogue,original.plan.expectedDialogue);
+  assert.deepEqual(geminiContract.plan.panels[0].separateNarration,['翌朝']);
   const edited=prepared.prompt.replace(line,'牛乳は、きのう買った。').replace(route,'頭へ尾を伸ばす。').replace('翌朝','その夕方');
   const newContract=resolveFinalPromptReviewContract(prepared,edited);
   assert.equal(newContract.plan.expectedDialogue[0].text,'牛乳は、きのう買った。');

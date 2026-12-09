@@ -83,7 +83,7 @@ export function hasStructuredFrames(plan) {
   return plan.composition?.frames?.some(f=>f.corners||f.insetOf||Object.keys(f.borders||{}).length)??false;
 }
 
-export function orderPageFrames(frames,{tolerance=.001,observed=false}={}) {
+export function orderPageFrames(frames,{tolerance=.001,observed=false,allowInsetOverhang=false}={}) {
   // Pixel observations can round an extremum slightly inside the measured bounding box.
   const cornerTolerance=observed?OBSERVED_CORNER_TOLERANCE:0;
   const polygons=frames.map(frame=>{
@@ -94,8 +94,14 @@ export function orderPageFrames(frames,{tolerance=.001,observed=false}={}) {
   frames.forEach((frame,i)=>{
     if(frame.insetOf===undefined)return;
     const parent=frame.insetOf-1;
-    if(!Number.isInteger(frame.insetOf)||parent<0||parent>=frames.length||parent===i||frames[parent].insetOf!==undefined
-      ||!edges(polygons[parent]).every(([a,b])=>polygons[i].every(p=>cross(a,b,p)>1e-7))) {
+    if(!Number.isInteger(frame.insetOf)||parent<0||parent>=frames.length||parent===i||frames[parent].insetOf!==undefined) {
+      compositionError('差し込み小コマは別の主コマの内側に収め、insetOfにそのコマ番号を指定してください。');
+    }
+    const parentEdges=edges(polygons[parent]);
+    const center=frameCenter(frame);
+    const permitted=observed&&allowInsetOverhang&&parentEdges.every(([a,b])=>cross(a,b,center)>1e-7);
+    if(!parentEdges.every(([a,b])=>polygons[i].every(p=>cross(a,b,p)>
+      (permitted?-Math.hypot(b[0]-a[0],b[1]-a[1])*.025:1e-7)))) {
       compositionError('差し込み小コマは別の主コマの内側に収め、insetOfにそのコマ番号を指定してください。');
     }
     children.set(parent,[...(children.get(parent)||[]),i]);

@@ -3,7 +3,6 @@ import { buildExperimentalImagePrompt, readExperimentalSource } from './experime
 
 // The page contract travels with the prepared prompt, never inferred from panel count.
 export function resolvePageWorkflow({ experimentalEnabled, prepared, prompt, input }) {
-  if (experimentalEnabled && input?.providerFamily === 'gemini') throw new Error('Geminiは4コマのみ対応しています。');
   if (!experimentalEnabled) {
     const compactNative = /^日本の白黒漫画を一ページ描く。場面数は厳密に [4-8] (?:コマ|（ページ大前景を含む）)。/.test(prompt)
       && /^\[PAGE FRAME P(\d+)\b[^\n]*\]\r?\n[\s\S]*?^\[END PAGE FRAME P\1\]/m.test(prompt);
@@ -20,6 +19,14 @@ export function resolvePageWorkflow({ experimentalEnabled, prepared, prompt, inp
     throw new Error('実験の元台本・設定・描画指示が変更されています。STEP3を作り直してください。');
   }
   if (typeof prompt !== 'string' || !prompt.trim()) throw new Error('最終プロンプトが空です。');
+  if (input.providerFamily === 'gemini') {
+    const starts = [...prompt.matchAll(/^\[PAGE FRAME P(\d+)\b/gm)];
+    const ends = [...prompt.matchAll(/^\[END PAGE FRAME P(\d+)\]/gm)];
+    if (starts.length !== prepared.plan.count || ends.length !== prepared.plan.count
+      || starts.some((match, index) => Number(match[1]) !== index + 1 || ends[index][1] !== match[1]
+        || ends[index].index <= match.index || (starts[index + 1] && ends[index].index >= starts[index + 1].index))
+    ) throw new Error('Gemini用の最終プロンプトに場面の欠落・重複があります。STEP3の指示文を確認してください。');
+  }
   return {kind:'experimental-manga',count:prepared.plan.count};
 }
 

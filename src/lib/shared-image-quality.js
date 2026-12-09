@@ -28,17 +28,19 @@ const MOTION_EFFECTS = [
   {
     name: 'DIRECTIONAL BLUR', japaneseName: '方向ブラー',
     cue: /(?:モーションブラー|方向ブラー)(?:を(?:使(?:う|って|い(?=[、。]|$))|(?:添え|加え|入れ|つけ|付け)(?:る|て|(?=[、。]|$))|残す)|で[^。！？、\n]{0,32}(?:流す|ぼかす|にじませる|伸ばす)|は(?![^。！？、\n]{0,35}(?:なし|無し|禁止|入れない|加えない|使わない|不要|省く))[^。！？、\n]{1,35}(?:だけ|のみ)(?=[。！？、\s]|$))|\b(?:use|add|apply) (?:a |the )?(?:directional |local )?motion blur\b/iu,
+    geminiCue: /(?:モーションブラー|方向ブラー)を[^。！？、「」\n]{0,40}(?:沿わせ|効かせ)(?:る|て|(?=[。！？、]|$))/iu,
     rule: DIRECTIONAL_MOTION_BLUR,
     japaneseRule: '指定部位の輪郭そのものを、画面上の移動方向に沿って柔らかく流す。背景は指定されたときだけぼかす。元の形・指定Camera・接点・表情・文字を読ませ、静止部分は鮮明に保つ。',
   },
 ];
 
-export function buildMotionEffectRules(panelActions, { japanese = false } = {}) {
+export function buildMotionEffectRules(panelActions, { japanese = false, geminiDirection = false } = {}) {
   const actions = panelActions.map(action => action
     .replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\r\n]*"/gu, '')
     .replace(/\b(?:do not|don't|never)\s+(?:use|add|draw|apply)\s*/giu, ''));
-  return MOTION_EFFECTS.flatMap(({ name, japaneseName, cue, rule, japaneseRule }) => {
-    const panels = actions.flatMap((action, index) => cue.test(action) ? [`P${index + 1}`] : []);
+  return MOTION_EFFECTS.flatMap(({ name, japaneseName, cue, geminiCue, rule, japaneseRule }) => {
+    const panels = actions.flatMap((action, index) =>
+      cue.test(action) || (geminiDirection && geminiCue?.test(action)) ? [`P${index + 1}`] : []);
     if (!panels.length) return [];
     return [japanese ? `${japaneseName}（${panels.join('、')}のみ）: ${japaneseRule}` : `${name} — ${panels.join(', ')} only: ${rule}`];
   });

@@ -7,8 +7,7 @@ test('current README documents all five added endings and the actual provider an
   for (const label of ['怒り・抗議', '逆転・反撃', '激怒・逆ギレ', '自業自得・ブーメラン', '立場逆転']) {
     assert.ok(current.includes(label), `Missing current ending description: ${label}`);
   }
-  assert.match(current, /4[～〜]8コマ生成はOpenAIのみ/);
-  assert.match(current, /Geminiはカラー・白黒とも4コマ/);
+  assert.match(current, /OpenAIとGeminiで、カラー・白黒の4～8コマを生成/);
   assert.match(current, /APIで新しく生成した画像は、自動修正ONの場合だけ総合検査されます/);
   assert.match(current, /自動修正OFFは画像検査なし/);
   assert.match(current, /重大な破綻だけ最大1回修正/);

@@ -18,25 +18,31 @@ test('the publisher still needs its own release contract and staged archive', ()
   assert.throws(()=>collectReadmeBodyEvidence(standalone),{code:'ENOENT'});
 });
 
-test('all model price cards show the date recorded by the official pricing review in Japan', () => {
+test('the pricing review records the exact snapshot dates displayed by the price cards', () => {
   const checkedDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' })
     .format(new Date(audit.pricingReview.checkedAt));
-  for (const snapshotDate of [
-    GEMINI_IMAGE_PRICE_SNAPSHOT_DATE, GEMINI_SCENARIO_PRICE_SNAPSHOT_DATE,
-    OPENAI_IMAGE_PRICE_SNAPSHOT_DATE, OPENAI_SCENARIO_PRICE_SNAPSHOT_DATE,
-  ]) {
-    assert.equal(snapshotDate, checkedDate);
+  const displayedDates = {
+    geminiImage: GEMINI_IMAGE_PRICE_SNAPSHOT_DATE,
+    geminiScenario: GEMINI_SCENARIO_PRICE_SNAPSHOT_DATE,
+    openaiImage: OPENAI_IMAGE_PRICE_SNAPSHOT_DATE,
+    openaiScenario: OPENAI_SCENARIO_PRICE_SNAPSHOT_DATE,
+  };
+  const auditedDates = audit.pricingReview.displayedDates
+    ?? Object.fromEntries(Object.keys(displayedDates).map(name => [name, checkedDate]));
+  assert.deepEqual(auditedDates, displayedDates);
+  for (const date of Object.values(displayedDates)) {
+    assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(date <= checkedDate, 'A price card cannot refer to a future snapshot');
   }
 });
 
 test('current README explains the default page mode and scoped technique guide', () => {
   const current = readFileSync(new URL('../README.md', import.meta.url), 'utf8').split(/^## .*ChangeLog/m)[0];
   for (const expected of [
-    /通常のOpenAI制作は自由配置の4～8コマ/,
-    /Geminiの通常制作はカラー・白黒とも4コマ/,
+    /OpenAIとGeminiの通常制作は、カラー・白黒の自由配置4～8コマ/,
     /レガシー横長4段の選択肢とスライドスイッチは画面から外し/,
-    /OpenAI book pages can specify 1–8 panels/,
-    /OpenAIの複数ページ制作では.*1～8コマを指定/,
+    /OpenAI and Gemini book pages can specify 1–8 panels/,
+    /OpenAIとGeminiの複数ページ制作では.*1～8コマを指定/,
     /カラー・白黒とも、POP・水彩・劇画/,
     /カスタム画風、参照絵柄.*SeriousDocumentary.*添付しません/,
     /nano-panel-media\.png.*最後に添付/,

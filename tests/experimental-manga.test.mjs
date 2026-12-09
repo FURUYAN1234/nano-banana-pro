@@ -580,6 +580,15 @@ try {
       const brief=styledReview();brief.evidence[0].physical_bodies[0].gaze.target.description=description;
       assert.equal(m.validateExperimentalReview(brief,six).camera,'pass','a short visible object name with coordinates is sufficient target evidence');
     }
+    const gemini=styledReview();
+    const geminiGaze=gemini.evidence[0].physical_bodies[0].gaze;
+    for(const faceDirection of ['右斜め前向き','右向き横顔','左向き横顔']) {
+      geminiGaze.face_direction=faceDirection;
+      assert.equal(m.validateExperimentalReview(gemini,six,{allowGeminiGeometry:true}).camera,'pass');
+    }
+    assert.equal(m.validateExperimentalReview(gemini,six).camera,'uncertain','OpenAI retains its original evidence rule');
+    gemini.evidence[0].physical_bodies[0].gaze.target.position=null;
+    assert.equal(m.validateExperimentalReview(gemini,six,{allowGeminiGeometry:true}).camera,'uncertain');
     for(const eye_evidence of ['後頭部の髪だけが見え、目と瞼は頭の裏側で見えない。','手首と指だけが切り取られ、頭部と目はコマ外にある。']) {
       const hidden=styledReview();hidden.evidence[0].physical_bodies[0].gaze={eye_visibility:'not_visible',direction:'no_visible_eyes',eye_position:null,
         eye_evidence,face_direction:null,target:null};
@@ -1491,6 +1500,11 @@ try {
     assert.equal(m.validateExperimentalReview({...review,observedCount:4},six).status,'warning');
     assert.equal(m.validateExperimentalReview({...review,story:undefined},six).status,'unverified');
     const pageChecked={...review,expectedPageText:['実際の題字','実際のクレジット'],pageEvidence:'実際の題字\n実際のクレジット'};
+    const exact={...review,expectedPageText:['灯りをつなぐ'],pageEvidence:'灯りをつなぐ'};
+    assert.ok(!m.validateExperimentalReview(exact,six,{allowGeminiGeometry:true}).validationErrors?.some(issue=>issue.startsWith('pageEvidence:')));
+    assert.ok(m.validateExperimentalReview(exact,six).validationErrors?.includes('pageEvidence: missing or too short'));
+    const wrongShortTitle=m.validateExperimentalReview({...exact,pageEvidence:'光をつなぐ'},six,{allowGeminiGeometry:true});
+    assert.notEqual(wrongShortTitle.status,'pass');
     assert.equal(m.validateExperimentalReview(pageChecked,six).status,'pass');
     const misread=m.validateExperimentalReview({...pageChecked,pageEvidence:'実際の題字\n別の会社のクレジット'},six);
     assert.equal(misread.status,'unverified');assert.equal(misread.pageText,'uncertain');

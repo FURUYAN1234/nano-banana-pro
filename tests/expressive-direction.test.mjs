@@ -5,6 +5,17 @@ import test, { after, before } from 'node:test';
 import { createServer } from 'vite';
 import { readFileSync } from 'node:fs';
 
+test('Gemini binds a natural instruction to follow the motion path without affecting the shared default',()=>{
+  const action=[
+    '青い紙の輪郭だけに短いモーションブラーを画面左への移動軌道に沿わせる。',
+    'モーションブラーを紙の輪郭に沿わせない。',
+  ];
+  assert.deepEqual(buildMotionEffectRules(action,{japanese:true}),[]);
+  const rules=buildMotionEffectRules(action,{japanese:true,geminiDirection:true});
+  assert.equal(rules.length,1);
+  assert.match(rules[0],/方向ブラー（P1のみ）/);
+});
+
 test('natural direction and motion blur in continued action lines bind only the moving panel',()=>{
   const panels=[
     '状況: 布が左へはためく。\n布の後縁を短いモーションブラーで流す。\nセリフなし',

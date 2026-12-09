@@ -127,7 +127,7 @@ test('prompt review updates one elapsed-time line and ignores superseded runs', 
 test('obsolete STEP4 timer and API callbacks leave the current generation log intact', () => {
   const generation = workflow.slice(workflow.indexOf('const generateImageOnce ='), workflow.indexOf('const runPolicyAutoRetries ='));
   const timer = generation.slice(generation.indexOf('const generationStartedAt'), generation.indexOf('// Artificial delay'));
-  const callback = generation.slice(generation.indexOf('const statCallback ='), generation.indexOf('const geminiReferenceImages ='));
+  const callback = generation.slice(generation.indexOf('const statCallback ='), generation.indexOf('const additionalGeminiReferences ='));
   let now = 1000, tick;
   let log = ['current log'];
   let deferred = false;

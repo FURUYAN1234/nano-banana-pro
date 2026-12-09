@@ -14,6 +14,7 @@ import { assertPromptEndingModeConsistency } from '../src/lib/ending-mode-policy
 import { buildReferenceAssetContext } from '../src/lib/reference-assets.js';
 import { DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID } from '../src/lib/openai-model-routes.js';
 import { createManualTopicInput } from '../src/lib/manual-topic-input.js';
+import { DEFAULT_GEMINI_IMAGE_OPTIONS } from '../src/lib/gemini-image-settings.js';
 
 const source = await readFile(new URL('../src/hooks/useMangaWorkflow.js', import.meta.url), 'utf8');
 const step2 = await readFile(new URL('../src/components/Step2Panel.jsx', import.meta.url), 'utf8');
@@ -66,7 +67,7 @@ function harness(overrides = {}) {
     scenarioRunEpochRef: { current: 0 }, promptAssemblyRunRef: { current: 0 }, getWorkflowStep,
     promptAssemblyAbortRef: { current: null }, fullAutoAbortRef: { current: false },
     isFullAutoModeRef: { current: false }, qualityRetryAbortRef: { current: false },
-    fullAutoPanelCount: null,
+    fullAutoPanelCount: null, DEFAULT_GEMINI_IMAGE_OPTIONS, geminiPageModeRef:{current:false},
     resolvedPunchlineTypeRef: { current: '' }, scenarioUsedModelRef: { current: null },
     recentScenarioTextsRef: { current: [] }, generationHistory: [], collectRecentScenarioOutcomes, collectRecentPageCompositions,
     createScenarioSourceKey: async () => '', findScenarioSourceKey: (...args) => scenarioHistory.findScenarioSourceKey(...args),
@@ -93,7 +94,13 @@ function harness(overrides = {}) {
   };
   state.generationHistoryRef = {current: state.generationHistory};
   state.pageModeRef.current = state.experimentalEnabled;
-  state.isExperimentalPage = () => state.pageModeRef.current && state.isOpenAIEngine;
+  state.isExperimentalPage = () => state.pageModeRef.current;
+  state.cachedPageKey = native => (state.isOpenAIEngine ? '' : 'gemini-') + (native ? 'experimental' : 'normal');
+  state.applyPageMode = enabled => {
+    state.pageModeRef.current = enabled;
+    if (state.isOpenAIEngine) state.onAutoPageModeChange(enabled);
+    else state.geminiNativePageMode = enabled;
+  };
   state.getScenarioMode = () => state.isExperimentalPage() ? 'experimental-manga' : 'four-panel';
   const scope = new Proxy(state, {
     has: () => true,
@@ -850,13 +857,19 @@ for (const fullAuto of [false,true]) {
   assert.equal(state.experimentalEnabled,true);
  });
 }
-test('Gemini full-auto retains four-panel provider boundary',async()=>{
- let input;const {state,bind}=harness({isOpenAIEngine:false,experimentalEnabled:false,
-  generateScenario:async value=>{input=value;return result;},
-  assemblePrompt:async()=> 'prompt',regenerateImage:async()=>true,
+test('Gemini full-auto adopts the selected six-scene mode while preserving the OpenAI setting',async()=>{
+ const scenario=Array.from({length:6},(_,i)=>`[${i+1}コマ目]\n状況: 時計を確認する。\n葵「次へ。」`).join('\n');
+ const calls=[]; let input;
+ const {state,bind}=harness({isOpenAIEngine:false,experimentalEnabled:false,
+  generateScenario:async value=>{input=value;return {...result,scenario,panelCountDecision:{selectedCount:6,reason:'反応を別のコマに置く'}};},
+  assemblePrompt:async()=>{calls.push(state.getScenarioMode());return 'prompt';},
+  regenerateImage:async()=>{calls.push(state.getScenarioMode());return true;},
  });
  bind('generateScenarioFromNews');await bind('runFullAuto')();
- assert.equal(input.autoSelectPanelCount,false);assert.equal(input.scenarioMode,'four-panel');
+ assert.equal(input.autoSelectPanelCount,true);
+ assert.equal(input.provider,'gemini');
+ assert.deepEqual(calls,['experimental-manga','experimental-manga']);
+ assert.equal(state.geminiNativePageMode,true);
  assert.equal(state.experimentalEnabled,false);
 });
 test('late auto selection cannot replace mode after stop',async()=>{

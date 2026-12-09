@@ -178,7 +178,7 @@ RoomView: {"room":"studio","from":[0,0.8,3],"at":[0,1,-1],"hfov":80,"rollDeg":0}
 
 | Option / 項目 | Behavior / 扱い |
 |---|---|
-| Panels / コマ数 | OpenAI book pages support 1–8 panels; Gemini uses its existing four-panel route and rejects unsupported counts. / OpenAIの複数ページ制作は1～8コマ。A4縦の1コマ大コマ・縦2コマ・3コマを含みます。Geminiは既存の4コマ経路を使用し、未対応のコマ数を4へ丸めません。 |
+| Panels / コマ数 | OpenAI and Gemini book pages support 1–8 panels, including a full-page panel and free layouts with two or three panels. An automatic count is decided during the book outline. / OpenAIとGeminiの複数ページ制作は1～8コマ。A4縦の1コマ大ゴマや、2～3コマの自由配置も使えます。「自動」は全体の構成を立てる段階で各ページのコマ数を決めます。 |
 | Color / カラー／白黒 | Common settings with explicit per-page overrides. / 作品共通の設定とページごとの上書きを使います。 |
 | Cover / 表紙 | A full illustration, or a large opening panel with a pop title logo. / 1枚絵、または最初のページの上半分大コマとポップな題字。 |
 | Author credit / 作者名 | The skill asks for a name or no credit. Set `presentation.authorName` and optionally `presentation.authorPosition` for the requested position on a credited page. The cover default is clear space at bottom right. / スキルが作者名または表記なしを確認し、扉ページの`presentation.authorName`へ保存します。位置指定は `presentation.authorPosition` に保存します。省略時は扉の右下の余白を使い、人物や題字を避けます。 |

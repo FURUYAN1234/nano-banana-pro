@@ -41,21 +41,21 @@ const invalidResponse = (message) => Object.assign(new Error(message), {
 });
 
 // The model supplies content for each slot. The app owns the structural headings.
-export function formatFixedScenarioResponse(response, panelCount) {
+export function formatFixedScenarioResponse(response, panelCount, provider = 'OpenAI') {
   let draft;
   try { draft = JSON.parse(response.text); }
-  catch { throw invalidResponse('OpenAIから指定された形式の台本を受信できませんでした。'); }
+  catch { throw invalidResponse(`${provider}から指定された形式の台本を受信できませんでした。`); }
 
   const slots = panelSlots(panelCount);
   if (!hasOnlyKeys(draft, draftKeys) || !hasOnlyKeys(draft.panels, slots)
     || draftKeys.some(key => key !== 'panels' && typeof draft[key] !== 'string')) {
-    throw invalidResponse(`OpenAIの台本応答に指定した${panelCount}個のコマ欄がそろっていません。`);
+    throw invalidResponse(`${provider}の台本応答に指定した${panelCount}個のコマ欄がそろっていません。`);
   }
   const panels = slots.map((slot, index) => {
     const panel = draft.panels[slot];
     if (!hasOnlyKeys(panel, panelKeys) || panelKeys.some(key => typeof panel[key] !== 'string' || !panel[key].trim())
       || getScenarioPanelBlocks(panel.script).length) {
-      throw invalidResponse(`OpenAIの台本応答で${index + 1}コマ目の欄を読み取れませんでした。`);
+      throw invalidResponse(`${provider}の台本応答で${index + 1}コマ目の欄を読み取れませんでした。`);
     }
     const heading = singleLine(panel.heading).replaceAll('[', '［').replaceAll(']', '］');
     return `[${index + 1}コマ目: ${heading}]\n${panel.script.trim()}`;

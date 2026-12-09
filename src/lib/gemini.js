@@ -1,4 +1,5 @@
 import { diagnosticFetch as fetch } from './diagnostics.js';
+import { geminiApiBaseUrl } from './gemini-endpoint.js';
 import { getApiWorkSignal } from './api-work-cancellation.js';
 import { clearApiSession, getApiCredential, setApiSession } from './api-session.js';
 import { geminiSources } from './sns-explanation.js';
@@ -11,13 +12,7 @@ import {createApiError, readApiJson, aggregateApiErrors, formatApiErrorDetails, 
  * 接続エラー時の「Account Model Diagnosis」は、エラーログ出力のための診断専用です。
  */
 
-// ローカル開発時はViteプロキシ経由でAPIを呼ぶ（ブラウザのOriginヘッダーによるキー拒否を回避）
-// 本番ビルド（GitHub Pages等）では直接Google APIを叩く
-const isLocalGeminiHost = typeof window !== 'undefined'
-    && ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
-const GEMINI_BASE_URL = isLocalGeminiHost
-    ? '/gemini-api'
-    : 'https://generativelanguage.googleapis.com';
+const GEMINI_BASE_URL = geminiApiBaseUrl();
 const GEMINI_TEXT_TIMEOUT_MS = 600_000;
 const GEMINI_IMAGE_QA_OUTPUT_TOKENS = 16_384;
 
@@ -70,6 +65,16 @@ const extractTextParts = (parts, includeThought = false) => parts
     .map(part => part.text)
     .join('');
 
+function buildGeminiImagePart(part) {
+    if (typeof part !== 'string') return part;
+    const match = part.match(/^data:(image\/[a-z\d.+-]+);base64,([\s\S]+)$/i);
+    const data = match?.[2].replace(/\s+/g, '');
+    if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || data.length % 4 !== 0) {
+        throw createApiError('Geminiへ渡す画像データを読み取れませんでした。', {provider:'gemini', code:'INVALID_IMAGE_INPUT'});
+    }
+    return { inlineData: { mimeType: match[1].toLowerCase(), data } };
+}
+
 /**
  * Diagnostic Function: Fetches the ACTUAL list of models available to this API key.
  * This effectively "solves" the guessing game.
@@ -108,12 +113,14 @@ export const diagnoseConnection = async () => {
 export const callThinkingGemini = async (prompt, images = null, systemInstruction = null, onThinkingUpdate, options = {}) => {
     options = { ...options, signal: getApiWorkSignal(options.signal) };
     if (options.responseFormat !== undefined && options.responseFormat !== 'json_object') throw new TypeError('Unsupported response format');
+    if (options.responseJsonSchema && options.responseFormat !== 'json_object') throw new TypeError('A Gemini JSON schema requires json_object output');
     if (!getApiKey()) throw createApiError("API Key is not set.", {provider:'gemini', code:'KEY_NOT_CONFIGURED'});
     const timeoutMs = options.timeoutMs ?? GEMINI_TEXT_TIMEOUT_MS;
     const searchRequired = options.useWebSearch === true;
     if (searchRequired && images?.length) {
         throw new Error('Web Search が必要な処理では画像入力を同時に送信できません。');
     }
+    const imageParts = Array.isArray(images) ? images.map(buildGeminiImagePart) : [];
 
     // 画像の有無に応じてモデルリストを動的に選択
     const MODEL_IDS = (images && images.length > 0) ? GEMINI_VISION_MODEL_IDS : GEMINI_TEXT_MODEL_IDS;
@@ -146,9 +153,7 @@ export const callThinkingGemini = async (prompt, images = null, systemInstructio
                 finalPromptParts.push({ text: `[SYSTEM_INSTRUCTION_START]\n${systemInstruction}\n[SYSTEM_INSTRUCTION_END]\n\n` });
             }
 
-            if (images && Array.isArray(images)) {
-                finalPromptParts.push(...images);
-            }
+            finalPromptParts.push(...imageParts);
 
             finalPromptParts.push({ text: prompt });
 
@@ -156,7 +161,8 @@ export const callThinkingGemini = async (prompt, images = null, systemInstructio
                 contents: [{ role: "user", parts: finalPromptParts }],
                 ...(searchRequired ? { tools: [{ googleSearch: {} }] } : {}),
                 generationConfig: { maxOutputTokens: options.outputProfile === 'image-quality-review' ? GEMINI_IMAGE_QA_OUTPUT_TOKENS : 8192,
-                    ...(options.responseFormat === 'json_object' ? { responseMimeType: 'application/json' } : {}) }
+                    ...(options.responseFormat === 'json_object' ? { responseMimeType: 'application/json' } : {}),
+                    ...(options.responseJsonSchema ? { responseJsonSchema: options.responseJsonSchema } : {}) }
             }, timeoutMs, options.signal);
 
             const response = result;
@@ -204,11 +210,12 @@ export const callThinkingGemini = async (prompt, images = null, systemInstructio
             };
 
         } catch (err) {
-            const failure = createApiError(err.message, {provider:'gemini', model:modelId, status:err.status, code:err.code, name:err.name});
+            const message = String(err.message ?? '').replace(/data:image\/[a-z\d.+-]+;base64,[A-Za-z0-9+/=]+/gi, '[画像データ省略]');
+            const failure = createApiError(message, {provider:'gemini', model:modelId, status:err.status, code:err.code, name:err.name});
             failures.push(failure);
             console.warn(formatApiErrorDetails(failure));
             if (onThinkingUpdate) onThinkingUpdate(`> [API] 試行失敗: ${formatApiErrorDetails(failure)}`);
-            if (shouldStopApiFallback(failure)) throw failure;
+            if (shouldStopApiFallback(failure) || (options.responseJsonSchema && failure.status === 400)) throw failure;
         }
     }
 

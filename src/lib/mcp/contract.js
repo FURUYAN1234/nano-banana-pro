@@ -29,7 +29,7 @@ export function assertAppliedMcpPage(job, state) {
   const context=state?.bookPageContext,page=job.project.pages.find(item=>item.id===job.pageId);
   if(!page||context?.projectId!==job.projectId||context?.pageId!==job.pageId)throw new MangaControlError('PAGE_NOT_APPLIED','Apply this exact project/page before invoking a page operation.');
   if(context.panelCount!==page.panelCount||context.kind!==page.kind||JSON.stringify(context.presentation)!==JSON.stringify(page.presentation||{}))throw new MangaControlError('PAGE_SETTINGS_STALE','Page layout/presentation changed. Apply the current page again.');
-  if(context.appliedEngine==='openai' && page.panelCountMode==='auto' && page.panelCount===null && ['scenario','enhance','prompt','image','image_edit'].includes(job.operation))
+  if(page.panelCountMode==='auto' && page.panelCount===null && ['scenario','enhance','prompt','image','image_edit'].includes(job.operation))
     throw new MangaControlError('PANEL_COUNT_PENDING','Complete the book outline before generating this page.');
   const expected=validatePageSettings({...job.project.settings,...page.settings});
   if(Object.entries(expected).some(([key,value])=>JSON.stringify(context.appliedSettings?.[key])!==JSON.stringify(value)

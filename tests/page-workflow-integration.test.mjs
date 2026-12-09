@@ -1,11 +1,11 @@
 import { hasCharacterReferenceImages } from '../src/lib/reference-assets.js';
 import assert from 'node:assert/strict';
-test('Gemini cannot enter the native five-to-eight panel generation boundary', async () => {
+test('Gemini rejects a native page without its prepared page contract', async () => {
   const {createServer}=await import('vite');
   const server=await createServer({appType:'custom',logLevel:'silent',server:{middlewareMode:true,hmr:false}});
   try {
     const {resolvePageWorkflow}=await server.ssrLoadModule('/src/lib/page-workflow.js');
-    assert.throws(() => resolvePageWorkflow({experimentalEnabled:true,input:{providerFamily:'gemini'},prompt:''}), /Gemini.*4コマ/);
+    assert.throws(() => resolvePageWorkflow({experimentalEnabled:true,input:{providerFamily:'gemini'},prompt:''}), /STEP3/);
   } finally {await server.close();}
 });
 import {readFile} from 'node:fs/promises';
@@ -17,6 +17,7 @@ try { ({experimentalRepairIssues}=await reviewServer.ssrLoadModule('/src/lib/exp
 finally { await reviewServer.close(); }
 import { displayableHistoryImage, getWorkflowStep } from '../src/lib/generation-history.js';
 import { selectPanelMediumStyles } from '../src/lib/panel-medium-reference.js';
+import { assertImagePromptBudget } from '../src/lib/image-prompt-budget.js';
 
 const source=await readFile(new URL('../src/hooks/useMangaWorkflow.js',import.meta.url),'utf8');
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
@@ -101,6 +102,8 @@ function modeHarness() {
     if(/^set[A-Z]/.test(key))return value=>{const prop=key[3].toLowerCase()+key.slice(4);target[prop]=typeof value==='function'?value(target[prop]):value;};
     return globalThis[key];
   }});
+  state.isOpenAIEngine=true;
+  state.cachedPageKey=native=>native?'experimental':'normal';
   const cache=source.match(/const cacheCurrentPage = ([\s\S]+?\r?\n  });/)[1];
   state.cacheCurrentPage=new Function('scope',`with(scope){return (${cache});}`)(scope);
   const change=new Function('scope',`with(scope){return (${body});}`)(scope);
@@ -196,7 +199,7 @@ test('experimental preparation takes current cast and actual scenario model from
   const body=source.match(/const experimentalInput = ([\s\S]+?);\r?\n  const changePageMode/)[1];
   const scope={bookPageContextRef:{current:null},hasCharacterReferenceImages,getScenarioMode:()=> 'experimental-manga',scenario:'old scenario',castList:'old cast',castListRef:{current:'current cast'},inputModeRef:{current:'manual'},manualTopic:'完成ページは5〜8コマで、無言の間を残す',
     colorMode:'color',mosaicCopyrightedCharacters:false,showWatermarks:true,showTitle:true,showBubblePeriods:true,isOpenAIEngine:true,customFooterTextFor:()=>undefined,
-    PROMPT_PROVIDER_FAMILIES:{CHATGPT:'chatgpt',GEMINI:'gemini'},GEMINI_IMAGE_MODEL:'gemini-nano-banana-pro',
+    PROMPT_PROVIDER_FAMILIES:{CHATGPT:'chatgpt',GEMINI:'gemini'},GEMINI_IMAGE_MODEL:'gemini-nano-banana-pro',GEMINI_IMAGE_REPAIR_PROMPT_MAX_CHARS:65000,
     getBuiltinPanelMediumReference:noGuideForScenario,styleJson:null,punchlineType:'Auto',
     formatOpenAIImageEngineName:()=> 'image model',openAIImageQuality:'max',scenarioModelId:'selected',
     scenarioUsedModelRef:{current:'actual'},OPENAI_SCENARIO_MODEL_OPTIONS:[{id:'selected',label:'selected model'},{id:'actual',label:'actual model'}],
@@ -218,7 +221,8 @@ test('experimental preparation takes current cast and actual scenario model from
   const geminiInput=new Function(...Object.keys(scope),`${providerResolver} return (${body})`)(...Object.values(scope))('gemini scenario');
   assert.equal(geminiInput.providerFamily,'gemini','Gemini must not inherit OpenAI-only native prompt normalization');
   assert.equal(geminiInput.scenario,'gemini scenario');
-  assert.equal(geminiInput.promptMaxChars,undefined,'Gemini does not reserve OpenAI transport overhead');
+  assert.equal(geminiInput.promptMaxChars,undefined,'Gemini assembly uses the ordinary prompt budget');
+  assert.doesNotThrow(()=>assertImagePromptBudget('normal generation',geminiInput.promptMaxChars));
 });
 
 for (const colorMode of ['color','monochrome']) {

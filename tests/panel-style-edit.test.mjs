@@ -110,13 +110,19 @@ test('both panel edit methods carry the source monochrome medium without changin
     if(mode==='free') assert.ok(mono.prompt.includes(options.instruction));
   }
 });
-test('Gemini uses the nearest supported aspect ratio while retaining the native input panel', () => {
-  for (const [width, imageSize] of [[800, '1K'], [1500, '2K'], [2200, '4K']]) {
+test('Gemini covers native panel dimensions with the nearest supported transport canvas', () => {
+  for (const [width, imageSize, aspectRatio, canvas] of [
+    [800,'1K','21:9',{width:800,height:343}],
+    [1500,'2K','4:1',{width:1500,height:375}],
+    [2200,'4K','8:1',{width:2400,height:300}],
+  ]) {
     const plan = createPanelStyleEditPlan({width:3000,height:4000}, {x:0,y:0,width,height:300}, undefined, 'gemini');
-    assert.deepEqual(plan.canvas,{width,height:300});
+    assert.deepEqual(plan.canvas,canvas);
     assert.equal(plan.editRegion.width,width);
-    assert.deepEqual(plan.imageOptions,{aspectRatio:'21:9',imageSize});
+    assert.equal(plan.editRegion.height,300);
+    assert.deepEqual(plan.imageOptions,{aspectRatio,imageSize});
     const request = buildPanelStyleEditRequest(sourceUrl,plan,{style:'SKETCH',colorMode:'monochrome'});
+    assert.match(request.prompt,/temporary protected padding/);
     assert.match(request.prompt,/monochrome/i);
   }
   assert.throws(()=>createPanelStyleEditPlan({width:5000,height:5000},{x:0,y:0,width:4500,height:100},undefined,'gemini'),/サイズ|原寸/);
@@ -510,6 +516,30 @@ test('panel-only input and complete same-size API output retain all four corners
     assert.deepEqual(env.registry.get(result.dataUrl),composePanelPixels(pixels,returned,region));
     assert.equal(result.outsidePixelsUnchanged,true);
   }
+}));
+
+test('Gemini removes only verified transport strips around a wide panel', async () => withCanvas(async env => {
+  const target={x:17,y:48,width:200,height:60};
+  const source=image(234,140);
+  const input=env.add(source);
+  const edit=await preparePanelStyleEdit(input,target,{provider:'gemini',mode:'free',instruction:'話者へ尾を寄せる。'});
+  assert.deepEqual(edit.plan.imageOptions,{aspectRatio:'4:1',imageSize:'1K'});
+  assert.deepEqual(edit.plan.editRegion,{x:20,y:0,width:200,height:60});
+  assert.match(edit.request.prompt,/temporary protected padding/);
+  const sent=env.registry.get(edit.request.imageInputs[0].image_url);
+  assert.deepEqual([sent.width,sent.height],[240,60]);
+  assert.deepEqual([...sent.data.slice(0,4)],[255,255,255,255]);
+  assert.deepEqual([...sent.data.slice(80,84)],[...env.registry.get(edit.before).data.slice(0,4)]);
+  const painted=image(200,60,(x,y)=>[x,y,155,255]);
+  const restored=await composePanelStyleEdit(input,env.add(
+    image(240,60,(x,y)=>x<20||x>=220?[255,255,255,255]:[x-20,y,155,255])
+  ),edit.plan);
+  assert.deepEqual(env.registry.get(restored.after),painted);
+  assert.deepEqual(env.registry.get(restored.dataUrl),composePanelPixels(source,painted,target));
+  assert.equal(restored.outsidePixelsUnchanged,true);
+  assert.equal(restored.removedMargins,true);
+  await assert.rejects(composePanelStyleEdit(input,env.add(image(240,60,()=>[80,70,60,255])),edit.plan),/縦横比/);
+  assert.deepEqual(env.registry.get(input),source);
 }));
 
 test('resizing keeps all corners; an incompatible crop cannot create a padded candidate', async () => withCanvas(async env => {

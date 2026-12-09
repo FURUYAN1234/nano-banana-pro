@@ -102,6 +102,7 @@ function App() {
     generateScenarioFromNews,
     generatedImage,
     normalizeDisplayedPage,
+    normalizeDisplayedGeminiPage,
     editGeneratedImage,
     preparePanelStyleEditor,
     generatePanelStyleEdit,
@@ -257,6 +258,7 @@ function App() {
     activeSave?.abort();
     if (!activeSave || isApiProcessing) stopApiProcessing();
   };
+  const isOpenAIRoute = getEffectiveEngine(selectedEngine, enableOpenAIApi) === 'openai';
   const executeMcpOperation = async (job, context) => {
     if (imageSaveRef.current && job.operation !== 'read_state') {
       throw Object.assign(new Error('画像を保存中です。保存が終わるまでお待ちください。'), {code: 'APP_BUSY'});
@@ -326,7 +328,7 @@ function App() {
     }
     throw Object.assign(new Error('This operation is not yet available in the connected application.'), { code: 'OPERATION_UNAVAILABLE' });
   };
-  const nativePageModeEnabled = experimentEnabled && getEffectiveEngine(selectedEngine, enableOpenAIApi) === 'openai';
+  const nativePageModeEnabled = isOpenAIRoute ? experimentEnabled : workflow.geminiNativePageMode;
   const isApiModalOpen = showModal || showOpenAIKeyModal;
   const isMainLocked = !apiKey || isApiModalOpen;
   const step1HasInput = hasStep1WorkflowInput({ images, referenceAssets, castEditorText, castList, recognitionText, bg360Image, styleJson });
@@ -498,7 +500,8 @@ function App() {
         }} 
         provider="openai" 
       />
-      <div ref={captureFixedHeader} className="app-fixed-header" data-page-ready={Boolean(generatedImage) || undefined}>
+      <div ref={captureFixedHeader} className="app-fixed-header" data-page-ready={Boolean(generatedImage) || undefined}
+        data-gemini-connected={(!isOpenAIRoute && Boolean(apiKeyForUnlockedUi)) || undefined}>
         <div className="app-header-content">
       <ControlBar
         embedded
@@ -745,6 +748,11 @@ function App() {
               onNavigateToStep={handleNavigateToStep}
               isStepNavigationDisabled={isStepNavigationDisabled}
               experimentalEnabled={nativePageModeEnabled}
+              geminiImageOptions={workflow.geminiImageOptions}
+              changeGeminiImageOption={workflow.changeGeminiImageOption}
+              fixedHeaderHeight={fixedHeaderHeight}
+              retryGeminiImageReview={workflow.retryGeminiImageReview}
+              getGeminiReferenceItems={workflow.getGeminiReferenceItems}
               referenceAssets={referenceAssets}
               imageEditDrafts={imageEditDrafts}
               setImageEditDraft={setImageEditDraft}
@@ -813,6 +821,7 @@ function App() {
               generatedImage={generatedImage}
               images={images}
               normalizeDisplayedPage={normalizeDisplayedPage}
+              normalizeDisplayedGeminiPage={normalizeDisplayedGeminiPage}
               editGeneratedImage={editGeneratedImage}
               preparePanelStyleEditor={preparePanelStyleEditor}
               generatePanelStyleEdit={generatePanelStyleEdit}

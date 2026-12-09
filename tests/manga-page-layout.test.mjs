@@ -311,6 +311,139 @@ test('candidate retains original bytes and reports skipped normalization honestl
   assert.equal(normalized.modelId, 'test');
 });
 
+test('Gemini A4 fitting trims near-white paper and preserves actual ink, including the page edges', async () => {
+  const {planGeminiA4Page}=await import('../src/lib/manga-page-layout.js');
+  const width=240,height=320;
+  const data=new Uint8ClampedArray(width*height*4).fill(253);
+  const draw=(x,y,gray,alpha=255)=>data.set([gray,gray,gray,alpha],4*(y*width+x));
+  for(let y=38;y<303;y++) for(let x=21;x<219;x++) draw(x,y,30);
+  draw(100,24,20); // Title above the panel region.
+  draw(199,311,100); // Footer below the panel region.
+  const plan=planGeminiA4Page({width,height,data});
+  assert.deepEqual(plan.source,{x:21,y:24,width:198,height:288});
+  assert.equal(plan.destination.width,plan.source.width);
+  assert.equal(plan.destination.height,plan.source.height);
+  assert.ok(Math.abs(plan.width-plan.height*210/297)<=.5);
+  assert.ok(plan.margins.top>=1&&plan.margins.bottom>=1&&plan.margins.left>=1&&plan.margins.right>=1);
+
+  draw(0,140,10,128); // The edge of a visible frame-breakout reaches the page side.
+  assert.equal(planGeminiA4Page({width,height,data}).source.x,0);
+
+  const paperWidth=192,paperHeight=237;
+  const ruledPage=new Uint8ClampedArray(paperWidth*paperHeight*4).fill(255);
+  for(let y=10;y<223;y++) for(let x=6;x<186;x++) {
+    if(y>=107&&y<128) continue;
+    ruledPage.set([20,20,20,255],4*(y*paperWidth+x));
+  }
+  const fitted=planGeminiA4Page({width:paperWidth,height:paperHeight,data:ruledPage});
+  assert.equal(fitted.vertical.length,2);
+  assert.equal(fitted.vertical[0].span+fitted.vertical[1].span,213);
+  assert.deepEqual(fitted.margins,{top:1,bottom:1,left:1,right:1});
+});
+
+test('Gemini A4 fitting can use the paper below a title while keeping a crossed gutter intact', async () => {
+  const {planGeminiA4Page}=await import('../src/lib/manga-page-layout.js');
+  const width=220,height=300;
+  const data=new Uint8ClampedArray(width*height*4).fill(255);
+  const fill=(x1,x2,y1,y2)=>{
+    for(let y=y1;y<y2;y++) for(let x=x1;x<x2;x++) data.set([20,20,20,255],4*(y*width+x));
+  };
+  fill(80,140,16,30); // Isolated title above the first ruling.
+  fill(10,210,46,156);
+  fill(10,210,162,291);
+  fill(50,58,150,170); // One connected foreground crosses the whole gutter.
+  const pixels={width,height,data};
+  const disabled=planGeminiA4Page(pixels,{showTitle:false});
+  assert.equal(disabled.vertical.length,1);
+  assert.ok(disabled.margins.top>1);
+  const fitted=planGeminiA4Page(pixels,{showTitle:true});
+  assert.deepEqual(fitted.margins,{top:1,bottom:1,left:1,right:1});
+  assert.equal(fitted.vertical.length,2);
+  const cut=fitted.vertical[1].from;
+  assert.ok(cut>30&&cut<46);
+  assert.equal(fitted.vertical.reduce((sum,{span})=>sum+span,0),275);
+});
+
+test('Gemini caps a very wide clear gutter without skipping any painted rows', async () => {
+  const {planGeminiA4Page}=await import('../src/lib/manga-page-layout.js');
+  const width=800,height=1150;
+  const data=new Uint8ClampedArray(width*height*4).fill(255);
+  const paint=(x,y)=>data.set([20,20,20,255],4*(y*width+x));
+  for(let y=12;y<400;y++) for(let x=10;x<790;x++) paint(x,y);
+  for(let y=492;y<1131;y++) for(let x=10;x<790;x++) paint(x,y);
+  const pixels={width,height,data};
+  const fitted=planGeminiA4Page(pixels);
+  const [top,bottom]=fitted.vertical;
+  assert.equal(top.from,12);
+  assert.equal(top.from+top.span,400);
+  assert.equal(bottom.from,492);
+  assert.equal(bottom.from+bottom.span,1131);
+  assert.ok(bottom.to-top.to-top.toSpan<=Math.round(780*.04));
+  assert.ok(fitted.rowScaleY>1&&fitted.rowScaleY<=1.10);
+  assert.equal(fitted.margins.top,fitted.margins.bottom);
+  assert.ok(Math.abs(fitted.width-fitted.height*210/297)<=.5);
+
+  for(let y=398;y<494;y++) paint(100,y);
+  const withCrossing=planGeminiA4Page(pixels);
+  assert.equal(withCrossing.vertical.length,1);
+  assert.equal(withCrossing.rowScaleY,undefined);
+});
+
+test('Gemini fits a tall numbered page by closing only blank paper below the last frame', async () => {
+  const {planGeminiA4Page}=await import('../src/lib/manga-page-layout.js');
+  const width=200,height=300;
+  const data=new Uint8ClampedArray(width*height*4).fill(255);
+  const paint=(x,y)=>data.set([20,20,20,255],4*(y*width+x));
+  for(let y=16;y<246;y++) for(let x=18;x<182;x++) paint(x,y);
+  for(let y=280;y<285;y++) for(let x=98;x<102;x++) paint(x,y);
+  const pixels={width,height,data};
+
+  const ordinary=planGeminiA4Page(pixels);
+  const fitted=planGeminiA4Page(pixels,{showPageNumber:true});
+  assert.ok(fitted.margins.left<ordinary.margins.left);
+  assert.ok(fitted.margins.right<ordinary.margins.right);
+  assert.deepEqual(fitted.margins,{top:1,bottom:1,left:2,right:3});
+
+  const [panel,folio]=fitted.vertical;
+  assert.equal(panel.from,16);
+  assert.ok(panel.from+panel.span>=246);
+  assert.ok(folio.from<=280);
+  assert.equal(folio.from+folio.span,285);
+  assert.ok(folio.from>panel.from+panel.span);
+  assert.equal(folio.to,panel.to+panel.span);
+
+  for(let y=244;y<285;y++) paint(98,y);
+  const crossing=planGeminiA4Page(pixels,{showPageNumber:true});
+  assert.equal(crossing.vertical.length,1);
+});
+
+test('Gemini trims a full-bleed book cover to A4 with no white border', async () => {
+  const {planGeminiA4Page}=await import('../src/lib/manga-page-layout.js');
+  const width=864,height=1152;
+  const data=new Uint8ClampedArray(width*height*4).fill(180);
+  for(let index=3;index<data.length;index+=4)data[index]=255;
+  const plan=planGeminiA4Page({width,height,data},{coverBleed:true});
+  assert.deepEqual(plan.margins,{top:0,bottom:0,left:0,right:0});
+  assert.deepEqual(plan.trim,{top:0,bottom:0,left:24,right:25});
+  assert.deepEqual(plan.source,{x:24,y:0,width:815,height:1152});
+  assert.deepEqual(plan.destination,{x:0,y:0,width:815,height:1152});
+  assert.ok(Math.abs(plan.width-plan.height*210/297)<=.5);
+});
+
+test('Gemini discards faint neutral JPEG speckle past the outer frame but retains pale colored art', async () => {
+  const {planGeminiA4Page}=await import('../src/lib/manga-page-layout.js');
+  const width=250,height=300;
+  const data=new Uint8ClampedArray(width*height*4).fill(255);
+  const paint=(x,y,rgba)=>data.set(rgba,4*(y*width+x));
+  for(let y=10;y<290;y++) for(let x=10;x<215;x++) paint(x,y,[120,120,120,255]);
+  paint(215,150,[246,246,246,255]);
+  paint(244,299,[247,247,247,255]);
+  const framed=planGeminiA4Page({width,height,data});
+  assert.deepEqual(framed.source,{x:10,y:10,width:206,height:280});
+  paint(220,120,[254,248,247,255]);
+  assert.equal(planGeminiA4Page({width,height,data}).source.width,211);
+});
+
 test('candidate already at the A4 page ratio bypasses canvas re-encoding', async () => {
   const candidate = { base64Img: 'raw', mimeType: 'image/jpeg', modelId: 'test' };
   let normalizeCalls = 0;

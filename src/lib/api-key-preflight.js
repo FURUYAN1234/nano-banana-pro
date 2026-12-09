@@ -1,3 +1,5 @@
+import { geminiApiBaseUrl } from './gemini-endpoint.js';
+
 const GEMINI_KEY_PATTERN = /^AIza[A-Za-z0-9_-]{35}$/;
 const OPENAI_KEY_PATTERN = /^sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}$/;
 // A cold browser/VPN connection to the provider can exceed 15 seconds even
@@ -14,13 +16,6 @@ class ApiPreflightError extends Error {
     this.failureKind = failureKind;
   }
 }
-
-const isLocalGeminiHost = () => typeof window !== 'undefined'
-  && ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
-
-const getGeminiBaseUrl = () => isLocalGeminiHost()
-  ? '/gemini-api'
-  : 'https://generativelanguage.googleapis.com';
 
 export const sanitizeApiKeyInput = (key) => String(key || '')
   .replace(/[^\u0000-\u007F]/g, '')
@@ -111,7 +106,7 @@ const withTimeout = async (task, timeoutMs = PREFLIGHT_TIMEOUT_MS) => {
 };
 
 const verifyGeminiKey = async (key, fetchImpl, timeoutMs) => withTimeout(async (signal) => {
-  const response = await fetchImpl(`${getGeminiBaseUrl()}/v1beta/models`, {
+  const response = await fetchImpl(`${geminiApiBaseUrl()}/v1beta/models`, {
     method: 'GET',
     headers: { 'x-goog-api-key': key },
     signal,

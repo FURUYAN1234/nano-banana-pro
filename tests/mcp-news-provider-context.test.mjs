@@ -12,3 +12,21 @@ test('manual book provider retains literal topic and does not activate news sear
 test('ordinary four-panel news keeps existing selected category/date contract while internal book opt-in adds no manual news instructions',()=>{
  const common={...args,randomCategory:'UNIQUE_SCIENCE_CATEGORY',searchTopicKeywords:'UNIQUE_SCIENCE_QUERY',newsContext:'',ragReactions:''};const ordinary=prompts.getScenarioPrompt({...common,scenarioMode:'four-panel'});assert.match(ordinary,/UNIQUE_SCIENCE_CATEGORY/);assert.match(ordinary,/UNIQUE_SCIENCE_QUERY/);assert.match(ordinary,/2026-11-15/);assert.doesNotMatch(ordinary,/ニュース入力・検索条件/);const book=prompts.getScenarioPrompt({...common,inputMode:'manual',manualTopic:'literal story'});assert.doesNotMatch(book,/ニュース入力・検索条件/);assert.ok(book.includes('literal story'));
 });
+test('Gemini fixed six uses its JSON response format while OpenAI retains its schema', async () => {
+  const request = {...args, inputMode:'manual', manualTopic:'図書室で返却本を探す。', scenarioMode:'four-panel', autoSelectPanelCount:true, fixedPanelCount:6};
+  {
+    for (const engine of ['gemini','openai']) {
+      calls.length=0;
+      await assert.rejects(provider.generateScenario({...request,provider:engine}));
+      assert.equal(calls.length,1);
+      const [prompt,,,,options]=calls[0];
+      if (engine === 'gemini') {
+        assert.equal(options.responseFormat, 'json_object');
+        assert.match(prompt, /"panel_6"/);
+      } else {
+        assert.equal(options.responseFormat.type, 'json_schema');
+        assert.doesNotMatch(prompt, /出力は次のスキーマ/);
+      }
+    }
+  }
+});

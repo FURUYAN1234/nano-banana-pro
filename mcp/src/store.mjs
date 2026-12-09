@@ -109,7 +109,7 @@ export class ProjectStore {
       }
       const now = new Date().toISOString(), id = randomUUID(), total = input.totalPages ?? 1;
       if (!Number.isInteger(total) || total < 1 || total > 50) throw new MangaControlError('INVALID_PAGE_COUNT', 'totalPages includes the cover and must be between 1 and 50.');
-      const panelDefaults = total > 1 && input.settings?.engine !== 'gemini'
+      const panelDefaults = total > 1
         ? {panelCountMode:'auto',panelCount:null} : {panelCount:4};
       const project = { format: 1, id, name: input.name, brief: input.brief ?? '', revision: 1, createdAt: now, updatedAt: now,
         assetMode: input.assetMode ?? null, settings: { ...DEFAULT_PAGE_SETTINGS, ...input.settings },
@@ -168,8 +168,8 @@ export class ProjectStore {
       Object.assign(page.settings, settings);
       if (kind !== undefined) page.kind = kind;
       if (panelCount === 'auto') {
-        if (p.pages.length < 2 || page.kind !== 'comic' || (page.settings.engine ?? p.settings.engine) === 'gemini')
-          throw new MangaControlError('INVALID_PANEL_COUNT','Automatic counts require a multi-page OpenAI comic.');
+        if (p.pages.length < 2 || page.kind !== 'comic')
+          throw new MangaControlError('INVALID_PANEL_COUNT','Automatic counts require a multi-page comic.');
         page.panelCountMode='auto';
         page.panelCount=null;
       } else if (panelCount !== undefined) {

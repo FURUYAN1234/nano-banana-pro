@@ -232,7 +232,7 @@ test('OpenAI generation binds initial references and the actual repair source', 
   assert.match(workflowSource, /repair\s*\? appendOpenAIReferencePrompt\(stripImageReferenceManifest\(prompt\), referencePlan\)\s*: assertImagePromptBudget\(prompt\)/);
   assert.match(workflowSource, /imageInputs:\s*guide\s*\?\s*\[\.\.\.referencePlan\.imageInputs,\s*\{image_url:guide\.dataUrl}\]\s*:\s*referencePlan\.imageInputs/);
   assert.match(workflowSource, /sourceCandidate = originalCandidate/);
-  assert.match(workflowSource, /repairSource:\s*isOpenAIEngine\s*\?\s*sourceCandidate\s*:\s*null/);
+  assert.match(workflowSource, /repair:true,\s*repairSource:\s*sourceCandidate/);
 
 });
 

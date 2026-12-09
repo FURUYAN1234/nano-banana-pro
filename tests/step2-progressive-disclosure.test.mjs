@@ -141,9 +141,9 @@ test('STEP2 help uses the selected panel-count names without old experimental ON
     const html = renderStep2({ experimentEnabled });
     assert.match(html, experimentEnabled ? /4～8コマ<!-- -->のストーリー設定|4～8コマのストーリー設定/ : /4コマ<!-- -->のストーリー設定|4コマのストーリー設定/);
     assert.doesNotMatch(html, /レガシー|コマ数切り替え/);
-    assert.match(html, /通常のChatGPT制作は4～8コマ/);
+    assert.match(html, /通常の漫画制作は4～8コマ/);
     assert.match(html, /ページごとの1～8コマ指定/);
-    assert.match(html, /Geminiは4コマ/);
+    assert.doesNotMatch(html, /Geminiは4コマ/);
     assert.doesNotMatch(html, /実験的コマ割り|通常モードは4コマ固定/);
   }
 });

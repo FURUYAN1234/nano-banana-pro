@@ -44,6 +44,28 @@ test('explicit JSON output reaches Gemini and exposes completion metadata withou
   } finally { globalThis.fetch = originalFetch; setApiKey(''); }
 });
 
+test('Gemini sends free-page review image URLs as inline image Parts in attachment order', async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  setApiKey('test-only-key');
+  globalThis.fetch = async (_url, options) => {
+    bodies.push(JSON.parse(options.body));
+    return Response.json({candidates:[{content:{parts:[{text:'{}'}]}}]});
+  };
+  try {
+    const crop = {inlineData:{mimeType:'image/png',data:'iVBORw0KGgo='}};
+    const responseJsonSchema = {type:'object',properties:{observedFrames:{type:'array',items:{type:'object'}}},required:['observedFrames']};
+    await callThinkingGemini('Inspect page.', ['data:image/jpeg;base64,/9j/2Q==',crop], null, null, {
+      responseFormat:'json_object',outputProfile:'image-quality-review',responseJsonSchema,
+    });
+    assert.equal(bodies.length,1);
+    assert.deepEqual(bodies[0].generationConfig.responseJsonSchema,responseJsonSchema);
+    assert.deepEqual(bodies[0].contents[0].parts,[{inlineData:{mimeType:'image/jpeg',data:'/9j/2Q=='}},crop,{text:'Inspect page.'}]);
+    await assert.rejects(callThinkingGemini('Inspect page.', ['https://example.invalid/preview.jpg']), /画像データ/);
+    assert.equal(bodies.length,1,'invalid attachments must fail locally');
+  } finally { globalThis.fetch=originalFetch;setApiKey(''); }
+});
+
 test('JSON output returns a nonempty truncated Gemini response and its finish reason without another request', async () => {
   const originalFetch = globalThis.fetch;
   let calls = 0;

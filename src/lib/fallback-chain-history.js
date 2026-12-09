@@ -63,6 +63,7 @@ const GEMINI_MODEL_NOTES = {
   'gemini-3.5-flash': '安定GA',
   'gemini-3.5-flash-lite': '低遅延・低コスト',
   'gemini-3.1-flash-lite': '互換フォールバック',
+  'gemini-nano-banana-3': 'Nano Banana 3 漫画・イラスト生成用',
   'gemini-nano-banana-2.1': 'Nano Banana 2.1 4コマ漫画生成用',
 };
 

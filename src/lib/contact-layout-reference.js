@@ -80,8 +80,8 @@ function drawContact(ctx,stroke,pixel,pageWidth) {
   }
 }
 
-export function firstPassContactAttachment({prepared,prompt,repair,inputCount,showTitle},createCanvas=()=>document.createElement('canvas')) {
-  if(repair || inputCount>=OPENAI_IMAGE_INPUT_LIMIT || !prepared?.approvedImagePrompt || prepared.approvedImagePrompt!==prompt) return null;
+export function firstPassContactAttachment({prepared,prompt,repair,inputCount,showTitle,inputLimit=OPENAI_IMAGE_INPUT_LIMIT},createCanvas=()=>document.createElement('canvas')) {
+  if(repair || inputCount>=inputLimit || !prepared?.approvedImagePrompt || prepared.approvedImagePrompt!==prompt) return null;
   const guide=pageContactGuide(prepared.plan,prepared.source.panels);
   if(!guide) return null;
   const layout=scalePageLayout(PAGE_LAYOUT.height/2,{showTitle});

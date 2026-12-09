@@ -78,6 +78,7 @@ function setup(overrides = {}) {
     generateImageWithOpenAI: (...args) => new Promise((resolve, reject) => calls.push({ args, resolve, reject })),
     generateImageWithImagen: (...args) => new Promise((resolve, reject) => calls.push({ args, resolve, reject })),
     finalizeMonochromeCandidate: async (candidate, mode) => { monoFinishes.push(mode); return candidate; },
+    normalizeGeminiMangaPageCandidate: async candidate => ({...candidate,pageLayout:{applied:true,layout:{width:794,height:1123}}}),
     normalizePageCandidate: async candidate => {
       normalizations.push(candidate);
       return {
@@ -119,13 +120,17 @@ test('whole edit preserves the displayed page count and monochrome mode across a
   assert.equal(settings.outside_panel_pixels_unchanged,undefined,'whole edits must not inherit a panel-only pixel guarantee');
 });
 
-test('Gemini rejects a known native page before whole-edit API dispatch', async () => {
+test('Gemini edits a known six-panel image without four-strip normalization', async () => {
   const h = setup({ isOpenAIEngine: false });
-  h.state().history[0].metadataContext = { settings: { panel_count: 6 } };
+  h.state().history[0].metadataContext = { settings: { panel_count: 6, page_kind: 'experimental-manga' } };
   const pending = h.context.edit('文字だけ変更');
-  assert.equal(h.calls.length, 0);
-  assert.equal(await pending, false);
-  assert.equal(h.state().displayed, source);
+  assert.equal(h.calls.length, 1);
+  h.calls[0].resolve({base64Img:'ZWRpdA==',mimeType:'image/png',usedModel:'gemini-nano-banana-3'});
+  assert.equal(await pending, true);
+  assert.equal(h.normalizations.length, 0);
+  assert.deepEqual(h.state().history[0].pageLayout.layout, {width:794,height:1123});
+  assert.equal(h.state().history[0].metadataContext.settings.panel_count, 6);
+  assert.notEqual(h.state().displayed, source);
 });
 
 test('manual edit sends the displayed image once and retains its history', async () => {

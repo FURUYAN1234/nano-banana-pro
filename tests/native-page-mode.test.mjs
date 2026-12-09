@@ -27,12 +27,11 @@ test('new sessions start in native free-page mode and preserve an explicit four-
 
   const gate=hook.match(/const isExperimentalPage = [^\r\n]+;/)?.[0];
   assert.ok(gate);
-  const mode=new Function('requestedExperimentalEnabled','effectiveEngine','bookContext',`const pageModeRef={current:requestedExperimentalEnabled},bookPageContextRef={current:bookContext}; ${gate} return isExperimentalPage();`);
-  assert.equal(mode(true,'openai'),true);
-  assert.equal(mode(false,'openai'),false);
-  assert.equal(mode(true,'gemini'),false);
-  assert.equal(mode(false,'gemini'),false);
-  assert.equal(mode(true,'openai',{kind:'illustration'}),false,'an illustration cover is not a comic page');
+  const mode=new Function('requestedExperimentalEnabled','bookContext',`const pageModeRef={current:requestedExperimentalEnabled},bookPageContextRef={current:bookContext}; ${gate} return isExperimentalPage();`);
+  assert.equal(mode(true),true);
+  assert.equal(mode(false),false);
+  assert.equal(mode(true,{kind:'illustration'}),false,'an illustration cover is not a comic page');
+  assert.match(hook,/const pageModeRef = isOpenAIEngine \? openAIPageModeRef : geminiPageModeRef/);
   assert.doesNotMatch(app,/import ExperimentalMangaPanel/);
   assert.match(app,/experimentEnabled=\{nativePageModeEnabled\}/);
 
@@ -45,6 +44,8 @@ function modeState() {
   const scope=new Proxy(state,{has:()=>true,get:(s,k)=>{if(k===Symbol.unscopables)return undefined;if(k in s)return s[k];if(/^set[A-Z]/.test(k))return v=>{s[k[3].toLowerCase()+k.slice(4)]=v;};if(k==='updateResolvedPunchlineType')return v=>{s.resolvedPunchlineTypeRef.current=v;};if(k in globalThis)return globalThis[k];throw Error('Missing dependency '+String(k));}});
   state.displayableHistoryImage=displayableHistoryImage;
   state.pageModeRef={current:false};
+  state.isOpenAIEngine=true;
+  state.cachedPageKey=native=>native?'experimental':'normal';
   state.isExperimentalPage=()=>state.pageModeRef.current;
   const cacheStart=hook.indexOf('const cacheCurrentPage = ');
   const cache=hook.slice(cacheStart+'const cacheCurrentPage = '.length,hook.indexOf('\n  };',cacheStart)+4);

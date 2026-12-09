@@ -164,7 +164,7 @@ export default function ControlBar({
         <div className={`workflow-mode-help flex flex-col justify-center text-[10px] leading-relaxed text-center transition-opacity duration-300 ${!apiKey ? 'text-slate-600 opacity-40' : 'text-slate-400'}`}>
             <span className="whitespace-normal text-slate-300 font-bold">💡 全自動モード（フルオート）の使い方：</span>
             <span className="whitespace-normal">・全自動をONにしてキャラシートを追加するか、人物設定を貼り付けて欄の外を押すと、STEP2が始まります。素材の認識中や認識後にもONにできます。</span>
-            <span className="whitespace-normal">・新しい作品はニュースから生成します。OpenAIではSTEP2の「全自動のコマ数」で「自動」か4〜8コマを選びます。Geminiは4コマです。</span>
+            <span className="whitespace-normal">・新しい作品はニュースから生成します。STEP2のコマ数欄で「自動」か4〜8コマを選びます。</span>
             <span className="whitespace-normal">・手動のSTEP2・3・4の実行中にONにすると、完了を待って引き継ぎます。予約中に同じボタンを押すと予約を解除できます。</span>
             <span className="whitespace-normal">・台本まであればSTEP3、プロンプトまであればSTEP4へ進みます。通信を止めた工程は再実行し、STEP2の再開では入力した題材・設定を保持します。</span>
             <span className="whitespace-normal">・1作品の完了後に再度ONにすると新しい作品を開始します。途中から新しく作り直す場合は「シナリオ（STEP2）からやり直す」を使います。</span>

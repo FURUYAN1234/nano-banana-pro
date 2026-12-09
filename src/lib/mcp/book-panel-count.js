@@ -4,10 +4,10 @@ export const isBookPanelCount = count => Number.isInteger(count) && count >= 1 &
 
 // A saved numeric choice on an automatic page belongs to its previous outline.
 // Legacy pages have no mode and retain their saved number.
-export function outlinePanelCount(project, page, engine = 'openai') {
+export function outlinePanelCount(project, page) {
   if (page.kind === 'illustration') return 1;
   if (page.panelCountMode !== 'auto' || project.approval) return page.panelCount;
-  return (page.settings?.engine ?? project.settings?.engine ?? engine) === 'gemini' ? 4 : 'auto';
+  return 'auto';
 }
 
 export function validateOutlinePanelCount(expected, proposal) {

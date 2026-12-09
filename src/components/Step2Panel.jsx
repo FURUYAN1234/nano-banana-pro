@@ -144,15 +144,15 @@ export default function Step2Panel({
           <FileText size={18} aria-hidden="true" />
           <span className="step2-heading-text">
             <span>STEP 02: シナリオ構築設定</span>
-            <span>（{bookPageKind==='illustration'?'表紙1枚絵':bookPanelCount?`${bookPanelCount}コマ`:experimentEnabled ? '4～8コマ' : '4コマ'}のストーリー設定）</span>
+            <span>（{bookPageKind==='illustration'?'表紙1枚絵':bookPanelCount?`${bookPanelCount}コマ`:!isOpenAIEngine && onFullAutoPanelCountChange ? (fullAutoPanelCount ? `${fullAutoPanelCount}コマ` : '4～8コマ') : experimentEnabled ? '4～8コマ' : '4コマ'}のストーリー設定）</span>
           </span>
         </div>
       </div>
 
-      {isOpenAIEngine && !bookPanelCount && !bookPageKind && onFullAutoPanelCountChange && (
+      {!bookPanelCount && !bookPageKind && onFullAutoPanelCountChange && (
         <div className="step2-auto-panel-count">
           <div className="step2-auto-panel-count-row">
-            <label htmlFor="step2-auto-panel-count">全自動のコマ数</label>
+            <label htmlFor="step2-auto-panel-count">{isOpenAIEngine ? '全自動のコマ数' : 'コマ数'}</label>
             <div className="step2-auto-panel-count-select">
               <select id="step2-auto-panel-count"
                 value={fullAutoPanelCount ?? ''} onChange={event => onFullAutoPanelCountChange(event.target.value ? Number(event.target.value) : null)}
@@ -281,7 +281,7 @@ export default function Step2Panel({
             <div className="text-xs font-bold text-purple-300 text-center">
               ▼ 自由入力：描きたいテーマや、ニュースのURLを自由に入力してください (<span className="text-blue-400">URLからの自動読み込みに対応</span>)
             </div>
-            <p className="material-direction-help">素材名や現在の画像番号で、使う・使わない、誰が持つ・何をするかを指定できます。画風も「通常・POP・水彩・劇画・スケッチ・ちびギャグ」をコマごとに指定できます（例：2コマ目はPOP、4コマ目は劇画）。<br />通常のChatGPT制作は4～8コマで、未指定なら内容に合わせて決めます。複数ページ制作では承認したページごとの1～8コマ指定を引き継ぎます。Geminiは4コマです。大コマ・縦長・タチキリ・自然な枠越えも、指定されたページと物語に合わせて使えます。<br />AIが希望をできる範囲で反映し、指定のない部分は内容に合わせて調整します。</p>
+            <p className="material-direction-help">素材名や現在の画像番号で、使う・使わない、誰が持つ・何をするかを指定できます。画風も「通常・POP・水彩・劇画・スケッチ・ちびギャグ」をコマごとに指定できます（例：2コマ目はPOP、4コマ目は劇画）。<br />通常の漫画制作は4～8コマで、未指定なら内容に合わせて決めます。複数ページ制作では承認したページごとの1～8コマ指定を引き継ぎます。大コマ・縦長・タチキリ・自然な枠越えも、指定されたページと物語に合わせて使えます。<br />AIが希望をできる範囲で反映し、指定のない部分は内容に合わせて調整します。</p>
             <div className="speech-dictation-field">
               <textarea
                 key={MANUAL_TOPIC_FIELD_ID}

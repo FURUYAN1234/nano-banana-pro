@@ -66,26 +66,30 @@ test('supplied numbered scripts and explicit counts survive subsequent planning 
   await assert.rejects(store.setPlan({...base,expectedRevision:3,idempotencyKey:'bad',...outline(saved,[3,4])},{generated:true}),{code:'PLAN_INVALID'});
   assert.deepEqual((await store.assertApproved(project.id)).plan.detail.pages,pages);
 });
-test('legacy counts, single-page defaults and Gemini four-panel workflow stay usable',async()=>{
-  for(const [pages,engine] of [[1,'openai'],[2,'gemini']]){
-    const {project}=await book(pages,engine);
-    assert.deepEqual(project.pages.map(p=>p.panelCount),Array(pages).fill(4));
+test('legacy fixed counts survive and new Gemini books can choose 1–8 panels',async()=>{
+  for(const engine of ['openai','gemini']){
+    const {project}=await book(1,engine);
+    assert.deepEqual(project.pages.map(p=>p.panelCount),[4]);
   }
+  const {project: gemini} = await book(2, 'gemini');
+  assert.deepEqual(gemini.pages.map(p => p.panelCount), [null,null]);
+  assert.deepEqual(inputPages(gemini).map(p => p.panelCount), ['auto','auto']);
+  assert.equal(bookOutlineResponseFormat(gemini, 'gemini'), 'json_object');
+  const parsed = parseBookOutline(JSON.stringify(response(gemini,[1,8])), gemini);
+  assert.deepEqual(parsed.outline.pages.map(page => page.panelCount), [1,8]);
   const {project}=await book(2);
   const legacy={...project,pages:project.pages.map(({panelCountMode,...page})=>({...page,panelCount:4}))};
   assert.deepEqual(inputPages(legacy).map(p=>p.panelCount),[4,4]);
   assert.equal(bookOutlineResponseFormat(legacy).json_schema.schema.properties.outline.properties.pages.items.properties.panelCount,undefined);
 });
 
-test('an inherited provider preserves Gemini preparation and pauses unresolved OpenAI page generation',()=>{
+test('both providers pause unresolved book page generation until the outline is complete',()=>{
   const page={id:'p1',kind:'comic',settings:{},panelCountMode:'auto',panelCount:null};
   const job={operation:'scenario',projectId:'book',pageId:'p1',project:{settings:{},pages:[page,{...page,id:'p2'}]}};
   const state=engine=>({settings:{engine},bookPageContext:{projectId:'book',pageId:'p1',kind:'comic',panelCount:null,presentation:{},appliedSettings:{},appliedEngine:engine,assetSignature:[]}});
-  assert.doesNotThrow(()=>assertAppliedMcpPage(job,state('gemini')));
+  assert.throws(()=>assertAppliedMcpPage(job,state('gemini')),error=>error.code==='PANEL_COUNT_PENDING');
   assert.throws(()=>assertAppliedMcpPage(job,state('openai')),{code:'PANEL_COUNT_PENDING'});
   assert.doesNotThrow(()=>assertAppliedMcpPage({...job,operation:'recognition'},state('openai')));
-  const result=parseBookOutline(JSON.stringify({outline:{pages:[{pageId:'p1',beat:'Arrival'},{pageId:'p2',beat:'Farewell'}],cast:[],assetSpecs:[]}}),job.project,'gemini');
-  assert.deepEqual(result.outline.pages.map(p=>p.panelCount),[4,4]);
 });
 
 test('a supplied panel sequence survives outline expansion with its original text and layout',async()=>{

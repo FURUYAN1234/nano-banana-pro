@@ -10,7 +10,7 @@ for(const version of ['3.8','3.7','3.6']) test('Gemini '+version+' Flash has an 
 test('redirected aliases are removed only from text and vision routes',()=>{
  const route=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
  assert.deepEqual(GEMINI_TEXT_MODEL_IDS,route); assert.deepEqual(GEMINI_VISION_MODEL_IDS,route);
- assert.deepEqual(GEMINI_IMAGE_MODEL_IDS,['gemini-nano-banana-2.1']);
+ assert.deepEqual(GEMINI_IMAGE_MODEL_IDS,['gemini-nano-banana-3']);
 });
 test('image and Lite families never enter the new Flash badge branch',()=>{
  for(const id of ['gemini-3.8-flash-lite','gemini-3.7-flash-image','gemini-3.6-flash-preview','unknown-model']) assert.notEqual(getModelBadgeInfo(id).label,'Gemini Flash');

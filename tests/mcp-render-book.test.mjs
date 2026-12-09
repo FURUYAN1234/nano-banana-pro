@@ -140,6 +140,13 @@ test('final review requires grounded findings and shares the visual review crite
     page: { index: 2, kind: 'manga', panelCount: 4 },
     scenario: 'keep long sleeves', previousPage: { index: 1, scenario: 'take the key' }, references: [{ role: 'character_sheet' }],
   });
+  const evidenceRule='For a handedness finding, trace the visible arm from its shoulder';
+  const reviewInputs={page:{index:2,kind:'comic',panelCount:4},scenario:'catch the bookmark',references:[]};
+  assert.equal(buildBookFinalReviewPrompt({...reviewInputs,gemini:false}),buildBookFinalReviewPrompt(reviewInputs));
+  assert.ok(!prompt.includes(evidenceRule));
+  const geminiPrompt=buildBookFinalReviewPrompt({...reviewInputs,gemini:true});
+  assert.ok(geminiPrompt.includes(evidenceRule));
+  assert.ok(geminiPrompt.includes('duplicated anatomy, a missing necessary crossing'));
   for (const phrase of ['LIMB OWNERSHIP', 'SCENE RELATIONSHIPS', 'VISIBLE WARDROBE AND PROPS', 'previous story page', 'take the key', 'character_sheet']) {
     assert.ok(prompt.includes(phrase), phrase);
   }

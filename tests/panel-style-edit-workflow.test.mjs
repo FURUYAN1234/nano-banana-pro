@@ -153,11 +153,8 @@ test('Gemini panel edits dispatch only to Gemini and retain provider on reviewed
     preparePanelStyleEdit:async (_image,_region,input) => { options=input; return {before:'before',plan:{imageOptions:{aspectRatio:'1:1',imageSize:'1K'}},request:{prompt:'one panel',referenceImages:['padded-panel'],imageInputs:[{image_url:'padded-panel'}]}}; },
   });
   h.context.generateImageWithImagen = (...args)=>new Promise(resolve=>h.calls.push({args,resolve}));
-  await assert.rejects(h.context.preparePanelStyleEditor({sourceImage:source,panelCount:6}),/Gemini.*4コマ/);
+  await h.context.preparePanelStyleEditor({sourceImage:source,panelCount:6});
   assert.equal(h.calls.length,0);
-  await assert.rejects(h.context.preparePanelStyleEditor({sourceImage:source,panelCount:4}),/Gemini.*4コマ/);
-  h.state().history[0].metadataContext.settings.panel_count = 4;
-  await h.context.preparePanelStyleEditor({sourceImage:source,panelCount:4});
   const pending=h.context.generatePanelStyleEdit(args);
   await new Promise(setImmediate);
   assert.equal(options.provider,'gemini');

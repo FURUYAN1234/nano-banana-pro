@@ -29,7 +29,7 @@ export function bookOutlineResponseFormat(project, engine = 'openai') {
   if (engine !== 'openai') return 'json_object';
   const object = properties => ({type:'object', properties, required:Object.keys(properties), additionalProperties:false});
   const text = {type:'string'};
-  const automatic = project.pages.filter(page => outlinePanelCount(project, page, engine) === 'auto');
+  const automatic = project.pages.filter(page => outlinePanelCount(project, page) === 'auto');
   return {type:'json_schema', json_schema:{name:'manga_book_outline', strict:true, schema:object({outline:object({
     title:text, synopsis:text,
     cast:{type:'array',items:object({id:text,name:text,description:text})},
@@ -63,9 +63,9 @@ export function normalizeBookOutlineAssetSpecs(specs, project) {
   return normalized;
 }
 
-export function buildBookOutlineRequest(project, engine = 'openai') {
+export function buildBookOutlineRequest(project) {
   const pages = project.pages.map(page => ({
-    id:page.id, kind:page.kind, panelCount:outlinePanelCount(project,page,engine),
+    id:page.id, kind:page.kind, panelCount:outlinePanelCount(project,page),
     presentation:page.presentation, settings:{...project.settings,...page.settings},
     ...(page.suppliedScript ? {suppliedScenario:page.suppliedScript.scenario} : {}),
   }));
@@ -80,7 +80,7 @@ DATA:\n${JSON.stringify({ brief: project.brief, castBible: project.castBible, as
     pages })}`;
 }
 
-export function parseBookOutline(text, project, engine = 'openai') {
+export function parseBookOutline(text, project) {
   try {
     let value;
     try { value = JSON.parse(String(text).trim().replace(/^\uFEFF/, '').replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1')); }
@@ -91,14 +91,14 @@ export function parseBookOutline(text, project, engine = 'openai') {
       throw new MangaControlError('PLAN_INVALID', 'The planner must preserve every page ID and provide an ordered story beat.');
     }
     if (!Array.isArray(outline.assetSpecs) || !Array.isArray(outline.cast)) throw new MangaControlError('PLAN_INVALID', 'Provide shared cast and asset specification arrays.');
-    const automatic = project.pages.filter(page=>outlinePanelCount(project,page,engine)==='auto');
+    const automatic = project.pages.filter(page=>outlinePanelCount(project,page)==='auto');
     const decisions = outline.panelDecisions ?? [];
     if (!Array.isArray(decisions) || decisions.length !== automatic.length ||
         decisions.some((item,index)=>item?.pageId!==automatic[index].id))
       throw new MangaControlError('PLAN_INVALID','Provide one pacing decision for each automatic page in reading order, after the whole-book story allocation.');
     const byPage = new Map(decisions.map(item=>[item.pageId,item]));
     outline.pages.forEach((proposal,index) => {
-      const page = project.pages[index], expected = outlinePanelCount(project,page,engine);
+      const page = project.pages[index], expected = outlinePanelCount(project,page);
       if (expected === 'auto') {
         const decision=byPage.get(page.id);
         validateOutlinePanelCount(expected,decision);

@@ -340,6 +340,7 @@ export const buildScenarioDraftPrompt = options => {
 
 export async function generateScenario({
   bookOutlineExpansion = false,
+  provider = 'openai',
   scenarioMode = 'four-panel',
   autoSelectPanelCount = false,
   fixedPanelCount,
@@ -519,19 +520,24 @@ export async function generateScenario({
   // the safety and quality gates, then classify its validated layout inside the retry loop.
   const draftMode = autoSelectPanelCount ? 'experimental-manga' : scenarioMode;
   const responseFormat = fixedPanelCount == null ? undefined : fixedScenarioResponseFormat(fixedPanelCount);
+  const geminiFixedSchema = provider === 'gemini' ? responseFormat?.json_schema.schema : null;
   const safeScenarioResult = await requestSafeScenario({
     initialPrompt: scenarioPrompt,
     requestScenario: (prompt) => requestSafeScenarioContent({
       initialPrompt: prompt,
       requestScenario: async (contentPrompt) => {
+        if (geminiFixedSchema) {
+          contentPrompt += '\n\n出力は次のスキーマに合うJSONオブジェクト一つ。台詞・Camera・BalloonLayoutは各欄の原稿内に入れる。\n'
+            + JSON.stringify(geminiFixedSchema);
+        }
         const response = await callAI(contentPrompt, [], scenarioCastContext, onProgress, {
           timeoutMs: STEP2_TEXT_TIMEOUT_MS,
           modelRoute: 'scenario',
           scenarioModelId,
           useWebSearch: inputMode === 'news',
-          ...(responseFormat ? { responseFormat } : {}),
+          ...(geminiFixedSchema ? { responseFormat: 'json_object' } : responseFormat ? { responseFormat } : {}),
         });
-        return responseFormat ? formatFixedScenarioResponse(response, fixedPanelCount) : response;
+        return responseFormat ? formatFixedScenarioResponse(response, fixedPanelCount, geminiFixedSchema ? 'Gemini' : 'OpenAI') : response;
       },
       maxAttempts: 1
     }).then(({ response }) => response),
@@ -736,7 +742,7 @@ ${parsedData.scenario}
 3. pitchは0°=水平、正の値=上向き、負の値=下向き（±30°以内推奨）
 4. FOVはカメラのショットに合わせて調整（60°=望遠、90°=標準、120°=広角）
 5. 光源方向を考慮し、逆光・順光・サイドライトを各コマで使い分けること
-6. 全${panelCount}コマ中少なくとも3コマは異なるyaw方向（差が45°以上）にすること
+6. 全${panelCount}コマ中少なくとも${provider === 'gemini' ? Math.min(3, panelCount) : 3}コマは異なるyaw方向（差が45°以上）にすること
 
 **必ず以下のJSON形式のみで出力してください。それ以外のテキストは一切不要です。**
 ${JSON.stringify({ panels: Array.from({ length: panelCount }, (_, index) => ({ panel: index + 1, camera: 'ショットタイプ', yaw: 0, pitch: 0, fov: 90, reasoning: 'この方角を選んだ理由' })) })}`;

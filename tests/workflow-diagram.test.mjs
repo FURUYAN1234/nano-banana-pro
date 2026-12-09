@@ -69,8 +69,8 @@ test('README embeds the generated diagram instead of a copied diagram', () => {
 test('diagrams describe current dialogue, wardrobe and warning-retention contracts', () => {
   const workflow = readFileSync(diagramPath, 'utf8');
   const reasoning = readFileSync(reasoningDiagramPath, 'utf8');
-  assert.match(workflow, /OpenAIの全自動は自動または4〜8コマを指定/);
-  for (const text of ['Geminiは4コマ固定', '物語に合う4〜8コマ', '通常は縦4コマ、実験は台本に合う配置', '台詞・話者・衣装を保持', '全モード共通、修正は最大1回', '警告付き', '元画像・修正画像を各モード最大10件保持']) {
+  assert.match(workflow, /OpenAI \/ Gemini: automatic or 4–8 panels/);
+  for (const text of ['両プロバイダーで自動または4〜8コマを指定', '物語に合う4〜8コマ', '台本に沿ってコマを配置', '台詞・話者・衣装を保持', '全モード共通、修正は最大1回', '警告付き', '元画像・修正画像を各モード最大10件保持']) {
     assert.ok((workflow + reasoning).includes(text), `Missing current contract: ${text}`);
   }
   assert.doesNotMatch(workflow, /QA-passed images|QA通過画像/);

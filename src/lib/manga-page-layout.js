@@ -491,12 +491,263 @@ export const formatPageLayoutStatus = (pageLayout) => {
     return `[ページ配置] ${pageLayout.width}×${pageLayout.height}はA4比率のため、再処理せずそのまま表示します。`;
   }
   const layout = pageLayout.layout;
+  if(pageLayout.trim) {
+    const {top,bottom,left,right}=pageLayout.trim;
+    return `[ページ配置] A4縦・タチキリ ${layout.width}×${layout.height}。原寸で上${top}px・下${bottom}px・左${left}px・右${right}pxを裁ち落としました。`;
+  }
+  if(pageLayout.margins) {
+    const {top,bottom,left,right}=pageLayout.margins;
+    const fit=pageLayout.rowScaleY
+      ? `段間を整え、切り落とさずに縦方向を${(pageLayout.rowScaleY*100).toFixed(1)}%に調整しました。`
+      : '絵と文字は原寸のままです。';
+    return `[ページ配置] A4縦 ${layout.width}×${layout.height}。外周余白は上${top}px・下${bottom}px・左${left}px・右${right}pxです。${fit}`;
+  }
   if (!layout) return '[ページ配置] 配置の詳細は未確認です。画像は保持します。';
   if (pageLayout.mode === 'contained-source') {
     return `[ページ配置] 元ページのコマ間隔を保ったまま${layout.width}×${layout.height}のA4枠に収めました。元のAPI画像も保持しました。`;
   }
   return `[ページ配置] ${layout.width}×${layout.height}へ自動補正してから表示します。${layout.titleInkHeight === 0 ? '上余白' : 'タイトル'}${layout.titleHeight}px・コマ全体${layout.panelHeight}px・フッター${layout.footerHeight}px。元のAPI画像も保持しました。`;
 };
+
+function hasPaperRule(ruled,length,at,direction) {
+  const threshold=Math.ceil(length*.35);
+  // JPEG ringing can sit between the ink rule and the uniform paper.
+  for(let offset=0;offset<8;offset++) if((ruled[at+direction*offset]||0)>=threshold) return true;
+  return false;
+}
+
+function findBlankPaperBands(ink,ruled,start,length,cross) {
+  const end=start+length;
+  const bands=[];
+  for(let index=start;index<end;index++) {
+    if(ink[index]) continue;
+    const first=index;
+    while(index+1<end&&!ink[index+1]) index++;
+    const size=index-first+1;
+    if(size<3||first===start||index+1===end) continue;
+    bands.push({start:first,length:size,before:hasPaperRule(ruled,cross,first-1,-1),
+      after:hasPaperRule(ruled,cross,index+1,1)});
+  }
+  return bands;
+}
+
+function blankGutterExpansions(bands,start,length,additional,{showTitle=false,showWatermarks=false}={}) {
+  if(additional<=0) return {added:0,cuts:[]};
+  const end=start+length;
+  const gutters=[],titleFooterGaps=[];
+  for(const band of bands) {
+    const {start:first,length:size,before,after}=band;
+    const gap={at:first+Math.floor(size/2),size:2*size};
+    if(before&&after) {
+      gutters.push(gap);
+    } else if((showTitle&&after&&first-start<length*.10)
+      ||(showWatermarks&&before&&end-(first+size-1)<length*.06)) {
+      // A ruled frame can border a separate title or credits instead of a
+      // second frame. The entire band still has to be blank.
+      titleFooterGaps.push(gap);
+    }
+  }
+  const gutterPaper=gutters.reduce((sum,gap)=>sum+gap.size,0)/2;
+  // A title or footer can take some slack before the main gutters more than
+  // double in thickness. Neither group can gain more than twice its own paper.
+  const gaps=additional>gutterPaper?[...gutters,...titleFooterGaps].sort((a,b)=>a.at-b.at):gutters;
+  const capacity=gaps.reduce((sum,gap)=>sum+gap.size,0);
+  const added=Math.min(additional,capacity);
+  let measured=0;
+  const cuts=gaps.map(({at,size})=>{
+    const before=Math.floor(added*measured/capacity);
+    measured+=size;
+    return {at,size:Math.floor(added*measured/capacity)-before};
+  }).filter(cut=>cut.size>0);
+  return {added,cuts};
+}
+
+function compactNumberedFooter(ink,ruled,source,margin,excessHeight) {
+  if(excessHeight<=0) return null;
+  const end=source.y+source.height;
+  const firstFooterRow=end-Math.max(5,Math.ceil(source.height*.07));
+  const firstGapRow=end-Math.max(10,Math.ceil(source.height*.15));
+  let row=end-1;
+  while(row>=firstFooterRow&&ink[row]>0&&ink[row]<source.width*.2) row--;
+  if(row<firstFooterRow||row===end-1) return null;
+
+  const footerStart=row+1;
+  while(row>=firstGapRow&&!ink[row]) row--;
+  if(row<firstGapRow||!hasPaperRule(ruled,source.width,row,-1)) return null;
+
+  // Compact only proven blank paper between a full-width rule and sparse footer ink.
+  const gap=footerStart-row-1;
+  const removed=Math.min(excessHeight,gap-Math.max(2,Math.ceil(margin/2)));
+  return removed>0?{at:row+1+Math.floor((gap-removed)/2),removed}:null;
+}
+
+function compactPanelGutters(bands,cuts,source,pageHeight,inset) {
+  const maxGap=Math.max(3,Math.round(source.width*.04));
+  const panelGaps=bands.filter(band=>band.before&&band.after).map(band=>{
+    const extra=cuts.filter(cut=>cut.at>band.start&&cut.at<band.start+band.length)
+      .reduce((sum,cut)=>sum+(cut.size??0),0);
+    const fittedLength=band.length+extra;
+    return {...band,fittedLength,destinationLength:Math.min(fittedLength,maxGap)};
+  });
+  if(!panelGaps.some(gap=>gap.fittedLength>maxGap)) return null;
+  const removedFooter=cuts.find(cut=>cut.removed);
+  if(removedFooter) panelGaps.push({start:removedFooter.at,length:removedFooter.removed,destinationLength:0});
+  panelGaps.sort((a,b)=>a.start-b.start);
+
+  const originalRows=source.height-panelGaps.reduce((total,gap)=>total+gap.length,0);
+  const fittedRows=pageHeight-2*inset-panelGaps.reduce((total,gap)=>total+gap.destinationLength,0);
+  const scaleY=fittedRows/originalRows;
+  // Achieve narrow spacing without cropping. Keep the existing layout if it would take
+  // more than a modest scale change, or if a crossing prevents identifying any blank band.
+  if(!Number.isFinite(scaleY)||scaleY<.95||scaleY>1.10) return null;
+
+  const segments=[];
+  let from=source.y,to=inset,placedRows=0;
+  for(const gap of [...panelGaps,{start:source.y+source.height,length:0,destinationLength:0}]) {
+    const span=gap.start-from;
+    const toSpan=Math.round((placedRows+span)*scaleY)-Math.round(placedRows*scaleY);
+    if(span>0&&toSpan>0) segments.push({from,to,span,toSpan});
+    placedRows+=span;
+    from=gap.start+gap.length;
+    to+=toSpan+gap.destinationLength;
+  }
+  return {segments,scaleY};
+}
+
+function paperSegments(start,length,destination,cuts) {
+  let from=start,to=destination;
+  const segments=[];
+  for(const {at,size=0,removed=0} of [...cuts,{at:start+length}]) {
+    const span=at-from;
+    segments.push({from,to,span});
+    from=at+removed;
+    to+=span+size;
+  }
+  return segments;
+}
+
+// Gemini draws on one fixed-ratio canvas. Read its outer paper as pixels and
+// keep the entire art rectangle together, including title, bleed and credits.
+export function planGeminiA4Page({width,height,data},renderOptions={}) {
+  if(!Number.isSafeInteger(width)||width<1||!Number.isSafeInteger(height)||height<1||data?.length!==width*height*4) {
+    throw new RangeError('ページ配置に使う画像の寸法を確認できません。');
+  }
+  let left=width,top=height,right=-1,bottom=-1;
+  const inkX=new Uint32Array(width),inkY=new Uint32Array(height);
+  const ruledX=new Uint32Array(width),ruledY=new Uint32Array(height);
+  for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+    const offset=(y*width+x)*4;
+    const darkest=Math.min(data[offset],data[offset+1],data[offset+2]);
+    // Allow the near-white noise that JPEG introduces on paper. Preserve
+    // anything visible against white, including translucent line edges.
+    if((255-darkest)*data[offset+3]<=6*255) continue;
+    const lightest=Math.max(data[offset],data[offset+1],data[offset+2]);
+    const alpha=data[offset+3];
+    // Keep pale color and visible lines. Neutral JPEG noise on white paper
+    // is too weak to move the content boundary, but still protects gutters.
+    if((255-darkest)*alpha>10*255||(lightest-darkest)*alpha>6*255) {
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    inkX[x]++;inkY[y]++;
+    if(darkest<=50&&alpha>=248){ruledX[x]++;ruledY[y]++;}
+  }
+  if(right<left) {
+    left=inkX.findIndex(Boolean);right=inkX.findLastIndex(Boolean);
+    top=inkY.findIndex(Boolean);bottom=inkY.findLastIndex(Boolean);
+  } else {
+    // Retain the immediate antialiased fringe of all four artwork edges.
+    if(inkX[left-1]) left--;
+    if(inkX[right+1]) right++;
+    if(inkY[top-1]) top--;
+    if(inkY[bottom+1]) bottom++;
+  }
+  const source=left<0?{x:0,y:0,width,height}:{x:left,y:top,width:right-left+1,height:bottom-top+1};
+  const ratio=PAGE_LAYOUT.width/PAGE_LAYOUT.height;
+  if(renderOptions.coverBleed) {
+    // A full-bleed illustration fills the sheet. Trim the spare edge of the
+    // painted rectangle at native scale, without padding or resampling.
+    const pageWidth=Math.max(1,Math.min(source.width,Math.round(source.height*ratio)));
+    const pageHeight=Math.max(1,Math.min(source.height,Math.round(pageWidth/ratio)));
+    const left=Math.floor((source.width-pageWidth)/2),top=Math.floor((source.height-pageHeight)/2);
+    const trim={top,bottom:source.height-pageHeight-top,left,right:source.width-pageWidth-left};
+    const art={x:source.x+left,y:source.y+top,width:pageWidth,height:pageHeight};
+    const destination={x:0,y:0,width:pageWidth,height:pageHeight};
+    return {source:art,destination,width:pageWidth,height:pageHeight,trim,
+      horizontal:paperSegments(art.x,art.width,0,[]),vertical:paperSegments(art.y,art.height,0,[]),
+      margins:{top:0,bottom:0,left:0,right:0}};
+  }
+  const margin=Math.max(1,Math.round(source.width*PAGE_LAYOUT.inset/PAGE_LAYOUT.width));
+  const heightForThinMargins=Math.round((source.width+2*margin)/ratio)-2*margin;
+  const footerCut=renderOptions.showPageNumber
+    ? compactNumberedFooter(inkY,ruledY,source,margin,source.height-heightForThinMargins)
+    : null;
+  const contentHeight=source.height-(footerCut?.removed??0);
+  const pageWidth=Math.max(source.width+2*margin,Math.round((contentHeight+2*margin)*ratio));
+  const pageHeight=Math.max(contentHeight+2*margin,Math.round(pageWidth/ratio));
+  const columnBands=findBlankPaperBands(inkX,ruledX,source.x,source.width,source.height);
+  const rowBands=findBlankPaperBands(inkY,ruledY,source.y,source.height,source.width);
+  const horizontal=blankGutterExpansions(columnBands,source.x,source.width,pageWidth-source.width-2*margin);
+  const vertical=footerCut?{added:0,cuts:[footerCut]}
+    :blankGutterExpansions(rowBands,source.y,source.height,pageHeight-contentHeight-2*margin,renderOptions);
+  const compactRows=compactPanelGutters(rowBands,vertical.cuts,source,pageHeight,margin);
+  const artWidth=source.width+horizontal.added;
+  const artHeight=compactRows?pageHeight-2*margin:contentHeight+vertical.added;
+  const destination={x:Math.floor((pageWidth-artWidth)/2),y:Math.floor((pageHeight-artHeight)/2),width:artWidth,height:artHeight};
+  return {
+    source,destination,width:pageWidth,height:pageHeight,
+    horizontal:paperSegments(source.x,source.width,destination.x,horizontal.cuts),
+    vertical:compactRows?.segments??paperSegments(source.y,source.height,destination.y,vertical.cuts),
+    ...(compactRows?{rowScaleY:compactRows.scaleY}:{}),
+    margins:{top:destination.y,bottom:pageHeight-destination.y-artHeight,
+      left:destination.x,right:pageWidth-destination.x-artWidth},
+  };
+}
+
+export const GEMINI_A4_LAYOUT_VERSION=2;
+
+export async function normalizeGeminiMangaPageCandidate(candidate) {
+  if(candidate.pageLayout?.layout?.version===GEMINI_A4_LAYOUT_VERSION) return candidate;
+  const originalImage=`data:${candidate.mimeType || 'image/png'};base64,${candidate.base64Img}`;
+  const image=new Image();
+  image.src=originalImage;
+  await image.decode();
+  const source=document.createElement('canvas');
+  source.width=image.naturalWidth;
+  source.height=image.naturalHeight;
+  const sourceContext=source.getContext('2d',{willReadFrequently:true});
+  if(!sourceContext) throw new Error('Gemini原稿のページ配置を開始できません。');
+  sourceContext.drawImage(image,0,0);
+  const prompt=candidate.metadataContext?.finalPrompt??'';
+  const renderOptions=candidate.renderOptions??readRenderOptions(prompt);
+  const presentation=String(prompt).match(/^\[BOOK PRESENTATION\]\r?\n([\s\S]*?)^\[END BOOK PRESENTATION\]/m)?.[1]??'';
+  const showPageNumber=renderOptions.showPageNumber??/^Print the independent page number \d+ discreetly at bottom center,/m.test(presentation);
+  const plan=planGeminiA4Page(sourceContext.getImageData(0,0,source.width,source.height),{...renderOptions,showPageNumber});
+  const {source:art,destination,width,height,margins}=plan;
+  const layout={width,height,version:GEMINI_A4_LAYOUT_VERSION,
+    ...(plan.rowScaleY?{rowScaleY:plan.rowScaleY}:{}),...(plan.trim?{trim:plan.trim}:{})};
+  const pageLayout={applied:true,mode:plan.trim?'trimmed-cover':'contained-source',layout,width,height,margins,
+    ...(plan.trim?{trim:plan.trim}:{}),...(plan.rowScaleY?{rowScaleY:plan.rowScaleY}:{})};
+  if(width===source.width&&height===source.height&&destination.x===art.x&&destination.y===art.y
+    && plan.horizontal.length===1&&plan.vertical.length===1) {
+    return {...candidate,pageLayout:plan.trim?pageLayout:{...pageLayout,mode:'already-a4'}};
+  }
+  const canvas=document.createElement('canvas');
+  canvas.width=width;
+  canvas.height=height;
+  const context=canvas.getContext('2d');
+  if(!context) throw new Error('A4の出力画像を作れません。');
+  context.fillStyle='#ffffff';
+  context.fillRect(0,0,width,height);
+  context.imageSmoothingEnabled=Boolean(plan.rowScaleY);
+  if(plan.rowScaleY) context.imageSmoothingQuality='high';
+  for(const row of plan.vertical) for(const column of plan.horizontal) {
+    context.drawImage(source,column.from,row.from,column.span,row.span,column.to,row.to,column.span,row.toSpan??row.span);
+  }
+  const match=canvas.toDataURL('image/png').match(/^data:image\/png;base64,([\s\S]+)$/);
+  if(!match) throw new Error('ページ配置後のPNGを読み取れません。');
+  return {...candidate,base64Img:match[1],mimeType:'image/png',originalImage:candidate.originalImage||originalImage,pageLayout};
+}
 
 export const normalizePageCandidate = async (
   candidate,

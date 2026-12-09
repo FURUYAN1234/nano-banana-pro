@@ -213,7 +213,7 @@ test('API image history snapshots the actual request and export reads that snaps
   assert.match(step4, /const item = \{ \.\.\.displayedHistory, img: generatedImage \}/);
   assert.match(step4, /prepareGeneratedImageSave\(item, SYSTEM_VERSION, names, session\.signal, \{embedProduction\}\)/);
   assert.match(workflow, /const referenceContext = await buildReferenceRecognitionMetadata\(/);
-  assert.match(workflow, /settings: metadataSettings, referenceContext/);
+  assert.match(workflow, /settings: isOpenAIEngine \? metadataSettings : \{\.\.\.metadataSettings, gemini_image_request: response\.imageRequest\},\s*referenceContext/);
 });
 
 test('metadata rejects invalid material numbering, keeps background OFF explicit, and preserves historical records',async()=>{

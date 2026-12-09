@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { geminiApiBaseUrl } from '../src/lib/gemini-endpoint.js';
 
 import {
   validateApiKeyInput,
@@ -76,6 +77,33 @@ test('does not expose provider-returned API key fragments in verification errors
   assert.equal(result.message.includes(openAiKey), false);
   assert.equal(result.message.includes('sk-proj-'), false);
   assert.match(result.message, /OpenAI APIキーの検証に失敗しました/);
+});
+
+test('only the Vite development server uses the Gemini proxy', () => {
+  for (const hostname of ['localhost', '127.0.0.1', '[::1]']) {
+    assert.equal(geminiApiBaseUrl({development:true,hostname}), '/gemini-api');
+    assert.equal(geminiApiBaseUrl({development:false,hostname}), 'https://generativelanguage.googleapis.com');
+  }
+  assert.equal(geminiApiBaseUrl({development:true,hostname:'example.test'}), 'https://generativelanguage.googleapis.com');
+});
+
+test('the built localhost application verifies a Gemini key at Google rather than the Vite proxy', async () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = { location: { hostname: '127.0.0.1' } };
+  try {
+    let endpoint;
+    const result = await verifyApiKeyConnection(geminiKey, {
+      fetchImpl: async (url) => {
+        endpoint = url;
+        return {ok:true,status:200,json:async()=>({models:[]})};
+      },
+    });
+    assert.equal(endpoint, 'https://generativelanguage.googleapis.com/v1beta/models');
+    assert.equal(result.ok,true);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
 });
 
 test('accepts a Gemini key only after the models endpoint responds successfully', async () => {
