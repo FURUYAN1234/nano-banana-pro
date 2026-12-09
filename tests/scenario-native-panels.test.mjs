@@ -658,6 +658,75 @@ test('STEP2 accepts an unambiguous model-generated breakout without regenerating
  assert.ok(result.scenario.includes('"part":"Aの頭髪","into":1'));
 });
 
+test('STEP2 prefers a nonuniform layout only when it preserves the authored camera and both crossing edges', async () => {
+ const { readPageComposition, pageCompositionRects, breakoutEdge, experimentalLayout } =
+   await server.ssrLoadModule('/src/lib/manga-page-composition.js');
+ const box = (x,y,w,h) => ({x,y,w,h});
+ const safe = [box(.5,0,.5,.2),box(0,0,.5,.2),box(0,.2,1,.38),
+   box(.5,.58,.5,.22),box(0,.58,.5,.22),box(0,.8,1,.2)];
+ const movesCrossing = experimentalLayout(6,'tall_right_middle');
+ const squeezed = [box(.5,0,.5,.2),box(0,0,.5,.2),box(.65,.2,.35,.57),
+   box(0,.2,.65,.57),box(.5,.77,.5,.23),box(0,.77,.5,.23)];
+ const twoColumns = experimentalLayout(6,'two_columns');
+ const nearGrid = twoColumns.map((frame,i)=>({...frame,y:[0,.34,.67][Math.floor(i/2)],h:[.34,.33,.33][Math.floor(i/2)]}));
+ const alternative = frames => ({frames,reason:'山場を広く、準備と反応を小さく置く。'});
+ const camera = '床から強く見上げる超広角のダッチアングル。奥の顔と手前の手を一緒に見せる。';
+ const authoredBody = panels(6).replace(/^PageComposition:.*\n/,'').replace(
+   /(\[3コマ目:[^\n]+\n\[EMOTION:[^\n]+\n)\[Camera:[^\n]+/,
+   '$1[Camera: '+camera+']');
+ const initial = {
+  layout:'two_columns',reason:'一枚ずつの札を配置して読む。',heroPanels:[3],
+  foregrounds:[],breakouts:[{panel:3,into:5,part:'Aの袖口から続く手',timing:'separate_moment'}],bleed:[],
+ };
+ const cases = [
+  {name:'safe candidate after a changed edge',candidates:[movesCrossing,safe],expected:safe},
+  {name:'fixed six-panel full-auto response',fixed:true,candidates:[safe],expected:safe},
+  {name:'near grid represented as free coordinates',initial:{layout:'free',frames:nearGrid},candidates:[safe],expected:safe},
+  {name:'squeezed wide angle',candidates:[squeezed],expected:twoColumns},
+  {name:'moved crossing point along the same edge',initial:{breakouts:[{...initial.breakouts[0],at:.9}]},candidates:[safe],expected:twoColumns},
+  {name:'invalid candidate followed by a valid one',candidates:[[...safe.slice(0,5),safe[4]],safe],expected:safe},
+  {name:'declared equal layout',topic:'均等な2×3で割る。会館で札を揃える。',candidates:[safe],expected:twoColumns},
+  {name:'declared restraint',initial:{restraintReason:'同一構図と同じ大きさの反復を原稿が明示している。'},candidates:[safe],expected:twoColumns},
+  {name:'primary is already an irregular layout',initial:{layout:'free',frames:safe},candidates:[movesCrossing],expected:safe},
+  {name:'no candidate needs no additional generation',candidates:[],expected:twoColumns},
+ ];
+ for(const entry of cases) {
+  const page={...initial,...entry.initial,layoutCandidates:entry.candidates.map(alternative)};
+  const draft='PageComposition: '+JSON.stringify(page)+'\n'+authoredBody;
+  const blocks = validation.getScenarioPanelBlocks(authoredBody);
+  const structured = {
+   ...fixedDraft(6),
+   pageComposition: JSON.stringify(page),
+   panels: Object.fromEntries(blocks.map(({num,header,text})=>[
+    'panel_'+num,{heading:'展開',script:text.slice(header.length).trim()},
+   ])),
+  };
+  let generations=0;
+  setFixtureResponse(async prompt=>{
+   if(prompt.includes('構成監査'))return {text:JSON.stringify(reviewFor(6)),model:'fixture'};
+   generations++;
+   assert.match(prompt,/layoutCandidates/);
+   assert.doesNotMatch(prompt,/候補は出力せず/);
+   return {text:entry.fixed ? JSON.stringify(structured) : 'Topic: 札\nScenario:\n'+draft,model:'fixture'};
+  });
+  const result=await provider.generateScenario({...args,...mode,manualTopic:entry.topic??args.manualTopic,
+   ...(entry.fixed?{autoSelectPanelCount:true,fixedPanelCount:6}:{})});
+  assert.equal(generations,1,entry.name);
+  if (entry.fixed) assert.deepEqual(validation.getScenarioPanelBlocks(result.scenario).map(p=>p.text.trim()),
+   blocks.map(p=>p.text.trim()),entry.name);
+  else assert.equal(result.scenario.replace(/^PageComposition:.*\n/,''),authoredBody,entry.name);
+  assert.ok(result.scenario.includes(camera),entry.name);
+  const accepted=readPageComposition(result.scenario,6);
+  const frames=pageCompositionRects({count:6,layout:accepted.layout,composition:accepted});
+  assert.deepEqual(frames.map(({x,y,w,h})=>[x,y,w,h].map(n=>+n.toFixed(4))),
+    entry.expected.map(({x,y,w,h})=>[x,y,w,h].map(n=>+n.toFixed(4))),entry.name);
+  assert.equal(breakoutEdge(frames[2],frames[4]),'bottom',entry.name);
+  assert.equal(breakoutEdge(frames[4],frames[2]),'top',entry.name);
+  assert.doesNotMatch(result.scenario,/layoutCandidates/,entry.name);
+ }
+});
+
+
 test('ordinary pages and every book page author completed speech with the same endings before approval', async () => {
   const {DRAFT_SPOKEN_ENDINGS} = await server.ssrLoadModule('/src/lib/bubble-text.js');
   for (const scenarioMode of ['four-panel', 'experimental-manga', 'book-page-1-continue', 'book-page-3-continue', 'book-page-4-final']) {

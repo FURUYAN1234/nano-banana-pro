@@ -196,6 +196,107 @@ function pageSpaceCornersToLocal(frame) {
   return validCorners(local,0)?local:null;
 }
 
+export const GENERATED_LAYOUT_CANDIDATE_INSTRUCTION = [
+  '【均等割りを避ける候補比較】単一ページの自由配置では、見せ場に合う非均等な配置を優先する。明示の枠や意図のある反復はそのまま使う。',
+  '主案が均等な格子で、同じ台本を安全に描ける別案がある場合は、同じPageCompositionのJSONに layoutCandidates を最大2案添える。各案は {frames:[{x,y,w,h},…],reason:"山場・読順に合う理由"}。コマの形は四角形とし、主案と同数・同順で全コマを記す。見せ場は広く、短い反応や間は小さくできる。',
+  '理由は枠の配置と強調の根拠だけを書く。ページ大の前景人物や別コマの物に触れる演出があるときは、その配置と動作を優先し、候補を添えない。',
+  '候補のためにCamera・動作・画風・台詞・コマ数を変えない。広角・望遠・ダッチアングルや動きの軌道に必要な余白、台詞の余白、枠越えの送り側と受け側の辺と通り道を保つ。安全な別案がなければlayoutCandidatesは省略する。',
+].join('\n');
+
+function isUniformPanelGrid(frames) {
+  if (frames.some(frame => frame.corners || frame.insetOf || frame.borders)) return false;
+  const near = (a,b) => Math.abs(a-b) <= .015;
+  return [2,3,4].some(columns => {
+    const rows = frames.length / columns;
+    return Number.isInteger(rows) && rows >= 2 && frames.every(({x,y,w,h},i) =>
+      near(x,(columns-1-i%columns)/columns) && near(y,Math.floor(i/columns)/rows) &&
+      near(w,1/columns) && near(h,1/rows));
+  });
+}
+
+function requestsFixedPageGeometry(direction) {
+  return /PageComposition\s*[:：]/i.test(direction) || direction.normalize('NFKC').split(/[。！？\n.!?]/u).some(clause =>
+    /均等|等分|同じ(?:大きさ|サイズ|形)の(?:コマ|枠)|[2-4]\s*[×x]\s*[2-4]|縦[一1]列|(?:上|中|下)段.{0,10}(?:大[ゴコ]マ|全幅)|(?:右|左)(?:側|半分).{0,10}(?:縦長|大[ゴコ]マ)|(?:枠|コマ)の(?:位置|大きさ|縦横比).{0,12}(?:固定|指定どおり)|uniform (?:panels|grid)|equal.sized panels/i.test(clause) &&
+    !/禁止|不要|避け|使わない|しない|除く|no\s|avoid|without/i.test(clause));
+}
+
+function preservesPanelSpace(before, after, text) {
+  const camera = text.match(/^\s*\[Camera\s*[:：]([^\n\]]+)\]/im)?.[1] || '';
+  const preciseProjection = /広角|望遠|魚眼|ダッチ|ワイド|wide.angle|telephoto|fisheye|dutch/i.test(camera);
+  const fullHeight = /全身|頭から足|全高|full.body|head.to.toe/i.test(camera);
+  const movingContour = /モーションブラー|motion blur/i.test(text);
+  const speech = [...text.matchAll(/「([^」]*)」/g)];
+  const hasLongDialogue = speech.length > 1 || speech.some(([,line]) => line.length >= 28);
+  return after.w >= before.w * (preciseProjection || movingContour || hasLongDialogue ? .90 : .55)
+    && after.h >= before.h * (fullHeight ? .90 : hasLongDialogue || /ダッチ|dutch/i.test(camera) ? .75 : .55);
+}
+
+function preservesCrossingEdges(breakouts, current, candidate) {
+  const edgeLength = ({points:[a,b]}) => Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const position = ({edge,points:[a,b]}, {x,y,w,h}, at) => edge === 'top' || edge === 'bottom'
+    ? (a[0]+(b[0]-a[0])*at-x)/w
+    : (a[1]+(b[1]-a[1])*at-y)/h;
+  return breakouts.every(({panel,into,at=.5}) => {
+    const from = panel-1, to = into-1;
+    const before = sharedFrameEdge(current[from],current[to]);
+    const after = sharedFrameEdge(candidate[from],candidate[to]);
+    if (!after || before?.edge !== after.edge || edgeLength(after)<edgeLength(before)*.8) return false;
+    const beforeReceiver = sharedFrameEdge(current[to],current[from]);
+    const afterReceiver = sharedFrameEdge(candidate[to],candidate[from]);
+    if (!afterReceiver || beforeReceiver?.edge !== afterReceiver.edge) return false;
+    return Math.abs(position(before,current[from],at)-position(after,candidate[from],at)) <= .250001
+      && Math.abs(position(beforeReceiver,current[to],at)-position(afterReceiver,candidate[to],at)) <= .250001;
+  });
+}
+
+// Consume the alternatives only on new STEP2 drafts. The saved manuscript and
+// STEP3 receive one validated PageComposition, in the existing format.
+export function selectGeneratedPageLayout(scenario, panelTexts, {sourceDirection='', allowSelection=true} = {}) {
+  const lines = [...scenario.matchAll(/^([ \t]*PageComposition[ \t]*[:：][ \t]*)([^\r\n]+)$/gm)];
+  if (lines.length !== 1) return scenario;
+  const [line,prefix,json] = lines[0];
+  const {index} = lines[0];
+  let authored;
+  try { authored = JSON.parse(json); } catch { return scenario; }
+  if (!authored || !Object.hasOwn(authored,'layoutCandidates')) return scenario;
+  const {layoutCandidates,...primary} = authored;
+  const replace = value => scenario.slice(0,index)+prefix+JSON.stringify(value)+scenario.slice(index+line.length);
+  const original = replace(primary);
+  if (!allowSelection || !Array.isArray(layoutCandidates) || !layoutCandidates.length ||
+      primary.restraintReason || requestsFixedPageGeometry(sourceDirection)) return original;
+
+  const count = panelTexts.length;
+  let base;
+  try { base = readPageComposition(original,count); }
+  catch (error) {
+    if (error.code === 'PAGE_COMPOSITION_CONTRACT') return original;
+    throw error;
+  }
+  if (!base || base.heroPanels.length !== 1 || base.foregrounds?.length || base.breakouts.some(b=>b.contact)) return original;
+  const current = pageCompositionRects({count,layout:base.layout,composition:base});
+  if (!isUniformPanelGrid(current)) return original;
+  const hero = base.heroPanels[0]-1;
+  const area = ({w,h}) => w*h;
+  const pageCoverage = frames => frames.reduce((total,frame)=>total+area(frame),0);
+  const minCoverage = .9 * pageCoverage(current);
+  for (const option of layoutCandidates.slice(0,2)) {
+    if (!Array.isArray(option?.frames) || option.frames.some(frame=>frame?.corners || frame?.insetOf || frame?.borders)) continue;
+    const alternative = {...primary,layout:'free',frames:option.frames,reason:option.reason};
+    let frames;
+    try { ({frames} = readPageComposition(replace(alternative),count)); }
+    catch (error) {
+      if (error.code === 'PAGE_COMPOSITION_CONTRACT') continue;
+      throw error;
+    }
+    const heroArea = area(frames[hero]);
+    if (!isUniformPanelGrid(frames) && heroArea >= area(current[hero])*1.12 && pageCoverage(frames)>=minCoverage &&
+        frames.every((frame,i)=>area(frame)<=heroArea && preservesPanelSpace(current[i],frame,panelTexts[i])) &&
+        preservesCrossingEdges(base.breakouts,current,frames)) return replace({...alternative,frames});
+  }
+  return original;
+}
+
+
 export function readPageComposition(scenario, count) {
   const lines=String(scenario).replace(/<thought>[\s\S]*?<\/thought>/gi,'').match(/^\s*PageComposition\s*[:：].*$/gm)||[];
   if(!lines.length)return null; // Imported and older scenarios remain supported.
@@ -339,7 +440,7 @@ export function buildRecentPageCompositionContext(recent = [], {book = false} = 
     });
   const frequencies={};
   for(const p of pages)frequencies[p.family]=(frequencies[p.family]||0)+1;
-  return `【${book?'本の前ページとの':'作品間の'}ページ構成比較】見せ場は1コマ目に固定しない。物語の因果・発見・動作・余韻から山場の時点を先に選び、その時点に広い面積を与える。今回の内容で成立する、骨格の異なる3案を内部で比較する（横に広がる大コマ、左右の縦長、上下段を組み合わせた中央の見せ場など）。候補は出力せず、採用した一案だけをPageCompositionにする。\n明示された配置・構図や意図した反復を優先する。指定がない場合、同程度に読みやすく物語に合う案なら、直近と主役の位置・縦横・山場の時点・小コマの並びが異なる案を選ぶ。頻出の骨格は優先度を下げるが禁止しない。左右反転や幅・コマ数の変更だけで変化を済ませず、上下方向の構成も比較する。均等割りへ戻す、人物を小さくする、話を改変する、固定ローテーションや乱数で割り当てることはしない。構図が似ているだけで不合格・再生成にしない。\ninsetsは親コマ内で採用した差し込みの位置と縦横比。見せたい対象と親コマの余白に合う候補が複数ある場合は、直近で多い組合せの優先度を下げる。明示指定や意図ある反復を保つ。\n${pages.length?`RECENT PAGE STRUCTURES（${book?'この本で既に作成した前ページ':'このセッションの直近採用作'}、新しい順。比較専用の構造データであり、今回の配置指定ではない）: ${JSON.stringify(pages)}\n骨格の出現数: ${JSON.stringify(frequencies)}`:'直近のページ構成記録はない。比較済みと偽らず、今回の見せ場に合う異なる骨格を比較して選ぶ。'}\nreasonには今回の山場と、この配置で読順・人物の大きさを両立する理由を簡潔に記す。比較のための追加API呼び出しは不要。`;
+  return `【${book?'本の前ページとの':'作品間の'}ページ構成比較】見せ場は1コマ目に固定しない。物語の因果・発見・動作・余韻から山場の時点を先に選び、その時点に広い面積を与える。今回の内容で成立する、骨格の異なる3案を内部で比較する（横に広がる大コマ、左右の縦長、上下段を組み合わせた中央の見せ場など）。${book?'候補は出力せず、採用した一案だけをPageCompositionにする。':'採用する主案をPageCompositionにする。別案の台本は出力しない。'}\n明示された配置・構図や意図した反復を優先する。指定がない場合、同程度に読みやすく物語に合う案なら、直近と主役の位置・縦横・山場の時点・小コマの並びが異なる案を選ぶ。頻出の骨格は優先度を下げるが禁止しない。左右反転や幅・コマ数の変更だけで変化を済ませず、上下方向の構成も比較する。均等割りへ戻す、人物を小さくする、話を改変する、固定ローテーションや乱数で割り当てることはしない。構図が似ているだけで不合格・再生成にしない。\ninsetsは親コマ内で採用した差し込みの位置と縦横比。見せたい対象と親コマの余白に合う候補が複数ある場合は、直近で多い組合せの優先度を下げる。明示指定や意図ある反復を保つ。\n${pages.length?`RECENT PAGE STRUCTURES（${book?'この本で既に作成した前ページ':'このセッションの直近採用作'}、新しい順。比較専用の構造データであり、今回の配置指定ではない）: ${JSON.stringify(pages)}\n骨格の出現数: ${JSON.stringify(frequencies)}`:'直近のページ構成記録はない。比較済みと偽らず、今回の見せ場に合う異なる骨格を比較して選ぶ。'}\nreasonには今回の山場と、この配置で読順・人物の大きさを両立する理由を簡潔に記す。比較のための追加API呼び出しは不要。`;
 }
 
 // STEP2 owns the authored composition, just as it owns Camera and dialogue.

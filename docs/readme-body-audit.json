@@ -24,9 +24,9 @@
       "sha256": "c38647da77496eb455e40f34e561ca2d719b0bc552ca68b9802b43c4b88b2e59"
     }
   ],
-  "readmeSha256": "e0f7b9e462c68fc3cae2a4017ca50876e5c2c6641fa7e8ed8ce5648e67ac2656",
+  "readmeSha256": "dcde4299668d6ae8773b22779bfdb3b2ced59891284a9e462b363eb8a560549d",
   "readmeLanguageGaps": [],
-  "sourceTree": "06e4348b1c2a3e6b6e052e410f26af54fd41d3ff",
+  "sourceTree": "b126766b96fe3a2f3c79d0ec74302fa936d3f8f5",
   "publicTree": "56560e9386a90fc6c7f29a3c7f315be10ac62dc2",
   "packageSha256": "1c164df8c026b9659eb73a65361ce5e5a8e1176894acd33197cecd0ce76e6736",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -53,7 +53,7 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Compared the existing bilingual README and the changed sections. The Gemini model and input settings, A4 placement and frame handling, and shared skill directions reflect the candidate. Installation, video, export and production sections remain present. Rechecked the Gemini saved-book reviewer criteria and both generated v8.5.6 diagram headings. The previously reviewed README body, price-card sources, manuals and published workflow attachment matched the evidence for those files. Rechecked the native frame-boundary evidence in the Gemini saved-book reviewer and the preserved OpenAI request. The previously reviewed README body, price-card sources, manuals and published workflow attachment matched the evidence for those files.",
+  "findings": "Compared the existing bilingual README and the changed sections. The Gemini model and input settings, A4 placement and frame handling, and shared skill directions reflect the candidate. Installation, video, export and production sections remain present. Rechecked the Gemini saved-book reviewer criteria and both generated v8.5.6 diagram headings. The previously reviewed README body, price-card sources, manuals and published workflow attachment matched the evidence for those files. Rechecked the native frame-boundary evidence in the Gemini saved-book reviewer and the preserved OpenAI request. The previously reviewed README body, price-card sources, manuals and published workflow attachment matched the evidence for those files. Compared both languages of the added STEP2 paragraph with the single-page layout selector and its regression tests. Verified the prior README byte-for-byte after removing the addition and normalizing line endings. Checked the pricing sources, manual sources, and bundled PDF inputs against the prior commit.",
   "manualFindings": "Rendered and reviewed the changed operating-manual pages. Compared the other guides with the previous release after normalizing the version and date in the running footer. Checked the regenerated PDFs for version, page bounds, important link annotations, privacy and naming.",
   "pricingReview": {
     "version": "8.5.6",

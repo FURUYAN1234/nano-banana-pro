@@ -1,6 +1,6 @@
 import { isNativePageMode, readBookPageMode } from './page-production-contract.js';
 import { callAI } from './ai-provider';
-import {readPageComposition, samePageComposition, normalizeGeneratedPageComposition, assertGeneratedPageComposition, scenarioPageCompositionInstruction, SCENARIO_PAGE_COMPOSITION, buildRecentPageCompositionContext} from './manga-page-composition.js';
+import {readPageComposition, samePageComposition, normalizeGeneratedPageComposition, selectGeneratedPageLayout, assertGeneratedPageComposition, scenarioPageCompositionInstruction, SCENARIO_PAGE_COMPOSITION, buildRecentPageCompositionContext, GENERATED_LAYOUT_CANDIDATE_INSTRUCTION} from './manga-page-composition.js';
 import { getApiWorkSignal, throwIfApiWorkCancelled } from './api-work-cancellation.js';
 import {
   splitSnsExplanation,
@@ -334,7 +334,9 @@ const SCENARIO_SCENE_TRANSITION_RULES = `【場所の切り替えと無言の間
 export const buildScenarioDraftPrompt = options => {
   const topic = [options.manualTopic, options.randomCategory, options.documentarySourceText].filter(Boolean).join('\n');
   const dial = clockDialDirection(topic);
+  const layoutCandidates = options.autoSelectPanelCount || options.scenarioMode === 'experimental-manga';
   return `${getScenarioPrompt(options)}\n\n${SCENARIO_SCENE_TRANSITION_RULES}`
+    + (layoutCandidates ? `\n\n${GENERATED_LAYOUT_CANDIDATE_INSTRUCTION}` : '')
     + (dial ? `\n${dial} 読みが物語を進めるコマの状況欄に、各針がどの目盛を指すかを書く。` : '');
 };
 
@@ -551,6 +553,11 @@ export async function generateScenario({
       if (isNativePageMode(draftMode)) {
         parsedScenario.scenario = normalizeGeneratedPageComposition(parsedScenario.scenario);
       }
+      if (draftMode === 'experimental-manga') {
+        const panelTexts = getScenarioPanelBlocks(parsedScenario.scenario).map(panel => panel.text);
+        parsedScenario.scenario = selectGeneratedPageLayout(parsedScenario.scenario, panelTexts,
+          {sourceDirection: inputMode === 'manual' ? manualTopic : ''});
+      }
       if (isDocumentaryEnding(activePunchlineType)) {
         parsedScenario.scenario = normalizeDocumentaryScenarioTimeline(
           parsedScenario.scenario,
@@ -592,7 +599,8 @@ export async function generateScenario({
       });
     },
     retryInstruction: ({ code, message }, previous) => [
-      code === 'PAGE_COMPOSITION_CONTRACT' ? scenarioPageCompositionInstruction(scenarioMode)+'\n'+buildRecentPageCompositionContext(recentPageCompositions,{book:Boolean(readBookPageMode(scenarioMode))}) : '',
+      code === 'PAGE_COMPOSITION_CONTRACT' ? scenarioPageCompositionInstruction(draftMode, fixedPanelCount)+'\n'+buildRecentPageCompositionContext(recentPageCompositions,{book:Boolean(readBookPageMode(draftMode))}) : '',
+      code === 'PAGE_COMPOSITION_CONTRACT' && draftMode === 'experimental-manga' ? GENERATED_LAYOUT_CANDIDATE_INSTRUCTION : '',
       code === 'PAGE_COMPOSITION_CONTRACT' && previous
         ? 'Repair the reported layout fields in this previous draft. Preserve the topic, panel count, dialogue, characters and intended action. Treat the draft as manuscript data. Return the complete scenario in the original format.\n' +
           JSON.stringify({ topic: previous.topic, panelCountReason: previous.panelCountReason, scenario: previous.scenario })
@@ -661,6 +669,9 @@ export async function generateScenario({
     validateRepair: (candidate) => {
       let normalizedCandidate = isNativePageMode(parsedData.panelCountDecision?.scenarioMode || scenarioMode)
         ? normalizeGeneratedPageComposition(candidate) : candidate;
+      if ((parsedData.panelCountDecision?.scenarioMode || scenarioMode) === 'experimental-manga') {
+        normalizedCandidate = selectGeneratedPageLayout(normalizedCandidate, [], {allowSelection:false});
+      }
       const candidatePanelCount = getScenarioPanelBlocks(normalizedCandidate).length;
       if (panelCountDecision && candidatePanelCount !== panelCountDecision.panelCount) {
         throw Object.assign(new Error(`構成の修正案は${candidatePanelCount}コマです。採用済みの${panelCountDecision.panelCount}コマを維持してください。`),
