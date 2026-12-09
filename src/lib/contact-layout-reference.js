@@ -2,7 +2,7 @@ import { pageContactGuide } from './manga-page-composition.js';
 import { PAGE_LAYOUT, scalePageLayout } from './manga-page-layout.js';
 import { OPENAI_IMAGE_INPUT_LIMIT } from './image-input-budget.js';
 
-export const CONTACT_GUIDE_DIRECTION = '構図下図が添付された場合、灰はコマ境界。青緑の一枚の輪郭を送り側の身体・衣装・道具の姿に置き換え、黄土の点には触れる物の表面を描く。受け側はその前景の背後に描く。先端から元の人物までのつながりを保ち、補助色・記号は原稿から消す。';
+export const CONTACT_GUIDE_DIRECTION = '構図下図が添付された場合、灰はコマ境界。青緑の一枚の輪郭を送り側の身体・衣装・道具の姿に置き換え、黄土の点がある場合だけ触れる物の表面を描く。点のない輪郭は受け側の余白に重ね、受け側の人物や物に触れさせない。受け側はその前景の背後に描く。先端から元の人物までのつながりを保ち、補助色・記号は原稿から消す。';
 
 function tracePolygon(ctx,points) {
   ctx.moveTo(...points[0]);
@@ -27,11 +27,13 @@ function drawContact(ctx,stroke,pixel,pageWidth) {
   const backScale=Math.min(1,sourceRoom/(2.4*reach));
   const at=(forward,across)=>[0,1].map(axis=>seam[axis]+(tip[axis]-seam[axis])*forward*(forward<0?backScale:1)+along[axis]*across*width);
   const proximal=(across)=>[start[0]+along[0]*across*width,start[1]+along[1]*across*width];
-  const radius=Math.min(width*.28,reach*.3);
-  ctx.fillStyle='#cc8c22';
-  ctx.beginPath();
-  ctx.arc(tip[0]+dx*radius/reach,tip[1]+dy*radius/reach,radius,0,2*Math.PI);
-  ctx.fill();
+  if (!stroke.noContact) {
+    const radius=Math.min(width*.28,reach*.3);
+    ctx.fillStyle='#cc8c22';
+    ctx.beginPath();
+    ctx.arc(tip[0]+dx*radius/reach,tip[1]+dy*radius/reach,radius,0,2*Math.PI);
+    ctx.fill();
+  }
 
   let outline;
   if(stroke.kind==='shoe' || stroke.kind==='foot') {

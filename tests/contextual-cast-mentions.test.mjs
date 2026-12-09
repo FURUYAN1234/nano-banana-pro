@@ -10,10 +10,33 @@ test('explicit exclusion from this frame never adds another body, but inability 
   const present=extractCastLimitRule('状況: 甲が旗を指す。乙は部屋に入れないのでドアを押す。\n甲「旗が！」',cast,{compact:true});
   assert.match(present,/CAST COUNT:[^\n]*\[乙\]/);
 });
+test('an explicit absence from the image does not request a visible body',()=>{
+  for (const exclusion of ['画面に乙はいない。','画面内には乙がいない。','乙はこのコマ内にはいない。','乙は画面内にいない。']) {
+    const rule=extractCastLimitRule(`状況: 甲が札を見る。${exclusion}\n甲「これだ。」`,cast,{compact:true});
+    assert.match(rule,/NO OTHER ACTORS: exactly 1 bodies/,exclusion);
+    assert.doesNotMatch(rule,/CAST COUNT:[^\n]*\[乙\]/,exclusion);
+  }
+  const visible=extractCastLimitRule('状況: 画面に乙はいない。乙の手が画面内に見える。甲が札を見る。\n甲「これだ。」',cast,{compact:true});
+  assert.match(visible,/CAST COUNT:[^\n]*\[乙\]/);
+});
 const camera = '[Camera: 右上から甲と乙を俯瞰で捉える。]';
 const historical = '丙が組んだ模型は机の上に置かれている。';
 const scene = (description = historical, extra = '') => `${camera}\n状況: ${description}画面内は二人。甲は右、乙は左で向かい合って会話する。${extra}\n甲「きれいだね。」`;
 const names = rule => [...(rule.match(/(?:CAST COUNT:|ANTI-CLONE REMINDER:)[^\n]*/)?.[0] || '').matchAll(/\[([^\]]+)\]/g)].map(match => match[1]).sort();
+
+test('looking in the direction of a character is not evidence of a body in the shot', () => {
+  const action='甲が乙のいる方向へ顔と肩を傾ける。甲は視線を乙へ向ける。';
+  const source=description=>'[Camera: 右上から甲の肩と窓枠を捉える。]\n状況: '+description+'\n甲「閉めるよ。」';
+  for (const compact of [false,true]) {
+    assert.deepEqual(names(extractCastLimitRule(source(action),cast,{compact})),['甲']);
+    assert.deepEqual(names(extractCastLimitRule(source(action.replace('視線','目')),cast,{compact})),['甲']);
+    const reaction=action+'先に走った乙の動きに続いて窓を閉める判断が伝わる。';
+    assert.deepEqual(names(extractCastLimitRule(source(reaction),cast,{compact})),['甲']);
+    assert.deepEqual(names(extractCastLimitRule(source(reaction+'乙が奥で手を上げる。'),cast,{compact})),['乙','甲']);
+    assert.deepEqual(names(extractCastLimitRule(source(action+'乙が奥で手を上げる。'),cast,{compact})),['乙','甲']);
+  }
+  assert.ok(extractActionOnly(source(action),cast).includes(action));
+});
 
 test('unique Japanese short subjects keep silent background actors without treating ordinary words as people', () => {
  const cast='## 七瀬こはる\n## 朝倉蓮';

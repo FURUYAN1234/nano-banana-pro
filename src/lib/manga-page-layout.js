@@ -704,6 +704,31 @@ export function planGeminiA4Page({width,height,data},renderOptions={}) {
   };
 }
 
+// Only expand a centered, isolated title over paper above a visible panel rule.
+export function planGeminiTitleSize(pixels, {showTitle=true,coverBleed=false}={}) {
+  if (!showTitle || coverBleed) return null;
+  const {width,height,data}=pixels;
+  let panelTop=-1;
+  for (let y=Math.ceil(height*.066);y<height*.14 && panelTop<0;y++) {
+    let run=0;
+    for (let x=0;x<width;x++) {
+      run=isInk(data,(y*width+x)*4,96)?run+1:0;
+      if(run>=width*.30){panelTop=y;break;}
+    }
+  }
+  if(panelTop<0) return null;
+  const padding=Math.max(2,Math.round(height*.005));
+  const bandBottom=panelTop-padding;
+  const title=contentBounds(pixels,0,bandBottom);
+  if(!title || title.width<width*.25 || title.width>=width*.61 || title.height<height*.018
+    || title.y+title.height>=bandBottom || title.width/title.height<3
+    || Math.abs(title.x+title.width/2-width/2)>width*.07) return null;
+  const scale=Math.min(width*.63/title.width,(bandBottom-padding)/title.height);
+  if(scale<1.08) return null;
+  const w=Math.round(title.width*scale),h=Math.round(title.height*scale);
+  return {source:title,destination:{x:Math.floor((width-w)/2),y:Math.floor((bandBottom-h)/2),width:w,height:h}};
+}
+
 export const GEMINI_A4_LAYOUT_VERSION=2;
 
 export async function normalizeGeminiMangaPageCandidate(candidate) {
@@ -722,14 +747,18 @@ export async function normalizeGeminiMangaPageCandidate(candidate) {
   const renderOptions=candidate.renderOptions??readRenderOptions(prompt);
   const presentation=String(prompt).match(/^\[BOOK PRESENTATION\]\r?\n([\s\S]*?)^\[END BOOK PRESENTATION\]/m)?.[1]??'';
   const showPageNumber=renderOptions.showPageNumber??/^Print the independent page number \d+ discreetly at bottom center,/m.test(presentation);
-  const plan=planGeminiA4Page(sourceContext.getImageData(0,0,source.width,source.height),{...renderOptions,showPageNumber});
+  const sourcePixels=sourceContext.getImageData(0,0,source.width,source.height);
+  const plan=planGeminiA4Page(sourcePixels,{...renderOptions,showPageNumber});
+  const sizeTitle=!plan.trim && renderOptions.showTitle!==false && /^Top title EXACTLY /m.test(prompt);
   const {source:art,destination,width,height,margins}=plan;
   const layout={width,height,version:GEMINI_A4_LAYOUT_VERSION,
     ...(plan.rowScaleY?{rowScaleY:plan.rowScaleY}:{}),...(plan.trim?{trim:plan.trim}:{})};
   const pageLayout={applied:true,mode:plan.trim?'trimmed-cover':'contained-source',layout,width,height,margins,
     ...(plan.trim?{trim:plan.trim}:{}),...(plan.rowScaleY?{rowScaleY:plan.rowScaleY}:{})};
-  if(width===source.width&&height===source.height&&destination.x===art.x&&destination.y===art.y
-    && plan.horizontal.length===1&&plan.vertical.length===1) {
+  const alreadyA4=width===source.width&&height===source.height&&destination.x===art.x&&destination.y===art.y
+    && plan.horizontal.length===1&&plan.vertical.length===1;
+  const sourceTitle=alreadyA4&&sizeTitle?planGeminiTitleSize(sourcePixels,renderOptions):null;
+  if(alreadyA4&&!sourceTitle) {
     return {...candidate,pageLayout:plan.trim?pageLayout:{...pageLayout,mode:'already-a4'}};
   }
   const canvas=document.createElement('canvas');
@@ -743,6 +772,21 @@ export async function normalizeGeminiMangaPageCandidate(candidate) {
   if(plan.rowScaleY) context.imageSmoothingQuality='high';
   for(const row of plan.vertical) for(const column of plan.horizontal) {
     context.drawImage(source,column.from,row.from,column.span,row.span,column.to,row.to,column.span,row.toSpan??row.span);
+  }
+  const lettering=sourceTitle||(sizeTitle&&!alreadyA4?planGeminiTitleSize(context.getImageData(0,0,width,height),renderOptions):null);
+  if(lettering) {
+    const {source:t,destination:d}=lettering;
+    const crop=document.createElement('canvas');
+    crop.width=t.width;
+    crop.height=t.height;
+    const cropContext=crop.getContext('2d');
+    if(cropContext){
+      cropContext.drawImage(canvas,t.x,t.y,t.width,t.height,0,0,t.width,t.height);
+      context.fillRect(t.x,t.y,t.width,t.height);
+      context.imageSmoothingEnabled=true;
+      context.imageSmoothingQuality='high';
+      context.drawImage(crop,d.x,d.y,d.width,d.height);
+    }
   }
   const match=canvas.toDataURL('image/png').match(/^data:image\/png;base64,([\s\S]+)$/);
   if(!match) throw new Error('ページ配置後のPNGを読み取れません。');

@@ -488,3 +488,24 @@ test('off-ratio candidate is normalized before it can be displayed', async () =>
   assert.equal(normalized.originalImage, 'data:image/jpeg;base64,raw');
   assert.equal(normalized.pageLayout.applied, true);
 });
+
+
+test('Gemini title enlargement uses only the clear paper above the first frame',async()=>{
+  const {planGeminiTitleSize}=await import('../src/lib/manga-page-layout.js');
+  const width=824,height=1165;
+  const pixels={width,height,data:new Uint8ClampedArray(width*height*4).fill(255)};
+  const black=(x,y,w,h)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)pixels.data.fill(0,(j*width+i)*4,(j*width+i)*4+3);};
+  black(238,19,350,43);
+  black(9,83,423,3);
+  const plan=planGeminiTitleSize(pixels);
+  assert.ok(plan);
+  assert.equal(plan.source.width,350);
+  assert.ok(plan.destination.width>=.61*width);
+  assert.ok(plan.destination.y+plan.destination.height<83);
+  assert.equal(planGeminiTitleSize(pixels,{showTitle:false}),null);
+  assert.equal(planGeminiTitleSize(pixels,{coverBleed:true}),null);
+  black(238,62,350,10);
+  assert.ok(planGeminiTitleSize(pixels));
+  black(0,0,6,30);
+  assert.equal(planGeminiTitleSize(pixels),null);
+});

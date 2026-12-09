@@ -111,6 +111,27 @@ try {
     }
   });
 
+  test('guide for an authored diagonal separate-moment crossing draws one arm without a contact point',()=>{
+    const frames=[
+      {x:0,y:0,w:1,h:.6,corners:[[0,0],[1,0],[1,1],[0,2/3]]},
+      {x:0,y:.4,w:1,h:.6,corners:[[0,0],[1,1/3],[1,1],[0,1]]},
+    ];
+    const link={panel:1,into:2,part:'伸ばした右腕',timing:'separate_moment',at:.6};
+    const plan={count:2,layout:'free',composition:{layout:'free',frames,breakouts:[link]}};
+    const panels=[{},{}];
+    const guide=c.pageContactGuide(plan,panels);
+    const [stroke]=guide.strokes;
+    assert.equal(stroke.kind,'hand');
+    assert.equal(stroke.source,0);
+    assert.equal(stroke.target,1);
+    assert.ok(Math.abs(stroke.seam[1]-(.4+.2*stroke.seam[0]))<1e-8);
+    assert.ok(stroke.tip[1]>.4+.2*stroke.tip[0]);
+    const ctx={fillRect(){},save(){},restore(){},clip(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},arc(){assert.fail('no contact marker');},fill(){}};
+    const canvas={getContext:()=>ctx,toDataURL:()=> 'data:image/png;base64,iVBORw=='};
+    const request={prepared:{plan,source:{panels},approvedImagePrompt:'approved'},prompt:'approved',inputCount:1,showTitle:true};
+    assert.equal(firstPassContactAttachment(request,()=>canvas).role,'page_contact_geometry');
+  });
+
   test('a depicted clock time reaches the draft and first image as separate hands without adding clocks elsewhere',async()=>{
     const topic='棚の時計の針が一斉に六時を指し、一台の秒針だけが遅れる。';
     const draft=manualTopic=>buildScenarioDraftPrompt({scenarioMode:'experimental-manga',inputMode:'manual',manualTopic,customLocation:'',customOutfit:'',punchlineType:'Auto'});

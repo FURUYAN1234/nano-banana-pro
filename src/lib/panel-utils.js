@@ -820,11 +820,15 @@ export const readOffscreenCast = (source, castList, extraNames = []) => {
   const group = `((?:${pattern})(?:\\s*(?:と|や|、|及び)\\s*(?:${pattern}))*)`;
   const outside = '(?:画面外|画角外|フレーム外|コマ外)';
   const outsidePosition = outside + '(?:(?:左|右|上|下)(?:側)?)?';
+  const inFrame = '(?:この|本)?(?:画面|画角|フレーム|コマ)(?:内)?に(?:は)?';
+  const absentPredicate = '(?:いない|居ない|存在しない)';
   // A location may intervene ("甲、乙はラックのそばに画面外で待つ").
   // Do not cross another subject, an object, or a clause boundary to find it.
   const location = '(?:[^。！？\\n、はがを]{1,40}?(?:に|で))?';
   const absent = new Set();
   const rules = [
+    new RegExp(`${inFrame}\\s*${group}(?:は|が|も)\\s*${absentPredicate}(?=[。！？\\n]|$)`, 'gu'),
+    new RegExp(`${group}(?:は|が|も)\\s*${inFrame}\\s*${absentPredicate}(?=[。！？\\n]|$)`, 'gu'),
     new RegExp(`${group}(?:は|を)\\s*(?:この|本)(?:コマ|画面|フレーム)(?:に|へ)は?(?:入れない|登場させない|出さない)(?=[。！？\\n、]|$)`, 'gu'),
     new RegExp(`${group}の声(?:は|が)${outsidePosition}から(?:届く|届いた|聞こえる|聞こえた|響く|響いた)(?=[。！？\\n、]|$)`, 'gu'),
     new RegExp(`${outsidePosition}の${group}から(?:届く|聞こえる|響く)声`, 'gu'),
@@ -841,7 +845,7 @@ export const readOffscreenCast = (source, castList, extraNames = []) => {
     const name = escapeRegex(alias);
     const body = '(?:顔|頭|後頭部|肩|手|腕|指|足|脚|背中|体|身体|姿|後ろ姿)';
     // Positive evidence of any visible part wins. Do not treat 見えない as 見える.
-    const visiblePart = new RegExp(`${name}(?:の(?:[左右両片]?(?:${body}))(?:と${body})*)?(?:だけ|のみ)?(?:は|が|を)?[^。！？\\n]{0,12}(?:(?:画面内|画角内|フレーム内)(?:に|で|へ)|(?:見える|映る|写る|見せる))`, 'u');
+    const visiblePart = new RegExp(`${name}(?:の(?:[左右両片]?(?:${body}))(?:と${body})*)?(?:だけ|のみ)?(?:は|が|を)?[^。！？\\n]{0,12}(?:(?:画面内|画角内|フレーム内)(?:に|で|へ)(?!\\s*は?\\s*${absentPredicate})|(?:見える|映る|写る|見せる))`, 'u');
     const visibleBody = new RegExp(`${name}(?:は|が|を)(?:画面内|画角内|フレーム内|遠景|手前|奥|後ろ姿)[^。！？\\n]{0,20}(?:見える|映る|写る|置く|立つ|並べ)`, 'u');
     if (visiblePart.test(text) || visibleBody.test(text)) absent.delete(canonical);
   }
@@ -1456,8 +1460,17 @@ const currentCastMentionText = (source, castList) => {
   // Receiving an earlier statement is not visual evidence that its author is
   // in this shot. Mask only this reference occurrence; independent present
   // action, Camera mentions and actual dialogue still establish that actor.
-  const causal = aliases.length ? new RegExp(`(${aliases.map(escapeRegex).join('|')})(?=の(?:言葉|発言|提案|説明|指示|呼びかけ)を受け(?:て|[、,\\s]|$))`, 'gu') : null;
+  const causal = aliases.length ? new RegExp(`(${aliases.map(escapeRegex).join('|')})(?=の(?:(?:言葉|発言|提案|説明|指示|呼びかけ)を受け(?:て|[、,\\s]|$)|(?:動き|行動|反応)に続いて))`, 'gu') : null;
   let text = causal ? String(source || '').replace(causal, name => ' '.repeat(name.length)) : String(source || '');
+  // Turning toward someone's direction or directing a gaze can be played
+  // with that person outside the shot. Keep other mentions and dialogue.
+  if (aliases.length) {
+    const names = aliases.map(escapeRegex).join('|');
+    const direction = new RegExp('(' + names + ')(?=の(?:いる)?方向(?:へ|に|を))', 'gu');
+    const gaze = new RegExp('((?:目線|視線|目)を)(' + names + ')(?=(?:へ|に)(?:向け|送|投げ))', 'gu');
+    text = text.replace(direction, name => ' '.repeat(name.length))
+      .replace(gaze, (match, prefix, name) => prefix + ' '.repeat(name.length));
+  }
   // A reserved receiving area belongs to the later breakout's connected body,
   // not a second actor in this frame. Keep the actual staging prose unchanged.
   const reservation=aliases.length?new RegExp(`(?:後続|別|次)(?:の)?コマから(${aliases.map(escapeRegex).join('|')})[^。！？\\n]{0,35}(?:空間|余白|場所)(?:を|は)[^。！？\\n]{0,12}(?:残す|空ける|確保する)`, 'gu'):null;

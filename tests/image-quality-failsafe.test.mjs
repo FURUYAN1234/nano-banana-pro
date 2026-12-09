@@ -1120,6 +1120,17 @@ test('single-image quality repair never turns the emotional illustration into a 
   assert.doesNotMatch(prompt, /panel order/i);
 });
 
+test('repairing a crossing repositions the figure and seam without stretching the limb', () => {
+  for (const mode of [{}, {compact:true}, {compact:true,concise:true}]) {
+    const prompt=buildImageQualityRepairPrompt({originalPrompt:'APPROVED',sourceMode:'source-image',panelCount:6,
+      issues:[{type:'page_composition',panel:3,subject:'breakout:P3',correction:'P3の腕をP5の上辺に重ねる。'}],...mode});
+    assert.match(prompt,/枠越えの修正順序/);
+    assert.match(prompt,/肩・肘・手首/);
+    assert.match(prompt,/腕の長さは伸ばさない/);
+    assert.match(prompt,/新しいコマを追加せず、既存の読順を保持/);
+  }
+});
+
 test('source-image repair states change preserve and verify while retaining the approved contract', () => {
   const prompt = buildImageQualityRepairPrompt({
     originalPrompt: 'APPROVED SCRIPT',

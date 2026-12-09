@@ -198,13 +198,13 @@ function pageSpaceCornersToLocal(frame) {
 
 export const GENERATED_LAYOUT_CANDIDATE_INSTRUCTION = [
   '【均等割りを避ける候補比較】単一ページの自由配置では、見せ場に合う非均等な配置を優先する。明示の枠や意図のある反復はそのまま使う。',
-  '主案が均等な格子で、同じ台本を安全に描ける別案がある場合は、同じPageCompositionのJSONに layoutCandidates を最大2案添える。各案は {frames:[{x,y,w,h},…],reason:"山場・読順に合う理由"}。コマの形は四角形とし、主案と同数・同順で全コマを記す。見せ場は広く、短い反応や間は小さくできる。',
+  '主案が均等な格子で、同じ台本を安全に描ける別案がある場合は、同じPageCompositionのJSONに layoutCandidates を最大2案添える。各案は {frames:[{x,y,w,h},…],reason:"山場・読順に合う理由"}。主案と同数・同順で全コマを記す。動作や視線を次の場面へ導けるなら、横長と縦長の組合せ、cornersで指定する斜めの辺、insetOfで指定する差し込みも使える。見せ場の演技と吹き出しに必要な空間を取る。',
   '理由は枠の配置と強調の根拠だけを書く。ページ大の前景人物や別コマの物に触れる演出があるときは、その配置と動作を優先し、候補を添えない。',
   '候補のためにCamera・動作・画風・台詞・コマ数を変えない。広角・望遠・ダッチアングルや動きの軌道に必要な余白、台詞の余白、枠越えの送り側と受け側の辺と通り道を保つ。安全な別案がなければlayoutCandidatesは省略する。',
 ].join('\n');
 
 function isUniformPanelGrid(frames) {
-  if (frames.some(frame => frame.corners || frame.insetOf || frame.borders)) return false;
+  if (frames.some(frame => frame.insetOf || frame.borders || (frame.corners && hasSlantedSide(frame.corners)))) return false;
   const near = (a,b) => Math.abs(a-b) <= .015;
   return [2,3,4].some(columns => {
     const rows = frames.length / columns;
@@ -227,8 +227,16 @@ function preservesPanelSpace(before, after, text) {
   const movingContour = /モーションブラー|motion blur/i.test(text);
   const speech = [...text.matchAll(/「([^」]*)」/g)];
   const hasLongDialogue = speech.length > 1 || speech.some(([,line]) => line.length >= 28);
-  return after.w >= before.w * (preciseProjection || movingContour || hasLongDialogue ? .90 : .55)
-    && after.h >= before.h * (fullHeight ? .90 : hasLongDialogue || /ダッチ|dutch/i.test(camera) ? .75 : .55);
+  // A tapered corner can make the actual image area narrower than its bounding box.
+  const [tl,tr,br,bl] = after.corners || BOX_CORNERS;
+  const width = after.w * (Math.min(tr[0],br[0]) - Math.max(tl[0],bl[0]));
+  const height = after.h * (Math.min(br[1],bl[1]) - Math.max(tl[1],tr[1]));
+  return width >= before.w * (preciseProjection || movingContour || hasLongDialogue ? .90 : .55)
+    && height >= before.h * (fullHeight ? .90 : hasLongDialogue || /ダッチ|dutch/i.test(camera) ? .75 : .55);
+}
+
+function frameArea({w,h,corners=BOX_CORNERS}) {
+  return w*h*edges(corners).reduce((area,[[x,y],[u,v]])=>area+x*v-y*u,0)/2;
 }
 
 function preservesCrossingEdges(breakouts, current, candidate) {
@@ -276,11 +284,10 @@ export function selectGeneratedPageLayout(scenario, panelTexts, {sourceDirection
   const current = pageCompositionRects({count,layout:base.layout,composition:base});
   if (!isUniformPanelGrid(current)) return original;
   const hero = base.heroPanels[0]-1;
-  const area = ({w,h}) => w*h;
-  const pageCoverage = frames => frames.reduce((total,frame)=>total+area(frame),0);
+  const pageCoverage = frames => frames.reduce((total,frame)=>total+(frame.insetOf ? 0 : frameArea(frame)),0);
   const minCoverage = .9 * pageCoverage(current);
   for (const option of layoutCandidates.slice(0,2)) {
-    if (!Array.isArray(option?.frames) || option.frames.some(frame=>frame?.corners || frame?.insetOf || frame?.borders)) continue;
+    if (!Array.isArray(option?.frames) || option.frames.some(frame=>frame?.borders)) continue;
     const alternative = {...primary,layout:'free',frames:option.frames,reason:option.reason};
     let frames;
     try { ({frames} = readPageComposition(replace(alternative),count)); }
@@ -288,9 +295,10 @@ export function selectGeneratedPageLayout(scenario, panelTexts, {sourceDirection
       if (error.code === 'PAGE_COMPOSITION_CONTRACT') continue;
       throw error;
     }
-    const heroArea = area(frames[hero]);
-    if (!isUniformPanelGrid(frames) && heroArea >= area(current[hero])*1.12 && pageCoverage(frames)>=minCoverage &&
-        frames.every((frame,i)=>area(frame)<=heroArea && preservesPanelSpace(current[i],frame,panelTexts[i])) &&
+    const insetArea = frames.reduce((total,frame)=>total+(frame.insetOf===hero+1 ? frameArea(frame) : 0),0);
+    const heroArea = frameArea(frames[hero])-insetArea;
+    if (!isUniformPanelGrid(frames) && !frames[hero].insetOf && heroArea >= frameArea(current[hero])*1.12 && pageCoverage(frames)>=minCoverage &&
+        frames.every((frame,i)=>(i===hero || frameArea(frame)<=heroArea) && preservesPanelSpace(current[i],frame,panelTexts[i])) &&
         preservesCrossingEdges(base.breakouts,current,frames)) return replace({...alternative,frames});
   }
   return original;
@@ -561,13 +569,21 @@ export function breakoutFrameDirections(composition, rects, panels) {
     const moment=breakoutTiming(b,panels[b.into-1]?.text);
     let landing='',anatomy='',foregroundContact='';
     const kind=contactPartKind(b.part);
-    if(moment==='same_action'&&contact) {
-      const reach=.12*Math.min(source.w,source.h,target.w,target.h);
+    const hasContact=moment==='same_action'&&Boolean(contact);
+    const guideSeparateArm=moment==='separate_moment'&&!contact&&kind==='hand'
+      && b.at!==undefined && (Boolean(source.corners)||Boolean(target.corners))
+      && !composition.bleed?.length && !composition.frames?.some(frame=>Object.keys(frame.borders||{}).length);
+    let end,allFingers;
+    if(hasContact||guideSeparateArm) {
+      const room=Math.min(source.w,source.h,target.w,target.h);
       const start=frameCenter(source).map((value,axis)=>point[axis]+.65*(value-point[axis]));
-      const end=contactLanding(start,point,target,reach);
-      const allFingers=kind==='hand'&&requestsAllFingers(b,panels);
+      end=contactLanding(start,point,target,.12*room);
+      allFingers=kind==='hand'&&requestsAllFingers(b,panels);
       const strokes=directions[b.panel-1].contactStrokes??=[];
-      strokes.push({kind,start,seam:point,tip:end,sharedEdge:[a,z],source:b.panel-1,target:b.into-1,width:.075*Math.min(source.w,source.h,target.w,target.h),...(allFingers?{allFingers}: {})});
+      strokes.push({kind,start,seam:point,tip:end,sharedEdge:[a,z],source:b.panel-1,target:b.into-1,width:.075*room,
+        ...(allFingers?{allFingers}: {}),...(hasContact?{}:{noContact:true})});
+    }
+    if(hasContact) {
       landing=`接点「${contact}」=P${b.into}内 ${local(target,end)}`;
       if(kind==='shoe')anatomy='送り側に膝・足首・一足の靴の履き口と踵を置く。足首がその履き口に収まり、靴の前部だけが境を越えて対象に触れる。';
       if(kind==='foot')anatomy='送り側のすねから同じ足首と踵を通して足先が対象へ届く。';
@@ -647,7 +663,7 @@ export function pageCompositionForeground(plan,source) {
     const staging = contact
       ? 'Place the action endpoint within natural reach near the shared edge, then position the source body and joints.'
       : 'Keep the source pose. Let the frame pass behind its silhouette. No target, pointing or interaction with the other scene is implied.';
-    return `PAGE FOREGROUND F${dominant.length+i+1}: ${b.part}, owned by P${b.panel}, extends into P${b.into} across P${b.panel}.${edge} (${seam} in comic-area coordinates). Draw this actor as ONE physical body with ONE head across the crossing. ${staging} Preserve body segment proportions at the source camera depth; adjust blocking or the edge, never stretch a part to reach across. Show the named part beyond the edge; hide BOTH frame line and gutter under its outline and resume them beyond it. SOURCE MEDIUM: ${source.panels[b.panel-1].style||'source/reference style'}; retain source Camera and pose on the foreground layer. The receiving-panel Camera and medium do not reproject or redraw F${dominant.length+i+1}. Keep the receiving scene’s own action and Camera.${contact?' Have the single crossing body perform the action once.':''} Keep other actors, props and text readable. A later appearance stays visibly separate in time and space.`;
+    return `PAGE FOREGROUND F${dominant.length+i+1}: ${b.part}, owned by P${b.panel}, extends into P${b.into} across P${b.panel}.${edge} (${seam} in comic-area coordinates). Draw this actor as ONE physical body with ONE head across the crossing. ${staging} Place the whole body near the shared edge before drawing the crossing. Set the joint positions in the source camera, including shoulder, elbow and wrist for a crossing arm. A large near hand comes from camera depth and foreshortening. Keep natural limb lengths as the body or boundary moves. Show the named part beyond the edge; hide BOTH frame line and gutter under its outline and resume them beyond it. SOURCE MEDIUM: ${source.panels[b.panel-1].style||'source/reference style'}; retain source Camera and pose on the foreground layer. The receiving-panel Camera and medium do not reproject or redraw F${dominant.length+i+1}. Keep the receiving scene’s own action and Camera.${contact?' Have the single crossing body perform the action once.':''} Keep other actors, props and text readable. A later appearance stays visibly separate in time and space.`;
   })].filter(Boolean).join('\n');
 }
 
@@ -829,7 +845,7 @@ framesは漫画領域内の0〜1座標（x左、y上、w幅、h高さ）をコ�
 export const BOOK_DOMINANT_FIGURE_SELECTION = `【本の見せ場と前景の選択】各ページの山場を、人物の全身または大きな半身を先に置き、小コマを周囲・背後へ配する案と、枠内の大コマで見せる案で比較する。登場・決めの動作・大きな表情そのものを見せたい場面では、物語とCameraに適するなら前者を選び、foregroundsのcharacter・over・placementに一続きの身体と小コマの受入余白を具体化する。腕・剣・足先だけのbreakoutsを、人物全体を大きく見せる前景の代用にしない。局所的な手渡しや道具の動きが焦点ならbreakoutsだけを選んでよい。静かな対話・余韻・明示の構図で枠内が適する時はその理由をrestraintReasonに記し、前景を毎ページ強制しない。既に承認された人物・動作・台詞・Cameraを変えず、見せ場の時点と読順を保つ。\n`;
 const EXPRESSIVE_BORDER_AUTHORING = `【変形枠と複数の前景】曲線や枠線のない区切りが読みやすさと演出に役立つときは、freeのframesに任意のbordersを加える。例: "borders":{"left":"curved","bottom":"open"}。辺はtop/right/bottom/left。curvedは端点を結ぶ曲線、openは線を引かず紙白・明暗・輪郭で別場面と分ける。bordersは描画上の指定で、読順や座標の重複は変えない。タチキリと同じ辺に指定しない。異なる見せ場がそれぞれ前景を必要とするときは、foregroundsに異なる元コマから複数を指定できる。各元コマをheroPanelsに入れ、配列は手前から順。別時点の身体・台詞をつなげない。曲線や開放辺を毎ページに強制しない。`;
 
-const ACTION_CLIMAX_AUTHORING = '【高速アクションの山場】接近・跳躍・滑降などでは運動量の大きい一瞬を選ぶ。運動の起点、最もレンズに近づく部位、抜ける方向を先に紙面へ置く。何を蹴る・押す・支点に回るのか、重心がどこへ移ったかを状況行に描ける言葉で書く。超広角なら奥の顔からねじった胴を通り、手前の部位が何倍にも迫る斜線を作る。動きに合う流線の束を主役の背後に、実際に音が出る瞬間は短い描き文字を音源横の余白に設計する。前後の小コマで溜めと静止を読ませる。無音・効果線なし等の指定は対象コマに適用する。越境は受けコマの方向と部位を通す空間をplacementに記す。原文のカメラ・動作・読順を保ち、静かな話や望遠には固有の間合いを残す。';
+const ACTION_CLIMAX_AUTHORING = '【高速アクションの山場】接近・跳躍・滑降などでは運動量の大きい一瞬を選ぶ。運動の起点、最もレンズに近づく部位、抜ける方向を先に紙面へ置く。何を蹴る・押す・支点に回るのか、重心がどこへ移ったかを状況行に描ける言葉で書く。超広角では胴と関節の比率を保ち、肩や腰を共有辺に近づけ、短縮遠近で手前の部位を強調する。動きに合う流線の束を主役の背後に、実際に音が出る瞬間は短い描き文字を音源横の余白に設計する。前後の小コマで溜めと静止を読ませる。無音・効果線なし等の指定は対象コマに適用する。越境は受けコマの方向と部位を通す空間をplacementに記す。原文のカメラ・動作・読順を保ち、静かな話や望遠には固有の間合いを残す。';
 const BREAKOUT_AUTHORING = '枠越えは元コマのポーズを保った輪郭と枠線の重なり。手を振るならその手の形、踏み出すなら脚、身を乗り出すなら頭や肩の輪郭が自然に辺を覆う。決めの動作では枠線をかすめるだけで終えず、動きを運ぶ輪郭が白い溝を越えて次の場面の余白に入る大きさを選べる。元の身体・手首・掌の向きを先に決めて枠を背後へ置く。上下左右は枠の位置。読順や越境のために別コマへの指差し・接触・受け渡しを作らず、別時点の小道具や人物はその場面に置く。元の場面で握る物は持ったまま一緒に重なってよい。breakoutsのpartは実際に出る部位、atは共有辺の通過位置（0より大きく1未満、水平なら左端、その他は上端から）。timingは同じ瞬間なら"same_action"、別時点なら"separate_moment"。どちらも通常はcontactを省く。原入力がコマをまたいで相手や物に触れる一つの動作を明示した場合だけ、same_actionでcontactに対象、contactCueにその指示を原文どおり記し、自然に届く場所で一度だけ触れる。単に同じコマで物を握る・指す指定はその場面で完結させる。';
 export const SCENARIO_PAGE_COMPOSITION = `${BASE_SCENARIO_PAGE_COMPOSITION}\n${BREAKOUT_AUTHORING}\n${EXPRESSIVE_BORDER_AUTHORING}\n${ACTION_CLIMAX_AUTHORING}`;
 

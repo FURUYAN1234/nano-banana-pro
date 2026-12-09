@@ -664,6 +664,12 @@ test('STEP2 prefers a nonuniform layout only when it preserves the authored came
  const box = (x,y,w,h) => ({x,y,w,h});
  const safe = [box(.5,0,.5,.2),box(0,0,.5,.2),box(0,.2,1,.38),
    box(.5,.58,.5,.22),box(0,.58,.5,.22),box(0,.8,1,.2)];
+ const slanted = [box(.5,0,.5,.3),box(0,0,.5,.3),
+   {...box(0,.3,1,.35),corners:[[0,0],[1,0],[1,(.61-.3)/.35],[0,1]]},
+   {...box(.07,.37,.34,.205),insetOf:3},
+   {...box(.5,.61,.5,.39),corners:[[0,(.63-.61)/.39],[1,0],[1,1],[0,1]]},
+   {...box(0,.63,.5,.37),corners:[[0,(.65-.63)/.37],[1,0],[1,1],[0,1]]}];
+ const intersectingInset = slanted.map((frame,i)=>i===3?{...frame,y:.52}:frame);
  const movesCrossing = experimentalLayout(6,'tall_right_middle');
  const squeezed = [box(.5,0,.5,.2),box(0,0,.5,.2),box(.65,.2,.35,.57),
    box(0,.2,.65,.57),box(.5,.77,.5,.23),box(0,.77,.5,.23)];
@@ -680,6 +686,8 @@ test('STEP2 prefers a nonuniform layout only when it preserves the authored came
  };
  const cases = [
   {name:'safe candidate after a changed edge',candidates:[movesCrossing,safe],expected:safe},
+  {name:'valid slanted edge and inset after an intersecting inset',candidates:[intersectingInset,slanted],expected:slanted},
+  {name:'inset crossing its parent is rejected',candidates:[intersectingInset],expected:twoColumns},
   {name:'fixed six-panel full-auto response',fixed:true,candidates:[safe],expected:safe},
   {name:'near grid represented as free coordinates',initial:{layout:'free',frames:nearGrid},candidates:[safe],expected:safe},
   {name:'squeezed wide angle',candidates:[squeezed],expected:twoColumns},
@@ -720,6 +728,8 @@ test('STEP2 prefers a nonuniform layout only when it preserves the authored came
   const frames=pageCompositionRects({count:6,layout:accepted.layout,composition:accepted});
   assert.deepEqual(frames.map(({x,y,w,h})=>[x,y,w,h].map(n=>+n.toFixed(4))),
     entry.expected.map(({x,y,w,h})=>[x,y,w,h].map(n=>+n.toFixed(4))),entry.name);
+  assert.deepEqual(frames.map(({corners,insetOf})=>[corners,insetOf]),
+    entry.expected.map(({corners,insetOf})=>[corners,insetOf]),entry.name);
   assert.equal(breakoutEdge(frames[2],frames[4]),'bottom',entry.name);
   assert.equal(breakoutEdge(frames[4],frames[2]),'top',entry.name);
   assert.doesNotMatch(result.scenario,/layoutCandidates/,entry.name);

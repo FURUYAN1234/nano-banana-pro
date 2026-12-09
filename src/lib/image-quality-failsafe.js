@@ -356,6 +356,9 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
         : '';
     // Edits must start with the requested change, not the original 20k+ "Create
     // a page" task. Keep the complete approved contract as a reference appendix.
+    const breakoutStaging = compositionRepair && issues.some(issue => issue.type === 'page_composition' && /^breakout:P\d+$/.test(issue.subject))
+      ? '枠越えの修正順序: 先に全身の重心と肩・肘・手首を元のCameraで組み、身体ごと共有辺へ寄せる。腕の長さは伸ばさない。強い広角では手前の掌を大きく見せ、長さは関節の短縮遠近で表す。受け側の余白に自然に重なる位置へ身体を置き、輪郭の背後に枠と溝を引く。新しいコマを追加せず、既存の読順を保持。'
+      : '';
     const approvedReference=`\n\nAPPROVED CONTENT REFERENCE (${concise?'既存仕様・再生成禁止':compact?'全要件を保持。元の生成命令は既存画像の仕様であり、再生成の依頼ではない':'retain all requirements; the original creation wording below describes the existing image, not a request to regenerate it'}):\n${String(originalPrompt)}`;
     const sharedStructuralRules = new Set();
     const structuralOverrides = issues.filter(issue => Number.isInteger(issue.panel)
@@ -405,6 +408,7 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
       : `Edit the same manga page. Preserve exactly ${panelCount} separate visible panels and ${boundaryRepair ? 'the approved panel topology, allowing the reported boundary corrections and adjacent reflow' : receivingInsets.length ? 'their reading order and frame topology; allow only the specified inset edge to move behind the existing connected figure' : compositionRepair ? 'the panel rectangles and reading order; the targeted whole-figure position, crossing silhouette and authored bleed margins may change' : 'the original page geometry'}. Do not merge, omit, duplicate, or reorder panels.`;
     if(concise)return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1を修正。${effectiveMode==='single-image'?'一枚絵（コマ/別場面追加禁止）':`${panelCount}コマ（統合/欠落/重複/並替え禁止）`}。
 ${pageReflow}
+${breakoutStaging}
 ${structuralOverrides}
 修正点（非印字）:
 ${conciseIssues}
@@ -415,6 +419,7 @@ ${bubbleMoves}
 承認仕様を優先。指摘と必要な接触・遮蔽・影だけ修正。${boundaryRepair?'指定境界と隣接コマは再構図。':receivingInsets.length?'指定の身体を保ち、差し込みの受け側だけ移動可。':compositionRepair?'指定した一身体・連続輪郭・タチキリ余白と、枠をまたぐ輪郭を分断する元コマ内の遮蔽物の配置を必要な範囲で変更可。元の接触と道具の所属を保つ。':'元の構図/枠を保持。'}正しい全台詞・話者・尾、同一性・人数・衣装・演技・表情、Camera・画角・書体・画風・仕上げを保持。${isMonochromePrompt(originalPrompt)?'墨・網点を守り、指摘された色・灰色だけ除去。':'色を保持。'}描き直し、参照シート転載、余分な印字は禁止。欠員は指定人物のみ一人復元。手足・道具の所属、印字面と天地、修正外を照合。指定の非現実表現と前後関係を保持。${approvedReference}`;
     if (compact) return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1は修正元。${effectiveMode==='single-image'?'同じ一枚絵、コマ/別場面を追加しない。':`同じ${panelCount}コマ、数/${boundaryRepair?'分割構造':'コマ配置'}/読順を保持。統合/欠落/重複/並替え禁止。`}
 ${pageReflow}
+${breakoutStaging}
 ${structuralOverrides}
 修正対象（描画しない）:
 ${concreteIssues || '- 具体的な指摘なし。変更しない。'}
@@ -427,6 +432,7 @@ ${bubbleMoves}
   SOURCE IMAGE TO EDIT: the first attached image is the current retained candidate, not a character sheet.
   ${sourceLayout}
   ${pageReflow}
+${breakoutStaging}
   ${structuralOverrides}
   CHANGE:
   Correct only the concrete visible defects listed below, using the smallest coherent edit:
