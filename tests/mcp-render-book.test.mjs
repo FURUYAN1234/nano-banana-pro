@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildBookFinalReviewPrompt, parseBookFinalReview, confirmRoomObservationIdentities, renderBookInOrder, reviewSavedPages } from '../src/lib/mcp/render-book.js';
+import { inspectBookFrameBridges } from '../src/lib/mcp/book-frame-evidence.js';
 
 test('a positive checkbox cannot contradict what the observer actually described', async () => {
   const seen = {panel:2,landmark:'wall sign',status:'seen',evidence:'A brass kettle has a spout and handle.'};
@@ -154,4 +155,42 @@ test('final review requires grounded findings and shares the visual review crite
   for (const phrase of ['LIMB OWNERSHIP', 'SCENE RELATIONSHIPS', 'VISIBLE WARDROBE AND PROPS', 'previous story page', 'take the key', 'character_sheet']) {
     assert.ok(prompt.includes(phrase), phrase);
   }
+});
+
+test('Gemini frame evidence requires two observed rules and a painted interruption between them', () => {
+  const frame = (painted, turn = false) => {
+    const width = 160, height = 200;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const across = turn ? y : x;
+        const along = turn ? x : y;
+        const rule = across === 70 || across === 76;
+        const gutter = across > 70 && across < 76;
+        const bridge = painted && along >= 100 && along < 111;
+        const rgb = bridge ? [212, 159, 120] : rule ? [25, 25, 25] : gutter ? [255, 255, 255] : [187, 149, 101];
+        data.set([...rgb, 255], (y * width + x) * 4);
+      }
+    }
+    return { width, height, data };
+  };
+  assert.deepEqual(inspectBookFrameBridges(frame(false)), []);
+  const [vertical] = inspectBookFrameBridges(frame(true));
+  assert.equal(vertical.direction, 'vertical');
+  assert.deepEqual(vertical.rules, [70,76]);
+  assert.deepEqual(vertical.interrupted, [100,111]);
+  const [horizontal] = inspectBookFrameBridges(frame(true,true));
+  assert.equal(horizontal.direction, 'horizontal');
+  assert.deepEqual(horizontal.interrupted, [100,111]);
+});
+
+test('Gemini identifies each evidence crop after previous page and reference images', () => {
+  const base = {page:{index:3,kind:'comic',panelCount:3},scenario:'Approved storyboard',
+    previousPage:{index:2},references:[{role:'character_sheet'},{role:'prop'}]};
+  const frameEvidence = [{direction:'vertical',rules:[70,79],interrupted:[100,111],crop:{x:55,y:80,width:64,height:50}}];
+  const prompt = buildBookFinalReviewPrompt({...base,gemini:true,frameEvidence});
+  assert.match(prompt, /Image 5 is a native crop of Image 1/);
+  assert.match(prompt, /Both are interrupted from 100 to 111/);
+  assert.match(prompt, /A fragment without a plausible attachment or a missing required contact still warrants a finding/);
+  assert.equal(buildBookFinalReviewPrompt({...base,frameEvidence}), buildBookFinalReviewPrompt(base));
 });

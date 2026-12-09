@@ -7,6 +7,7 @@ import { getScenarioPanelBlocks, resolveAutoScenarioMode } from '../lib/scenario
 import { getBuiltinPanelMediumReference } from '../lib/builtin-panel-medium-reference.js';
 import { getImageContentHash, buildReferenceRecognitionMetadata } from '../lib/generated-image-metadata.js';
 import { buildBookFinalReviewPrompt, parseBookFinalReview, confirmRoomObservationIdentities } from '../lib/mcp/render-book.js';
+import { prepareGeminiBookFrameEvidence } from '../lib/mcp/book-frame-evidence.js';
 import { beginApiWork as startApiWork, cancelApiWork, getApiWorkSignal, createImageReviewBudget, IMAGE_REVIEW_BUDGET_MS } from '../lib/api-work-cancellation.js';
 import { hasPendingAutomaticWork } from '../lib/emergency-stop-ui.js';
 import { buildBookAssetPrompt, buildBookOutlineRequest, bookOutlineResponseFormat, parseBookOutline } from '../lib/mcp/book-plan.js';
@@ -4048,14 +4049,18 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     const roomReveals = getRoomRevealChecks(expectedScenario);
     const referenceRoles = roomReveals.length ? ['character_sheet', 'prop', 'background'] : ['character_sheet', 'prop'];
     const references = (assets ?? []).filter(asset => asset.dataUrl && referenceRoles.includes(asset.role));
+    const gemini = effectiveEngine === 'gemini';
+    const frameEvidence = gemini
+      ? await prepareGeminiBookFrameEvidence(snapshot.generatedImage, expectedScenario, page.panelCount)
+      : [];
     const prompt = buildBookFinalReviewPrompt({
       page, scenario: expectedScenario, previousPage: previousImage ? previousPage : null, references, roomReveals,
-      gemini: effectiveEngine === 'gemini',
+      gemini, frameEvidence,
     });
     const parts = buildImageQualityQaImageParts({
       candidate: { mimeType: image[1], base64Img: image[2] },
       panelImages: previousImage ? [previousImage] : [],
-      referenceImages: references.map(reference => reference.dataUrl),
+      referenceImages: [...references.map(reference => reference.dataUrl), ...frameEvidence.map(region => region.dataUrl)],
     });
     beginApiWork('mcp_final_book_review', { failureContext: { stage: 'mcp_final_book_review', scenario: expectedScenario, finalPrompt: '' } });
     setIsAssembling(true);
@@ -4068,7 +4073,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           const result = await callAI(comparison, [], 'Compare the meanings of the supplied object descriptions.', setAssembleThought, options);
           return result.text;
         });
-        return {...confirmed, imageSha256:await getImageContentHash(snapshot.generatedImage), model:response.model ?? null};
+        return {...confirmed, imageSha256:await getImageContentHash(snapshot.generatedImage), model:response.model ?? null,
+          ...(frameEvidence.length ? {frameEvidence:frameEvidence.map(({direction,rules,interrupted,crop})=>({direction,rules,interrupted,crop}))} : {})};
       }, getApiWorkSignal());
     } finally {
       setIsAssembling(false);
