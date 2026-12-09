@@ -1,36 +1,42 @@
 {
   "format": 1,
-  "version": "8.5.5",
-  "skillSha256": "df946ba005b2763519335cb7668b65c349e2bfd6e736adf5e52d09c750648c2a",
-  "reviewedSince": "2026-12-08T03:46:54.242Z",
-  "reviewedAt": "2026-12-08T12:03:05.788Z",
+  "version": "8.5.6",
+  "skillSha256": "f3d7a7a26926d5523468de948980af54c1354eea7ea514d341642605e107ad4c",
+  "reviewedSince": "2026-12-08T12:03:05.788Z",
+  "reviewedAt": "2026-12-09T06:27:51.784Z",
   "sources": [
-    "Read the published v8.5.4 standalone skill ZIP and the existing public five-app ZIP from Drive.",
-    "Reviewed the user correction that the PDF download action was below the visible portion of the initial screenshot."
+    "Read the current standalone production skill and its MCP reference alongside the previous released rule.",
+    "Reviewed the live Nano Banana 3 five-panel page, the four-page book, and feedback on outer margins, excess row spacing, and frame crossing."
   ],
   "findings": [
     {
-      "disposition": "already_covered",
-      "observation": "The standalone and five-app packages already teach installation, explicit skill selection and safe MCP handoff.",
-      "rule": "Keep the public production rules aligned with each released skill package.",
-      "reason": "The new PDF and toolbar make these procedures easier to find without altering the production logic or adding personal defaults."
+      "observation": "The previous introduction reserved flexible book panel counts for OpenAI even though both current engines support the shared book modes.",
+      "disposition": "updated",
+      "rule": "Use the same page planning and approval workflow for supported panel counts on both engines.",
+      "reason": "The engine selected for drawing does not determine pacing, reading order, or the approved number of panels."
     },
     {
+      "observation": "A drawn hand crossed a panel boundary and the original review needed the relevant area at native resolution.",
+      "disposition": "already_covered",
+      "rule": "Compare the approved crossing with the drawing and use clear visual evidence near the boundary.",
+      "reason": "The existing skill asks for scene-specific geometry and checks the actual crossing. The application supplies additional image evidence during review."
+    },
+    {
+      "observation": "Outer margins and row spacing varied across real pages, including a book page with a numbered footer.",
       "disposition": "not_generalized",
-      "observation": "The PDF button needed an explicit download label and a screenshot including the bottom of the menu.",
-      "rule": "Use an explicit PDF action label for this toolbar.",
-      "reason": "This is a navigation and documentation change. It does not justify changing the production skill or adding a new rule."
+      "rule": "Check the finished A4 page, preserving lettering, intentional bleed and page numbering.",
+      "reason": "The amount of useful white space depends on the approved composition. Artwork-specific pixel targets do not belong in the general authoring skill."
     }
   ],
   "checks": [
     {
-      "name": "Published ZIP contents",
-      "evidence": "Read and CRC-checked both public archives and compared their skill identifiers and documented entry points.",
+      "name": "Real manga and scripted book",
+      "evidence": "The five-panel A4 page shows a low camera and a frame crossing. The four saved pages passed the live Gemini book review.",
       "result": "passed"
     },
     {
-      "name": "Guide and runtime entry",
-      "evidence": "The 13-page pair was rendered and the two live local toolbar entries each returned the expected PDF. The build-stamped MCP, API modal and destination tests passed 13/13.",
+      "name": "Story Maker handoff and usual frame validation",
+      "evidence": "The released Story Maker scenario and manuscript format passed 56 actual parser compatibility cases and 24 comparisons of the normal frame validator.",
       "result": "passed"
     }
   ]
