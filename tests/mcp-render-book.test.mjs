@@ -146,6 +146,10 @@ test('final review requires grounded findings and shares the visual review crite
   assert.ok(!prompt.includes(evidenceRule));
   const geminiPrompt=buildBookFinalReviewPrompt({...reviewInputs,gemini:true});
   assert.ok(geminiPrompt.includes(evidenceRule));
+  assert.ok(geminiPrompt.includes('above the wrist with exposed forearm is a rolled sleeve'));
+  assert.ok(geminiPrompt.includes('when the same actor, target, action and result remain clear'));
+  assert.ok(geminiPrompt.includes('the crossing is present even when the cuff stays within its own panel'));
+  assert.ok(geminiPrompt.includes('when its contact, identity or story function depends on that part'));
   assert.ok(geminiPrompt.includes('duplicated anatomy, a missing necessary crossing'));
   for (const phrase of ['LIMB OWNERSHIP', 'SCENE RELATIONSHIPS', 'VISIBLE WARDROBE AND PROPS', 'previous story page', 'take the key', 'character_sheet']) {
     assert.ok(prompt.includes(phrase), phrase);
