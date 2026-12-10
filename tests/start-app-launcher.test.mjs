@@ -5,6 +5,9 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 
+// Cold PowerShell and Node processes can take longer on a busy Windows host.
+const WINDOWS_PROCESS_TIMEOUT_MS = 120_000;
+
 test('Windows app ZIP entry forwards args and exit code without depending on cwd', { skip: process.platform !== 'win32' }, async () => {
   const work = process.env.MANGA_MCP_TEST_ROOT || tmpdir();
   await mkdir(work, { recursive: true });
@@ -19,12 +22,14 @@ test('Windows app ZIP entry forwards args and exit code without depending on cwd
     await writeFile(join(launcher, 'capture.cjs'), "require('node:fs').writeFileSync(process.env.MANGA_ENTRY_CAPTURE,JSON.stringify(process.argv.slice(2)));\n");
     await writeFile(join(launcher, 'Launch-Manga.cmd'), `@echo off\r\n"${process.execPath}" "%~dp0capture.cjs" %*\r\nexit /b 37\r\n`);
     const result = spawnSync('cmd.exe', ['/d', '/s', '/c', `call "${entry}" -Update "two words" "日本語"`], {
-      windowsVerbatimArguments: true, encoding: 'utf8', env: { ...process.env, MANGA_ENTRY_CAPTURE: output }, timeout: 10000,
+      windowsVerbatimArguments: true, encoding: 'utf8', env: { ...process.env, MANGA_ENTRY_CAPTURE: output }, timeout: WINDOWS_PROCESS_TIMEOUT_MS,
     });
+    assert.ifError(result.error);
     assert.equal(result.status, 37, result.stderr + result.stdout);
     assert.deepEqual(JSON.parse(await readFile(output, 'utf8')), ['-Update', 'two words', '日本語']);
     await rm(join(launcher, 'Launch-Manga.cmd'));
-    const missing = spawnSync('cmd.exe', ['/d', '/s', '/c', `call "${entry}"`], { windowsVerbatimArguments: true, encoding: 'utf8', timeout: 10000 });
+    const missing = spawnSync('cmd.exe', ['/d', '/s', '/c', `call "${entry}"`], { windowsVerbatimArguments: true, encoding: 'utf8', timeout: WINDOWS_PROCESS_TIMEOUT_MS });
+    assert.ifError(missing.error);
     assert.equal(missing.status, 1);
     assert.match(missing.stdout, /Extract the ENTIRE application ZIP/);
     assert.match(missing.stdout, /Launch-Manga\.cmd/);
@@ -43,7 +48,11 @@ test('downloaded bootstrap runs under process-only policy with unchanged parent 
     if (key.toLowerCase() === 'psmodulepath') delete childEnv[key];
   }
   const parentPolicy = process.env.PSExecutionPolicyPreference;
-  const ps = (command, env = childEnv) => spawnSync('powershell.exe', ['-NoProfile', '-Command', command], { encoding: 'utf8', env, timeout: 10000 });
+  const ps = (command, env = childEnv) => {
+    const result = spawnSync('powershell.exe', ['-NoProfile', '-Command', command], { encoding: 'utf8', env, timeout: WINDOWS_PROCESS_TIMEOUT_MS });
+    assert.ifError(result.error);
+    return result;
+  };
   const policies = () => {
     const result = ps('Get-ExecutionPolicy -List | ForEach-Object { "{0}={1}" -f $_.Scope,$_.ExecutionPolicy }');
     assert.equal(result.status, 0, result.stderr);
@@ -61,7 +70,8 @@ test('downloaded bootstrap runs under process-only policy with unchanged parent 
         const mark = ps('Set-Content -LiteralPath $env:MANGA_ENTRY_BOOTSTRAP -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"', env);
         assert.equal(mark.status, 0, mark.stderr);
       }
-      const result = spawnSync('cmd.exe', ['/d', '/s', '/c', `call "${join(root, 'Launch-Manga.cmd')}" -Label "two words 日本語" -ExitCode ${exitCode}`], { windowsVerbatimArguments: true, encoding: 'utf8', env, timeout: 10000 });
+      const result = spawnSync('cmd.exe', ['/d', '/s', '/c', `call "${join(root, 'Launch-Manga.cmd')}" -Label "two words 日本語" -ExitCode ${exitCode}`], { windowsVerbatimArguments: true, encoding: 'utf8', env, timeout: WINDOWS_PROCESS_TIMEOUT_MS });
+      assert.ifError(result.error);
       assert.equal(result.status, exitCode, result.stderr + result.stdout);
       const captured = JSON.parse((await readFile(output, 'utf8')).replace(/^\uFEFF/, ''));
       assert.equal(captured.label, 'two words 日本語');
