@@ -1,11 +1,11 @@
 {
-  "pricingSourceSha256": "a4a5d958f9741685d7af3e08d7b38bb96b2258dfa0dc03ecb9c9fbd87cd05ca6",
-  "manualVersion": "8.5.6",
-  "manualSourceSha256": "035c1b0bd0c1fff8f4abbe2f0d31e9d5f7c35402ecfca8403aab39c31c4bfaa4",
+  "pricingSourceSha256": "5db90404454b5941c4a0cfc84d08a26d693a2aa49d96091882b601638e467fc6",
+  "manualVersion": "8.5.7",
+  "manualSourceSha256": "d033f8c7fb5c913465f02526a8523ce3ab9c6a5a75579097e5ae20b8e8d74d34",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "330a589f459df374c3b7a9f7763e5777382f7f42fe08fb56cd2ef98ca6e1d84c"
+      "sha256": "e1639d55bd849be7efee10acc60e3e0884ab9cb5688a34662889624c6feabb08"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
@@ -17,18 +17,18 @@
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "8fb46cf8b64e729832b683136a379cba1201c541a8fe0b151fe50c06b2b53716"
+      "sha256": "0f6579b3975a3623a9067bd7a960654ddfa990d1c0402af3678269fbac2d4e69"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "c38647da77496eb455e40f34e561ca2d719b0bc552ca68b9802b43c4b88b2e59"
+      "sha256": "f4d77f68d7769aa258eaceb79dd0a140d9d4782a253cb0c3540bfa3a1f1d5a6d"
     }
   ],
-  "readmeSha256": "21b5a2038b2cb760676c676898dea1f29081954616315850b703077b6931722b",
+  "readmeSha256": "e1b18e5cb32167bff71a8aae48eda89264a614eab549e3d59ce7ff2198f947fa",
   "readmeLanguageGaps": [],
-  "sourceTree": "f2eba680481a7574ca602d90e0e2eccbcee2dfe0",
-  "publicTree": "56560e9386a90fc6c7f29a3c7f315be10ac62dc2",
-  "packageSha256": "1c164df8c026b9659eb73a65361ce5e5a8e1176894acd33197cecd0ce76e6736",
+  "sourceTree": "ffed0dc621b4e1bb6d9934dd07a00b5ebc0d42b7",
+  "publicTree": "f20c9000a7e84fd93a42531088565084e15d6d2d",
+  "packageSha256": "a3ddecafca88c17404730775875b87e89e8dbf0645ac822bd79d36405d00acbe",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -53,12 +53,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Compared the existing bilingual README and the changed sections. The Gemini model and input settings, A4 placement and frame handling, and shared skill directions reflect the candidate. Installation, video, export and production sections remain present. Rechecked the Gemini saved-book reviewer criteria and both generated v8.5.6 diagram headings. The previously reviewed README body, price-card sources, manuals and published workflow attachment matched the evidence for those files. Rechecked the native frame-boundary evidence in the Gemini saved-book reviewer and the preserved OpenAI request. The previously reviewed README body, price-card sources, manuals and published workflow attachment matched the evidence for those files. Compared both languages of the added STEP2 paragraph with the single-page layout selector and its regression tests. Verified the prior README byte-for-byte after removing the addition and normalizing line endings. Checked the pricing sources, manual sources, and bundled PDF inputs against the prior commit. Compared the bilingual title-sizing and same-tab reconnection additions with the final code and local browser observations. Rechecked the six-panel geometry, frame crossing and contextual cast changes in the candidate. The remaining README text, published workflow attachment and bundled manual files retain the previous reviewed content.",
-  "manualFindings": "Rendered and reviewed the changed operating-manual pages. Compared the other guides with the previous release after normalizing the version and date in the running footer. Checked the regenerated PDFs for version, page bounds, important link annotations, privacy and naming.",
+  "findings": "Reviewed the existing bilingual README sections and adjusted the drawing-reference and STEP4 quality review paragraphs. Compared standalone, standalone MCP and five-app input routes in both engines with the recorded six actual drawing requests. The original published ComfyUI attachment matches its recorded SHA-256. Existing installation, exports, related applications and older examples remain in the article and repository instructions.",
+  "manualFindings": "Rebuilt the three versioned guides and rendered them. Compared all page text and per-page link counts with the previous PDFs. Examined the changes on the operating manual pages for prompt composition and image review, including page bottom margins and text readability. The two skill guides are unchanged and still match their instructions and entry points.",
   "pricingReview": {
-    "version": "8.5.6",
-    "checkedAt": "2026-12-09T02:09:11.452Z",
-    "sourceSha256": "a4a5d958f9741685d7af3e08d7b38bb96b2258dfa0dc03ecb9c9fbd87cd05ca6",
+    "version": "8.5.7",
+    "checkedAt": "2026-12-10T03:45:40.337Z",
+    "sourceSha256": "5db90404454b5941c4a0cfc84d08a26d693a2aa49d96091882b601638e467fc6",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://developers.openai.com/api/docs/models/gpt-6-luna",
@@ -67,10 +67,10 @@
     ],
     "findings": "Reviewed Standard pricing and distinguished it from Batch pricing. GPT-6 Luna uses $0.10 input, $0.01 cached input and $0.50 output per million tokens. GPT Image 2.6 Sunburst uses $5 text input and $1.25 cached, $8 image input, $2 cached and $30 image output per million tokens. Through December, Gemini 3.8 Flash uses $0.75 input and $3.75 output. Nano Banana 3 uses $1.50 input, $7.50 text or thinking output and $30 image output per million tokens. Standard 1K through 8K image estimates are $0.0336, $0.0504, $0.113 and $0.3402.",
     "displayedDates": {
-      "geminiImage": "2026-12-09",
-      "geminiScenario": "2026-12-08",
-      "openaiImage": "2026-12-08",
-      "openaiScenario": "2026-12-08"
+      "geminiImage": "2026-12-10",
+      "geminiScenario": "2026-12-10",
+      "openaiImage": "2026-12-10",
+      "openaiScenario": "2026-12-10"
     }
   }
 }

@@ -1,42 +1,42 @@
 {
   "format": 1,
-  "version": "8.5.6",
+  "version": "8.5.7",
   "skillSha256": "f3d7a7a26926d5523468de948980af54c1354eea7ea514d341642605e107ad4c",
-  "reviewedSince": "2026-12-08T12:03:05.788Z",
-  "reviewedAt": "2026-12-09T06:27:51.784Z",
+  "reviewedSince": "2026-12-09T06:27:51.784Z",
+  "reviewedAt": "2026-12-10T03:45:40.337Z",
   "sources": [
-    "Read the current standalone production skill and its MCP reference alongside the previous released rule.",
-    "Reviewed the live Nano Banana 3 five-panel page, the four-page book, and feedback on outer margins, excess row spacing, and frame crossing."
+    "Compared the shipping standalone skill, its five-app instructions, and their validation and startup references with the last release.",
+    "Reviewed six live six-panel pages and the feedback on grid-shaped imagery, title spacing, and the OpenAI reviewer’s reading of the retained artwork."
   ],
   "findings": [
     {
-      "observation": "The previous introduction reserved flexible book panel counts for OpenAI even though both current engines support the shared book modes.",
-      "disposition": "updated",
-      "rule": "Use the same page planning and approval workflow for supported panel counts on both engines.",
-      "reason": "The engine selected for drawing does not determine pacing, reading order, or the approved number of panels."
-    },
-    {
-      "observation": "A drawn hand crossed a panel boundary and the original review needed the relevant area at native resolution.",
+      "observation": "Composite reference grids could appear as stray grid shapes in finished pages.",
       "disposition": "already_covered",
-      "rule": "Compare the approved crossing with the drawing and use clear visual evidence near the boundary.",
-      "reason": "The existing skill asks for scene-specific geometry and checks the actual crossing. The application supplies additional image evidence during review."
+      "rule": "Supplied reference sheets are used as production assets and the author verifies the actual manuscript.",
+      "reason": "The image request builder now sends individual art style samples through all supported routes. The existing skill does not ask authors to attach a composition diagram or bundled style grid."
     },
     {
-      "observation": "Outer margins and row spacing varied across real pages, including a book page with a numbered footer.",
+      "observation": "A review of a reduced page misread short lettering and the lines of a face.",
+      "disposition": "already_covered",
+      "rule": "Compare the entire approved panel and magnified original pixels where lettering or a detail is in doubt.",
+      "reason": "An inspection instruction already calls for the panel context and an enlargement. Both engines now offer a retry on the same artwork, so the production workflow needs no extra required step."
+    },
+    {
+      "observation": "The best title spacing varied with the example page.",
       "disposition": "not_generalized",
-      "rule": "Check the finished A4 page, preserving lettering, intentional bleed and page numbering.",
-      "reason": "The amount of useful white space depends on the approved composition. Artwork-specific pixel targets do not belong in the general authoring skill."
+      "rule": "Check the actual title and available space before accepting the result.",
+      "reason": "A fixed margin from one artwork would conflict with intentional title and page composition choices."
     }
   ],
   "checks": [
     {
-      "name": "Real manga and scripted book",
-      "evidence": "The five-panel A4 page shows a low camera and a frame crossing. The four saved pages passed the live Gemini book review.",
+      "name": "Live reference inputs in six routes",
+      "evidence": "OpenAI and Gemini each completed direct, standalone MCP and five-app MCP drawing with one character reference and three individual art style samples, without the layout diagram or composite style grid.",
       "result": "passed"
     },
     {
-      "name": "Story Maker handoff and usual frame validation",
-      "evidence": "The released Story Maker scenario and manuscript format passed 56 actual parser compatibility cases and 24 comparisons of the normal frame validator.",
+      "name": "Same-image review input regression",
+      "evidence": "Focused free-page tests passed, including one OpenAI review with original artwork, observed-frame crops and footer images. The test verifies one assessment and leaves existing geometry checks active.",
       "result": "passed"
     }
   ]
