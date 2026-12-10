@@ -248,8 +248,10 @@ export const sharePanelShotExecution = (prompt) => {
   return compacted.slice(0, firstPanel) + shared.map(rule => rule.line).join('') + compacted.slice(firstPanel);
 };
 
+export const hasSurfaceOnlyCrop = text => /(?:卓面|天板の上面|床面|作業面|手元)(?:だけ|のみ)(?:で構成|を(?:写す|映す|描く|収める))/u.test(text);
+
 // Turn a shot label into observable framing cues; never replace explicit crop/angle.
-export const getPanelShotExecution = (camera = '', { compact = false, breakout = null, foreground = null, contactDetail = false } = {}) => {
+export const getPanelShotExecution = (camera = '', { compact = false, breakout = null, foreground = null, contactDetail = false, action = '' } = {}) => {
   const text = affirmativeCameraText(camera);
   const cues = [];
   const full = FULL_BODY_SHOT_RE.test(text);
@@ -289,9 +291,17 @@ export const getPanelShotExecution = (camera = '', { compact = false, breakout =
     ? '望遠の引き: 撮影距離を離して指定範囲を収め、手前の手足だけを巨大化しない。人物間の距離は床上位置と重なりで示し、奥の人物を豆粒化しない。指定体格/切取りを保持'
     : compact ? '引き: 身体範囲/場の連続で距離を示す。前景大/遠景小は可。バスト化/一律縮小禁止、指定尺度/切取り優先' : 'wide framing: body extent and continuous setting reveal actor distances; foreground may stay large, receding actors smaller; not a bust portrait. Explicit scale/crop wins; no uniform shrinking to a fixed ratio');
   const crossesPanelEdge = Boolean(foreground || breakout);
+  const cropEvidence = `${camera}\n${action}`;
+  const explicitHeadCrop = hasSurfaceOnlyCrop(cropEvidence) || /(?:頭部|頭)(?:は|が|を)\s*(?:(?:画角|画面|フレーム|コマ)外(?!(?:では)?(?:ない|なく))|入れない|入れず|映さない|写さない)/u.test(cropEvidence);
+  const highShotFraming = explicitHeadCrop
+    ? `指定で画角外の頭を入れず、見える範囲を保持。${crossesPanelEdge ? '指定の越境も保持し、枠は身体の後ろに隠す。' : ''}`
+    : close ? '' : crossesPanelEdge ? '指定の越境を保ち、重なる枠は身体の後ろに隠す。' : '頭上余白、枠は髪の後ろ、頭の切断禁止。';
+  const highShotFramingEnglish = explicitHeadCrop
+    ? `preserve the scripted visible parts and leave excluded heads outside the frame; ${crossesPanelEdge ? 'preserve the planned crossing and hide the border behind the continuous body; ' : ''}`
+    : close ? '' : crossesPanelEdge ? 'preserve the planned crossing and hide the border behind the continuous body; ' : 'headroom/breakout; border behind hair; intact; ';
   if (elevation === 'high') cues.push(compact
-    ? `俯瞰: 指定高から頭/肩の上面・胴の短縮・道具上面/床/卓面を可視範囲で投影。人物/場は同じ俯角、背景省略時も維持。${close ? '' : crossesPanelEdge ? '指定の越境を保ち、重なる枠は身体の後ろに隠す。' : '頭上余白、枠は髪の後ろ、頭の切断禁止。'}指定角を弱めず強めない`
-    : `${HIGH_SHOT_PROJECTION}; actors and setting share downward projection; ${close ? '' : crossesPanelEdge ? 'preserve the planned crossing and hide the border behind the continuous body; ' : 'headroom/breakout; border behind hair; intact; '}keep projection even with omitted BG; 指定角を弱めず強めない`);
+    ? `俯瞰: 指定高から頭/肩の上面・胴の短縮・道具上面/床/卓面を可視範囲で投影。人物/場は同じ俯角、背景省略時も維持。${highShotFraming}指定角を弱めず強めない`
+    : `${HIGH_SHOT_PROJECTION}; actors and setting share downward projection; ${highShotFramingEnglish}keep projection even with omitted BG; 指定角を弱めず強めない`);
   else if (elevation === 'low') cues.push(compact
     ? `${floor ? '床付近' : '低所'}: 座位/ちびの顔より下。${horizontal ? '水平を保ち低い地平線' : '見上げて顎/道具下面、後退する額、顔より低い地平線と上方収束。顔/体/場を同じ仰角にし、背景だけ傾けない'}。指定高/角度/体格を保持`
     : `${floor ? 'floor-level' : 'low'} camera below faces including crouched/chibi; ${horizontal ? 'keep horizontal aim and a low horizon' : 'look up: chin/jaw undersides, prop undersides from below; forehead recedes, horizon below faces, upward convergence; facial planes, body and setting share projection, not frontal faces on a tilted background'}; preserve scripted height/pitch/proportions`);
@@ -300,7 +310,7 @@ export const getPanelShotExecution = (camera = '', { compact = false, breakout =
       ? '仰角の接写: レンズは主動作より下。見上げた手・道具の下面を焦点にし、接触や切取りは維持'
       : 'upward close-up: lens below the focal action, looking up at the underside of the focal hand or object as visible; preserve the authored contact and crop');
   }
-  if (elevation === 'high' && /真俯瞰|真下(?:に|を)(?:見る|見下ろ|捉え|撮)|真上から(?:真下へ|垂直に)|directly overhead|straight down|nadir/i.test(text)) {
+  if (elevation === 'high' && /真俯瞰|真下(?:に|を)(?:見る|見下ろ|捉え|撮)|真上から(?:真下へ|垂直に)|真上(?:90|９０)[度°]|directly overhead|straight down|nadir/i.test(text)) {
     cues.push(compact
       ? '真俯瞰: 光軸を鉛直下向きに固定。焦点の上面と床/卓面。水平面に実在する平行辺は画面でも平行。地平線・奥へすぼまる卓・斜めの肩越しに置換しない。指定の切取り保持'
       : 'straight-down view: vertical optical axis over the focal action; show its top planes and surrounding floor/table planes. Parallel edges of the level surface stay parallel in the image; no taper toward a distant edge, horizon or oblique shoulder view. Keep the authored crop');

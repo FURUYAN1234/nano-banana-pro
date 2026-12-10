@@ -473,6 +473,13 @@ try {
     assert.match(prompt,/ordinary background people/);
     assert.match(prompt,/uncertain.*not.*duplicate/i);
   });
+  test('native review calls for pixel evidence of explicitly requested camera and motion effects',()=>{
+    const prompt=m.buildExperimentalReviewPrompt(six,source,input);
+    assert.match(prompt,/vertical top-down view.*parallel physical edges stay parallel/);
+    assert.match(prompt,/telephoto compression.*equally sized subjects at different depths/);
+    assert.match(prompt,/local motion blur is explicitly requested.*stationary details stay sharp/);
+    assert.match(prompt,/Accept a subtle, readable effect when the image is coherent/);
+  });
   const explicitWardrobeIssue=()=>({panel:1,subject:'人物A',reason:'指定パンツが見えるスカートに置き換わった。',material_impact:'material',impact_reason:'指定された衣装の種類と脚部の構成が変わっている。',
     wardrobe_evidence:{basis:'approved_outfit',component:'脚部の衣服',difference_kind:'component_state',expected_scope:'global',expected_quote:'人物Aは灰色のジャケットと黒いパンツ。',later_body_id:'left',
       later_location:'人物Aの露出している腰から膝',later_state:'青いプリーツスカートと露出した脚',later_visibility:'clear',matched_features:['短い黒髪','丸い眼鏡'],scripted_change:'none'}});

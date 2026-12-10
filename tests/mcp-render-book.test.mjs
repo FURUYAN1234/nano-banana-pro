@@ -148,6 +148,9 @@ test('final review requires grounded findings and shares the visual review crite
   const geminiPrompt=buildBookFinalReviewPrompt({...reviewInputs,gemini:true});
   assert.ok(geminiPrompt.includes(evidenceRule));
   assert.ok(geminiPrompt.includes('above the wrist with exposed forearm is a rolled sleeve'));
+  assert.match(prompt, /telephoto compression.*equally sized subjects at different depths/);
+  assert.match(prompt, /local motion blur is explicitly requested.*stationary details stay sharp/);
+  assert.match(prompt, /Accept a subtle, readable effect when the image is coherent/);
   assert.ok(geminiPrompt.includes('when the same actor, target, action and result remain clear'));
   assert.ok(geminiPrompt.includes('the crossing is present even when the cuff stays within its own panel'));
   assert.ok(geminiPrompt.includes('when its contact, identity or story function depends on that part'));

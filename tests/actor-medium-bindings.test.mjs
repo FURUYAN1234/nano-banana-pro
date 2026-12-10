@@ -18,6 +18,7 @@ try {
   const panel = await server.ssrLoadModule('/src/lib/panel-utils.js');
   const native = await server.ssrLoadModule('/src/lib/experimental-manga.js');
   const qa = await server.ssrLoadModule('/src/lib/image-quality-qa.js');
+  const { getPanelShotExecution } = await server.ssrLoadModule('/src/lib/composition-variety.js');
   const { buildMangaPrompt } = await server.ssrLoadModule('/src/lib/prompt-assembler.js');
   const { buildGeminiImageApiPrompt } = await server.ssrLoadModule('/src/lib/gemini-image-references.js');
   const { appendOpenAIWebReferencePrompt } = await server.ssrLoadModule('/src/lib/openai-image-references.js');
@@ -55,6 +56,32 @@ try {
         assert.doesNotMatch(dialogue, /B1=>\[甲\] mouth\/head/);
         assert.match(dialogue, /そのままで。/);
       }
+    }
+  });
+
+  test('the tail points out of frame when the shot shows only the speaking actor’s hand', () => {
+    const cast = '## 甲\n## 乙';
+    const text = '[Camera: 真上から卓面だけを写す。甲の頭部は画角外。]\n状況: 甲の右手だけが画面内に見える。\n甲「そのままで。」';
+    for (const compactMetadata of [false, true]) {
+      const dialogue = panel.extractDialogueOnly(text, cast, { forImagePrompt: true, compactMetadata });
+      assert.match(dialogue, /OFFSCREEN VOICE: B1=>\[甲\] frame_edge/);
+      assert.match(dialogue, /preserve the scripted visible body parts/);
+      assert.doesNotMatch(dialogue, /B1=>\[甲\] mouth\/head/);
+    }
+    assert.match(panel.extractCastLimitRule(text, cast, { storyText: text }), /\[甲\]/);
+
+    const mixed = '[Camera: 真上から甲の頭部は画角外、乙を画面内に写す。]\n状況: 甲の手と乙の顔が見える。\n甲「どう？」\n乙「見えるよ。」';
+    const dialogue = panel.extractDialogueOnly(mixed, cast, { forImagePrompt: true });
+    assert.match(dialogue, /B1=>\[甲\] frame_edge/);
+    assert.match(dialogue, /B2=>\[乙\] mouth\/head/);
+    assert.match(panel.extractDialogueOnly('[Camera: 甲を真上から映す。]\n甲「どう？」', cast, { forImagePrompt: true }), /B1=>\[甲\] mouth\/head/);
+
+    const action = '木目の平行線と、札に添える甲の手。卓面のみで構成する。';
+    const tabletop = `[Camera: 作業台の真上90度。]\n状況: ${action}\n甲「見える。」`;
+    assert.match(panel.extractDialogueOnly(tabletop, cast, { forImagePrompt: true }), /B1=>\[甲\] frame_edge/);
+    for (const compact of [false, true]) {
+      assert.doesNotMatch(getPanelShotExecution('作業台の真上90度。', { compact, action }), /headroom|頭上余白/);
+      assert.match(getPanelShotExecution('甲を真上から撮る。', { compact }), /headroom|頭上余白/);
     }
   });
 

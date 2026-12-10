@@ -33,6 +33,18 @@ try {
       assert.match(rule, /(?:do NOT draw|Do NOT draw) \[丙\]/);
     }
   });
+  test('an object-only shot may put all figures offscreen without making its speech disappear', () => {
+    const panel = '[Camera: 鉢と留め具の接写。]\n状況: 札を鉢に付け直した後。人物は画面外。\n甲「これで大丈夫。」';
+    for (const direction of ['人物は画面外。', '人物の姿や手は画面内にない。', '人物の姿や手は入れず、札だけを捉える。']) {
+      const text = panel.replace('人物は画面外。', direction);
+      assert.deepEqual(names(p.extractCastLimitRule(text, cast, {compact:true})), []);
+      assert.match(p.extractDialogueOnly(text, cast, {forImagePrompt:true}), /OFFSCREEN VOICE: B1=>\[甲\] frame_edge/);
+    }
+    const partial = '状況: 乙が立つ。右の画面外から甲の声が届く。\n甲「これで大丈夫。」';
+    assert.deepEqual(names(p.extractCastLimitRule(partial, cast, {compact:true})), ['乙']);
+    const visible = panel.replace('人物は画面外。','人物は画面外。甲の手だけが画面内に見える。');
+    assert.deepEqual(names(p.extractCastLimitRule(visible, cast, {compact:true})), ['甲']);
+  });
   test('ordinary gaze, quoted offscreen words, rear/small/partial bodies and negation remain allowed', () => {
     const cases = [
       '[Camera: 高所から三人を見下ろす]\n状況: 甲と乙が丙を見る。',

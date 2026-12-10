@@ -3,13 +3,14 @@ import {hydrateMcpAssetTransfer,ASSET_REFS_FEATURE} from './asset-transfer.js';
 import { assertNoSecrets, MangaControlError } from './contract.js';
 
 const HEARTBEAT_RETRY_DELAY_MS = 250;
+const ACTIVE_HEARTBEAT_TIMEOUT_MS = 30_000;
 class RetryableHeartbeatError extends Error {}
 
 // This client only talks to the opt-in, same-origin loopback sidecar.
 export function createMangaBridgeClient({ origin, fetcher = fetch, execute, cancel, onStatus = () => {}, ackTimeoutMs = 5000 }) {
   const parsed = new URL(origin);
   if (parsed.protocol !== 'http:' || parsed.hostname !== '127.0.0.1') throw new MangaControlError('LOOPBACK_REQUIRED', 'MCP requires its local loopback application.');
-  let token, stopped = false, active = null, activeTask = null, disconnectTask = null;
+  let token, stopped = false, active = null, activeTask = null, disconnectTask = null, pollFailure;
   const uploaded=new Map();
   let transferController,features=[];
   const hydrate=value=>{if(value?.assetTransfer&&!features.includes(ASSET_REFS_FEATURE))throw new MangaControlError('CONTRACT_MISMATCH','Image reference transport was not negotiated.');return hydrateMcpAssetTransfer(value,{origin:parsed.origin,token,fetcher,signal:transferController?.signal});};
@@ -27,6 +28,13 @@ export function createMangaBridgeClient({ origin, fetcher = fetch, execute, canc
     return value;
   }
   async function request(route, body, auth = token) {
+    if (body) {
+      assertNoSecrets(body);
+      // Asset transfer precedes the service acknowledgement. A large saved
+      // image should not consume the time allowed for the response to complete.
+      if (!['connect', 'assets'].includes(route)) body = await encode(body);
+    }
+    if (route === 'assets') return requestBody(route, body, auth, transferController?.signal);
     if (!['heartbeat', 'complete', 'disconnect'].includes(route)) return requestBody(route, body, auth);
     try {
       return await requestWithDeadline(route, body, auth);
@@ -39,6 +47,9 @@ export function createMangaBridgeClient({ origin, fetcher = fetch, execute, canc
     }
   }
   async function requestWithDeadline(route, body, auth) {
+    // Large asset and checkpoint requests can delay a heartbeat on the same origin.
+    const timeoutMs = route === 'heartbeat' && active
+      ? Math.max(ackTimeoutMs, ACTIVE_HEARTBEAT_TIMEOUT_MS) : ackTimeoutMs;
     const controller = new AbortController();
     let timeout, receivedHttpError = false;
     const pending = requestBody(route, body, auth, controller.signal, response => { receivedHttpError = !response.ok; });
@@ -51,14 +62,12 @@ export function createMangaBridgeClient({ origin, fetcher = fetch, execute, canc
         reject(route === 'heartbeat' && !receivedHttpError
           ? new RetryableHeartbeatError(message)
           : new MangaControlError('ACK_TIMEOUT', message));
-      }, ackTimeoutMs);
+      }, timeoutMs);
     });
     try { return await Promise.race([pending, deadline]); }
     finally { clearTimeout(timeout); }
   }
   async function requestBody(route, body, auth = token, signal, onResponse) {
-    if (body) assertNoSecrets(body);
-    if(body&&!['connect','assets'].includes(route))body=await encode(body);
     if(signal?.aborted)throw new MangaControlError('ACK_TIMEOUT','Local service acknowledgement timed out.');
     let response;
     try {
@@ -100,12 +109,16 @@ export function createMangaBridgeClient({ origin, fetcher = fetch, execute, canc
                 transferController=new AbortController();
                 await request('start',{jobId:job.id,attemptId:job.attemptId});
                 const hydratedJob=await hydrate(job);
-                if(stopped||job.cancelRequested)throw new MangaControlError('CANCELLED','Disconnected before the action started.');
+                if(job.cancelRequested)throw new MangaControlError('CANCELLED','Disconnected before the action started.');
+                if(pollFailure)throw pollFailure;
                 const outcome = await execute(hydratedJob, {
                 checkpointAssets: assets=>request('checkpoint-assets',{jobId:job.id,attemptId:job.attemptId,assets}),
                 savePage: page=>request('checkpoint-page',{jobId:job.id,attemptId:job.attemptId,...page}),
                 loadPage: async pageId=>hydrate(await request('page-state',{jobId:job.id,attemptId:job.attemptId,pageId})),
-                throwIfCancelled:()=>{if(job.cancelRequested||stopped)throw new MangaControlError('CANCELLED','The book operation was stopped.');},
+                throwIfCancelled:()=>{
+                  if(job.cancelRequested)throw new MangaControlError('CANCELLED','The book operation was stopped.');
+                  if(pollFailure)throw pollFailure;
+                },
                 reportProgress:details=>onStatus({connected:true,busy:true,...details}),
               }); completion = { success: outcome.success !== false, result: outcome.result, ...(outcome.error?{error:mcpDiagnosticError(outcome.error)}:{}), ...(outcome.snapshot ? { snapshot: outcome.snapshot } : {}) }; }
               catch (error) { completion = { success: false, error: mcpDiagnosticError(error) }; }
@@ -117,6 +130,7 @@ export function createMangaBridgeClient({ origin, fetcher = fetch, execute, canc
         }
       } catch (error) {
         if (!stopped) {
+          pollFailure = new MangaControlError(error.code ?? 'BRIDGE_CONNECTION_LOST', error.message);
           stopped = true;
           onStatus({ connected: false, error: error.message });
         }

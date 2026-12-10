@@ -114,6 +114,75 @@ function pollingFixture(t, { replies={}, execute=async () => ({ result: {} }), c
   };
 }
 
+test('a saved image uploads before the completion response deadline starts', async t => {
+  let dispatch = true;
+  let finishUpload;
+  const asset = { __mangaAsset: true, sha256: 'stored-image' };
+  const upload = new Promise(resolve => { finishUpload = resolve; });
+  const fixture = pollingFixture(t, {
+    execute: async () => ({ snapshot: { generatedImage: 'data:image/png;base64,AAAA' } }),
+    replies: {
+      next: () => {
+        const job = dispatch ? { id: 'job', attemptId: 'attempt', operation: 'image' } : null;
+        dispatch = false;
+        return bridgeResponse({ job });
+      },
+      assets: () => upload,
+    },
+  });
+  await fixture.connect();
+  try {
+    assert.ok(fixture.routes().includes('assets'));
+    await fixture.tick(6000);
+    assert.equal(fixture.statuses.at(-1).connected, true);
+    assert.ok(!fixture.routes().includes('complete'));
+  } finally {
+    finishUpload(bridgeResponse(asset));
+    await browserTurn();
+  }
+  const complete = fixture.requests.find(request => request.route === 'complete');
+  assert.deepEqual(complete?.body.snapshot.generatedImage, asset);
+  assert.equal(fixture.statuses.at(-1).busy, false);
+});
+
+test('slow heartbeats during a page checkpoint do not mark a saved image as cancelled', async t => {
+  const job = { id: 'edit-job', attemptId: 'edit-attempt', operation: 'image_edit' };
+  let beats = 0;
+  let finishHeartbeat;
+  let finishCheckpoint;
+  const pendingHeartbeat = new Promise(resolve => { finishHeartbeat = resolve; });
+  const pendingCheckpoint = new Promise(resolve => { finishCheckpoint = resolve; });
+  const fixture = pollingFixture(t, {
+    replies: {
+      next: () => bridgeResponse({ job }),
+      heartbeat: () => ++beats === 1 ? bridgeResponse({ cancelJobIds: [] }) : pendingHeartbeat,
+      'checkpoint-page': () => pendingCheckpoint,
+    },
+    execute: async (_job, context) => {
+      await context.savePage({ pageId: 'saved-page' });
+      context.throwIfCancelled();
+      return { result: { completed: true } };
+    },
+  });
+  await fixture.connect();
+  try {
+    assert.ok(fixture.routes().includes('checkpoint-page'));
+    await fixture.tick(1000);
+    await fixture.tick(5000);
+    await fixture.tick(250);
+    await fixture.tick(5000);
+    assert.equal(fixture.statuses.at(-1).connected, true);
+    assert.equal(beats, 2);
+  } finally {
+    finishHeartbeat(bridgeResponse({ cancelJobIds: [] }));
+    finishCheckpoint(bridgeResponse({}));
+    await browserTurn();
+  }
+  const complete = fixture.requests.find(request => request.route === 'complete');
+  assert.equal(complete?.body.success, true);
+  assert.deepEqual(complete?.body.result, { completed: true });
+});
+
 test('one failed idle heartbeat retries with the same session and resumes regular polling', async t => {
   let beats = 0;
   const fixture = pollingFixture(t, { replies: {

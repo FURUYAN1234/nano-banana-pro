@@ -1,4 +1,4 @@
-import { LIMB_AND_SCENE_QA, SCENE_CONTINUITY_QA, WARDROBE_AND_PROP_QA } from '../shared-image-quality.js';
+import { LIMB_AND_SCENE_QA, SCENE_CONTINUITY_QA, SCRIPTED_CAMERA_AND_MOTION_QA, WARDROBE_AND_PROP_QA } from '../shared-image-quality.js';
 
 const readReviewJson = text => JSON.parse(String(text ?? '').trim().replace(/^```(?:json)?\s*|\s*```$/gi, '') || 'null');
 
@@ -27,6 +27,8 @@ export function buildBookFinalReviewPrompt({ page, scenario, previousPage, refer
     LIMB_AND_SCENE_QA,
     WARDROBE_AND_PROP_QA,
     SCENE_CONTINUITY_QA,
+    SCRIPTED_CAMERA_AND_MOTION_QA,
+    'For an explicitly requested camera or motion effect, report a visible mismatch as defect and a missing observation as unverified in findings. State which panel and compare visible cues to that panel’s requirement. Leave unspecified effects out of findings.',
     'Report material defects, or uncertainty that prevents checking a required story detail. Normal occlusion, stylization and decorative variation need no finding. A defect must identify the current panel (0 for a page-wide element or illustration), a specific visible cue and the expected condition. An uncertainty must identify what could not be checked. Use concise Japanese evidence, and return just JSON: {"checked":true,"findings":[{"status":"defect|unverified","panel":0,"evidence":"visible cue or uncertainty","expected":"applicable requirement"}]}. Use an empty findings array if the page passes.',
     'Read visual storytelling in a static panel using its visible cues. Overlaid silhouettes, motion lines and successive positions can communicate time, movement or a reflection. If the required effect is legible, do not demand direct proof of elapsed time or an exact decorative silhouette. A missing cue that changes the story remains a finding.',
     gemini ? GEMINI_SAVED_BOOK_EVIDENCE : '',

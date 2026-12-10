@@ -155,8 +155,8 @@ const CHATGPT_CINEMATIC_SLOTS = Object.freeze([
 ]);
 const GEMINI_CINEMATIC_SLOT = '(Dramatic anime cinematic lighting, high-budget VFX, NO excessive speedlines).';
 
-const getEndingSafePanelShotExecution = (camera, seriousTone) => {
-  const execution = getPanelShotExecution(camera);
+const getEndingSafePanelShotExecution = (camera, seriousTone, action) => {
+  const execution = getPanelShotExecution(camera, { action });
   if (!seriousTone) return execution;
   return execution
     .replace(/;\s*chibi too;/gi, '; keep normal adult proportions;')
@@ -834,7 +834,7 @@ export const buildMangaPromptArtifact = ({
       const camera = isConversation ? sanitizeConversationCamera(rawCamera) : rawCamera;
       return `## Panel ${num}
 ${source(`Camera: ${camera}`)}
-${getEndingSafePanelShotExecution(camera, seriousTone)}
+${getEndingSafePanelShotExecution(camera, seriousTone, panelActions[i])}
 ${isMonochrome ? source(buildMonochromePanelInkLock(pt, identityMatrix)) : ''}
 ${panelRendering(pt, i)}
 ${extractPlacementRule(pt, castList, { compact: true, colorMode }).replace(/\\\\[/g, '').replace(/\\\\]/g, '')}
@@ -879,7 +879,7 @@ Dialogue (verbatim bubbles): ${extractDialogueOnly(pt, castList, { forImagePromp
         : '';
       return `## Panel ${num}
 ${source(`Camera: ${camera}.`)}
-${getEndingSafePanelShotExecution(camera, seriousTone)}
+${getEndingSafePanelShotExecution(camera, seriousTone, panelActions[i])}
 ${isMonochrome ? source(buildMonochromePanelInkLock(pt, identityMatrix)) : ''}
 ${panelRendering(pt, i)}
 ${extractPlacementRule(pt, castList, { colorMode })}

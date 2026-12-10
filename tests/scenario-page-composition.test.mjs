@@ -293,6 +293,17 @@ try {
         const separate=await m.prepareExperimentalManga(later,async()=>JSON.stringify(reply));
         assert.ok(separate.prompt.includes(otherPose),'the other moment keeps its own staging');
         assert.ok(!separate.prompt.includes(landing[0]));
+        assert.match(separate.prompt,/別カットを先に描き、その空いた部分の手前に前景を重ね/u);
+        assert.match(separate.prompt,/輪郭の背後だけ枠と溝を隠す/u);
+        assert.match(separate.prompt,/受け側の顔・手・道具から間をあけ、接触に見える接線を避ける/u);
+        assert.doesNotMatch(separate.prompt,/共有動作 P1→P2/u);
+        assert.match(separate.prompt,/INCOMING FROM P1: P2\.[^\n]+前景は一度だけ描く。[^\n]+受け側の別の位置や画面端から同じ部位が現れる描写を加えない/u);
+        assert.match(separate.prompt,/INCOMING FROM P1:[^\n]+受け側の髪・顔・手・道具との間に背景が見える隙間を残す/u);
+        assert.match(separate.prompt,/INCOMING FROM P1:[^\n]+先端の周りを先に背景だけの空きとし、受け側の人物・動作・道具をその空きの外に置く/u);
+        assert.doesNotMatch(prompt,/INCOMING FROM P1:[^\n]+背景が見える隙間を残す/u);
+        assert.doesNotMatch(prompt,/INCOMING FROM P1:[^\n]+先端の周りを先に背景だけの空き/u);
+        assert.match(c.pageCompositionReview(separate.plan),/INDEPENDENT CUTS:.*gesture completed across the gutter/u);
+        assert.match(c.pageCompositionReview(separate.plan),/A connected crossing can coexist with a detached duplicate/);
       }
     }
   });
@@ -315,6 +326,11 @@ try {
       assert.ok(frame.includes('P1.left')&&frame.includes('P2')&&frame.includes('確認1'));
       assert.ok(frame.includes(source.panels[0].camera));
       assert.match(prompt,/共有動作 P1→P2/);
+      assert.match(prompt,/PANEL CUTS: 各コマを独立したカット/u);
+      assert.match(prompt,/共有動作 P1→P2（同時刻の別々のカット/u);
+      assert.match(prompt,/境界を越えて見せるのはユウの右手の輪郭だけ/u);
+      assert.match(frame,/関節の間の長さと短縮遠近を保つ/u);
+      assert.doesNotMatch(prompt,/二枠で一枚の演技/u);
     }
   });
 

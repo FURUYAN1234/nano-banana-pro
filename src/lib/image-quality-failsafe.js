@@ -357,7 +357,7 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
     // Edits must start with the requested change, not the original 20k+ "Create
     // a page" task. Keep the complete approved contract as a reference appendix.
     const breakoutStaging = compositionRepair && issues.some(issue => issue.type === 'page_composition' && /^breakout:P\d+$/.test(issue.subject))
-      ? '枠越えの修正順序: 先に全身の重心と肩・肘・手首を元のCameraで組み、身体ごと共有辺へ寄せる。腕の長さは伸ばさない。強い広角では手前の掌を大きく見せ、長さは関節の短縮遠近で表す。受け側の余白に自然に重なる位置へ身体を置き、輪郭の背後に枠と溝を引く。新しいコマを追加せず、既存の読順を保持。'
+      ? '枠越えの修正順序: 元のCameraで指定部位を付け根まで確認する。腕なら肩・肘・手首、脚なら腰・膝・足首をたどる。手足の長さは変えない。必要なら同じ身体を共有辺へ寄せ、指定部位だけを一続きで受け側へ重ねる。移動前の位置に残った輪郭を消して元の背景を戻す。受け側の別の端から同じ部位を描き足さない。枠と溝は重なる輪郭の背後だけ隠す。新しいコマを追加せず、既存の読順を保持。'
       : '';
     const approvedReference=`\n\nAPPROVED CONTENT REFERENCE (${concise?'既存仕様・再生成禁止':compact?'全要件を保持。元の生成命令は既存画像の仕様であり、再生成の依頼ではない':'retain all requirements; the original creation wording below describes the existing image, not a request to regenerate it'}):\n${String(originalPrompt)}`;
     const sharedStructuralRules = new Set();

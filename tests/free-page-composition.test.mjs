@@ -10,7 +10,7 @@ try {
   const {resolvePageWorkflow}=await server.ssrLoadModule('/src/lib/page-workflow.js');
   const frames=[{x:.36,y:0,w:.64,h:1},{x:0,y:0,w:.36,h:.3},{x:0,y:.3,w:.36,h:.32},{x:0,y:.62,w:.36,h:.38}];
   const composition={layout:'free',frames,reason:'大きな人物の登場を右全面に見せ、左の三つの小コマで発見とオチを読む。',heroPanels:[1],breakouts:[],foregrounds:[{panel:1,character:'ユウ',over:[2,3,4],placement:'右全面の全身を主役にし、肩と髪と左肘の輪郭を左の小コマの縁へ重ねる。小コマの人物と台詞は左側の余白に置く。'}],bleed:[{panel:1,edges:['right','bottom']}]};
-  const scenarioFor=c=>`Title: 朝の発見\nPageComposition: ${JSON.stringify(c)}\n`+Array.from({length:4},(_,i)=>`[${i+1}コマ目]\n[Camera: ${i===0?'床から見上げる全身':'斜め上から俯瞰'}]\n[EMOTION: NORMAL]\n状況: ${i===0?'ユウが窓を開ける。':'ミオが窓辺を調べる。'}\n${i===0?'ユウ':'ミオ'}「確認${i+1}」`).join('\n');
+  const scenarioFor=c=>`Title: 朝の発見\nPageComposition: ${JSON.stringify(c)}\n`+Array.from({length:c.frames.length},(_,i)=>`[${i+1}コマ目]\n[Camera: ${i===0?'床から見上げる全身':'斜め上から俯瞰'}]\n[EMOTION: NORMAL]\n状況: ${i===0?'ユウが窓を開ける。':'ミオが窓辺を調べる。'}\n${i===0?'ユウ':'ミオ'}「確認${i+1}」`).join('\n');
   const input={enabled:true,scenarioMode:'experimental-manga',castList:'## ユウ\n## ミオ',colorMode:'monochrome',scenario:scenarioFor(composition)};
 
   test('ordinary four-beat page retains a dominant figure spanning three small panels through STEP3',async()=>{
@@ -74,6 +74,48 @@ try {
     assert.ok(prompt.indexOf('風が散らした手紙')>0 && prompt.indexOf('風が散らした手紙')<160);
     assert.ok(prompt.indexOf('[END PAGE FRAME P4]')<prompt.indexOf('WARDROBE COMPONENT LOCK:'));
     assert.equal(prompt.split('風が散らした手紙').length,2);
+  });
+
+  test('default native page rejects an equal grid but accepts an explicit grid and an irregular page',()=>{
+    const grid={
+      ...composition, layout:'free',
+      frames:[{x:.51,y:.02,w:.47,h:.46},{x:.02,y:.02,w:.47,h:.46},{x:.51,y:.52,w:.47,h:.46},{x:.02,y:.52,w:.47,h:.46}],
+      heroPanels:[1], foregrounds:[], bleed:[], restraintReason:'原入力で指定された静かな会話の間を守り、人物の動作を誇張しない。',
+    };
+    assert.throws(()=>c.assertGeneratedPageComposition(scenarioFor(grid),4,{sourceDirection:''}),/格子/);
+    assert.doesNotThrow(()=>c.assertGeneratedPageComposition(scenarioFor(grid),4,{sourceDirection:'4コマを均等な格子に配置する。'}));
+    assert.doesNotThrow(()=>c.assertGeneratedPageComposition(input.scenario,4,{sourceDirection:''}));
+    const horizontalBands={...grid,frames:[
+      {x:.54,y:.02,w:.44,h:.18},{x:.02,y:.02,w:.50,h:.18},
+      {x:.02,y:.22,w:.96,h:.25},
+      {x:.35,y:.49,w:.63,h:.49},{x:.02,y:.49,w:.31,h:.49},
+    ]};
+    assert.throws(()=>c.assertGeneratedPageComposition(scenarioFor(horizontalBands),5,{sourceDirection:''}),/格子状/);
+    const slanted={...horizontalBands,frames:horizontalBands.frames.map((frame,i)=>i===2
+      ? {...frame,corners:[[0,0],[1,0],[1,.72],[0,1]]}
+      : frame)};
+    assert.doesNotThrow(()=>c.assertGeneratedPageComposition(scenarioFor(slanted),5,{sourceDirection:''}));
+  });
+
+  test('both providers and color modes export mandatory non-grid framing and the authored camera',async()=>{
+    const camera='右斜め前の床付近からアオリ、広角、ダッチアングル';
+    const scenario=input.scenario.replace('床から見上げる全身',camera)
+      .replace('ユウが窓を開ける。','ユウが窓を開ける。左袖の輪郭だけにモーションブラー。');
+    for(const providerFamily of ['chatgpt','gemini']) for(const colorMode of ['color','monochrome']) {
+      const settings={...input,scenario,providerFamily,colorMode};
+      const source=m.readExperimentalSource(settings);
+      const prepared=await m.prepareExperimentalManga(settings,async()=>JSON.stringify({
+        count:4,layout:'two_columns',reason:'source frames',
+        panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',action:p.text,dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]})),
+      }));
+      const web=m.buildExperimentalWebCopy(prepared.prompt).join('');
+      assert.match(web.slice(0,1400),/格子状のコマ割りは禁止.*斜めの境界.*段をまたぐ大コマ.*差し込み/);
+      assert.match(web.slice(0,1400),/左右・前後.*アオリ・フカン.*広角・望遠.*ダッチアングル.*モーションブラー.*枠越え/s);
+      assert.ok(web.includes(camera));
+      assert.ok(web.includes('左袖の輪郭だけにモーションブラー'));
+      assert.match(web,/PAGE DOMINANT FIGURE F1/);
+      assert.equal((web.match(/^\[PAGE FRAME P\d+/gm)||[]).length,4);
+    }
   });
 
   test('multiple bleed edges share the compiler contract without losing edge ownership',()=>{

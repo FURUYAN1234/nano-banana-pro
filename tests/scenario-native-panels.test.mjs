@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 let server, validation, provider, prompts, enhancement, staging, documentary, payoff, setFixtureResponse;
 const mode = { scenarioMode: 'experimental-manga' };
-const panels = (count) => (count>=5&&count<=8?'PageComposition: '+JSON.stringify({layout:'two_columns',reason:'札の配置と反応を左右の順に読む',heroPanels:[],breakouts:[],bleed:[],restraintReason:'札の順序を一つずつ読む説明が中心で、均等な枠の静かな間を保つ。'})+'\n':'')+Array.from({ length: count }, (_, i) => `[${i + 1}コマ目: 展開]
+const stackedPage = count => ({
+  layout:'free',
+  frames:[{x:.38,y:0,w:.62,h:1},...Array.from({length:count-1},(_,i)=>({x:0,y:i/(count-1),w:.38,h:1/(count-1)}))],
+  reason:'右の全景を先に見てから左の小コマで札の順を読む。',
+  heroPanels:[],breakouts:[],bleed:[],
+  restraintReason:'札の扱いを一つずつ静かに説明するため、人物の枠越えは加えない。',
+});
+const panels = (count) => (count>=5&&count<=8?'PageComposition: '+JSON.stringify(stackedPage(count))+'\n':'')+Array.from({ length: count }, (_, i) => `[${i + 1}コマ目: 展開]
 [EMOTION: NORMAL]
 [Camera: 左上から俯瞰の中景]
 状況: Aが札を動かす。
@@ -229,7 +236,8 @@ test('short book composition retry retains prior-page structure without forcing 
 });
 test('ordinary generated scenarios retry an unexplained missing breakout before narrative review',async()=>{
  const understated={layout:'hero_bottom',reason:'人物が隠れた幕を最後の大コマにする',heroPanels:[5],breakouts:[],bleed:[]};
- const bold={layout:'two_columns',reason:'人物の登場動作を大きく見せて反応へつなぐ',heroPanels:[1],breakouts:[{panel:1,part:'Aの肩につながる腕全体',into:2}],bleed:[]};
+ const {restraintReason: _restraint, ...layout}=stackedPage(5);
+ const bold={...layout,reason:'人物の登場動作を大きく見せて反応へつなぐ',heroPanels:[1],breakouts:[{panel:1,part:'Aの肩につながる腕全体',into:2}]};
  const body=panels(5).replace(/^PageComposition:.*\n/,'');
  let attempts=0;
  setFixtureResponse(async prompt=>{
@@ -662,7 +670,7 @@ test('STEP2 prefers a nonuniform layout only when it preserves the authored came
  const { readPageComposition, pageCompositionRects, breakoutEdge, experimentalLayout } =
    await server.ssrLoadModule('/src/lib/manga-page-composition.js');
  const box = (x,y,w,h) => ({x,y,w,h});
- const safe = [box(.5,0,.5,.2),box(0,0,.5,.2),box(0,.2,1,.38),
+ const safe = [{...box(.5,0,.5,.2),corners:[[0,0],[1,.06],[1,1],[0,1]]},box(0,0,.5,.2),box(0,.2,1,.38),
    box(.5,.58,.5,.22),box(0,.58,.5,.22),box(0,.8,1,.2)];
  const slanted = [box(.5,0,.5,.3),box(0,0,.5,.3),
    {...box(0,.3,1,.35),corners:[[0,0],[1,0],[1,(.61-.3)/.35],[0,1]]},
@@ -687,16 +695,16 @@ test('STEP2 prefers a nonuniform layout only when it preserves the authored came
  const cases = [
   {name:'safe candidate after a changed edge',candidates:[movesCrossing,safe],expected:safe},
   {name:'valid slanted edge and inset after an intersecting inset',candidates:[intersectingInset,slanted],expected:slanted},
-  {name:'inset crossing its parent is rejected',candidates:[intersectingInset],expected:twoColumns},
+  {name:'inset crossing its parent is rejected',candidates:[intersectingInset],rejectGrid:true},
   {name:'fixed six-panel full-auto response',fixed:true,candidates:[safe],expected:safe},
   {name:'near grid represented as free coordinates',initial:{layout:'free',frames:nearGrid},candidates:[safe],expected:safe},
-  {name:'squeezed wide angle',candidates:[squeezed],expected:twoColumns},
-  {name:'moved crossing point along the same edge',initial:{breakouts:[{...initial.breakouts[0],at:.9}]},candidates:[safe],expected:twoColumns},
+  {name:'squeezed wide angle',candidates:[squeezed],rejectGrid:true},
+  {name:'moved crossing point along the same edge',initial:{breakouts:[{...initial.breakouts[0],at:.9}]},candidates:[safe],rejectGrid:true},
   {name:'invalid candidate followed by a valid one',candidates:[[...safe.slice(0,5),safe[4]],safe],expected:safe},
   {name:'declared equal layout',topic:'均等な2×3で割る。会館で札を揃える。',candidates:[safe],expected:twoColumns},
-  {name:'declared restraint',initial:{restraintReason:'同一構図と同じ大きさの反復を原稿が明示している。'},candidates:[safe],expected:twoColumns},
+  {name:'model-only restraint cannot override a default non-grid requirement',initial:{restraintReason:'同一構図と同じ大きさの反復を理由とする。'},candidates:[safe],rejectGrid:true},
   {name:'primary is already an irregular layout',initial:{layout:'free',frames:safe},candidates:[movesCrossing],expected:safe},
-  {name:'no candidate needs no additional generation',candidates:[],expected:twoColumns},
+  {name:'no safe candidate reports the grid to STEP2 validation',candidates:[],rejectGrid:true},
  ];
  for(const entry of cases) {
   const page={...initial,...entry.initial,layoutCandidates:entry.candidates.map(alternative)};
@@ -717,8 +725,13 @@ test('STEP2 prefers a nonuniform layout only when it preserves the authored came
    assert.doesNotMatch(prompt,/候補は出力せず/);
    return {text:entry.fixed ? JSON.stringify(structured) : 'Topic: 札\nScenario:\n'+draft,model:'fixture'};
   });
-  const result=await provider.generateScenario({...args,...mode,manualTopic:entry.topic??args.manualTopic,
+  const pending=provider.generateScenario({...args,...mode,manualTopic:entry.topic??args.manualTopic,
    ...(entry.fixed?{autoSelectPanelCount:true,fixedPanelCount:6}:{})});
+  if(entry.rejectGrid) {
+   await assert.rejects(pending,{code:'PAGE_COMPOSITION_CONTRACT',message:/格子状/},entry.name);
+   continue;
+  }
+  const result=await pending.catch(cause=>{throw new Error(entry.name,{cause});});
   assert.equal(generations,1,entry.name);
   if (entry.fixed) assert.deepEqual(validation.getScenarioPanelBlocks(result.scenario).map(p=>p.text.trim()),
    blocks.map(p=>p.text.trim()),entry.name);

@@ -4,6 +4,7 @@ import { stripReferenceWardrobe } from './seasonal-outfit.js';
 import { stripSourceMetadata } from './sns-explanation.js';
 import { assertDialogueQuoteBalance, formatBubblePeriods } from './bubble-text.js';
 import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
+import { hasSurfaceOnlyCrop } from './composition-variety.js';
 
 // --- Panel Utility Functions (App.jsx assemblePrompt -> externalized) ---
 // assemblePrompt 内で定義されていたパネル解析・プロンプト組立ユーティリティ群
@@ -825,12 +826,15 @@ export const readOffscreenCast = (source, castList, extraNames = []) => {
   // A location may intervene ("甲、乙はラックのそばに画面外で待つ").
   // Do not cross another subject, an object, or a clause boundary to find it.
   const location = '(?:[^。！？\\n、はがを]{1,40}?(?:に|で))?';
-  const absent = new Set();
+  const allFigures = '(?:人物全員|全員|人物(?:の姿(?:(?:や|と)(?:手|身体|手足))?)?)';
+  const allOutside = new RegExp(`(?:^|[。！？\\n:：])\\s*${allFigures}(?:(?:は|が)\\s*(?:${outside}(?:に(?:いる|居る))?|${inFrame}(?:ない|見えない|${absentPredicate}))|(?:は|を)\\s*(?:入れない|入れず|映さない|写さない|描かない))(?=[、。！？\\n\\]]|$)`, 'u').test(text);
+  const absent = new Set(allOutside ? Object.values(lookup) : []);
   const rules = [
     new RegExp(`${inFrame}\\s*${group}(?:は|が|も)\\s*${absentPredicate}(?=[。！？\\n]|$)`, 'gu'),
     new RegExp(`${group}(?:は|が|も)\\s*${inFrame}\\s*${absentPredicate}(?=[。！？\\n]|$)`, 'gu'),
     new RegExp(`${group}(?:は|を)\\s*(?:この|本)(?:コマ|画面|フレーム)(?:に|へ)は?(?:入れない|登場させない|出さない)(?=[。！？\\n、]|$)`, 'gu'),
     new RegExp(`${group}の声(?:は|が)${outsidePosition}から(?:届く|届いた|聞こえる|聞こえた|響く|響いた)(?=[。！？\\n、]|$)`, 'gu'),
+    new RegExp(`${outsidePosition}から${group}の声(?:は|が)(?:届く|届いた|聞こえる|聞こえた|響く|響いた)(?=[。！？\\n、]|$)`, 'gu'),
     new RegExp(`${outsidePosition}の${group}から(?:届く|聞こえる|響く)声`, 'gu'),
     new RegExp(`${group}(?:は|を)\\s*(?:描かない|描かず|描くな|表示しない|映さない|写さない|登場しない)(?=[。！？\\n、]|$)`, 'gu'),
     new RegExp(`${group}(?:は|が)\\s*(?:引き続き|そのまま)?${location}${outside}(?:の(?:前コマ|元の)?位置を維持|(?:の[^。！？\\n]{1,24}?(?:側|場所|位置))?に(?:いる|居る|残(?:る|っている)|留まる)|で(?!は?(?:ない|なく))|[。\\n]|$)`, 'gu'),
@@ -850,6 +854,24 @@ export const readOffscreenCast = (source, castList, extraNames = []) => {
     if (visiblePart.test(text) || visibleBody.test(text)) absent.delete(canonical);
   }
   return absent;
+};
+
+// A scripted crop can hide a speaker's head while their hand or body stays in frame.
+// This changes the balloon endpoint without removing the actor from the panel cast.
+const readCroppedSpeakerHeads = (source, castList, speakers) => {
+  const text = String(source).replace(BALLOON_LAYOUT_LINE_RE, '')
+    .replace(/「[^」]*」|『[^』]*』|"[^"\n]*"|“[^”]*”/gu, '');
+  const lookup = buildCastLookup(castList);
+  const uniqueSpeakers = [...new Set(speakers.filter(Boolean))];
+  if (hasSurfaceOnlyCrop(text)) return new Set(uniqueSpeakers);
+  const hiddenHead = '(?:頭部|頭)(?:は|が|を)\\s*(?:(?:画角|画面|フレーム|コマ)外(?!(?:では)?(?:ない|なく))|入れない|入れず|映さない|写さない|描かない)';
+  return new Set(uniqueSpeakers.filter(speaker => {
+    const names = [speaker, ...Object.keys(lookup).filter(alias => lookup[alias] === speaker)];
+    const name = `(?:${names.map(escapeRegex).join('|')})`;
+    const namedHead = new RegExp(`${name}の${hiddenHead}`, 'u');
+    const isolatedHands = new RegExp(`${name}の(?:手元|手首|指先|[左右両片]?手)(?:だけ|のみ)(?:が|を|は)(?:画面内に|画角内に|フレーム内に)?(?:見える|見せる|映[する]|写[する]|入れる|入る)`, 'u');
+    return namedHead.test(text) || isolatedHands.test(text);
+  }));
 };
 
 // Older book scripts sometimes named the speaker only in the anchor. Recover
@@ -1267,15 +1289,22 @@ export const extractDialogueOnly = (fullPanelText, castList, options = {}) => {
     const rear = extractExplicitRearSubject(fullPanelText, collectCastNameEntries(castList));
     const rearSubject = rear.subject;
     const offscreen = readOffscreenCast(fullPanelText, castList, orderedEntries.map(entry => entry.speaker));
+    const croppedHeads = readCroppedSpeakerHeads(fullPanelText, castList, orderedEntries.map(entry => entry.speaker));
+    const frameEdgeSpeakers = new Set([...offscreen, ...croppedHeads]);
     const captionIndexes = new Set();
-    const fullLayout = renderBalloonLayout(layoutSource, orderedEntries, rearSubject, ['unresolved', 'ambiguous'].includes(rear.status), validCharacters, offscreen, captionIndexes);
+    const fullLayout = renderBalloonLayout(layoutSource, orderedEntries, rearSubject, ['unresolved', 'ambiguous'].includes(rear.status), validCharacters, frameEdgeSpeakers, captionIndexes);
     const printEntries = orderedEntries.map((entry, index) => captionIndexes.has(index)
       ? entry : { ...entry, text: formatBubblePeriods(entry.text, options.showBubblePeriods) });
     const layout = options.compactMetadata
       ? fullLayout.replace(/^ BALLOON LAYOUT \(NEVER PRINT; (?:panel-local x=0 left\/1 right, y=0 top\/1 bottom|x=0 left\/1 right); preserve Camera\/Action\): /, ' BALLOON LAYOUT: ')
       : fullLayout;
-    const offscreenTargets = orderedEntries.flatMap((entry,index) => offscreen.has(entry.speaker) ? [`B${index+1}=>[${entry.speaker}] frame_edge`] : []);
-    const offscreenContract = offscreenTargets.length ? `\nOFFSCREEN VOICE: ${offscreenTargets.join('; ')}. This panel overrides global visible mouth/head tail rules: point the tail toward the scripted frame edge/direction; retain speech ownership, never expose the offscreen body or face.` : '';
+    const offscreenTargets = orderedEntries.flatMap((entry,index) => frameEdgeSpeakers.has(entry.speaker) ? [`B${index+1}=>[${entry.speaker}] frame_edge`] : []);
+    const croppedNames = [...croppedHeads].filter(name => !offscreen.has(name));
+    const croppedContract = croppedNames.length
+      ? ` For ${croppedNames.map(name => `[${name}]`).join(', ')}, keep the head outside the frame and preserve the scripted visible body parts.`
+      : '';
+    const entireBodyContract = orderedEntries.some(entry => offscreen.has(entry.speaker)) ? ', never expose the offscreen body or face' : '';
+    const offscreenContract = offscreenTargets.length ? `\nOFFSCREEN VOICE: ${offscreenTargets.join('; ')}. This panel overrides global visible mouth/head tail rules: point the tail toward the scripted frame edge/direction; retain speech ownership${entireBodyContract}.${croppedContract}` : '';
     if (options.layoutOnly) return layout + offscreenContract;
     if (options.asEntries) return printEntries.map(entryValue);
     // 上位台本には本文だけを再掲し、話者名は各コマの尻尾メタデータに一元化する。
@@ -1299,7 +1328,7 @@ export const extractDialogueOnly = (fullPanelText, castList, options = {}) => {
     if (mappedSpeakers.length >= 1) {
       const endpointTargets = orderedEntries
         .map((entry, index) => entry.speaker
-          ? `B${index + 1}=>[${entry.speaker}] ${offscreen.has(entry.speaker) ? 'frame_edge (offscreen voice; never reveal body/face)' : entry.speaker === rearSubject ? 'visible rear-head contour (never expose mouth)' : ['unresolved', 'ambiguous'].includes(rear.status) ? 'visible contour from scripted Camera (never expose a hidden mouth)' : 'mouth/head'}`
+          ? `B${index + 1}=>[${entry.speaker}] ${offscreen.has(entry.speaker) ? 'frame_edge (offscreen voice; never reveal body/face)' : croppedHeads.has(entry.speaker) ? 'frame_edge (head outside frame)' : entry.speaker === rearSubject ? 'visible rear-head contour (never expose mouth)' : ['unresolved', 'ambiguous'].includes(rear.status) ? 'visible contour from scripted Camera (never expose a hidden mouth)' : 'mouth/head'}`
           : `B${index + 1}=>match the visually speaking character`)
         .join('; ');
       // Compact native pages declare order and proximity once at page level.
@@ -1903,6 +1932,9 @@ export const extractPlacementRule = (fullPanelText, castList, options = {}) => {
     return `PLACEMENT/IDENTITY: ${identities}. Preserve Camera/Action body positions, depth, framing and contacts; never derive body positions from dialogue order. Unspecified positions follow scene interaction, not fixed horizontal slots. Place bubbles in nearby negative space, right-to-left in dialogue order, with clear tails to actual speakers; reflow balloons without moving actors or obscuring faces, important hands and props. DO NOT MIRROR scripted staging.`;
   } else if (speakers.length === 1) {
     const traits0 = getCharTraitsFromMatrix(speakers[0], castList, { monochrome });
+    if (readCroppedSpeakerHeads(fullPanelText, castList, speakers).has(speakers[0])) {
+      return `CRITICAL PLACEMENT & IDENTITY: [${speakers[0]}] (${traits0 || 'see reference'}). Preserve the Camera/Action crop and visible body parts. Put balloons in clear space, right-to-left for multiple bubbles, with tails toward the scripted frame edge.`;
+    }
     if (hasMultipleBubbles) return `CRITICAL PLACEMENT & IDENTITY: [${speakers[0]}] (${traits0 || 'see reference'}) is the speaking focus. Preserve Camera/Action body positions; bubbles independent: B1 rightmost; B2/B3+ strictly leftward in nearby empty space; tails reach [${speakers[0]}] mouth/head.`;
     return `CRITICAL PLACEMENT & IDENTITY: [${speakers[0]}] (${traits0 || 'see reference'}) is the speaking focus. Preserve Camera/Action body positions. Place the sole balloon body in empty space near [${speakers[0]}], not beside a different character; its speaker-facing tail must reach [${speakers[0]}] mouth/head.`;
   }

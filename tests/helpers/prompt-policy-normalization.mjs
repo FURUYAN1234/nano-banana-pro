@@ -24,7 +24,12 @@ export const restoreFooterPolicyBefore742 = value => String(value).split('\n').f
 
 // v7.2.9 changes only the shared lettering policy. Keep the frozen actor-media
 // snapshots useful by inverting these exact compiler clauses, not art recipes.
-export const restoreWritingPolicyBefore729 = value => restoreFooterPolicyBefore742(value)
+export const restoreRequiredStaging = value => String(value)
+  .replace('\nコマ割り（必須・非印字）: 利用者が明示した枠の並び・大きさと、各PAGE FRAMEの位置関係を保持する。\n', '\n')
+  .replace('\nコマ割り（必須・非印字）: 格子状のコマ割りは禁止。全段を水平な帯にそろえず、斜めの境界・段をまたぐ大コマ・差し込み・開放辺のうち、PAGE FRAMEで指定した形を絵に出す。コマの大小差や全幅コマだけで格子を崩した扱いにしない。各枠の位置、頂点、重なり、読順を保ち、別の段へ境界線を延長しない。\n', '\n')
+  .replace('\nPANEL CUTS: 各コマを独立したカットとして撮影し、床・棚・壁・背景の透視線や効果線をそれぞれの枠の位置で止める。枠越えは元のCameraと身体の長さを保つ一続きの前景。別カットを先に描き、その空いた部分の手前に前景を重ね、輪郭の背後だけ枠と溝を隠す。接触指定がない枠越えでは受け側の顔・手・道具から間をあけ、接触に見える接線を避ける。指定のない接触・受け渡し・動作の続きは作らない。\n', '\n')
+  .replace('\n撮影と動作（必須・非印字）: 左右・前後と高さは各Cameraの撮影位置を厳守。アオリ・フカンは見える下面・上面、広角・望遠は遠近の強調・圧縮、ダッチアングルは画面の傾きで描き分ける。モーションブラーは指定の動く輪郭に沿わせ、枠越えは指定部位が指定の辺を越えて受け側まで一続きに見えるよう描く。出力前に配置・撮影・動作を台本と照合する。\n', '\n');
+export const restoreWritingPolicyBefore729 = value => restoreRequiredStaging(restoreFooterPolicyBefore742(value))
   .replace(/^(Create ONE complete Japanese manga page with EXACTLY [5-8] framed panels\.[^\n]*)コマ間は白溝で明瞭に分離し、外余白で代用しない。$/m, '$1Internal white gutters は明瞭に分離し、外余白で代用しない。')
   .replace('\nPHYSICAL READING PATH（非印字）:', '\nPHYSICAL READING PATH (not printed):')
   .replace(`${VERTICAL_DIALOGUE_GEOMETRY}\nPHYSICAL READING PATH (not printed):`, 'PHYSICAL READING PATH (not printed):')

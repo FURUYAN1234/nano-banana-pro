@@ -197,24 +197,28 @@ function pageSpaceCornersToLocal(frame) {
 }
 
 export const GENERATED_LAYOUT_CANDIDATE_INSTRUCTION = [
-  '【均等割りを避ける候補比較】単一ページの自由配置では、見せ場に合う非均等な配置を優先する。明示の枠や意図のある反復はそのまま使う。',
-  '主案が均等な格子で、同じ台本を安全に描ける別案がある場合は、同じPageCompositionのJSONに layoutCandidates を最大2案添える。各案は {frames:[{x,y,w,h},…],reason:"山場・読順に合う理由"}。主案と同数・同順で全コマを記す。動作や視線を次の場面へ導けるなら、横長と縦長の組合せ、cornersで指定する斜めの辺、insetOfで指定する差し込みも使える。見せ場の演技と吹き出しに必要な空間を取る。',
+  '【格子を避ける候補比較】単一ページの自由配置では格子状を既定で禁止する。幅や高さに差をつけ、全幅コマを混ぜても、全体を水平な段に区切るだけでは格子状。斜め枠・段をまたぐ大コマ・差し込み・開放辺から場面に合う形を使う。利用者が枠を明示した場合はその指定を保持する。',
+  '主案が格子状で、同じ台本を安全に描ける別案がある場合は、同じPageCompositionのJSONに layoutCandidates を最大2案添える。各案は {frames:[{x,y,w,h},…],reason:"山場・読順に合う理由"}。主案と同数・同順で全コマを記す。斜めの辺はcorners、差し込みはinsetOfで実際の枠を記述。見せ場の演技と吹き出しに必要な空間を取る。',
   '理由は枠の配置と強調の根拠だけを書く。ページ大の前景人物や別コマの物に触れる演出があるときは、その配置と動作を優先し、候補を添えない。',
   '候補のためにCamera・動作・画風・台詞・コマ数を変えない。広角・望遠・ダッチアングルや動きの軌道に必要な余白、台詞の余白、枠越えの送り側と受け側の辺と通り道を保つ。安全な別案がなければlayoutCandidatesは省略する。',
 ].join('\n');
 
-function isUniformPanelGrid(frames) {
+function isPanelGrid(frames) {
   if (frames.some(frame => frame.insetOf || frame.borders || (frame.corners && hasSlantedSide(frame.corners)))) return false;
-  const near = (a,b) => Math.abs(a-b) <= .015;
-  return [2,3,4].some(columns => {
-    const rows = frames.length / columns;
-    return Number.isInteger(rows) && rows >= 2 && frames.every(({x,y,w,h},i) =>
-      near(x,(columns-1-i%columns)/columns) && near(y,Math.floor(i/columns)/rows) &&
-      near(w,1/columns) && near(h,1/rows));
-  });
+  const tolerance = .015;
+  const rows = [];
+  for (const {y,h} of frames) {
+    const bottom = y+h;
+    const row = rows.find(row => Math.abs(row.y-y)<=tolerance && Math.abs(row.bottom-bottom)<=tolerance);
+    if (row) row.count++;
+    else rows.push({y,bottom,count:1});
+  }
+  rows.sort((a,b)=>a.y-b.y);
+  return rows.length>=2 && rows.some(row=>row.count>=2)
+    && rows.slice(1).every((row,i)=>row.y>=rows[i].bottom-tolerance);
 }
 
-function requestsFixedPageGeometry(direction) {
+export function requestsFixedPageGeometry(direction) {
   return /PageComposition\s*[:：]/i.test(direction) || direction.normalize('NFKC').split(/[。！？\n.!?]/u).some(clause =>
     /均等|等分|同じ(?:大きさ|サイズ|形)の(?:コマ|枠)|[2-4]\s*[×x]\s*[2-4]|縦[一1]列|(?:上|中|下)段.{0,10}(?:大[ゴコ]マ|全幅)|(?:右|左)(?:側|半分).{0,10}(?:縦長|大[ゴコ]マ)|(?:枠|コマ)の(?:位置|大きさ|縦横比).{0,12}(?:固定|指定どおり)|uniform (?:panels|grid)|equal.sized panels/i.test(clause) &&
     !/禁止|不要|避け|使わない|しない|除く|no\s|avoid|without/i.test(clause));
@@ -282,7 +286,7 @@ export function selectGeneratedPageLayout(scenario, panelTexts, {sourceDirection
   }
   if (!base || base.heroPanels.length !== 1 || base.foregrounds?.length || base.breakouts.some(b=>b.contact)) return original;
   const current = pageCompositionRects({count,layout:base.layout,composition:base});
-  if (!isUniformPanelGrid(current)) return original;
+  if (!isPanelGrid(current)) return original;
   const hero = base.heroPanels[0]-1;
   const pageCoverage = frames => frames.reduce((total,frame)=>total+(frame.insetOf ? 0 : frameArea(frame)),0);
   const minCoverage = .9 * pageCoverage(current);
@@ -297,7 +301,7 @@ export function selectGeneratedPageLayout(scenario, panelTexts, {sourceDirection
     }
     const insetArea = frames.reduce((total,frame)=>total+(frame.insetOf===hero+1 ? frameArea(frame) : 0),0);
     const heroArea = frameArea(frames[hero])-insetArea;
-    if (!isUniformPanelGrid(frames) && !frames[hero].insetOf && heroArea >= frameArea(current[hero])*1.12 && pageCoverage(frames)>=minCoverage &&
+    if (!isPanelGrid(frames) && !frames[hero].insetOf && heroArea >= frameArea(current[hero])*1.12 && pageCoverage(frames)>=minCoverage &&
         frames.every((frame,i)=>(i===hero || frameArea(frame)<=heroArea) && preservesPanelSpace(current[i],frame,panelTexts[i])) &&
         preservesCrossingEdges(base.breakouts,current,frames)) return replace({...alternative,frames});
   }
@@ -389,6 +393,10 @@ export function assertGeneratedPageComposition(scenario,count,{scenarioMode,sour
   // scripts already specify their own choreography and keep their original schema.
   if (sourceDirection !== undefined) {
     const brief = sourceDirection.normalize('NFKC');
+    if (!readBookPageMode(scenarioMode) && !requestsFixedPageGeometry(brief)
+      && isPanelGrid(pageCompositionRects({count,layout:c.layout,composition:c}))) {
+      compositionError('自由コマ割りの既定では格子状は禁止です。コマ数・順序・台詞・Cameraを維持し、斜め枠・段をまたぐ大コマ・差し込み・開放辺を用いて水平段の繰り返しを崩してください。');
+    }
     if (!directsPointAtAnotherPanel(brief)) {
       const staging = scenario.split(/\r?\n/).filter(line => /^\s*(?:状況\s*[:：]|\[Camera\s*[:：])/iu.test(line));
       if (staging.some(line => directsPointAtAnotherPanel(line.normalize('NFKC')))) {
@@ -605,7 +613,9 @@ export function breakoutFrameDirections(composition, rects, panels) {
       : moment==='separate_moment'
         ? 'このコマは別時点。越えた輪郭の脇に独立した演技を置き、後の人物や物と接続しない。'
         : '元のポーズの輪郭だけが手前に重なる。受け側の人物・物・演技は独立させ、越境のための指差しや接触を加えない。';
-    directions[b.into-1].incoming.push(`INCOMING FROM P${b.panel}: P${b.into}.${receivingEdge} ${local(target)} 付近でP${b.panel}の身体から続く${b.part}が手前に重なる。${timing}${foregroundContact}`);
+    const continuity = '前景は一度だけ描く。共有辺の送り側から同じ付け根と先端をたどれる一枚の輪郭を重ねる。受け側の別の位置や画面端から同じ部位が現れる描写を加えない。';
+    const clearance = hasContact ? '' : '越える輪郭が通る位置とその先端の周りを先に背景だけの空きとし、受け側の人物・動作・道具をその空きの外に置く。受け側の髪・顔・手・道具との間に背景が見える隙間を残す。受け側の画角・動作を保ち、先端が相手の身体に向かって止まる構図を避ける。';
+    directions[b.into-1].incoming.push(`INCOMING FROM P${b.panel}: P${b.into}.${receivingEdge} ${local(target)} 付近でP${b.panel}の身体から続く${b.part}が手前に重なる。${continuity}${timing}${clearance}${foregroundContact}`);
   }
   return directions;
 }
@@ -773,7 +783,10 @@ export function pageCompositionReview(plan) {
         : '';
       return `breakout:P${b.panel} → P${b.into}: Trace ${b.part} from its source to what its tip actually touches. Locate ${b.contact} independently. If a separate hand or foot makes the scripted contact, describe both locations and the effect on the action. A natural shift in position is fine. If either is hidden report uncertain.${hand}`;
     });
-  return [sceneContinuity,...contactChecks,pageCompositionReviewContract(plan),pageCompositionBorderReview(plan)].filter(Boolean).join('\n');
+  const separateCuts=plan.composition.breakouts?.length||plan.composition.foregrounds?.length
+    ? 'INDEPENDENT CUTS: For each foreground or breakout, locate the source silhouette in front of the receiving scene and identify a separate camera cut behind it. Trace the connected crossing first. Then sweep the remaining receiving frame and its edges for a second, unconnected rendering of the same part. A connected crossing can coexist with a detached duplicate. Record their distinct locations, preserve the connected crossing, and flag the separate duplicate only when no plausible owner or occlusion is visible. Unless that crossing has an authored contact listed above, fail it if physical contact, a gesture completed across the gutter, or scenery drawn as one continuous shot joins the scenes. Include misleading tangencies that read as impact or contact with the receiving cast or their props. Cite the visible contact cue, action or aligned background structure. Allow legible foreground occlusion and recurrence of the same setting across separate cuts.'
+    : '';
+  return [sceneContinuity,...contactChecks,separateCuts,pageCompositionReviewContract(plan),pageCompositionBorderReview(plan)].filter(Boolean).join('\n');
 }
 
 function pageCompositionBorderReview(plan) {
@@ -834,6 +847,7 @@ export function experimentalLayout(count, layout=[4,8].includes(count)?'two_colu
 
 
 const BASE_SCENARIO_PAGE_COMPOSITION = `【ページ全体から設計する4〜8コマ】台詞を書く前に、一ページで最も大きく見せたい人物の表情・登場・動作と、小コマで伝える準備・発見・反応・オチを決める。通常入力でもページを支配する一人の大きな姿と小さな場面の明確な対比を設計する。人物が小さい均等な枠を並べ、最後に髪先だけを出す設計にしない。穏やかな笑顔や読書、食事の表情も大きな見せ場になる。大胆さを無関係な戦闘・事故・大げさな感情に置き換えない。元の物語、同一性、Camera、画風、台詞、読順を保持する。
+単一ページの自由配置では、利用者が明示した枠を除き、格子状を禁止。幅だけ異なる水平段や全幅コマを挟む構成も格子状なので、斜め枠、段をまたぐ大コマ、差し込み、開放辺から台本に自然な形を選び、座標やcornersで表す。
 【主役と小コマを同時に配置】見せ場の動作・表情と、その前後を読む流れに合わせて人物の大きな全身や半身を置く。横へ伸びる動作や複数人の関係は幅のある大コマ、上下の動作や立ち姿は縦長、溜めからの解放は中段や下段の大きな領域など、物語から形と位置を選ぶ。大コマの位置も小コマの並びも毎回同じ型へ固定しない。横長の見せ場でも小コマとの明確な面積差を取り、身体や表情を大胆に大きく描く。一人の大きな身体を複数の小コマや溝の手前へ重ねてよい。重なる相手は一コマに限定しない。小コマの重要な人物・道具・台詞を隠さず、大きな人物の身体を各小コマへ別々に描き足さない。見せ場の後に小コマでオチを回収してよい。見せ場を枠へ縮めて押し込まず、周囲の枠と台詞の空間を先に設計する。踏み込み・跳躍・ひねりが山場なら、重心の移動が見える全身か大きな半身を先に置く。身体全体の勢いを見せる枠越えには、胴・肩・腰・脚など動作を運ぶ輪郭を使い、手先だけの越境で代用しない。外周へ接する主役や背景にはタチキリを合わせ、絵を実際の画布端まで続ける。下部ウォーターマークは絵の上・一部隠れ・切れを許容し、人物を縮める理由にしない。タイトルと物語の文字は読める位置に保つ。
 【大胆な前景の置き方】踏み込み・乗り出し・飛び込みが山場なら、まず大ゴマの人物を紙面上で大きく置く。元のCameraで奥の頭や肩から手前の胴・膝・靴まで一つの姿として描き、姿勢に沿う辺から大きく出す。例えば頭と肩が上辺、手前へ踏み出す膝から靴が下辺を越え、隣の場面の空いた背景にまで重なる。左右の動きなら横へ使い、部位や辺の組合せは毎回選ぶ。髪先や指先を少し出すだけでは、全身の動きの見せ場を代用できない。複数のコマに重ねる場合はforegroundsのoverに対象をすべて入れ、placementに部位・越える辺・空ける背景を記す。重なる場面の顔・台詞・必要な道具は輪郭の外に置き、元コマの人物と道具の接触はその場面で完結させる。共有辺の内外で同じ輪郭が見える場所を先に確保する。例えば前脚なら腰から膝・靴へ向かう輪郭が元コマ内から途切れず枠をまたぐ。机や作業物がその経路を隠す場合は、元コマ内で接触を保てる範囲で台との画面上の位置を分けるか、元の演技と画角に合う別の部位・辺を選び、placementにその経路を書く。
 【形式】Scenario:直後、最初のコマ見出しより前に PageComposition: の1行JSONを置く。特定の配置を基本形にしない。必須キーは layout（通常は"free"）、frames（各コマの{x,y,w,h}の配列）、reason（今回の山場と読順を支える理由）、heroPanels（大きく見せるコマ番号の配列）、foregrounds、breakouts、bleed。foregroundsの要素は{panel,character,over,placement}、breakoutsの要素は{panel,part,into}、bleedの要素は{panel,edges}。番号・座標は数値で記す。heroPanelsには山場のコマ番号を必ず入れ、foregroundsかbreakoutsの少なくとも一方を具体的な要素で満たす。状況・reasonに「はみ出す」と書くだけで両配列を[]にしてはいけない。使用しない側と不要なbleedだけを[]にする（原文の明示制約によるrestraintReasonがある場合を除く）。配置・コマ比率・見せ場番号・重なる先は今回の物語から設計する。

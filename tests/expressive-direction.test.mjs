@@ -4,6 +4,17 @@ import {extractActionOnly} from '../src/lib/panel-utils.js';
 import test, { after, before } from 'node:test';
 import { createServer } from 'vite';
 import { readFileSync } from 'node:fs';
+import { getPanelShotExecution as renderShot } from '../src/lib/composition-variety.js';
+
+test('short authored directions retain vertical overhead and scoped motion blur',()=>{
+  assert.match(renderShot('作業台の真上90度からフカン、台が水平',{compact:true}),/光軸を鉛直下向きに固定/);
+  assert.doesNotMatch(renderShot('左の高所から軽くフカン',{compact:true}),/光軸を鉛直下向き/);
+  assert.deepEqual(buildMotionEffectRules([
+    '左袖だけに水平方向のモーションブラー。',
+    '左袖だけに水平方向のモーションブラーは入れない。',
+    'ナギ「左袖だけにモーションブラー。」',
+  ],{japanese:true}).map(rule=>rule.split(':')[0]),['方向ブラー（P1のみ）']);
+});
 
 test('Gemini binds a natural instruction to follow the motion path without affecting the shared default',()=>{
   const action=[

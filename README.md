@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.5.7** / 現在のソース版: **v8.5.7**
+> Current source version: **v8.5.8** / 現在のソース版: **v8.5.8**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -982,6 +982,8 @@ In STEP2, an upward view from a camera positioned close to the floor or ground i
 
 In the 4–8-panel comprehensive review with automatic repair ON, positive visual evidence that an output is not a comic rejects that candidate, stops full-auto/loop processing and prevents its use as an automatic repair source or automatic save. Retry STEP4 from the original drawing prompt. Uncertain panel boundaries alone do not trigger this verdict; automatic repair OFF skips the review. / 自動修正ONの4～8コマ用総合検査で、画像上の根拠から漫画以外と判定した候補は不採用にします。その画像を自動修正元・自動保存に使わず、全自動・連続生成を止めます。STEP4で元の描画指示から再生成してください。境界不明だけではこの判定にせず、自動修正OFFでは検査を行いません。
 
+When requesting a non-grid page in STEP2, describe a diagonal divider or a panel spanning more than one row. Unequal widths alone still produce horizontal rows. In STEP3, check the divider, viewing position, and which element crosses the border. Let it overlap open space while the next panel retains its own characters and action. The review accepts minor differences in camera or blur strength when the intended effect and dialogue remain clear. / 非格子のページを作るときは、STEP2で斜めの境界や複数段をまたぐコマを指定します。横幅だけを変えても全段が水平の帯なら格子のままです。STEP3で境界、撮影位置、枠を越える部位を確認します。越えた部分を隣のコマの余白に置き、次の場面の人物と動作を独立して読めるようにします。作画後は演出と台詞が伝わるかを見て、画角やブラーの強さに軽い差があっても許容します。
+
 An authored breakout is composed as one foreground body across its source and receiving panels; the receiving panel's camera and medium apply to its local actors. An incomplete review remains unverified, while a separately grounded failure of the required composition can still enter the same bounded repair. Missing observations or uncertain boundaries alone never authorize a repair. / 指定した枠越えは、元のコマと受け入れるコマをまたぐ一つの身体として配置します。受け入れ側のカメラと描法は、その場面の独立した人物へ適用します。検査の欠落は未確認を維持しつつ、実際の枠境界と指定構図の失敗を独立に確認できた場合は、同じ最大1回の修復へ渡します。観察の不足や境界不明だけでは修復を起動しません。 A visible crossing silhouette can cover the line and gutter with an arm, leg, garment or any other authored body part. The line resumes outside the silhouette. / 腕・脚・衣装などが枠を越える箇所では、見えている輪郭の内側で枠線と溝を止め、外側で再開します。
 
 Visual QA requests ordinary JSON objects and arrays, retaining actors, hands, text, coordinates and checks instead of imposing a second positional table format. Compatible older table responses are still validated and expanded; malformed reports and output-limit termination remain unverified and cannot authorize image repair. Required evidence takes priority over a fixed brevity target. QA reads cast contracts from both compact and full provider prompts. This does not guarantee that every API review fits its output limit. / 画像QAは通常のJSON形式で回答を求め、人物・手・文字・座標・検査項目を保持します。位置依存の表形式への変換を追加要求しません。以前の表形式の回答も検証・展開できますが、不正な回答や出力上限での終了は未確認として扱い、画像修正の根拠にはしません。固定の短文化目標より必須の根拠を優先し、短縮版・通常版のプロンプト双方から人物一覧を読み取ります。すべてのAPI検査が上限内に収まる保証ではありません。
@@ -1216,6 +1218,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.5.8 (2026-12-10)
+- **[Fix & UX]** Improved non-grid layouts, natural panel breakouts, artwork review, and large manuscript saves through Manga MCP. / 非格子のコマ割り、自然な枠越え、作画検査、漫画MCPの大きな原稿の保存を改善。
 
 ### v8.5.7 (2026-12-10)
 - **[Fix & UX]** Send panel layout as drawing instructions and attach separate style samples. Recheck retained pages with OpenAI. / 作画へコマ配置を文章で渡し、使う画風見本を個別に添付。OpenAIも同じ原稿の再検査に対応。

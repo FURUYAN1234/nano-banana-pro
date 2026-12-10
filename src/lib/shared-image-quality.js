@@ -18,6 +18,15 @@ export const LOCAL_MOTION_SHAPE = 'Fast beats only: extend the moving shape’s 
 
 export const DIRECTIONAL_MOTION_BLUR = 'For motion blur, streak the selected shape’s own moving contour along its projected path; keep the underlying form, camera, contact, faces and text readable. Keep still areas sharp; blur the background only if requested.';
 
+export const SCRIPTED_CAMERA_AND_MOTION_QA = [
+  'EXPLICIT CAMERA AND MOTION:',
+  'When the panel requests a vertical top-down view, check the action surface itself: parallel physical edges stay parallel. A table apron, underside or receding aisle that the requested crop excludes can reveal camera tilt.',
+  'For telephoto compression, compare the visible scale and overlap of equally sized subjects at different depths. A long corridor with strong near/far shrink is evidence against compression; blur or close framing alone is insufficient.',
+  'For a Dutch angle, compare the depicted verticals or horizon with the page axes; a diagonal frame edge alone provides no evidence.',
+  'When local motion blur is explicitly requested, inspect whether the specified moving contour or painted color smears along the motion axis and the stated stationary details stay sharp. Separate speed strokes or a uniformly softened frame are insufficient.',
+  'Accept a subtle, readable effect when the image is coherent. Small differences in strength, angle or extent need no correction. A clearly missing or reversed requested effect can be material; an ambiguous or too-small observation stays uncertain.',
+].join(' ');
+
 const MOTION_EFFECTS = [
   {
     name: 'LOCAL MOTION', japaneseName: '局所の動き',
@@ -27,6 +36,7 @@ const MOTION_EFFECTS = [
   },
   {
     name: 'DIRECTIONAL BLUR', japaneseName: '方向ブラー',
+    scopedCue: /(?:だけ|のみ)に[^。！？、「」\n]{0,20}(?:モーションブラー|方向ブラー)(?=\s*(?:[。！？]|$))/iu,
     cue: /(?:モーションブラー|方向ブラー)(?:を(?:使(?:う|って|い(?=[、。]|$))|(?:添え|加え|入れ|つけ|付け)(?:る|て|(?=[、。]|$))|残す)|で[^。！？、\n]{0,32}(?:流す|ぼかす|にじませる|伸ばす)|は(?![^。！？、\n]{0,35}(?:なし|無し|禁止|入れない|加えない|使わない|不要|省く))[^。！？、\n]{1,35}(?:だけ|のみ)(?=[。！？、\s]|$))|\b(?:use|add|apply) (?:a |the )?(?:directional |local )?motion blur\b/iu,
     geminiCue: /(?:モーションブラー|方向ブラー)を[^。！？、「」\n]{0,40}(?:沿わせ|効かせ)(?:る|て|(?=[。！？、]|$))/iu,
     rule: DIRECTIONAL_MOTION_BLUR,
@@ -38,9 +48,9 @@ export function buildMotionEffectRules(panelActions, { japanese = false, geminiD
   const actions = panelActions.map(action => action
     .replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\r\n]*"/gu, '')
     .replace(/\b(?:do not|don't|never)\s+(?:use|add|draw|apply)\s*/giu, ''));
-  return MOTION_EFFECTS.flatMap(({ name, japaneseName, cue, geminiCue, rule, japaneseRule }) => {
+  return MOTION_EFFECTS.flatMap(({ name, japaneseName, cue, scopedCue, geminiCue, rule, japaneseRule }) => {
     const panels = actions.flatMap((action, index) =>
-      cue.test(action) || (geminiDirection && geminiCue?.test(action)) ? [`P${index + 1}`] : []);
+      cue.test(action) || scopedCue?.test(action) || (geminiDirection && geminiCue?.test(action)) ? [`P${index + 1}`] : []);
     if (!panels.length) return [];
     return [japanese ? `${japaneseName}（${panels.join('、')}のみ）: ${japaneseRule}` : `${name} — ${panels.join(', ')} only: ${rule}`];
   });

@@ -1126,7 +1126,10 @@ test('repairing a crossing repositions the figure and seam without stretching th
       issues:[{type:'page_composition',panel:3,subject:'breakout:P3',correction:'P3の腕をP5の上辺に重ねる。'}],...mode});
     assert.match(prompt,/枠越えの修正順序/);
     assert.match(prompt,/肩・肘・手首/);
-    assert.match(prompt,/腕の長さは伸ばさない/);
+    assert.match(prompt,/腰・膝・足首/);
+    assert.match(prompt,/手足の長さは変えない/);
+    assert.match(prompt,/移動前の位置に残った輪郭を消して元の背景を戻す/);
+    assert.match(prompt,/受け側の別の端から同じ部位を描き足さない/);
     assert.match(prompt,/新しいコマを追加せず、既存の読順を保持/);
   }
 });
