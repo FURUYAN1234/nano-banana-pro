@@ -1,3 +1,9 @@
+# v8.5.7 release candidate
+
+The OpenAI and Gemini drawing routes use written composition instructions and individual art-style samples. Direct use, standalone MCP, and the five-app workflow were checked with the same six-panel script. The drawing requests exclude the layout diagram and the composite style sheet.
+
+In STEP4 the same drawing can be reviewed again without generation. The OpenAI recheck can add enlargements of lettering and faces from previously observed panel boundaries. Live recheck preserved the original PNG and confirmed the previously misread lettering and style. See the [release notes](docs/releases/v8.5.7.md).
+
 # v8.5.6 release candidate
 
 The Gemini image route uses Nano Banana 3. Single-page projects accept four to eight panels, and book projects can use one to eight panels on a body page. The Gemini page-layout pass fits the result to A4 portrait and removes excess blank space where it can preserve the drawing and text.
