@@ -1,11 +1,10 @@
 {
-  "pricingSourceSha256": "5db90404454b5941c4a0cfc84d08a26d693a2aa49d96091882b601638e467fc6",
-  "manualVersion": "8.5.7",
-  "manualSourceSha256": "c4aad3984ff862de3fd52b404eef3ed76ed09eebc22acdccc446457ce04cbf7d",
+  "manualVersion": "8.5.8",
+  "manualSourceSha256": "6f22fd09b94f5238c4aeda906c1f949306a4a5993a8a8eac53efba9e012efc1b",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "e1639d55bd849be7efee10acc60e3e0884ab9cb5688a34662889624c6feabb08"
+      "sha256": "181b88ea0aa4fbc744e98e301ace35da15635090e33de37f3a6c1c63da54feed"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
@@ -17,18 +16,17 @@
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "0f6579b3975a3623a9067bd7a960654ddfa990d1c0402af3678269fbac2d4e69"
+      "sha256": "6f2d3963ce7ac9ae2c133796f87458fa4410be302a3aa8de1dac4c079a6fb79e"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "f4d77f68d7769aa258eaceb79dd0a140d9d4782a253cb0c3540bfa3a1f1d5a6d"
+      "sha256": "5072398475263290c1b5edf90888900c26f855f207f46a5d20ff256437f48a3f"
     }
   ],
-  "readmeSha256": "e1b18e5cb32167bff71a8aae48eda89264a614eab549e3d59ce7ff2198f947fa",
-  "readmeLanguageGaps": [],
-  "sourceTree": "186f52f6b06a50b62ecc1299c20a8b79d5782568",
-  "publicTree": "f20c9000a7e84fd93a42531088565084e15d6d2d",
-  "packageSha256": "a3ddecafca88c17404730775875b87e89e8dbf0645ac822bd79d36405d00acbe",
+  "readmeSha256": "99c44162af23933b2a5a5c0be7405a2e3d2f7231af2f413af2a305c52aa82610",
+  "sourceTree": "dcd646afe94022fba9154dfed85921667040a341",
+  "publicTree": "8702c163f3c3a3cbe08e7d6eba7f6bdcae712285",
+  "packageSha256": "0f33746b2bec07f93646821daa11fae6d94f9066601c903bb003ecab23e616cf",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -53,11 +51,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "findings": "Reviewed the existing bilingual README sections and adjusted the drawing-reference and STEP4 quality review paragraphs. Compared standalone, standalone MCP and five-app input routes in both engines with the recorded six actual drawing requests. The original published ComfyUI attachment matches its recorded SHA-256. Existing installation, exports, related applications and older examples remain in the article and repository instructions.",
-  "manualFindings": "Rebuilt the three versioned guides and rendered them. Compared all page text and per-page link counts with the previous PDFs. Examined the changes on the operating manual pages for prompt composition and image review, including page bottom margins and text readability. The two skill guides are unchanged and still match their instructions and entry points.",
+  "reviewedAt": "2026-12-10T14:19:05.023Z",
+  "findings": "Reviewed the README headings, public links, model settings, MCP instructions, and changed drawing and save paths. Updated the free-layout sections with a diagonal or staggered layout, independent receiving panels, and review based on visible artwork. Existing installation and reference-input instructions still apply.",
+  "manualFindings": "Rebuilt the three versioned manuals and compared all page text, annotation links, page counts and bounds against the prior manuals. Inspected all changed layouts including the free-composition panel instructions and the opening pages.",
   "pricingReview": {
-    "version": "8.5.7",
-    "checkedAt": "2026-12-10T04:03:39.224Z",
+    "version": "8.5.8",
+    "checkedAt": "2026-12-10T14:19:05.023Z",
     "sourceSha256": "5db90404454b5941c4a0cfc84d08a26d693a2aa49d96091882b601638e467fc6",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",

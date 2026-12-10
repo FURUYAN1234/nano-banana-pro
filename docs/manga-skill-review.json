@@ -1,42 +1,47 @@
 {
   "format": 1,
-  "version": "8.5.7",
-  "skillSha256": "f3d7a7a26926d5523468de948980af54c1354eea7ea514d341642605e107ad4c",
-  "reviewedSince": "2026-12-10T03:45:40.337Z",
-  "reviewedAt": "2026-12-10T04:03:39.224Z",
+  "version": "8.5.8",
+  "skillSha256": "8f80c5e41af0c70eeed4d6d767f1f6f5b53272b81d814451e0386b0bb65341fb",
+  "reviewedSince": "2026-12-10T04:03:39.224Z",
+  "reviewedAt": "2026-12-10T14:19:05.023Z",
   "sources": [
-    "Compared the shipping standalone skill, its five-app instructions, and their validation and startup references with the last release.",
-    "Reviewed six live six-panel pages and the feedback on grid-shaped imagery, title spacing, and the OpenAI reviewer’s reading of the retained artwork."
+    "Compared the public production skill with recent real drawings and new feedback on reading order, panel breakouts and non-grid layouts."
   ],
   "findings": [
     {
-      "observation": "Composite reference grids could appear as stray grid shapes in finished pages.",
-      "disposition": "already_covered",
-      "rule": "Supplied reference sheets are used as production assets and the author verifies the actual manuscript.",
-      "reason": "The image request builder now sends individual art style samples through all supported routes. The existing skill does not ask authors to attach a composition diagram or bundled style grid."
+      "observation": "A width change alone yielded a page of full-width horizontal bands.",
+      "disposition": "updated",
+      "rule": "When requesting a non-grid page, use a visible diagonal or a boundary that spans rows.",
+      "reason": "The effect can be specified with any cast, viewpoint or setting."
     },
     {
-      "observation": "A review of a reduced page misread short lettering and the lines of a face.",
-      "disposition": "already_covered",
-      "rule": "Compare the entire approved panel and magnified original pixels where lettering or a detail is in doubt.",
-      "reason": "An inspection instruction already calls for the panel context and an enlargement. Both engines now offer a retry on the same artwork, so the production workflow needs no extra required step."
+      "observation": "A breakout silhouette touched an independent actor in the receiving panel.",
+      "disposition": "updated",
+      "rule": "Trace one silhouette from its source and allow it to overlap in front of clear space. Preserve the action and lettering of independent scenes.",
+      "reason": "Overlap is a page composition effect."
     },
     {
-      "observation": "The best title spacing varied with the example page.",
-      "disposition": "not_generalized",
-      "rule": "Check the actual title and available space before accepting the result.",
-      "reason": "A fixed margin from one artwork would conflict with intentional title and page composition choices."
+      "observation": "Small changes in camera direction and local blur did not disrupt the panel.",
+      "disposition": "updated",
+      "rule": "Assess the actual artwork and preserve readable action, characters and dialogue when the parameter difference is small.",
+      "reason": "Meaningful visual and script errors remain actionable."
+    },
+    {
+      "observation": "The previous example limited the large foreground to one actor.",
+      "disposition": "updated",
+      "rule": "Arrange foreground figures so readers can follow the focal action and depth.",
+      "reason": "The composition contract supports multiple foreground figures."
     }
   ],
   "checks": [
     {
-      "name": "Live reference inputs in six routes",
-      "evidence": "OpenAI and Gemini each completed direct, standalone MCP and five-app MCP drawing with one character reference and three individual art style samples, without the layout diagram or composite style grid.",
+      "name": "Real artwork in six production routes",
+      "evidence": "GPT and Gemini each completed standalone, manga MCP, and integrated five-app rendering. Readable page composition and dialogue were visually reviewed. The repaired original was reread in the browser and translated through the integrated translation route.",
       "result": "passed"
     },
     {
-      "name": "Same-image review input regression",
-      "evidence": "Focused free-page tests passed, including one OpenAI review with original artwork, observed-frame crops and footer images. The test verifies one assessment and leaves existing geometry checks active.",
+      "name": "MCP book save and large transfer regression",
+      "evidence": "138 MCP tests passed, including the loopback save of ordered page PNG/JSON pairs and heartbeat timing during a delayed checkpoint.",
       "result": "passed"
     }
   ]
