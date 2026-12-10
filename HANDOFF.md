@@ -1,3 +1,9 @@
+# v8.5.8 release candidate
+
+- Non-grid manga retains authored diagonal or staggered geometry while overlapping figures stay attached to their source scene. Review uses on-page evidence for camera, silhouette, lettering and local motion.
+- Local Manga MCP separates image transfer from completion acknowledgements and gives active saves more time to report liveness. A timeout is reported separately from an explicit stop.
+- Verified six real drawing routes, app Copy into both Web interfaces, and a targeted correction kept through translation and saved-page readback. The release uses the standard Windows and GitHub Pages distribution paths.
+
 # v8.5.7 release candidate
 
 The OpenAI and Gemini drawing routes use written composition instructions and individual art-style samples. Direct use, standalone MCP, and the five-app workflow were checked with the same six-panel script. The drawing requests exclude the layout diagram and the composite style sheet.
