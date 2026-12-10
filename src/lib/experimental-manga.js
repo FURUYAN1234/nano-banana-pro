@@ -451,7 +451,7 @@ function observedFrameRecord({bounds,edgeEvidence,panel,corners,insetOf,curvedEd
     ...(structured?{panel,corners:corners??null,insetOf:insetOf??null,...(Array.isArray(curvedEdges)?{curvedEdges}:{})}:{})};
 }
 
-export async function prepareExperimentalReviewImages(image,plan,signal,{inspect=inspectImageDimensions,crop=extractNativeImageRegion}={},observedFrames=[],geometryOptions,cropEncoding) {
+export async function prepareExperimentalReviewImages(image,plan,signal,{inspect=inspectImageDimensions,crop=extractNativeImageRegion}={},observedFrames=[],geometryOptions,{cropEncoding,focus=[]}={}) {
   cancelled(signal);
   const original=`data:${image.mimeType};base64,${image.base64Img}`;
   const {width,height}=await inspect(original);
@@ -466,6 +466,20 @@ export async function prepareExperimentalReviewImages(image,plan,signal,{inspect
     images.push(region.dataUrl);
     labels.push(`Image ${index+2} = physical P${index+1}, observed full-page bounds=${JSON.stringify(frame.bounds)}`);
   }
+  const focusLabels=[];
+  for (const {panel,bounds,kind} of focus) {
+    cancelled(signal);
+    const frame=frames[panel-1];
+    if (!frame) continue;
+    const [left,top,w,h]=frame.bounds;
+    const [bx,by,bw,bh]=bounds;
+    const x=Math.round(width*(left+w*bx)),y=Math.round(height*(top+h*by));
+    const right=Math.min(width,Math.round(width*(left+w*(bx+bw))));
+    const bottom=Math.min(height,Math.round(height*(top+h*(by+bh))));
+    if (right-x<16||bottom-y<16) continue;
+    images.push((await crop(original,{x,y,width:right-x,height:bottom-y},cropEncoding)).dataUrl);
+    focusLabels.push(`Image ${images.length} = physical P${panel}, ${kind} close-up`);
+  }
   const footerBottom=height-(image.pageLayout?.margins?.bottom||0);
   const footerY=image.pageLayout?.margins
     ? Math.max(0,footerBottom-Math.ceil(height*.035)) : Math.floor(height*.978);
@@ -475,7 +489,7 @@ export async function prepareExperimentalReviewImages(image,plan,signal,{inspect
     images.push((await crop(original,{x,y:footerY,width:w,height:footerBottom-footerY})).dataUrl);
   }
   cancelled(signal);
-  return {images,instruction:`ATTACHED SPATIAL EVIDENCE: Image 1 is the intact full page for count, actual layout, title and overall continuity. Images 2..${frames.length+1} are native-pixel crops of the frame bounds detected from the actual image pixels, sorted right-to-left then downward, not cuts at planned proportions. ${labels.join('; ')}. Images ${frames.length+2}/${frames.length+3} are left/right footer crops; they are NOT story panels. For evidence Pn, inspect its assigned crop and the intact page. Never renumber crops from story events. If a measured crop straddles actual frames or clips required evidence, report uncertainty; never treat neighboring or clipped text as that panel's speech. The intact page is authoritative. Return ALL top-level keys: status, observedCount, readingOrder, camera, style, story, anatomy, pageText, breakout, issues, pageEvidence (one STRING), evidence (exactly ${plan.count} panel objects with panel, physical_bodies, text_regions, camera, style, story, anatomy, cast_instances; exclude footer crops).`};
+  return {images,focusLabels,instruction:`ATTACHED SPATIAL EVIDENCE: Image 1 is the intact full page for count, actual layout, title and overall continuity. Images 2..${frames.length+1} are native-pixel crops of the frame bounds detected from the actual image pixels, sorted right-to-left then downward, not cuts at planned proportions. ${labels.join('; ')}. Images ${frames.length+2}/${frames.length+3} are left/right footer crops; they are NOT story panels. For evidence Pn, inspect its assigned crop and the intact page. Never renumber crops from story events. If a measured crop straddles actual frames or clips required evidence, report uncertainty; never treat neighboring or clipped text as that panel's speech. The intact page is authoritative. Return ALL top-level keys: status, observedCount, readingOrder, camera, style, story, anatomy, pageText, breakout, issues, pageEvidence (one STRING), evidence (exactly ${plan.count} panel objects with panel, physical_bodies, text_regions, camera, style, story, anatomy, cast_instances; exclude footer crops).`};
 }
 
 function expectedPanelLettering(plan, panel) {
@@ -651,6 +665,11 @@ reviewFormats.structured_page=reviewObject({...reviewFormats.whole_page.properti
 });
 
 
+const openAIStructuredReviewFormat=structuredClone(reviewFormats.structured_page);
+const openAITextRegion=openAIStructuredReviewFormat.properties.evidence.items.properties.text_regions.items;
+openAITextRegion.properties.lettering_bounds={...reviewArray({type:'number',minimum:0,maximum:1},true),minItems:4,maxItems:4};
+openAITextRegion.required.push('lettering_bounds');
+
 // Expand references only within one observed panel. Missing, duplicated or invalid
 // references remain unknown; no expected character features are filled in.
 function readGeminiGazeTarget(gaze) {
@@ -696,6 +715,30 @@ function expandReviewObservations(panel,{geminiReview=false,expectedCast}={}) {
   };
 }
 
+function collectReviewFocus(review, issues) {
+  const requested = new Set((issues||[]).filter(issue=>['bubble_text','art_style'].includes(issue?.type))
+    .map(issue=>`${issue.panel}:${issue.type}`));
+  const focus=[];
+  const add=(panel,kind,bounds)=>{
+    if (!Array.isArray(bounds)||bounds.length!==4||!bounds.every(Number.isFinite)) return;
+    const [x,y,w,h]=bounds;
+    if (x<0||y<0||w<.015||h<.015||w*h>.5||x+w>1.001||y+h>1.001) return;
+    const left=Math.max(0,x-w*.12),top=Math.max(0,y-h*.12);
+    focus.push({panel,kind,bounds:[left,top,Math.min(1,x+w*1.12)-left,Math.min(1,y+h*1.12)-top]});
+  };
+  for(const entry of review?.evidence||[]) {
+    if(requested.has(`${entry.panel}:bubble_text`)) {
+      for(const region of entry.text_regions||[]) {
+        if(region.region_kind==='speech_balloon')add(entry.panel,'speech balloon',region.lettering_bounds);
+      }
+    }
+    if(requested.has(`${entry.panel}:art_style`)) {
+      for(const body of entry.physical_bodies||[])add(entry.panel,'face',body.head_bounds);
+    }
+  }
+  return focus.slice(0,4);
+}
+
 function matchesReviewCrop(crop, frame) {
   const [x,y,w,h]=crop.bounds,[left,top,width,height]=frame.bounds;
   const overlapX=Math.max(0,Math.min(x+w,left+width)-Math.max(x,left));
@@ -736,7 +779,7 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
     try {
       const response=await request(phasePrompt,attachments,phaseSignal,{...options,
         ...(useStructuredOutput?{responseFormat:{type:'json_schema',json_schema:{
-          name:`manga_review_${stage}`,strict:true,schema:reviewFormats[stage],
+          name:`manga_review_${stage}`,strict:true,schema:stage==='structured_page'&&!geminiReview?openAIStructuredReviewFormat:reviewFormats[stage],
         }}}:geminiReview?{responseJsonSchema:geminiReviewSchema(stage)}:{}),
       });
       cancelled(phaseSignal);
@@ -771,8 +814,9 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
     catch(error) { if(error.code!=='REVIEW_INVALID_GEOMETRY') throw error; }
   }
   const cropEncoding=wholePage&&reviewCrops.length&&!geminiReview?{mimeType:'image/jpeg',quality:.95}:undefined;
+  const focus=cropEncoding?collectReviewFocus(image.observedReview,image.observedReviewIssues):[];
   const spatial=reviewCrops.length&&wholePage
-    ? await prepareExperimentalReviewImages(image,plan,signal,regionTools,reviewCrops,{structured,allowGeminiGeometry},cropEncoding)
+    ? await prepareExperimentalReviewImages(image,plan,signal,regionTools,reviewCrops,{structured,allowGeminiGeometry},{cropEncoding,focus})
     : await prepareExperimentalReviewImages(image,plan,signal,regionTools,frames);
   const recheckCrops=wholePage&&reviewCrops.length>0;
   if(wholePage) spatial.instruction=(recheckCrops
@@ -782,6 +826,9 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
   if(structured) spatial.instruction+=' A visibly framed inset with a different story moment counts as a real panel and is read immediately after its enclosing story panel. Return insetOf as the independently observed enclosing panel number for a true inset, otherwise null. Provide corners as four [x,y] points clockwise from top-left, normalized to THAT frame’s own tight bounding box, for a visible diagonal frame, otherwise null. At least one point on each axis is 0 and one is 1. Exclude inset interiors and other scenes across a diagonal edge from the enclosing panel’s body and text inventory. Distinguish a frame from an overlapping limb, balloon or decoration; do not infer observed corners or parent membership from the provided design.';
 
   if(structured)spatial.instruction+=' Record curvedEdges separately on each actual frame: list only sides visibly following a curved divider, otherwise []. For border checks use the appearance field for the seen edge (open, curved, ruled or uncertain). Other checks use null. Do not infer edge shapes from the script.';
+  if(recheckCrops&&!geminiReview)spatial.instruction+=` For short exclamations, count the separate printed glyphs on the frame enlargement before transcribing. The stroke and dot of an exclamation point form one glyph. Include a prolonged-sound mark (ー) or em dash only if a separate ink mark is visible between the neighboring glyphs. Never infer a drawn mark from the delivery of the line. Report an unclear mark as unreadable. At a frame crossing, inspect the complete page at both sides of the border. A connected contour can cover a small part of a receiving frame even if most of it goes another direction. For separate story moments, the visibly crossing silhouette and the body drawn in the receiving scene do not have to join. A coherent shift of the crossing that preserves the requested action is a minor variation.`;
+  if(spatial.focusLabels.length)spatial.instruction+=` Separate close-ups from the same original: ${spatial.focusLabels.join('; ')}. For independently observed glyphs and facial construction use the close-up as the primary source once matched to its frame. Use the intact page to establish frame order, crossings and the relationship to other artwork.`;
+  if(wholePage&&structured&&!geminiReview)spatial.instruction+=` For every speech balloon return lettering_bounds [left,top,width,height] around the printed glyphs only, normalized within the independently observed frame rectangle. Set null if the lettering cannot be located. These coordinates are used only for a later close-up of the original pixels.`;
   // Observe pixels and compare the approved source in one response.
   // Local validation still derives dialogue order from observed coordinates.
   let inventoryPrompt=`Observe visible physical bodies and transcribe readable lettering from the attached images. Record any visible punctuation inside or at the end of each balloon, including a surplus full stop at a line or column break. Never infer missing glyphs at a wrap. Record visible pixels separately from the expected script supplied below; never fill observations from that script. Image 1 is the full page; images 2..${frames.length+1} are actual native-pixel panel crops in reading order; the last two images enlarge the left/right footer. In the combined assessment JSON, include pageEvidence (one STRING transcribing the actual title/footer) and evidence (exactly ${frames.length} objects: panel, text_regions, physical_bodies). panel is an integer 1..${frames.length}, not an image number or string. ${frames.map((_,index)=>`Image ${index+2} = P${index+1}`).join('; ')}. Never use the image number as the panel ID. Each physical_bodies array is a pixel-grounded census of ALL distinct physical bodies visible in THAT assigned panel crop only, including partial rear heads and cropped limbs. Never import a person from another panel or infer a fully hidden body. Use [] for no visible bodies. Each body must have id (unique string within the panel), bounds (array of exactly four numbers: left, top, width, height), and features (array of at least two strings describing the actual hair, face, clothing or visible body part). Bounds are normalized within THAT assigned crop: 0<=left,top and left+width<=1, top+height<=1. Describe actual colors, shapes, garments or the visible hand/cuff; never copy schema labels as observations and never guess names. A disconnected hand/limb whose owner is not visible is its own partial-body record; do not duplicate a connected visible body. Depictions inside photos/screens are excluded from physical bodies. For EACH physical body record add gaze, based on pixels independently of names or story: visibility_basis (visible_eyes|closed_eyes|rear_head|outside_frame|non_face_crop|occluded|too_small|uncertain), eye_visibility (visible|not_visible|occluded|too_small|uncertain), direction (in_scene|at_viewer|no_visible_eyes|uncertain), eye_position ([x,y] of the visible eyes within THAT crop, null if unobservable), eye_evidence (actual pupil/iris position relative to eyelids and visible sclera, or the concrete reason eyes are not visible), face_direction (observed face orientation, not an inferred gaze), and target (description and position [x,y] of the actual visible in-scene target, null when unresolved). All positions are crop-normalized. Use your own distinct observations for each body; never repeat a group-level gaze claim. A frontal face or tilted head alone does not establish looking at the viewer. at_viewer requires visible pupil/eyelid evidence that the visual axis points out toward the reader. In-scene claims require an observable target and its position; never infer one from props, dialogue or expected action. Closed eyes, rear heads, heads outside the crop and non-face-only crops may use not_visible/no_visible_eyes with a concrete anatomical/crop explanation; occluded or tiny eyes remain uncertain. Use null for unobservable details, never invent them to satisfy the fields. Each region has region_kind (speech_balloon|printed_object|caption|sound_effect|uncertain), text (verbatim including punctuation, null if unreadable), container_evidence, and center_x for speech balloons (0 left, 1 right within THAT crop, center of the balloon body excluding its tail). Observe coordinates from pixels, never infer them from a character, conversational order, or sentence meaning. A free-floating rounded/thought balloon is speech_balloon; lettering on screens/signs/props is printed_object; standalone noise/action lettering is sound_effect. Use text_regions:[] for a visibly silent crop without lettering. Mark uncertainty; never invent or complete text. Keep these observations separate from the quality verdicts in the same response.`;

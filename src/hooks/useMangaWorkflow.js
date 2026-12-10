@@ -2897,7 +2897,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           workflowSource: retainedHistory?.workflowSource,
           ...(generationOptions.reviewOnly
             && retainedHistory?.experimentalReview?.inspectionKind === 'whole-page-assessment'
-            ? {observedReviewFrames:retainedHistory.experimentalReview.observedFrames} : {}),
+            ? {observedReviewFrames:retainedHistory.experimentalReview.observedFrames,
+              observedReview:retainedHistory.experimentalReview,observedReviewIssues:retainedHistory.qualityIssues} : {}),
         }
         : await generateImageCandidate(currentPrompt);
       if (qualityRunEpoch !== scenarioRunEpochRef.current) return false;
@@ -4153,7 +4154,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       && item.workflowSource?.finalPrompt === finalPrompt
       && item.workflowSource?.promptAssemblyRun === promptAssemblyRunRef.completedRun
       && (item.reviewRequestFailed || item.qualityIssues?.some(issue => issue.subject === 'image quality review')
-        || ['fail', 'unverified'].includes(item.experimentalReview?.status)));
+        || ['fail', 'unverified', 'warning'].includes(item.experimentalReview?.status)));
   const retryImageReview = failedImageReview
     ? () => regenerateImage(false, null, {reviewExisting:true, reviewOnly:true})
     : undefined;
