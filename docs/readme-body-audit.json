@@ -1,7 +1,7 @@
 {
   "pricingSourceSha256": "5db90404454b5941c4a0cfc84d08a26d693a2aa49d96091882b601638e467fc6",
   "manualVersion": "8.5.7",
-  "manualSourceSha256": "d033f8c7fb5c913465f02526a8523ce3ab9c6a5a75579097e5ae20b8e8d74d34",
+  "manualSourceSha256": "c4aad3984ff862de3fd52b404eef3ed76ed09eebc22acdccc446457ce04cbf7d",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -26,7 +26,7 @@
   ],
   "readmeSha256": "e1b18e5cb32167bff71a8aae48eda89264a614eab549e3d59ce7ff2198f947fa",
   "readmeLanguageGaps": [],
-  "sourceTree": "ffed0dc621b4e1bb6d9934dd07a00b5ebc0d42b7",
+  "sourceTree": "186f52f6b06a50b62ecc1299c20a8b79d5782568",
   "publicTree": "f20c9000a7e84fd93a42531088565084e15d6d2d",
   "packageSha256": "a3ddecafca88c17404730775875b87e89e8dbf0645ac822bd79d36405d00acbe",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -57,7 +57,7 @@
   "manualFindings": "Rebuilt the three versioned guides and rendered them. Compared all page text and per-page link counts with the previous PDFs. Examined the changes on the operating manual pages for prompt composition and image review, including page bottom margins and text readability. The two skill guides are unchanged and still match their instructions and entry points.",
   "pricingReview": {
     "version": "8.5.7",
-    "checkedAt": "2026-12-10T03:45:40.337Z",
+    "checkedAt": "2026-12-10T04:03:39.224Z",
     "sourceSha256": "5db90404454b5941c4a0cfc84d08a26d693a2aa49d96091882b601638e467fc6",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
