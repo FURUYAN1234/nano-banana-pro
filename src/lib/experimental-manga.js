@@ -1,5 +1,5 @@
 import {normalizeBookPromptMetadata,bookPromptContext} from './book-prompt-metadata.js';
-import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, pageContactGuide, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, breakoutTiming, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
+import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, breakoutTiming, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames } from './manga-page-composition.js';
 export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } from './manga-page-composition.js';
 import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
@@ -32,7 +32,6 @@ import { allowsPanelSpeedLines, buildMangaSfxLettering } from './manga-sfx.js';
 import { REDRAW_SCRIPT_START, REDRAW_SCRIPT_END } from './final-prompt-review-contract.js';
 import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
 import { clockDialDirection } from './clock-dial.js';
-import { CONTACT_GUIDE_DIRECTION } from './contact-layout-reference.js';
 import { buildReaderRevealImageLock } from './final-panel-staging.js';
 
 const fail = message => { throw new Error(`実験的コマ割り: ${message}`); };
@@ -452,7 +451,7 @@ function observedFrameRecord({bounds,edgeEvidence,panel,corners,insetOf,curvedEd
     ...(structured?{panel,corners:corners??null,insetOf:insetOf??null,...(Array.isArray(curvedEdges)?{curvedEdges}:{})}:{})};
 }
 
-export async function prepareExperimentalReviewImages(image,plan,signal,{inspect=inspectImageDimensions,crop=extractNativeImageRegion}={},observedFrames=[],geometryOptions) {
+export async function prepareExperimentalReviewImages(image,plan,signal,{inspect=inspectImageDimensions,crop=extractNativeImageRegion}={},observedFrames=[],geometryOptions,cropEncoding) {
   cancelled(signal);
   const original=`data:${image.mimeType};base64,${image.base64Img}`;
   const {width,height}=await inspect(original);
@@ -463,7 +462,7 @@ export async function prepareExperimentalReviewImages(image,plan,signal,{inspect
     const [left,top,w,h]=frame.bounds;
     const x=Math.round(width*left),y=Math.round(height*top);
     const right=Math.min(width,Math.round(width*(left+w))),bottom=Math.min(height,Math.round(height*(top+h)));
-    const region=await crop(original,{x,y,width:right-x,height:bottom-y});
+    const region=await crop(original,{x,y,width:right-x,height:bottom-y},cropEncoding);
     images.push(region.dataUrl);
     labels.push(`Image ${index+2} = physical P${index+1}, observed full-page bounds=${JSON.stringify(frame.bounds)}`);
   }
@@ -767,12 +766,13 @@ export async function reviewExperimentalImage({image,plan,prompt,signal,reviewCo
       finishReason:'local',characters:0,attachedImages:0,requests:0};
   }
   let reviewCrops=frames;
-  if(wholePage&&geminiReview&&Array.isArray(image.observedReviewFrames)&&image.observedReviewFrames.length===plan.count) {
+  if(wholePage&&Array.isArray(image.observedReviewFrames)&&image.observedReviewFrames.length===plan.count) {
     try { reviewCrops=orderObservedFrames(image.observedReviewFrames,plan.count,{structured,allowGeminiGeometry}); }
     catch(error) { if(error.code!=='REVIEW_INVALID_GEOMETRY') throw error; }
   }
+  const cropEncoding=wholePage&&reviewCrops.length&&!geminiReview?{mimeType:'image/jpeg',quality:.95}:undefined;
   const spatial=reviewCrops.length&&wholePage
-    ? await prepareExperimentalReviewImages(image,plan,signal,regionTools,reviewCrops,{structured,allowGeminiGeometry})
+    ? await prepareExperimentalReviewImages(image,plan,signal,regionTools,reviewCrops,{structured,allowGeminiGeometry},cropEncoding)
     : await prepareExperimentalReviewImages(image,plan,signal,regionTools,frames);
   const recheckCrops=wholePage&&reviewCrops.length>0;
   if(wholePage) spatial.instruction=(recheckCrops
@@ -996,8 +996,7 @@ export function buildExperimentalImagePrompt(plan, source, options={}) {
   ({plan,source}=stripReceivingForegroundProse(plan,source));
   const presentation=options.bookPresentation?buildBookPresentation(options.bookPresentation):'';
   const dial=clockDialDirection(source.panels.map(panel=>authoredPanelAction(panel,source.castList)).join('\n'));
-  const guide=pageContactGuide(plan,source.panels);
-  const finalDirections=(dial?'\n'+dial:'')+(guide?'\n'+CONTACT_GUIDE_DIRECTION:'')+presentation;
+  const finalDirections=(dial?'\n'+dial:'')+presentation;
   if(!finalDirections)return buildExperimentalImagePromptBase(plan,source,options);
   const maximum=options.promptMaxChars??OPENAI_IMAGE_PROMPT_MAX_CHARS;
   if(finalDirections.length>=maximum)assertImagePromptBudget(finalDirections,maximum-1);

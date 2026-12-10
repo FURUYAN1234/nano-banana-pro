@@ -1,7 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
 import { buildOpenAIReferencePlan, appendOpenAIReferencePrompt, appendOpenAIWebReferencePrompt,
   getOpenAIPromptBodyBudget } from '../src/lib/openai-image-references.js';
 import { buildGeneratedImageMetadata, embedGeneratedImageMetadata,
@@ -13,13 +11,14 @@ const selector = await import('../src/lib/panel-medium-reference.js').catch(erro
   return {};
 });
 const image = text => `data:image/png;base64,${Buffer.from(text).toString('base64')}`;
-const guide = image('neutral technique atlas');
+const sample = style => image('separate sample ' + style);
+const guide = sample('POP_ART');
 const scenario = styles => styles.map((style, i) => `[${i + 1}コマ目]\n[画風： ${style}]\n[Camera: 上から見下ろす]\n状況: 人物が手紙を渡す。\nセリフなし`).join('\n');
 const select = options => {
   assert.equal(typeof selector.selectPanelMediumStyles, 'function');
   return selector.selectPanelMediumStyles(options);
 };
-const medium = styles => ({ imageUrl: guide, styles });
+const medium = styles => styles.map(style => ({style, imageUrl: sample(style)}));
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=';
 
 test('normal and native scenarios select only the actual special media, without changing source', () => {
@@ -51,46 +50,38 @@ test('style-only reference follows original materials, has no M number and scope
     referenceAssets: [{ image: sheets[0], items: [{ kind: 'character', name: '人物', description: '' }] },
       { image: sheets[1], items: [{ kind: 'prop', name: '手紙', description: '' }] }],
     mediumReference: medium(['POP_ART', 'GEKIGA']) });
-  assert.deepEqual(plan.imageInputs.map(x => x.image_url), [...sheets, image('panorama'), guide]);
-  assert.deepEqual(plan.referenceRoles, ['character_reference', 'prop_reference', 'background_reference', 'style_reference']);
-  assert.deepEqual(plan.counts, { character: 2, background: 1, original: 0, styleReference: 1 });
+  assert.deepEqual(plan.imageInputs.map(x => x.image_url), [...sheets, image('panorama'), sample('POP_ART'), sample('GEKIGA')]);
+  assert.deepEqual(plan.referenceRoles, ['character_reference', 'prop_reference', 'background_reference', 'style_reference', 'style_reference']);
+  assert.deepEqual(plan.counts, { character: 2, background: 1, original: 0, styleReference: 2 });
   const line = plan.rolePrompt.split('\n').find(x => x.startsWith('Image 4:'));
   assert.match(line, /STYLE ONLY/);
   assert.doesNotMatch(line, /MATERIAL M\d/);
-  assert.match(line, /TOP LEFT=POP_ART/);
-  assert.match(line, /MIDDLE LEFT=GEKIGA/);
+  assert.match(line, /描法見本 POP_ART/);
+  assert.match(plan.rolePrompt, /Image 5: STYLE ONLY 描法見本 GEKIGA/);
   assert.doesNotMatch(line, /NORMAL|WATERCOLOR|SKETCH|CHIBI_GAG/);
-  assert.match(line, /明示された画風のコマだけに適用.*未選択セルは無視/);
-  assert.match(line, /出力位置ではなくコマ指定の媒体で対応/);
-  assert.match(line, /見える顔\/髪.*輪郭の強弱.*ハッチ.*網点.*pigment washes.*painted edges/);
-  assert.match(line, /人物参照\/STEP1素材\/修復・編集元ではなくM番号なし/);
-  assert.match(line, /見本の顔\/同一性\/識別特徴\/髪型・色\/服\/ポーズ\/Camera\/構図\/背景\/小物\/文字\/6分割配置は複製しない/);
-  assert.match(line, /同一性の資料は承認済みプロンプトと人物参照のみ/);
-  assert.match(line, /指定の衣装\/固有色\/ポーズ\/Camera\/Action\/表情\/台詞\/可視人物\/コマ数\/配置\/各コマの媒体を保持/);
-  assert.match(line, /見本人物\/ラベルやこの指示文を描画しない/);
+  assert.match(line, /この画風が明示されたコマだけに適用/);
+  assert.match(plan.rolePrompt, /描法見本の共通条件：.*人物参照\/STEP1素材\/修復・編集元ではなくM番号なし/);
+  assert.match(plan.rolePrompt, /色のにじみ.*固有色は台本・人物参照に従う/);
+  assert.match(plan.rolePrompt, /コマ割りを維持し、見本の人物・髪・背景・小物・文字は複製しない/);
+  assert.equal((plan.rolePrompt.match(/描法見本の共通条件/g)||[]).length,1);
   assert.match(plan.rolePrompt, /Image 3: BACKGROUND REFERENCE.*MATERIAL M3/);
 });
 
-test('every selected-media subset lists only its exact atlas cells in selection order with a shorter role', () => {
-  const locations = { POP_ART: 'TOP LEFT', WATERCOLOR: 'MIDDLE RIGHT', GEKIGA: 'MIDDLE LEFT' };
-  const supported = Object.keys(locations);
+test('each selected medium sends one standalone image in selection order', () => {
+  const supported = ['POP_ART', 'WATERCOLOR', 'GEKIGA'];
   const subsets = Array.from({ length: 7 }, (_, mask) => supported.filter((_, i) => ((mask + 1) & (1 << i)) !== 0));
   subsets.push(['GEKIGA', 'WATERCOLOR', 'POP_ART']);
   for (const styles of subsets) {
     const selected = select({ scenario: scenario(['NORMAL', ...styles, 'SKETCH', 'CHIBI_GAG']) });
     assert.deepEqual(selected, styles);
-    const instruction = selector.buildPanelMediumReferenceInstruction(selected);
-    const mappings = [...instruction.matchAll(/(TOP LEFT|MIDDLE RIGHT|MIDDLE LEFT)=(POP_ART|WATERCOLOR|GEKIGA)/g)]
-      .map(([, location, style]) => ({ location, style }));
-    assert.deepEqual(mappings, styles.map(style => ({ location: locations[style], style })));
-    for (const style of ['NORMAL', 'SKETCH', 'CHIBI_GAG', ...supported.filter(style => !styles.includes(style))]) {
-      assert.ok(!instruction.includes(style), `Unselected medium ${style} must not be listed`);
-    }
-    // Before compression even the shortest one-medium instruction had 1,120 characters.
-    assert.ok(instruction.length < 1120, `Instruction remains too long: ${instruction.length}`);
     const plan = buildOpenAIReferencePlan({ characterImages: [image('person')], mediumReference: medium(selected) });
-    assert.equal(plan.rolePrompt.split('\n').find(line => line.startsWith('Image 2:')), `Image 2: ${instruction}`);
-    assert.deepEqual(plan.imageInputs.map(input => input.image_url), [image('person'), guide]);
+    assert.deepEqual(plan.imageInputs.map(input => input.image_url), [image('person'), ...styles.map(sample)]);
+    for (const [i, style] of styles.entries()) {
+      const instruction = selector.buildPanelMediumReferenceInstruction(style,'color',true);
+      assert.equal(plan.rolePrompt.split('\n').find(line => line.startsWith(`Image ${i + 2}:`)), `Image ${i + 2}: ${instruction}`);
+      assert.ok(instruction.length < 1120);
+      assert.doesNotMatch(instruction, /TOP LEFT|MIDDLE RIGHT|MIDDLE LEFT|未選択セル/);
+    }
   }
 });
 
@@ -107,14 +98,17 @@ test('14 main references retain the guide and reserved repair source within 16 i
   const bg = buildOpenAIReferencePlan({ characterImages: sheets.slice(0, 10), backgroundImage: image('panorama'), backgroundEnabled: true,
     originalCandidate, mediumReference: medium(['WATERCOLOR']) });
   assert.equal(bg.imageInputs.length, 13);
-  assert.throws(() => buildOpenAIReferencePlan({ characterImages: [...sheets, image('extra')], originalCandidate,
-    mediumReference: medium(['WATERCOLOR']) }), /16枚/);
+  const full = buildOpenAIReferencePlan({ characterImages: [...sheets, image('extra')], originalCandidate,
+    mediumReference: medium(['WATERCOLOR']) });
+  assert.equal(full.imageInputs.length,16);
+  assert.equal(full.counts.styleReference,0);
+  assert.throws(() => buildOpenAIReferencePlan({ characterImages: [...sheets, image('extra'), image('overflow')], originalCandidate }), /16枚/);
 });
 
 test('invalid or multiple guides and styles fail before transport; existing image roles cannot be reused', () => {
   for (const value of [[], [medium(['POP_ART'])], {}, { imageUrl: guide, styles: [] },
     { imageUrl: guide, styles: 'POP_ART' }, medium(['NORMAL']), medium(['SKETCH']), medium(['CHIBI_GAG']),
-    medium(['POP_ART', 'UNKNOWN']), medium(['POP_ART', 'POP_ART']), { imageUrl: 'https://example.invalid/a.png', styles: ['GEKIGA'] }]) {
+    medium(['POP_ART', 'UNKNOWN']), medium(['POP_ART', 'POP_ART']), [{ imageUrl: 'https://example.invalid/a.png', style: 'GEKIGA' }]]) {
     assert.throws(() => buildOpenAIReferencePlan({ mediumReference: value }), /描法|画風|画像/);
   }
   assert.throws(() => buildOpenAIReferencePlan({ colorMode: 'invalid', mediumReference: medium(['POP_ART']) }), /カラー|出力モード/);
@@ -168,23 +162,15 @@ test('native monochrome selects only authored supported media and keeps referenc
 });
 test('monochrome guide has a style-only role with paper/skin/material tone priority and no inherited pigment or identity',()=>{
  const plan=buildOpenAIReferencePlan({colorMode:'monochrome',mediumReference:medium(['POP_ART','GEKIGA'])});
- assert.deepEqual(plan.counts,{character:0,background:0,original:0,styleReference:1});
- assert.deepEqual(plan.referenceRoles,['style_reference']);
+ assert.deepEqual(plan.counts,{character:0,background:0,original:0,styleReference:2});
+ assert.deepEqual(plan.referenceRoles,['style_reference','style_reference']);
  const line=plan.rolePrompt.split('\n').find(x=>x.startsWith('Image 1:'));
- assert.match(line,/STYLE ONLY/);assert.match(line,/TOP LEFT=POP_ART.*MIDDLE LEFT=GEKIGA/);
+ assert.match(line,/STYLE ONLY/);assert.match(line,/描法見本 POP_ART/);assert.match(plan.rolePrompt,/Image 2: STYLE ONLY 描法見本 GEKIGA/);
  assert.doesNotMatch(line,/undefined|pigment washes|painted edges|MATERIAL M/);
- assert.match(line,/紙白/);assert.match(line,/肌.*素材.*トーン/);assert.match(line,/色.*借りない|色.*複製しない|色.*保持しない/);
- assert.match(line,/人物参照\/STEP1素材\/修復・編集元ではなくM番号なし/);
+ assert.match(plan.rolePrompt,/紙白/);assert.match(plan.rolePrompt,/肌.*素材.*トーン/);assert.match(plan.rolePrompt,/色.*借りない|色.*複製しない|色.*保持しない/);
+ assert.match(plan.rolePrompt,/人物参照\/STEP1素材\/修復・編集元ではなくM番号なし/);
  const repair=buildOpenAIReferencePlan({colorMode:'monochrome',characterImages:Array.from({length:14},(_,i)=>image('actor'+i)),mediumReference:medium(['GEKIGA']),originalCandidate:{mimeType:'image/png',base64Img:Buffer.from('original').toString('base64')}});
  assert.equal(repair.imageInputs.length,16);assert.equal(repair.referenceRoles.at(-1),'style_reference');
  assert.ok(getOpenAIPromptBodyBudget(repair)<32000);
  assert.throws(()=>appendOpenAIReferencePrompt('x'.repeat(32000),repair),/上限|長|超/);
-});
-
-test('adding native monochrome reference support leaves COLOR initial/repair plans byte-identical',()=>{
- const before=JSON.parse(readFileSync(new URL('./fixtures/monochrome-medium-color-before.json',import.meta.url)));
- for(const row of before){
-  const plan=buildOpenAIReferencePlan({colorMode:'color',characterImages:[image('person')],mediumReference:medium(row.styles),originalCandidate:row.repair?{mimeType:'image/png',base64Img:Buffer.from('original').toString('base64')}:null});
-  assert.equal(createHash('sha256').update(JSON.stringify(plan)).digest('hex'),row.sha256);
- }
 });

@@ -1,7 +1,6 @@
 import { assertPrintableDialogue, readBubbleTextValues } from './bubble-text.js';
 import { COPYRIGHT_MOSAIC_TARGET_SCOPE } from './render-options.js';
 import { buildPanelMediumReferenceInstruction } from './panel-medium-reference.js';
-import { CONTACT_GUIDE_DIRECTION } from './contact-layout-reference.js';
 import { GEMINI_IMAGE_INPUT_LIMIT, assertApiImageInputCount } from './image-input-budget.js';
 import { MONOCHROME_INK_ECONOMY } from './manga-render-mode.js';
 import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
@@ -72,7 +71,7 @@ export function appendGeminiReferencePrompt(prompt, plan) {
 // Determine the same attachment order for API generation and manual copying.
 export function buildGeminiPageReferences({
   characterImages, referenceAssets, colorMode, continuityReferences = [], panorama, views = [], cameras = [],
-  frameCount, mediumReference, geometryGuide, repairSource, additionalReferences = [],
+  frameCount, mediumReference, repairSource, additionalReferences = [],
 }) {
   const essential = characterImages.length + continuityReferences.length + additionalReferences.length + Number(Boolean(repairSource));
   const M = characterImages.length + 1;
@@ -81,7 +80,7 @@ export function buildGeminiPageReferences({
     ? ' View directions for this page: ' + cameras.map(view =>
       `scene ${view.panel} yaw ${view.yaw}°, pitch ${view.pitch ?? 0}°, field of view ${view.fov ?? 90}°`).join(', ') + '.'
     : '';
-  const budget = GEMINI_IMAGE_INPUT_LIMIT - essential - Number(Boolean(mediumReference));
+  const budget = GEMINI_IMAGE_INPUT_LIMIT - essential - (mediumReference?.length ?? 0);
   const useViews = panorama && views.length > 0 && views.length === frameCount && views.length <= budget;
   const backgrounds = useViews
     ? views.map((imageUrl, index) => ({
@@ -91,12 +90,10 @@ export function buildGeminiPageReferences({
     : panorama ? [{imageUrl: panorama, role: 'background_reference',
       direction: `360° BACKGROUND, MATERIAL M${M}. ${panoramaInstruction}${cameraDirections}`}] : [];
   const pageReferences = [...backgrounds];
-  if (mediumReference && essential + pageReferences.length < GEMINI_IMAGE_INPUT_LIMIT) {
-    pageReferences.push({imageUrl: mediumReference.imageUrl, role: 'style_reference',
-      direction: buildPanelMediumReferenceInstruction(mediumReference.styles, colorMode)});
-  }
-  if (geometryGuide && !repairSource && essential + pageReferences.length < GEMINI_IMAGE_INPUT_LIMIT) {
-    pageReferences.push({imageUrl: geometryGuide.dataUrl, role: geometryGuide.role, direction: CONTACT_GUIDE_DIRECTION});
+  const sampleSlots = Math.max(0, GEMINI_IMAGE_INPUT_LIMIT - essential - pageReferences.length);
+  for (const sample of (mediumReference ?? []).slice(0, sampleSlots)) {
+    pageReferences.push({imageUrl: sample.imageUrl, role: 'style_reference',
+      direction: buildPanelMediumReferenceInstruction(sample.style, colorMode)});
   }
   return buildGeminiReferencePlan({characterImages, referenceAssets, colorMode, continuityReferences,
     referenceImages: additionalReferences, pageReferences, repairSource, compact: true, includeInkEconomy: false});

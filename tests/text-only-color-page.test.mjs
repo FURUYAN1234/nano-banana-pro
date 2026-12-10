@@ -41,7 +41,7 @@ try {
 
   test('background, style and continuity references each retain the image-conditioned route even with no character photos',()=>{
     const png='data:image/png;base64,iVBORw0KGgo=';
-    const cases=[{}, {backgroundEnabled:true,backgroundImage:png}, {mediumReference:{styles:['WATERCOLOR'],imageUrl:png}},
+    const cases=[{}, {backgroundEnabled:true,backgroundImage:png}, {mediumReference:[{style:'WATERCOLOR',imageUrl:png}]},
       {continuityReferences:[{sourcePageId:'previous-page',imageUrl:png}]}];
     for(const options of cases){
       const count=buildOpenAIReferencePlan(options).imageInputs.length;

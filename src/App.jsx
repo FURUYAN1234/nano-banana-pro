@@ -751,7 +751,7 @@ function App() {
               geminiImageOptions={workflow.geminiImageOptions}
               changeGeminiImageOption={workflow.changeGeminiImageOption}
               fixedHeaderHeight={fixedHeaderHeight}
-              retryGeminiImageReview={workflow.retryGeminiImageReview}
+              retryImageReview={workflow.retryImageReview}
               getGeminiReferenceItems={workflow.getGeminiReferenceItems}
               referenceAssets={referenceAssets}
               imageEditDrafts={imageEditDrafts}

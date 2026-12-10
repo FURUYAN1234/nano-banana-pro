@@ -337,7 +337,7 @@ export default function Step4Panel({
   geminiImageOptions = DEFAULT_GEMINI_IMAGE_OPTIONS,
   changeGeminiImageOption,
   fixedHeaderHeight = 0,
-  retryGeminiImageReview,
+  retryImageReview,
   getGeminiReferenceItems,
   outputRef,
   onNavigateToStep,
@@ -1160,10 +1160,16 @@ No explanations. No partial results.`;
                   <h3 className="web-prompt-copy-heading">ChatGPT Webへの貼り付け手順</h3>
                   {mediumReference && (
                     <div className="my-3 rounded-lg border border-cyan-400/30 p-3">
-                      <p className="text-sm text-cyan-100">この台本には描法見本を使用します。ChatGPTの画像APIでは自動添付されます。Webでは描法見本を保存し、STEP1の元画像をすべて添付した後、最後に追加してください。</p>
-                      <a href={mediumReference.imageUrl} download="nano-panel-media.png" className="inline-flex items-center gap-3 mt-2 text-cyan-200 underline">
-                        描法見本を保存
-                      </a>
+                      <p className="text-sm text-cyan-100">画像APIでは使用する描法見本を1枚ずつ自動で添付します。ChatGPT WebではSTEP1の元画像に続けて、下記の順に追加してください。</p>
+                      <ul className="flex flex-wrap gap-x-4 gap-y-2 mt-2">
+                        {mediumReference.map(({style, imageUrl}) => (
+                          <li key={style}>
+                            <a href={imageUrl} download={`nano-panel-${style.toLowerCase()}.png`} className="text-cyan-200 underline">
+                              {{POP_ART:'ポップアート', WATERCOLOR:'水彩', GEKIGA:'劇画'}[style]}の見本を保存
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   )}
                   <p className="text-[11px] text-cyan-200 leading-relaxed">
@@ -1461,10 +1467,10 @@ No explanations. No partial results.`;
                 <input type="checkbox" checked={allowImageQualityRepair} onChange={event => setAllowImageQualityRepair(event.target.checked)} disabled={isGeneratingImage || isFixingPolicy} />
                 <span>画像検査・自動修正（追加のAPI料金あり）<br />ONでは画像を1回検査し、必要な場合に最大1回修正します。OFFでは生成画像を保存します。</span>
               </label>
-              {!isOpenAIImageMode && retryGeminiImageReview && (
+              {retryImageReview && (
                 <button
                   type="button"
-                  onClick={retryGeminiImageReview}
+                  onClick={retryImageReview}
                   disabled={isGeneratingImage || isFixingPolicy}
                   className="mb-2 min-h-10 rounded-lg border border-amber-400/50 bg-amber-950/40 px-4 py-2 text-xs font-bold text-amber-100 disabled:opacity-50"
                 >

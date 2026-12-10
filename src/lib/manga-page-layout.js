@@ -433,7 +433,7 @@ export const inspectNativeMonochromeChroma = async (dataUrl) => {
 };
 
 // Sampling evidence must not acquire interpolation artefacts from the preview.
-export const extractNativeImageRegion = async (dataUrl, region) => {
+export const extractNativeImageRegion = async (dataUrl, region, {mimeType = 'image/png', quality} = {}) => {
   const { x, y, width, height } = region || {};
   if (![x, y, width, height].every(Number.isInteger) || x < 0 || y < 0 || width < 1 || height < 1) {
     throw new RangeError('原寸領域は正しい整数pixelで指定してください。');
@@ -449,8 +449,12 @@ export const extractNativeImageRegion = async (dataUrl, region) => {
   const context = canvas.getContext('2d');
   if (!context) throw new Error('原寸画像を切り出せません。');
   context.imageSmoothingEnabled = false;
+  if (mimeType === 'image/jpeg') {
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, width, height);
+  }
   context.drawImage(image, x, y, width, height, 0, 0, width, height);
-  return { dataUrl: canvas.toDataURL('image/png'), x, y, width, height, scale: 1 };
+  return { dataUrl: canvas.toDataURL(mimeType, quality), x, y, width, height, scale: 1 };
 };
 
 const hasA4PageRatio = ({ width, height } = {}) => Number.isFinite(width)

@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { parse } from '@babel/parser';
 import * as references from '../src/lib/openai-image-references.js';
+import * as geminiReferences from '../src/lib/gemini-image-references.js';
 import { firstPassContactAttachment } from '../src/lib/contact-layout-reference.js';
 import { applyOpenAIImageEngineWatermark, resolveOpenAIImageOption } from '../src/lib/openai-image-settings.js';
 import { ensureWebPromptTrailingNewline } from '../src/lib/web-prompt-chunks.js';
@@ -38,13 +39,15 @@ const builtinUrl = new URL('../src/lib/builtin-panel-medium-reference.js', impor
 if (existsSync(builtinUrl)) {
   const source = readFileSync(builtinUrl, 'utf8');
   const syntax = nodes(source);
-  const asset = syntax.find(node => node.type === 'ImportDeclaration' && node.source.value.endsWith('.png?inline'));
-  assert.ok(asset, 'builtin uses an inline local PNG');
-  const bytes = readFileSync(new URL(asset.source.value.replace(/\?inline$/, ''), builtinUrl));
-  const declaration = syntax.find(node => node.type === 'FunctionDeclaration' && node.id.name === 'getBuiltinPanelMediumReference');
-  assert.ok(declaration);
-  builtin.getBuiltinPanelMediumReference = evaluate(source, declaration, {
-    selectPanelMediumStyles, [asset.specifiers[0].local.name]: `data:image/png;base64,${bytes.toString('base64')}`,
+  const importScope={};
+  for(const asset of syntax.filter(node=>node.type==='ImportDeclaration'&&node.source.value.endsWith('.png?inline'))){
+    const bytes=readFileSync(new URL(asset.source.value.replace(/\?inline$/, ''),builtinUrl));
+    importScope[asset.specifiers[0].local.name]=`data:image/png;base64,${bytes.toString('base64')}`;
+  }
+  const images=syntax.find(node=>node.type==='VariableDeclarator'&&node.id.name==='sampleImages');
+  const declaration=syntax.find(node=>node.type==='FunctionDeclaration'&&node.id.name==='getBuiltinPanelMediumReference');
+  builtin.getBuiltinPanelMediumReference=evaluate(source,declaration,{
+    selectPanelMediumStyles,sampleImages:evaluate(source,images.init,importScope),
   });
 }
 const callback = (name, context) => {
@@ -86,19 +89,14 @@ function setup(overrides = {}) {
 }
 const guideInputs = plan => plan.imageInputs.filter((_, i) => plan.referenceRoles?.[i] === 'style_reference');
 
-test('the first-image API keeps the approved text and sheets and appends one contact drawing only for its original composition',async()=>{
+test('OpenAI first-image requests keep the approved text and sheets without a contact drawing',async()=>{
   const sheet='data:image/png;base64,YQ==';
-  const diagram='data:image/png;base64,Yg==';
   const frames=[{x:.5,y:0,w:.5,h:1},{x:0,y:0,w:.5,h:1}];
   const link={panel:1,into:2,timing:'same_action',at:.5,part:'右手',contact:'箱'};
   const plan={count:2,layout:'free',composition:{layout:'free',frames,breakouts:[link]}};
-  const clipSteps=[];
-  const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},arc(){},fill(){},
-    save(){clipSteps.push('save');},clip(){clipSteps.push('clip');},restore(){clipSteps.push('restore');}};
-  const canvas={getContext:()=>ctx,toDataURL:()=>diagram};
   const h=setup({images:[sheet],getBuiltinPanelMediumReference:()=>null,
     experimentalPrepared:{plan,source:{panels:[{},{}]},approvedImagePrompt:'approved'},
-    firstPassContactAttachment:opts=>firstPassContactAttachment(opts,()=>canvas)});
+    firstPassContactAttachment:()=>assert.fail('OpenAI must skip the contact drawing')});
   const captured=[];
   const halt=new Error('captured initial request');
   h.context.generateImageWithOpenAI=async(prompt,_status,options)=>{
@@ -108,8 +106,29 @@ test('the first-image API keeps the approved text and sheets and appends one con
   for(const text of ['approved','edited']) {
     await assert.rejects(callback('generateImageCandidate',h.context)(text),err=>err===halt);
   }
-  assert.deepEqual(captured,[{prompt:'approved',images:[sheet,diagram]},{prompt:'edited',images:[sheet]}]);
-  assert.deepEqual(clipSteps,['save','clip','restore']);
+  assert.deepEqual(captured,[{prompt:'approved',images:[sheet]},{prompt:'edited',images:[sheet]}]);
+});
+
+test('Gemini first-image requests preserve the character sheet without a contact drawing', async () => {
+  const sheet = image('character sheet');
+  const prepared = {plan:{count:6},prompt:'approved'};
+  const halt = new Error('captured Gemini first request');
+  const {context} = setup({
+    isOpenAIEngine:false, experimentalPrepared:prepared, GEMINI_IMAGE_INPUT_LIMIT:14,
+    imagesRef:{current:[sheet]}, bg360EnabledRef:{current:false},
+    geminiBackgroundViews:{current:{views:[],cameras:[]}},
+    getBuiltinPanelMediumReference:()=>null, additionalGeminiReferences:[],
+    ...geminiReferences,
+    firstPassContactAttachment:()=>assert.fail('Gemini must skip the contact drawing'),
+    generateImageWithImagen:async(prompt,_status,images)=>{
+      assert.equal(prompt,'approved');
+      assert.deepEqual(images,[sheet]);
+      throw halt;
+    },
+    currentGeminiImageOptions:{},
+  });
+  context.getGeminiPageReferences = callback('getGeminiPageReferences',context);
+  await assert.rejects(callback('generateImageCandidate',context)('approved'),error=>error===halt);
 });
 
 test('background coordinates leave the same camera, effects and dialogue in the Web, native and API image prompts',async()=>{
@@ -136,7 +155,7 @@ test('all real planner expressions use the same builtin guide with complete atta
   assert.equal(planners.length, 5, 'native budget, ordinary budget, Web copy, API, repair budget');
   const h = setup();
   const plans = planners.map(node => evaluate(workflow, node, h.context));
-  assert.ok(plans.every(plan => guideInputs(plan).length === 1));
+  assert.ok(plans.every(plan => guideInputs(plan).length === 3));
   assert.ok(plans.every(plan => guideInputs(plan)[0].image_url === guideInputs(plans[0])[0].image_url));
   assert.ok(plans.every(plan => plan.rolePrompt === plans[0].rolePrompt));
   h.context.referencePlan=plans[0];
@@ -153,7 +172,7 @@ test('each production planner uses its current scenario instead of a stale displ
   for (const [index, name] of scenarioNames.entries()) {
     const h = setup({ scenario: normal, sourceScenario: normal, currentScenario: normal, generationScenario: normal, [name]: mixed });
     const plan = evaluate(workflow, planners[index], h.context);
-    assert.equal(guideInputs(plan).length, 1, `${name} determines the current generation's media`);
+    assert.equal(guideInputs(plan).length, 3, `${name} determines the current generation's media`);
   }
 });
 
@@ -198,8 +217,8 @@ test('actual Web callback and API callback send the same scoped guide without mu
   assert.equal(sent[0][0], copied);
   assert.equal(sent[0][0].slice(0, prompt.length), prompt);
   assert.deepEqual(sent[0][2].imageInputs, h.plans[0].imageInputs);
-  assert.equal(guideInputs(h.plans[0]).length, 1);
-  assert.match(copied, /STYLE ONLY.*TOP LEFT=POP_ART; MIDDLE RIGHT=WATERCOLOR; MIDDLE LEFT=GEKIGA.*明示された画風のコマだけに適用し、未選択セルは無視/);
+  assert.equal(guideInputs(h.plans[0]).length, 3);
+  assert.deepEqual([...copied.matchAll(/STYLE ONLY 描法見本 (POP_ART|WATERCOLOR|GEKIGA)/g)].map(m=>m[1]), ['POP_ART','WATERCOLOR','GEKIGA']);
 });
 
 test('actual API callback rejects capacity overflow before transport and retains guide with 14 refs plus repair source', async () => {
@@ -208,7 +227,7 @@ test('actual API callback rejects capacity overflow before transport and retains
   const stoppedAtTransport = new Error('TEST_TRANSPORT_CAPTURE_NO_IMAGE_GENERATED');
   for (const extra of [false, true]) {
     let sent = null;
-    const h = setup({ images: [...sheets, ...(extra ? [image('extra')] : [])],
+    const h = setup({ images: [...sheets, ...(extra ? [image('extra'), image('overflow')] : [])],
       generateImageWithOpenAI: async (...args) => { sent = args; throw stoppedAtTransport; } });
     const pending = callback('generateImageCandidate', h.context)('Camera: overhead', { repair: true, repairSource: source });
     if (extra) { await assert.rejects(pending, /16枚/); assert.equal(sent, null); }
@@ -238,16 +257,16 @@ test('App passes the selected guide to Web export without displaying an unsolici
   assert.ok(prop?.value?.expression, 'Step4 receives the authoritative selected guide');
   const h = setup({ isOpenAIImageMode: true, enableChatGPTMode: true });
   const selected = evaluate(app, prop.value.expression, h.context);
-  assert.ok(selected?.imageUrl);
+  assert.ok(selected?.every(sample=>sample.imageUrl));
   const elements = nodes(step4).filter(node => node.type === 'JSXOpeningElement');
-  const anchor = elements.find(node => node.name.name === 'a' && node.attributes.some(attr => attr.name?.name === 'download' && attr.value?.value === 'nano-panel-media.png'));
+  const anchor = elements.find(node => node.name.name === 'a' && node.attributes.some(attr => attr.name?.name === 'download' && attr.value?.expression?.type === 'TemplateLiteral' && attr.value.expression.quasis[0].value.raw === 'nano-panel-'));
   const preview = elements.find(node => node.name.name === 'img' && node.attributes.some(attr => attr.name?.name === 'alt' && attr.value?.value === 'コマの描法見本'));
   assert.ok(anchor, 'existing export area provides the exact guide file');
   assert.equal(preview, undefined, 'Web instructions must not insert the bundled portrait image into STEP4');
   for (const [element, attribute] of [[anchor, 'href']]) {
     const expression = element.attributes.find(attr => attr.name?.name === attribute)?.value?.expression;
     assert.ok(expression);
-    assert.equal(evaluate(step4, expression, { mediumReference: selected }), selected.imageUrl);
+    assert.equal(evaluate(step4, expression, { imageUrl: selected[0].imageUrl }), selected[0].imageUrl);
   }
   for (const overrides of [{ styleJson: { style_name: '固定' } }, { scenario: normal }]) {
     assert.equal(evaluate(app, prop.value.expression, setup({ isOpenAIImageMode: true, enableChatGPTMode: true, ...overrides }).context), null);
@@ -270,17 +289,17 @@ test('all actual planners and App pass the selected guide for native monochrome 
  const h=setup({colorMode:'monochrome'});
  for(const node of pagePlanners()){
   const plan=evaluate(workflow,node,h.context);
-  assert.equal(guideInputs(plan).length,1);
-  assert.equal(plan.imageInputs.length,3);
-  assert.deepEqual(plan.referenceRoles,['character_reference','character_reference','style_reference']);
+  assert.equal(guideInputs(plan).length,3);
+  assert.equal(plan.imageInputs.length,5);
+  assert.deepEqual(plan.referenceRoles,['character_reference','character_reference','style_reference','style_reference','style_reference']);
   const role=plan.rolePrompt.split('\n').find(line=>line.startsWith('Image 3:'));
-  assert.match(role,/STYLE ONLY.*紙白/);assert.doesNotMatch(role,/MATERIAL M|pigment washes|painted edges/);
+  assert.match(role,/STYLE ONLY/);assert.match(plan.rolePrompt,/描法見本の共通条件.*紙白/);assert.doesNotMatch(role,/MATERIAL M|pigment washes|painted edges/);
  }
  const panel=nodes(app).find(node=>node.type==='JSXOpeningElement'&&node.name.name==='Step4Panel');
  const prop=panel.attributes.find(node=>node.name?.name==='mediumReference');
  const selected=evaluate(app,prop.value.expression,h.context);
- assert.deepEqual(selected.styles,['POP_ART','WATERCOLOR','GEKIGA']);
- assert.ok(selected.imageUrl.startsWith('data:image/png;base64,'));
+ assert.deepEqual([...selected].map(sample=>sample.style),['POP_ART','WATERCOLOR','GEKIGA']);
+ assert.ok(selected.every(sample=>sample.imageUrl.startsWith('data:image/png;base64,')));
 });
 
 test('new original-asset planner is separate from page references and does not inherit page media or identity sheets',()=>{

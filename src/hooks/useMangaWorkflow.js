@@ -22,7 +22,6 @@ import { createMcpCommitFence } from '../lib/mcp/commit-fence.js';
 import { setApiKey } from '../lib/gemini';
 import { DEFAULT_GEMINI_IMAGE_OPTIONS, GEMINI_IMAGE_MODEL, normalizeGeminiImageOptions } from '../lib/gemini-image-settings.js';
 import { generateImageWithImagen } from '../lib/imagen';
-import { firstPassContactAttachment } from '../lib/contact-layout-reference.js';
 import { assertRenderOptions, DEFAULT_SHOW_WATERMARKS, isValidWatermarkText, readRenderOptions, readWatermarkPreference, writeWatermarkPreference, readWatermarkTextPreference, writeWatermarkTextPreference, resolveWatermarkTexts, hasMangaBackgroundSimplification, setMangaBackgroundSimplification } from '../lib/render-options.js';
 import { collectCastNameEntries } from '../lib/panel-utils.js';
 import { buildImageEditRequest } from '../lib/image-edit.js';
@@ -35,7 +34,7 @@ import { assertImagePromptBudget } from '../lib/image-prompt-budget.js';
 import { appendRoomViewNotes, getRoomRevealChecks } from '../lib/room-view.js';
 import {buildGeminiPageReferences, buildGeminiImageApiPrompt} from '../lib/gemini-image-references.js';
 import { buildReferenceAnalysisPrompt, parseReferenceAnalysis, buildReferenceAssetContext, buildRecognitionEditorText, parseRecognitionEditorText, parseCharacterEditorText, reconcileReferenceCast, mergeReferenceAnalysis, getReferenceImagesToAnalyze, remapReferenceNumbers, editReferenceAsset } from '../lib/reference-assets.js';
-import { GEMINI_IMAGE_INPUT_LIMIT, getImageInputBudget, assertImageInputBudget, planImageAddition } from '../lib/image-input-budget.js';
+import { getImageInputBudget, assertImageInputBudget, planImageAddition } from '../lib/image-input-budget.js';
 import { callAI, setActiveEngine } from '../lib/ai-provider';
 import { reviewComedyPrompt } from '../lib/comedy-review';
 import { assembleMangaPromptWithRecovery } from '../lib/prompt-assembly-recovery.js';
@@ -2037,10 +2036,6 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const getGeminiPageReferences = (sourceScenario, { prepared, additionalReferences = [], repairSource } = {}) => {
     const sourceImage = repairSource?.base64Img
       ? `data:${repairSource.mimeType};base64,${repairSource.base64Img}` : undefined;
-    const geometryGuide = prepared && !sourceImage ? firstPassContactAttachment({
-      prepared: {...prepared, approvedImagePrompt: prepared.prompt}, prompt: prepared.prompt,
-      inputCount: imagesRef.current.length, inputLimit: GEMINI_IMAGE_INPUT_LIMIT, showTitle,
-    }) : null;
     const frameCount = prepared?.plan.count ?? getScenarioPanelBlocks(sourceScenario).length;
     return buildGeminiPageReferences({
       characterImages: imagesRef.current, referenceAssets: referenceAssetsRef.current, colorMode,
@@ -2048,7 +2043,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       panorama: bg360EnabledRef.current ? bg360ImageRef.current : null,
       views: geminiBackgroundViews.current.views, cameras: geminiBackgroundViews.current.cameras, frameCount,
       mediumReference: getBuiltinPanelMediumReference({scenario:sourceScenario,colorMode,styleJson,punchlineType}),
-      geometryGuide, repairSource: sourceImage, additionalReferences,
+      repairSource: sourceImage, additionalReferences,
     });
   };
 
@@ -2674,11 +2669,6 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
             role: referencePlan.referenceRoles?.[index] || roles[index] || 'reference', dataUrl: item.image_url,
             ...(referencePlan.referenceProvenance?.[index] || {}),
           }));
-          const guide=firstPassContactAttachment({prepared:experimentalPrepared,prompt,repair,inputCount:referencePlan.imageInputs.length,showTitle});
-          if (guide) {
-            metadataInputImages.push(guide);
-            statCallback('[REF] 台本の枠越えと接点を示す構図下図を1枚添付しました。');
-          }
           if (bookPageContextRef.current) await recordDiagnostic('mcp.image_references', { projectId:bookPageContextRef.current.projectId, pageId:bookPageContextRef.current.pageId,
             references:await Promise.all(metadataInputImages.map(async (item,index)=>({imageNumber:index+1,role:item.role,
               assetId:item.assetId||bookPageContextRef.current.assets?.find(asset=>asset.dataUrl===item.dataUrl)?.assetId,
@@ -2691,7 +2681,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           response = await generateImageWithOpenAI(apiPrompt, statCallback, {
             quality: openAIImageQuality,
             size: openAIImageSize,
-            imageInputs: guide ? [...referencePlan.imageInputs,{image_url:guide.dataUrl}] : referencePlan.imageInputs,
+            imageInputs: referencePlan.imageInputs,
           });
         } else {
           const referencePlan = getGeminiPageReferences(generationScenario, {
@@ -2905,7 +2895,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           pageLayout: retainedHistory?.pageLayout,
           metadataContext: retainedHistory?.metadataContext,
           workflowSource: retainedHistory?.workflowSource,
-          ...(!isOpenAIEngine && generationOptions.reviewOnly
+          ...(generationOptions.reviewOnly
             && retainedHistory?.experimentalReview?.inspectionKind === 'whole-page-assessment'
             ? {observedReviewFrames:retainedHistory.experimentalReview.observedFrames} : {}),
         }
@@ -4158,13 +4148,13 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const pendingAutomaticWork = hasPendingAutomaticWork({ isFullAutoMode, fullAutoStep, triggerFullAuto,
     consumedFullAutoTrigger: consumedFullAutoTriggerRef.current, automaticAborted: fullAutoAbortRef.current });
 
-  const failedGeminiReview = !isOpenAIEngine && allowImageQualityRepair && generatedImage
+  const failedImageReview = allowImageQualityRepair && generatedImage
     && generationHistory.find(item => item.img === generatedImage && item.selected
       && item.workflowSource?.finalPrompt === finalPrompt
       && item.workflowSource?.promptAssemblyRun === promptAssemblyRunRef.completedRun
       && (item.reviewRequestFailed || item.qualityIssues?.some(issue => issue.subject === 'image quality review')
-        || item.experimentalReview?.status === 'unverified'));
-  const retryGeminiImageReview = failedGeminiReview
+        || ['fail', 'unverified'].includes(item.experimentalReview?.status)));
+  const retryImageReview = failedImageReview
     ? () => regenerateImage(false, null, {reviewExisting:true, reviewOnly:true})
     : undefined;
 
@@ -4278,7 +4268,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     geminiNativePageMode: geminiNativePageMode && bookPageContext?.kind !== 'illustration',
     geminiImageOptions,
     changeGeminiImageOption,
-    retryGeminiImageReview,
+    retryImageReview,
     getGeminiReferenceItems: () => {
       const plan = getGeminiPageReferences(scenario, {prepared:promptAssemblyRunRef.experimentalPrepared});
       return plan.referenceImages.map((dataUrl,index) => ({

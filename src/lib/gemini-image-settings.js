@@ -1,6 +1,6 @@
 export const GEMINI_IMAGE_MODEL = 'gemini-nano-banana-3';
 export const GEMINI_IMAGE_MODEL_LABEL = 'Nano Banana 3';
-export const GEMINI_IMAGE_PRICE_SNAPSHOT_DATE = '2026-12-09';
+export const GEMINI_IMAGE_PRICE_SNAPSHOT_DATE = '2026-12-10';
 export const GEMINI_IMAGE_SIZE_OPTIONS = Object.freeze(['1K', '2K', '4K', '8K']);
 export const GEMINI_IMAGE_THINKING_OPTIONS = Object.freeze([
   { value: 'minimal', label: '最小' },

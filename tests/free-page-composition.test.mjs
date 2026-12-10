@@ -448,6 +448,36 @@ try {
     assert.equal((await inspect(report,false)).review.status,'unverified');
   });
 
+  test('OpenAI rechecks the same structured page with observed panel crops in one assessment',async()=>{
+    const plan={count:4,layout:'free',composition:flexibleComposition,
+      panels:flexibleComposition.frames.map((_,index)=>({sourcePanel:index+1,dialogueIds:[]}))};
+    const observedFrames=flexibleComposition.frames.map(({x,y,w,h,corners,insetOf},i)=>({
+      panel:i+1,bounds:[x,y,w,h],corners:corners??null,insetOf:insetOf??null,
+      edgeEvidence:'コマ枠の上下と隣の紙の溝が見える。',
+    }));
+    const assessment={observedCount:4,complete:true,observedFrames,
+      evidence:observedFrames.map(({panel})=>({panel,text_regions:[]}))};
+    let requests=0;
+    const crops=[];
+    const result=await m.reviewExperimentalImage({
+      image:{mimeType:'image/png',base64Img:'test-only',observedReviewFrames:observedFrames},plan,prompt:'fixture',useStructuredOutput:true,
+    },async(prompt,images,_signal,options)=>{
+      requests++;
+      assert.match(prompt,/frames observed earlier on this exact image/);
+      assert.equal(images.length,7);
+      assert.equal(images[0],'data:image/png;base64,test-only');
+      assert.equal(options.responseFormat.json_schema.name,'manga_review_structured_page');
+      return {text:JSON.stringify(assessment)};
+    },{inspect:async()=>({width:1200,height:1600}),crop:async(_original,region,encoding)=>{
+      crops.push({region,encoding});
+      return {dataUrl:'data:image/png;base64,mock'};
+    }});
+    assert.equal(requests,1);
+    assert.equal(result.attachedImages,7);
+    assert.deepEqual(crops.slice(0,4).map(({encoding})=>encoding),Array(4).fill({mimeType:'image/jpeg',quality:.95}));
+    assert.deepEqual(crops.slice(4).map(({encoding})=>encoding),[undefined,undefined]);
+  });
+
   test('invalid corners, accidental overlap and invalid inset parents are rejected',()=>{
     const read=change=>{
       const candidate=structuredClone(flexibleComposition);

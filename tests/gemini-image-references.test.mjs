@@ -40,7 +40,7 @@ test('Gemini page attachments map each of six camera crops to the image and scen
   const crops = Array.from({length:6}, (_, index) => image(`view-${index + 1}`));
   const referencePlan = buildGeminiPageReferences({
     characterImages: [sheet], panorama: image('panorama'), views: crops, frameCount: 6,
-    mediumReference: {imageUrl:image('media'), styles:['GEKIGA']},
+    mediumReference: [{imageUrl:image('media'),style:'GEKIGA'}],
   });
   assert.deepEqual(referencePlan.referenceImages, [sheet, ...crops, image('media')]);
   assert.match(referencePlan.rolePrompt, /Image 7: BACKGROUND VIEW for scene 6, MATERIAL M2/);
