@@ -606,7 +606,7 @@ export default function Step4Panel({
                     {!isOpenAIImageMode && (
                       <div className="mt-3 block w-full border-t border-blue-500/20 pt-3">
                         <p className="step4-help-copy text-cyan-200/90">
-                          ✨ <strong>Gemini Web用の修正プロンプト</strong>：生成結果の比率・人物・手足・コマ割りがおかしい場合は、下の文をコピーし、Geminiウェブ版に<strong>生成済み画像を添付</strong>して送信してください。
+                          ✨ <strong>Gemini Web用の修正プロンプト</strong>：生成結果の比率・人物・手足・コマ割りがおかしい場合は、下の文をコピーし、GeminiWeb版に<strong>生成済み画像を添付</strong>して送信してください。
                         </p>
                         <button
                           className={`mt-2 ${isFixPromptCopied ? 'bg-green-600 border-green-500/30' : 'bg-blue-900/70 hover:bg-blue-800/80 border-blue-500/30'} text-white px-3 py-1.5 rounded transition-all inline-flex items-center justify-center gap-1.5 border font-bold active:scale-95`}
@@ -633,7 +633,7 @@ export default function Step4Panel({
                           {isUpscalePromptCopied && <span style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>✅ コピー完了</span>}
                         </button>
                         <p className="step4-help-copy-compact mt-2 text-slate-400">
-                          ※アプリ内のGemini APIでは再加工しません。コピーした文と画像をGeminiウェブ版へ貼り付ける手動修正用です。
+                          ※アプリ内のGemini APIでは再加工しません。コピーした文と画像をGeminiWeb版へ貼り付ける手動修正用です。
                         </p>
                       </div>
                     )}
@@ -888,7 +888,7 @@ No explanations. No partial results.`;
                               onClick={() => setIsVideoGuideOpen(!isVideoGuideOpen)}>
                               <div className="flex items-center gap-2">
                                 <span className="text-base">🎬</span>
-                                <span className="text-base font-black tracking-wide text-yellow-200 group-hover/policy-hdr:text-yellow-100 transition-colors">4コマ漫画を動画化（miniMax H3/ComfyUI）</span>
+                                <span className="text-base font-black tracking-wide text-yellow-200 group-hover/policy-hdr:text-yellow-100 transition-colors">4コマ漫画を動画化（MiniMax H3/ComfyUI）</span>
                               </div>
                               <div className="flex items-center gap-2">
                                 <span className="text-[10px] font-black uppercase tracking-widest text-yellow-400 group-hover/policy-hdr:text-yellow-300 transition-colors">{isVideoGuideOpen ? 'クリックで閉じる' : 'クリックで開く'}</span>
@@ -1660,7 +1660,7 @@ No explanations. No partial results.`;
                         <p className="text-orange-300 font-bold mb-2">完璧な画質・正確なキャラクターで生成する手順：</p>
                         <ol className="list-decimal list-inside text-slate-300 space-y-1 text-xs">
                           <li>画面左側の分割コピーボタンを番号順に使います。短文なら「<span className="text-white font-bold">プロンプトをコピーする（Web / Work用）</span>」を押します。</li>
-                          <li><a href={isOpenAIImageMode ? "https://chatgpt.com/" : "https://gemini.google.com/app"} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">{isOpenAIImageMode ? 'ChatGPTウェブ版' : 'Geminiウェブ版'}</a> を開きます。</li>
+                          <li><a href={isOpenAIImageMode ? "https://chatgpt.com/" : "https://gemini.google.com/app"} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">{isOpenAIImageMode ? 'ChatGPTWeb版' : 'GeminiWeb版'}</a> を開きます。</li>
                           <li>同じ入力欄に全部貼り付けて一度だけ送信してください。人物画像を使う場合は元のキャラクターシートを添付します。画像なしの場合はSTEP1由来の人物設定で生成できます。</li>
                         </ol>
                       </div>

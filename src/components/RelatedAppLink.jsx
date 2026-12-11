@@ -15,7 +15,7 @@ const RELATED_APPS = {
   nazori: {
     url: 'https://furuyan1234.github.io/ai-tracer-nazori-kun/',
     name: 'AIトレーサー なぞり君',
-    description: '完成画像のペン線と色レイヤーを復元し、描画工程を動画化。原稿は端末内で処理でき、APIキーは不要です。\nWindows版はZIPを展開して start_nazori.bat を起動。初回設定後、クリスタでベクターの線を一本ずつ編集できます。',
+    description: '完成画像のペン線と色レイヤーを復元し、描画工程を動画化。原稿は端末内で処理でき、APIキーは不要です。\nWindows版はZIPを展開して start_nazori.bat を起動。初回設定後、CLIP STUDIO PAINTでベクターの線を一本ずつ編集できます。',
   },
 };
 

@@ -1,32 +1,32 @@
 {
-  "manualVersion": "8.7.0",
-  "manualSourceSha256": "ba5d40b759ab633f8417a398bae9ab7059319ec168c73a14639c27224ce80afb",
+  "manualVersion": "8.7.1",
+  "manualSourceSha256": "5ca9b024bc48588de6156ecd79038e5500730ac5a8a1aeafed198a57b5290d69",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "c1800980acee7a18df2b4aba69453fae5810bb039c8b58ca367ed53af4b25c81"
+      "sha256": "676dbcb2ee3d9e67b833974d48e99b2ce60be8f231fb1a0483e653c78667a545"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "15fde265e390f8fdd6fd9f555dd7af83f75fbdebb423be213b2bb387766f07eb"
+      "sha256": "6f6c96266703d7c6660a61cbe37f112ae80017c0c94be9c5abe3835b95b8ba94"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "2972a6647d7316dcd2172b254e32fdc7ae279fc0fe67e4fb7226a09d6a0a511d"
+      "sha256": "9420448b793a629033be4c5690c1915c4949f8c0096d6c3f2c44ff9cd5dce75a"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "ea069a098056ee29d3d23ee2cc9a616e4ec031648237c00da38bf2bb91005452"
+      "sha256": "c754b902a5ae251d98690b38f5381b0511bec9cc69db30a01503ac2536f9e40d"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "b0d448766c953e3e31061d7fac2aaa1f65f8fad29a6eeaeee7d46e1b131314de"
+      "sha256": "bd6843bcac0e284e4a7dfc3a2e526025499afab5cb6a9846a5d124ef6454000d"
     }
   ],
-  "readmeSha256": "41ab459be0d8fb86891d81f242df24cf61cb1e39a5165e10006b552961f9e536",
-  "sourceTree": "e0361c22dca6545fdf671a522b3cab3b05d2f2a0",
-  "publicTree": "5727212485c9cdd59589ed017f2494285d6130c6",
-  "packageSha256": "35bad111fc6e8ad551e0afba384227829c4b28aaaccce5de71dfdb474310e048",
+  "readmeSha256": "7c5d32b82c3114bccd10198e5d82550e26696ba3bd670d17c833fe10a339954e",
+  "sourceTree": "bf5571bb4cdbc9c880f28d18a91cbfa8b5d489f1",
+  "publicTree": "f01d89a33933788de5487e800c2b821ad87ddbb2",
+  "packageSha256": "e42b5fd8f898cdbdb37ac4731c37f124910a77e4b2c768240a61f7da6921111e",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,11 +51,11 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-11T13:14:18.746Z",
-  "findings": "Reviewed the STEP4 save instructions against SVG, PSD and CLIP. Corrected two blanket statements about intersections. Added instructions for hidden groups, guides, paid restoration and local processing, with equations and limits. All existing top-level sections, links, images and code samples remain in order.",
-  "manualFindings": "Reviewed all 103 pages across five v8.7.0 PDFs using rendered sheets, text, page bounds and links. Compared the 102 retained pages with the previous edition after normalizing versions and page totals. The operation manual adds page 59 on individual strokes, material visibility, paid restoration and the eight-level pixel check.",
+  "reviewedAt": "2026-12-11T19:59:58.005Z",
+  "findings": "Reviewed the v8.7.1 wording in STEP4, the read-only inspection results and the new version entry. Retained all existing top-level sections, links, images, code samples, and the SVG/PSD/CLIP explanations and equations.",
+  "manualFindings": "Compared all 103 retained pages across the five PDFs with v8.7.0 after normalizing version strings. Visually checked the five pages with wording or title changes and verified page counts and link counts were preserved.",
   "pricingReview": {
-    "version": "8.7.0",
+    "version": "8.7.1",
     "checkedAt": "2026-12-11T12:49:00Z",
     "sourceSha256": "f3ce32b96465458280a8defd8f55cb33429f1660be1f3703a6268fb0ea0395c4",
     "sources": [

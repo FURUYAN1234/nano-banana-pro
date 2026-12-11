@@ -215,7 +215,7 @@ export default function LayeredSvgSaveButton({
       </p>;
     })}
     {separation && <details className="manga-psd-open-help">
-      <summary>分解した層と再合成の検査（{separation.layers.length}層）</summary>
+      <summary>分解した層と再合成の検査結果（{separation.layers.length}層）</summary>
       <p>{separation.layers.join('、')}</p>
       <p>フキダシを外した絵の{separation.pixels.toLocaleString('ja-JP')}画素のうち、再合成後のRGB差が8階調を超えたのは{separation.changed}画素です。色が一致しても線や影の分類は推定です。</p>
       <p>原寸の絵を隠し、SVG・PSDでは「絵の分解（原寸）」を、CLIPでは「分解｜」の各層を表示します。「影の境界線」は任意のガイドです。</p>
@@ -226,8 +226,8 @@ export default function LayeredSvgSaveButton({
     {Object.values(downloads).some(item => !item.savedFilename) && ' ブラウザー経由の保存先はダウンロード設定で確認できます。'}
     {psd && <span> PSDの編集用台詞は{psd.balloonCount}個中{psd.editableTextCount}個です。
       {psd.balloonCount > psd.editableTextCount && '未照合の' + (psd.balloonCount - psd.editableTextCount) + '個は印刷字形で保存しました。'}</span>}</p>
-    <section className="manga-psd-open-help" aria-label="クリスタでCLIPを開くとき">
-      <p><strong>クリスタでCLIPを開くとき</strong></p>
+    <section className="manga-psd-open-help" aria-label="CLIP STUDIO PAINTでCLIPを開くとき">
+      <p><strong>CLIP STUDIO PAINTでCLIPを開くとき</strong></p>
       <ul>
         <li>各フキダシの形とセリフは、別々のレイヤーで移動・表示切替ができます。セリフは画像として保存します。</li>
         <li>線を編集するには「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」を表示します。</li>

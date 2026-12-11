@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.7.0** / 現在のソース版: **v8.7.0**
+> Current source version: **v8.7.1** / 現在のソース版: **v8.7.1**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -745,7 +745,7 @@ Color classification uses luminance Y and nearby color frequencies. A color pres
 Y=(54R+183G+19B)/256,\quad V=3n_0+\sum_{k=1}^{8}n_k
 ```
 
-The check compares the restored art I without balloons with the raster layers recombined as J, excluding the guide. It counts pixels whose largest RGB error exceeds eight levels and checks alpha separately. A zero count cannot validate the inferred labels. / 「分解した層と再合成の検査」ではフキダシの裏を補った絵 I と、ガイドを除いて素材を重ねた絵 J を比較します。RGBのどれかが8階調を超えて違う画素を数え、透明度も別に検査します。0画素でも、髪の黒と服の影を取り違えている可能性はあります。
+The check runs automatically on save. Expand the results only if you want to inspect them. The check compares the restored art I without balloons with the raster layers recombined as J, excluding the guide. It counts pixels whose largest RGB error exceeds eight levels and checks alpha separately. A zero count cannot validate the inferred labels. / 保存後、必要に応じて分解結果や再合成の精度を確認できます。「分解した層と再合成の検査結果」の見出しで表示を切り替えます。保存時の検査ではフキダシの裏を補った絵 I と、ガイドを除いて素材を重ねた絵 J を比較します。RGBのどれかが8階調を超えて違う画素を数え、透明度も別に検査します。0画素でも、髪の黒と服の影を取り違えている可能性はあります。
 
 ```math
 N_8=\sum_p\mathbf{1}\left[\max_{c\in\{R,G,B\}}|I_c(p)-J_c(p)|>8\right]
@@ -1091,7 +1091,7 @@ Example: The four-panel manga above is the source artwork. The video below shows
 
 https://github.com/user-attachments/assets/868b2db5-b159-45b7-9c3d-d45e261f2ecc
 
-The `4コマ漫画を動画化（miniMax H3/ComfyUI）` guide inside the ChatGPT Web disclosure offers a manual standard-template route and a dedicated Fused4step + SLA distribution. / ChatGPT Web用の折り畳み内にある`4コマ漫画を動画化（miniMax H3/ComfyUI）`を開くと、手動の標準テンプレート経路と専用Fused4step・SLA配布経路を選べます。Gemini用も「Gemini Webで手動生成／4コマ漫画を動画化」の折り畳み内から開けます。
+The `4コマ漫画を動画化（MiniMax H3/ComfyUI）` guide inside the ChatGPT Web disclosure offers a manual standard-template route and a dedicated Fused4step + SLA distribution. / ChatGPT Web用の折り畳み内にある`4コマ漫画を動画化（MiniMax H3/ComfyUI）`を開くと、手動の標準テンプレート経路と専用Fused4step・SLA配布経路を選べます。Gemini用も「Gemini Webで手動生成／4コマ漫画を動画化」の折り畳み内から開けます。
 
 ### Use the ComfyUI standard template yourself / ComfyUI標準テンプレートを自分で使う場合
 
@@ -1250,6 +1250,10 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.7.1 (2026-12-12)
+
+STEP4 shows the layer and recomposition results after saving. Expanding the results does not run another check or call an API. Product names now use their official spelling. / STEP4では保存時に自動で検査します。「分解した層と再合成の検査結果」は必要なときだけ表示でき、開閉による再検査やAPI通信はありません。MiniMax H3、ComfyUI、CLIP STUDIO PAINTの表記も統一しました。
 
 ### v8.7.0 (2026-12-11)
 

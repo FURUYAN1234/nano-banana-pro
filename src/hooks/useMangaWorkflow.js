@@ -3205,9 +3205,9 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         }
         guideLines = [
           `[ERROR GUIDE] 🔑 現在のAPIキーでは、本アプリ経由での画像生成が許可されていないか、無効になっています（${isOpenAIEngine ? 'OpenAI' : 'Google'}の権限設定）。`,
-          `[ERROR GUIDE] 【対処法】本アプリでの自動生成は一旦諦め、以下の手順で公式ウェブ版から手動で生成してください。`,
+          `[ERROR GUIDE] 【対処法】本アプリでの自動生成は一旦諦め、以下の手順で公式Web版から手動で生成してください。`,
           "[ERROR GUIDE] 1. 画面左下の「プロンプトをコピーする」ボタンを押します。",
-          `[ERROR GUIDE] 2. ${isOpenAIEngine ? 'ChatGPTウェブ版' : 'Geminiウェブ版'} を開きます: ${isOpenAIEngine ? 'https://chatgpt.com/' : 'https://gemini.google.com/app'}`,
+          `[ERROR GUIDE] 2. ${isOpenAIEngine ? 'ChatGPTWeb版' : 'GeminiWeb版'} を開きます: ${isOpenAIEngine ? 'https://chatgpt.com/' : 'https://gemini.google.com/app'}`,
           `[ERROR GUIDE] 3. コピーしたプロンプトを貼り付け、元の「キャラクター設定画像」を一緒に添付して送信してください。`
         ];
       } else {
