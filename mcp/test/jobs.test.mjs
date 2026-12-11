@@ -182,3 +182,34 @@ test('a checkpointed history adoption is retained without paid regeneration and 
  await jobs.complete('browser-one',{jobId:job.id,attemptId:dispatch.attemptId,success:true,result:{completed:true},snapshot:{scenario:'Approved scene',generatedImage:image,accepted:true}});
  p=await store.get(p.id);assert.equal(p.pages[0].snapshot.accepted,true);assert.equal(p.pages[1].snapshot.accepted,false);assert.equal(p.approval,null);assert.equal(jobs.get(job.id).result.exports.length,1);
 });
+
+test('late display changes cannot replace a committed image', async t => {
+  const {store,jobs} = await fixture();
+  t.after(() => fs.rm(store.root,{recursive:true,force:true}));
+  let project = await store.create({name:'Saved review',totalPages:2},'review-book');
+  const [,page] = project.pages;
+  const scenario = 'Approved scene';
+  await store.setPlan({projectId:project.id,expectedRevision:project.revision,idempotencyKey:'review-plan',
+    outline:'Fixture',detail:{pages:project.pages.map(p=>({pageId:p.id,scenario}))}});
+  project = await store.get(project.id);
+  await store.requestApproval({projectId:project.id,expectedRevision:project.revision,idempotencyKey:'review-approved',
+    action:'record_user_response',decision:'approve',userResponse:'Fixture approval',
+    planHash:approvalHash(project),planRevision:project.plan.revision});
+  project = await store.get(project.id);
+  jobs.client.operations = ['image','review_saved_pages'];
+  const queue = args => jobs.submit({projectId:project.id,expectedRevision:project.revision,...args});
+  const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6tZkAAAAASUVORK5CYII=';
+  await queue({pageId:page.id,operation:'image',idempotencyKey:'review-original'});
+  const writing = (await jobs.next('browser-one')).job;
+  const payload = {jobId:writing.id,attemptId:writing.attemptId,pageId:page.id,dataUrl:image,metadata:{},snapshot:{scenario,accepted:true,generatedImage:image}};
+  await jobs.start('browser-one',payload);
+  await jobs.checkpointPage('browser-one',payload);
+
+  const changed = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+  const result = await jobs.complete('browser-one',{jobId:writing.id,attemptId:writing.attemptId,success:true,snapshot:{...payload.snapshot,generatedImage:changed}});
+  assert.equal(result.state,'failed');
+  assert.equal(result.error.code,'DISPLAYED_PAGE_CHANGED');
+  const saved=(await store.get(project.id)).pages.find(p=>p.id===page.id);
+  assert.equal(saved.snapshot.accepted,true);
+  assert.equal(saved.snapshot.generatedImage.sha256,saved.export.imageSha256);
+});

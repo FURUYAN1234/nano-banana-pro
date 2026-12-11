@@ -4045,7 +4045,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       ? await prepareGeminiBookFrameEvidence(snapshot.generatedImage, expectedScenario, page.panelCount)
       : [];
     const prompt = buildBookFinalReviewPrompt({
-      page, scenario: expectedScenario, previousPage: previousImage ? previousPage : null, references, roomReveals,
+      page, displayPageNumber: resolveBookPageNumber(project, page.id), scenario: expectedScenario, previousPage: previousImage ? previousPage : null, references, roomReveals,
       gemini, frameEvidence,
     });
     const parts = buildImageQualityQaImageParts({

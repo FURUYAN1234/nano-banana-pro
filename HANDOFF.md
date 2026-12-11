@@ -1,3 +1,7 @@
+# v8.5.10 release candidate
+
+Saved-page review receives the printed number independently of the book index. A checkpoint retains the saved image when the display changes. The production skills track the reviewed and delivered files separately.
+
 # v8.5.9 release candidate
 
 - STEP3 keeps a silent foreground guest when a short role or age-qualified subject uniquely identifies a speaker elsewhere in the script. Ambiguous subjects require the original cast information.

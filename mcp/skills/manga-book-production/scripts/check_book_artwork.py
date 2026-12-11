@@ -171,7 +171,7 @@ def verify(manifest, targets, observed=None):
                     for edit in edits), "訂正した終了表記に対応する最終コマの編集履歴がありません")
 
 
-def delivery_markdown(manifest, targets, observed):
+def delivery_markdown(manifest, targets, observed, inline_dir=None):
     """Generate the in-chat manuscript only after the delivery evidence matches."""
     book = read_json(manifest)
     pages = book.get("project", book)["pages"]
@@ -218,8 +218,15 @@ def delivery_markdown(manifest, targets, observed):
             evidence.add(observation)
         title = "表紙" if page.get("kind") == "illustration" else f"{index}ページ目"
         label = f"{title}（ノンブル {number}）" if number is not None else title
-        image_path = ('/' if png.drive.endswith(':') else '') + png.as_posix()
-        markdown.append(f"### {label}\n\n![{label}]({quote(image_path, safe='/:')})\n")
+        if inline_dir is not None:
+            from check_continuity import media
+            embed = media(png, export["imageSha256"], inline_dir, index)
+            embed = embed.replace(f"![{index}]", f"![{label}]", 1)
+        else:
+            image_path = png.resolve().as_posix()
+            require(not image_path.startswith("//"), "共有パスの原稿には --inline-dir で表示用のローカルフォルダーを指定してください")
+            embed = f"![{label}]({quote(image_path, safe='/:')})"
+        markdown.append(f"### {label}\n\n{embed}\n")
     return "\n".join(markdown)
 
 
@@ -231,7 +238,10 @@ def main():
     parser.add_argument("observations", nargs="?", type=Path, help="保存PNGを実際に見て記録した観察")
     parser.add_argument("--app-root", type=Path, help="使用中の信頼済みMCPアプリ。実パーサーで全発話を照合する")
     parser.add_argument("--markdown-out", type=Path, help="delivery合格後に、全画像を埋め込んだチャット本文を作る")
+    parser.add_argument("--inline-dir", type=Path, help="チャットで表示できるローカルの複製先")
     args = parser.parse_args()
+    if args.inline_dir is not None and args.stage != "delivery":
+        parser.error("--inline-dir は delivery だけで指定できます")
     if (args.stage != "plan") != (args.observations is not None):
         parser.error("final と delivery は観察JSONが必要です。plan は対象表までを指定します")
     if (args.stage == "delivery") != (args.markdown_out is not None):
@@ -250,10 +260,10 @@ def main():
             require(targets["dialogue"] == native, "対象表の全発話とアプリが読み取った台本の発話が一致しません")
         verify(args.manifest, targets, observed)
         if args.stage == "delivery":
-            markdown = delivery_markdown(args.manifest, targets, observed)
+            markdown = delivery_markdown(args.manifest, targets, observed, args.inline_dir)
             with args.markdown_out.open("x", encoding="utf-8") as output:
                 output.write(markdown)
-    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+    except (ImportError, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         parser.exit(1, f"要確認: {error}\n")
     print("作画前の指定が一致しました" if args.stage == "plan" else "保存原稿・版・観察記録が一致しました")
 

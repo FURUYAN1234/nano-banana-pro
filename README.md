@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.5.9** / 現在のソース版: **v8.5.9**
+> Current source version: **v8.5.10** / 現在のソース版: **v8.5.10**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -278,6 +278,10 @@ The achievable cast size and detail depend on panel space, dialogue volume and t
 ### Revisiting a room / 同じ室内を別の位置から描く
 
 A background reference can establish where the door, cabinet or window belongs. Describe where the camera moved and what it now looks toward. Stepping around a cabinet can reveal a clock behind it. The panel can still use a long lens, a low wide-angle shot, camera roll, a figure crossing a frame or motion blur. For an authored layout, the MCP guide gives the optional coordinate format and its limits. / 背景資料の扉や家具を目印にして、台本に撮影地点と見る先を書きます。たとえば机の横へ回って棚の裏が見えるコマなら、画面内の左右が変わっても部屋を同じ場所として描けます。人物の枠越え、強パース、モーションブラーはコマごとの演出を引き継ぎます。見取り図がある場合の座標指定と計算範囲はMCPガイドにあります。[MCP guide / MCPガイド](mcp/README.md#room-views)
+
+Review the saved PNG before delivery. The storage index includes the cover, while printed numbering follows the page settings. For example, the first numbered page after an unnumbered cover can show 1. Trace who passes an object and who receives it across cuts. For a disputed finding, compare a crop with the full page. Keep the original finding and record the decision separately. / 納品前に保存したPNGを開きます。表紙を含む通番と誌面の番号は別です。例えば、番号のない表紙の次を1ページにできます。切り返しでは、誰が物を渡して誰が受け取ったかを追います。判断が分かれる場合は全体と拡大図を比較し、自動査読の指摘と採否の理由を別々に残します。
+
+If the displayed image changed while saving, check the saved versions before retrying. Choose the intended version in history and compare the reviewed image digest with the saved PNG. After cropping or replacing a page, reopen the final file and check dimensions, lettering, margins and the transition to adjacent pages. / 保存中に表示画像が変わったら、再実行する前に保存履歴を確認します。意図した版を選び、査読結果の画像ハッシュと保存PNGを照合します。裁ち落としや差し替え後は納品ファイルを開き、寸法、文字、余白、前後のつながりを確認します。
 
 If the script reveals a mapped landmark, the saved-page review records how the object can be recognized. After the other checks pass, a positive identification uses one additional text-model comparison for the page. / 物語で見せる目印の遮蔽が解けたページでは、全巻査読に物の特徴を記録します。ほかの査読項目を通過し、目印を確認できたとしたページだけ、テキストAPIでその記述と台本の物の種類を1回照合します。
 
@@ -1220,6 +1224,11 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.5.10 (2026-12-11)
+
+- Saved-page review follows printed numbering and uses visible evidence for transfers across camera cuts. / 保存画像の査読で誌面の番号を参照し、切り返しの前後で受け渡しの根拠を確認します。
+- Saved selections retain their image identity through final review. Both production skills check the delivery version and record decisions on disputed findings. / 採用原稿と査読対象の対応を保持します。単体・連携スキルの両方で納品版と指摘への判断を記録します。
 
 ### v8.5.9 (2026-12-11)
 - **[Fix & UX]** STEP 3 now recognizes a silent guest by a short role name when the script identifies a single speaker. It preserves age annotations and dialogue. / 無言のコマでゲストの呼び名が短くても、台詞の話者と一意に対応すれば前景の人物として認識します。年齢の注記と台詞を保持します。

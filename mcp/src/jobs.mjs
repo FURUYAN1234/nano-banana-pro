@@ -170,6 +170,16 @@ export class JobQueue {
       }
       if (!job.cancelRequested && snapshot && job.pageId) {
         snapshot=await this.store.assets.dehydrate(snapshot);
+        const storedPage = (await this.store.get(job.projectId)).pages.find(page=>page.id===job.pageId);
+        const saved = storedPage?.export;
+        if (saved?.attemptId === job.attemptId && saved.jobId === job.id) {
+          const shown = snapshot.generatedImage?.sha256;
+          if (shown && shown !== saved.displaySha256 && shown !== saved.imageSha256) {
+            throw new MangaControlError('DISPLAYED_PAGE_CHANGED','The displayed image changed after saving. The saved version is retained. Select the intended version from history.');
+          }
+          const checkpoint = storedPage.snapshot;
+          snapshot = {...snapshot,generatedImage:shown ? snapshot.generatedImage : checkpoint.generatedImage,accepted:checkpoint.accepted};
+        }
         const adoptedExport=['history_select','panel_adopt'].includes(job.input?.action)?job.result?.exports?.find(item=>item.pageId===job.pageId):undefined;
         const semanticEdit=Boolean(success&&job.operation==='edit_state'&&semanticEdits.has(job.input.action)
           &&job.contentBefore!==pageContentHash(snapshot,job.contentBeforeExportSha?adoptedExport?.image?.sha256:undefined));
@@ -239,6 +249,9 @@ export class JobQueue {
       const generationContext=pageGenerationMetadata(snapshot)?.context;
       if(generationContext&&generationMetadataHash(await this.store.assets.dehydrate(generationContext))!==generationMetadataHash(safeMetadata))throw new MangaControlError('GENERATION_METADATA_MISMATCH','The page export metadata differs from its retained generation snapshot.');
       const exported=await exportCompletedPage(this.store,project,page,{dataUrl,metadata:safeMetadata},{attemptId,jobId,downloadsDirectory:this.downloadsDirectory,deferManifest:true,requireAdoption:true});
+      // Export metadata may change the PNG bytes. Retain both identities to prevent a late UI
+      // snapshot from replacing a saved selection with a different generation.
+      const displayed = await this.store.assets.dehydrate(snapshot?.generatedImage ?? dataUrl);
       const completedSnapshot=await this.store.assets.dehydrate({...snapshot,generatedImage:exported.image,accepted:true});
       const contentChanged=pageContentHash(page.snapshot,page.export?.imageSha256)!==pageContentHash(completedSnapshot,page.export?.imageSha256?exported.image.sha256:undefined);
       job.result={...job.result,exports:[...(job.result?.exports||[]).filter(item=>item.pageId!==pageId),{pageId,...exported}]};await this.save(job);
@@ -247,7 +260,7 @@ export class JobQueue {
         if(contentChanged)for(const following of p.pages)if(following.index>target.index&&following.snapshot){following.snapshot.accepted=false;following.snapshot.finalPrompt='';following.snapshot.assembly={};}
         target.export={relativeDirectory:exported.relativeDirectory??`pages/${path.basename(exported.directory)}`,
           ...(exported.pngRelativePath?{pngRelativePath:exported.pngRelativePath}:{}),...(exported.jsonRelativePath?{jsonRelativePath:exported.jsonRelativePath}:{}),
-          imageSha256:exported.image.sha256,attemptId,jobId};
+          imageSha256:exported.image.sha256,displaySha256:displayed.sha256,attemptId,jobId};
       },{affectsPlan:false});
       job.expectedRevision=Math.max(job.expectedRevision,saved.revision);await this.save(job);
       const manifest=await writeProjectManifest(this.store,await this.store.get(job.projectId),{downloadsDirectory:this.downloadsDirectory});
@@ -266,10 +279,14 @@ export class JobQueue {
       if(previous&&!previous.snapshot?.accepted)throw new MangaControlError('PREVIOUS_PAGE_INCOMPLETE','Render pages in order; the prior page has not completed.');
       const bindings=Object.entries(resolvePageAssetBindings(project,page));
       let compact;
-      if(job.operation==='review_saved_pages'){
+      if(job.operation==='review_saved_pages'||(page.snapshot?.accepted && page.export?.attemptId)){
         if(!page.snapshot?.accepted||!page.export?.attemptId)throw new MangaControlError('BOOK_FINAL_REVIEW_SOURCE_MISSING','This page has no accepted saved PNG.');
         const version=await readSavedPageVersion(this.store,project,page.id,page.export.attemptId,{downloadsDirectory:this.downloadsDirectory});
         if(version.image.sha256!==page.export.imageSha256)throw new MangaControlError('EXPORTED_PAGE_CHANGED','The saved PNG does not match the accepted page.');
+        const displayed = page.snapshot.generatedImage?.sha256;
+        if (page.export.displaySha256 && displayed !== page.export.displaySha256 && displayed !== version.image.sha256) {
+          throw new MangaControlError('EXPORTED_PAGE_CHANGED','The accepted image differs from the saved selection. Select the intended version from history.');
+        }
         compact={snapshot:{accepted:true,generatedImage:version.image}};
       } else {
         compact=compactPageTransport(project,page,bindings.map(([slotId,binding])=>`${slotId}:${binding.asset.id}:${binding.role}`).sort());

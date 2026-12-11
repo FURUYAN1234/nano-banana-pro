@@ -203,10 +203,10 @@ python scripts/check_book_artwork.py final 作品全体.json targets.json observ
 納品時の各発話の `printedLines` には画像どおりの縦列または横行を読順の配列で記録し、`flowNote` に文節のつながりをどう確認したかを記す。納品検査では列・行を順に連結し、転記した発話全体と照合する。
 
 ```sh
-python scripts/check_book_artwork.py delivery 作品全体.json targets.json observations.json --app-root "<使用中の漫画アプリ>" --markdown-out 納品本文.md
+python scripts/check_book_artwork.py delivery 作品全体.json targets.json observations.json --app-root "<使用中の漫画アプリ>" --markdown-out 納品本文.md --inline-dir "<チャットで表示可能なローカルフォルダー>"
 ```
 
-通過時に作成された本文の画像と見出しを読み順のまま会話に入れる。この検査は原稿の画像内容を自動で読み取らず、会話への送信も行わない。失敗した工程はその原因に応じて次の操作へ進める。
+共有パスを本文に直接貼らない。Pillow を使って復号した原稿を表示用に複製し、照合する。詳細は[チャット表示と連続性の確認](continuity-check.md)に従う。通過時に作成された本文の画像と見出しを読み順のまま会話に入れる。この検査は原稿の画像内容を自動で読み取らず、会話への送信も行わない。失敗した工程はその原因に応じて次の操作へ進める。
 
 - 作画前の番号不一致は `manga_page_update` で設定を直して再検査する。保存後に番号だけが欠け、アプリで欄外を直接直せない場合は、元PNG／JSONを残し、閲覧版を下記のコマンドで作る。 `--missing` には実画像で番号が欠けていると確かめた出版順のページだけを渡す。PythonとPillow 10.1以降を使う。元ページは縮めず、欠けたページの下端にだけ余白を足す。全ページを開いて印字・読順を読み戻し、閲覧版として提示する。元の保存記録と閲覧版を混同しない。
 - 版によって自動修正OFFでSTEP4の査読も止まる。自動査読が必要な制作では設定を作画前に確認し、誤検出への対処でOFFにした既存ページは個別査読の不足として追跡する。接続中のアプリが `review_saved_pages` を提供する場合は、`manga_run` の `input.pageIds` に不足ページを列挙し、指定した現行PNGへの自動査読を再開する。同じPNGのSHA-256とジョブ結果を照合し、指定ページ査読と初回STEP4・全体査読を区別する。旧版でこの操作を使えない場合、全ページが採用済みでPNG／JSONを確認できたら `render_book` を査読用途で使える。1ページでも未作画や未採用なら `render_book` は画像生成するため、この用途では投入しない。全体査読を行っても、初回STEP4の記録を後から合格に書き換えない。

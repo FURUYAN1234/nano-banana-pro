@@ -197,3 +197,21 @@ test('Gemini identifies each evidence crop after previous page and reference ima
   assert.match(prompt, /A fragment without a plausible attachment or a missing required contact still warrants a finding/);
   assert.equal(buildBookFinalReviewPrompt({...base,frameEvidence}), buildBookFinalReviewPrompt(base));
 });
+
+test('saved review separates unnumbered covers and printed folios from book positions for both providers', async () => {
+  const {resolveBookPageNumber}=await import('../src/lib/book-presentation.js');
+  const pages=[{id:'cover',index:1,settings:{pageNumber:false}}, ...Array.from({length:5},(_,i)=>({id:String(i),index:i+2}))];
+  const project={pages,settings:{pageNumber:true}};
+  for(const gemini of [true,false]) for(const [i,page] of pages.entries()){
+    const prompt=buildBookFinalReviewPrompt({page,scenario:'',references:[],gemini,displayPageNumber:resolveBookPageNumber(project,page.id)});
+    const {current}=JSON.parse(prompt.split('\n\n').at(-1));
+    assert.equal(current.displayPageNumber,i||null);
+    assert.equal(current.index,i+1);
+    assert.match(prompt,/skipped or repeated/);
+    assert.match(prompt,/reversed transfer is a defect/);
+    assert.match(prompt,/occlusion or an off-camera actor/);
+  }
+  pages[1].presentation={pageNumberStart:0};
+  assert.equal(resolveBookPageNumber(project,'0'),0);
+  assert.equal(resolveBookPageNumber(project,'1'),1);
+});

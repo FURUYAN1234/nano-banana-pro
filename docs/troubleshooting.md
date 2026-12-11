@@ -543,3 +543,7 @@ v7.3.5では、配置を再利用できても各コマに同じ画風の説明�
 接続確認の通信が一時的に途切れた場合は、画面を開いたまま復帰を待ちます。ローカルサービスと `manga_capabilities` は、最後の応答から3分経つと未接続と表示します。作画中に切れたときは元のジョブIDで状態を確かめてください。結果が未確定のまま同じ作画を依頼すると、画像生成が重複する可能性があります。
 
 接続から8時間を過ぎた場合や手動で停止した後、制作を再開するには、AIが `manga_connection` で新しい接続用URLを取得し、元のタブで「AI操作を許可」を押します。URLは発行から10分間有効です。
+
+### Saved-page review / 保存原稿の査読
+
+If the displayed image changes during a save, inspect the retained PNG and its history before selecting a version again. Compare reviewedImageSha256 with the PNG, then check the adjacent pages. A storage index includes covers and is independent of printed numbering. / 保存中に別の絵へ切り替わったら保存済みPNGと履歴を確認し、意図した版を選び直します。査読結果の reviewedImageSha256 と原稿を照合し、前後のページを確認します。表紙込みの通番と誌面の番号は別です。
