@@ -163,7 +163,7 @@ async function reviewBookPages({ bookPages, context, reviewPage, completed, foll
         || (followContinuity && error?.code==='BOOK_FINAL_REVIEW_SOURCE_MISSING')) {
         return { success: false, result: { completed, finalReview: { scope, status: 'incomplete', pages } }, error };
       }
-      const sourceError = ['BOOK_FINAL_REVIEW_SOURCE_MISSING','EXPORTED_PAGE_CHANGED','PAGE_VERSION_NOT_FOUND'].includes(error?.code);
+      const sourceError = ['BOOK_FINAL_REVIEW_SOURCE_MISSING','EXPORTED_PAGE_CHANGED','PAGE_VERSION_NOT_FOUND','BOOK_REVIEW_IMAGE_LIMIT'].includes(error?.code);
       pages.push({ pageId: page.id, status: 'unverified', ...(sourceError ? {code:error.code, error:error.message}
         : {error:'The saved page review did not return a valid result.'}) });
     }
