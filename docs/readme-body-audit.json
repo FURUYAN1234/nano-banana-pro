@@ -1,10 +1,10 @@
 {
-  "manualVersion": "8.5.8",
-  "manualSourceSha256": "6f22fd09b94f5238c4aeda906c1f949306a4a5993a8a8eac53efba9e012efc1b",
+  "manualVersion": "8.5.9",
+  "manualSourceSha256": "2e2e9aca32c33bb2c45ad7ee1d98681302dddcf11587c24fe8051ec84740ec61",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "181b88ea0aa4fbc744e98e301ace35da15635090e33de37f3a6c1c63da54feed"
+      "sha256": "2893453b9d2189fde31c8499f3c6fb4204276d24f3bb74b35b2556e0d05fcd22"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
@@ -16,17 +16,17 @@
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "6f2d3963ce7ac9ae2c133796f87458fa4410be302a3aa8de1dac4c079a6fb79e"
+      "sha256": "2e9fc4b6d0d6b03107bc68a2dd2d8dc847fab6029f8c084be1fdf7b6813d78e5"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "5072398475263290c1b5edf90888900c26f855f207f46a5d20ff256437f48a3f"
+      "sha256": "893c33e8fd0259ff4ed4ca15a753f05db224d0f89b26dd13504317cbf58bdbd0"
     }
   ],
-  "readmeSha256": "1a4261ee992e0af375452844cbb1ed647f5845c774410047a0d68ffb3db14e56",
-  "sourceTree": "dcd646afe94022fba9154dfed85921667040a341",
-  "publicTree": "8702c163f3c3a3cbe08e7d6eba7f6bdcae712285",
-  "packageSha256": "0f33746b2bec07f93646821daa11fae6d94f9066601c903bb003ecab23e616cf",
+  "readmeSha256": "66f526fffafa6fc2ac277c33648c588b2f3d5713c40d4e2a90e9da0d910e8b3e",
+  "sourceTree": "d4fd6a3123e156b3e5572bbdcba22e1a1af39957",
+  "publicTree": "f93f6d15a3e704cecec0686799f42cfcf0e9b3d9",
+  "packageSha256": "68a778a6d28878475e9af19608dd06b4de6160c7d9480a8fadc03f559635283f",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,13 +51,13 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-10T14:19:05.023Z",
-  "findings": "Reviewed the README headings, public links, model settings, MCP instructions, and changed drawing and save paths. Updated the free-layout sections with a diagonal or staggered layout, independent receiving panels, and review based on visible artwork. Existing installation and reference-input instructions still apply.",
-  "manualFindings": "Rebuilt the three versioned manuals and compared all page text, annotation links, page counts and bounds against the prior manuals. Inspected all changed layouts including the free-composition panel instructions and the opening pages.",
+  "reviewedAt": "2026-12-11T03:57:08.099Z",
+  "findings": "Reviewed the bilingual README, model settings, installation instructions, downloads and linked workflows. Documented how STEP3 distinguishes a silent foreground guest from ambiguous and off-screen roles. Existing cast and reference inputs remain valid.",
+  "manualFindings": "Reviewed all five guide and manual files. Rebuilt three versioned PDFs and compared page text, links and bounds with the preceding release across 89 pages. The layout instructions on page 15 now describe silent guests. Neither skill guide needs a change.",
   "pricingReview": {
-    "version": "8.5.8",
-    "checkedAt": "2026-12-10T14:19:05.023Z",
-    "sourceSha256": "5db90404454b5941c4a0cfc84d08a26d693a2aa49d96091882b601638e467fc6",
+    "version": "8.5.9",
+    "checkedAt": "2026-12-11T03:40:00.000Z",
+    "sourceSha256": "f3ce32b96465458280a8defd8f55cb33429f1660be1f3703a6268fb0ea0395c4",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://developers.openai.com/api/docs/models/gpt-6-luna",
@@ -66,10 +66,10 @@
     ],
     "findings": "Reviewed Standard pricing and distinguished it from Batch pricing. GPT-6 Luna uses $0.10 input, $0.01 cached input and $0.50 output per million tokens. GPT Image 2.6 Sunburst uses $5 text input and $1.25 cached, $8 image input, $2 cached and $30 image output per million tokens. Through December, Gemini 3.8 Flash uses $0.75 input and $3.75 output. Nano Banana 3 uses $1.50 input, $7.50 text or thinking output and $30 image output per million tokens. Standard 1K through 8K image estimates are $0.0336, $0.0504, $0.113 and $0.3402.",
     "displayedDates": {
-      "geminiImage": "2026-12-10",
-      "geminiScenario": "2026-12-10",
-      "openaiImage": "2026-12-10",
-      "openaiScenario": "2026-12-10"
+      "geminiImage": "2026-12-11",
+      "geminiScenario": "2026-12-11",
+      "openaiImage": "2026-12-11",
+      "openaiScenario": "2026-12-11"
     }
   }
 }
