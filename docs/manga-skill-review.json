@@ -1,37 +1,37 @@
 {
   "format": 1,
-  "version": "8.6.0",
-  "skillSha256": "e60c032f722d01a7ab193941558e627b91ad336c764c964ce24166ca112f5d85",
-  "reviewedSince": "2026-12-11T03:56:15.830Z",
-  "reviewedAt": "2026-12-11T08:35:17.900Z",
+  "version": "8.7.0",
+  "skillSha256": "8f4fb3dbc82000b82e0ea4b689e508130a21b1d4d78a895d297f42d5d9a7c6be",
+  "reviewedSince": "2026-12-11T08:35:17.900Z",
+  "reviewedAt": "2026-12-11T13:14:18.746Z",
   "sources": [
-    "Six-page production review and final export comparison on 2026-12-11.",
-    "Single-app and linked production skill checklists and validation results."
+    "STEP4 export trials with two different image editing providers on 2026-12-11.",
+    "Saved document inspection and feedback on separating editable strokes from shadow, tone and fill layers."
   ],
   "findings": [
     {
-      "observation": "A cover displaced the storage index. A foreground hand overlapped another actor. A cropped export differed from the editable original.",
+      "observation": "The correct visible composite can conceal a misassigned shadow or line.",
       "disposition": "updated",
-      "rule": "Compare printed folios, trace ownership across viewpoints and record the selected and delivered versions with independent evidence.",
-      "reason": "These checks apply to both one-page and multipage work."
+      "rule": "Inspect isolated materials and a crossing in a copy. Report reassembly and semantic classification separately.",
+      "reason": "Layer editing and pixel fidelity answer different questions."
     },
     {
-      "observation": "The example used a specific vehicle arrangement, page count and ending.",
+      "observation": "The two tested pages have different layer counts and numbers of strokes.",
       "disposition": "not_generalized",
-      "rule": "Choose panel count and staging from the story.",
-      "reason": "These choices belong to the individual book."
+      "rule": "Check only classes present in the image.",
+      "reason": "A fixed number would reject valid pages."
     }
   ],
   "checks": [
     {
-      "name": "Continuity and delivery records",
+      "name": "Restored layers and individual strokes",
       "result": "passed",
-      "evidence": "Both production checkers rejected 25 invalid cases each, including stale review hashes and undocumented changes. Equal panel counts, a consistent reverse viewpoint and a documented export change passed."
+      "evidence": "Two SVG, PSD and CLIP sets were saved. Both PSD and CLIP layer stacks reproduced the restored raster. One CLIP stroke moved independently of the other 1246, and a PSD ink layer moved by three pixels."
     },
     {
-      "name": "Saved page selection",
+      "name": "Production instructions",
       "result": "passed",
-      "evidence": "33 focused tests passed for page review, export identity, metadata, approval and job handling."
+      "evidence": "The bundled and installed MCP reference sections agree on layer visibility, single-line checks and limits of the pixel metric."
     }
   ]
 }

@@ -122,3 +122,27 @@ test('CLIP keeps an intentional blank balloon without adding an empty lettering 
   assert.equal(records.length, 2);
   assert.match(records[1].name, /｜形$/);
 });
+
+test('material layers reopen hidden as a group and CLIP separates guide bits from ownership', async () => {
+  const part = id => '<g id="material-' + id + '"><image x="0" y="0" width="24" height="20" xlink:href="data:image/png;base64,' + png + '"/></g>';
+  const source = items => input(true, true).replace('<g id="balloons">', '<g id="art-materials">' + items + '</g><g id="balloons">');
+  const svg = source(part(1) + part(12));
+  const {file} = buildMangaPsd(svg, transparentPreview);
+  const doc = readPsd(await file.arrayBuffer(), {useImageData: true});
+  const group = doc.children[2];
+  assert.equal(group.hidden, true);
+  assert.equal(group.name, '絵の分解（原寸）');
+  assert.deepEqual(group.children.map(layer => !!layer.hidden), [false, true]);
+  assert.deepEqual(group.children[0].imageData.data, doc.children[0].imageData.data);
+  assert.equal(doc.children[3].children.length, 1);
+  const data = Buffer.from(await buildClipPayload(svg, transparentPreview).arrayBuffer());
+  const header = JSON.parse(data.subarray(4, 4 + data.readUInt32LE(0)).toString());
+  const map = decode(data.subarray(data.length - header.materialBytes));
+  assert.equal(map.channels, 1);
+  assert.equal(map.data.length, width * height);
+  assert.ok(map.data.every(n => n === 130));
+  for (const [bad, error] of [[part(12), /透明度/], [part(0) + part(1), /重複/],
+    [part(13), /識別子/], [part(1) + part(1), /識別子/], [part(1).replace('x="0"', 'x="1"'), /範囲外/]]) {
+    assert.throws(() => buildClipPayload(source(bad), transparentPreview), error);
+  }
+});

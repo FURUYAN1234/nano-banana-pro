@@ -252,10 +252,12 @@ export function editableInk(rgba,width,height){
     let n=0;const sum=[0,0,0];
     for(const p of pixels)if(gray[p]<=cutoff){for(let k=0;k<3;k++)sum[k]+=rgba[p*4+k];n++;}
     const color=colorHex(sum.map(v=>v/n));
-    const id='width-'+(++count), samples=stroke.samples;
-    const offsets=samples.map((p,i)=>precision(Math.min(samples.length-1-.01,Math.max(.01,i)))+','+precision(p.r)).join(' | ');
-    definitions.push('<inkscape:path-effect id="'+id+'" effect="powerstroke" is_visible="true" lpeversion="1" offset_points="'+offsets+'" sort_points="true" interpolator_type="CentripetalCatmullRom" interpolator_beta="0.5" start_linecap_type="round" end_linecap_type="round" linejoin_type="bevel" miter_limit="4"/>');
-    paths.push('<path id="ink-'+count+'" transform="translate('+x+' '+y+')" fill="'+color+'" fill-rule="evenodd" inkscape:original-d="'+stroke.center+'" inkscape:path-effect="#'+id+'" d="'+stroke.outline+'"/>');
+    for (const path of Array.isArray(stroke) ? stroke : [stroke]) {
+      const id='width-'+(++count), samples=path.samples;
+      const offsets=samples.map((p,i)=>precision(Math.min(samples.length-1-.01,Math.max(.01,i)))+','+precision(p.r)).join(' | ');
+      definitions.push('<inkscape:path-effect id="'+id+'" effect="powerstroke" is_visible="true" lpeversion="1" offset_points="'+offsets+'" sort_points="true" interpolator_type="CentripetalCatmullRom" interpolator_beta="0.5" start_linecap_type="round" end_linecap_type="round" linejoin_type="bevel" miter_limit="4"/>');
+      paths.push('<path id="ink-'+count+'" transform="translate('+x+' '+y+')" fill="'+color+'" fill-rule="evenodd" inkscape:original-d="'+path.center+'" inkscape:path-effect="#'+id+'" d="'+path.outline+'"/>');
+    }
   });
   const paint=paintUnderInk(rgba,all,width,height);
   const complex=[];

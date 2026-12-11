@@ -120,6 +120,68 @@ function thin(mask, w, h) {
 }
 
 
+// A connected component with four tips may contain two through strokes.
+// Keep only a pairing whose swept bands reproduce the component. In
+// particular, a T, a loop or disconnected ink cannot qualify by angle alone.
+function crossing(mask,w,h,tips,stride) {
+  if(tips.length!==4) return null;
+  const xy=tips.map(p=>[p%stride-.5,Math.floor(p/stride)-.5]);
+  const at=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&mask[Math.floor(y)*w+Math.floor(x)];
+  function span(i,j) {
+    const [x,y]=xy[i],dx=xy[j][0]-x,dy=xy[j][1]-y,L=Math.hypot(dx,dy);
+    if(L<14) return null;
+    const nx=-dy/L,ny=dx/L;
+    const samples=[];
+    for(let k=0;k<=16;k++) {
+      const a=x+dx*k/16,b=y+dy*k/16;
+      if(!at(a,b)) return null;
+      let l=0,r=0;
+      while(l<24&&at(a+nx*l,b+ny*l)) l+=.25;
+      while(r<24&&at(a-nx*r,b-ny*r)) r+=.25;
+      samples.push({x:a,y:b,r:(l+r)/2});
+    }
+    const radius=samples.map(p=>p.r).sort((a,b)=>a-b)[6];
+    if(L<radius*8) return null;
+    const local=new Uint8Array(mask.length).fill(255);
+    let outside=0;
+    for(let p=0;p<mask.length;p++){
+      const a=p%w+.5-x,b=Math.floor(p/w)+.5-y;
+      const t=Math.min(1,Math.max(0,(a*dx+b*dy)/(L*L)));
+      if((a-t*dx)**2+(b-t*dy)**2<=radius**2) {
+        if(mask[p]) local[p]=0;
+        else outside++;
+      }
+    }
+    for(const sample of samples) sample.r=radius;
+    return {local,outside,samples};
+  }
+  let best=null,loss=Infinity;
+  const area=mask.reduce((a,b)=>a+b,0);
+  for(const [a,b,c] of [[1,2,3],[2,1,3],[3,1,2]]) {
+    const first=span(0,a),second=span(b,c);
+    if(!first||!second) continue;
+    let overlap=0,miss=0;
+    for(let p=0;p<mask.length;p++) {
+      if(!first.local[p]&&!second.local[p]) overlap++;
+      if(mask[p]&&first.local[p]&&second.local[p]) miss++;
+    }
+    const error=miss+first.outside+second.outside;
+    if(!overlap||error>area*.23||error>=loss) continue;
+    best=[first,second];loss=error;
+  }
+  if(!best) return null;
+  // Assign fringe pixels to the closer stroke to retain the exact silhouette.
+  for(let p=0;p<mask.length;p++) if(mask[p]&&best[0].local[p]&&best[1].local[p]) {
+    const d=best.map(({samples})=>{
+      const a=samples[0],b=samples.at(-1);
+      return Math.abs((p%w+.5-a.x)*(b.y-a.y)-(Math.floor(p/w)+.5-a.y)*(b.x-a.x))/Math.hypot(b.y-a.y,b.x-a.x);
+    });
+    best[Number(d[1]<d[0])].local[p]=0;
+  }
+  return best.map(({local,samples})=>({...fitStroke(samples),
+    outline:maskOutline(Uint8Array.from(local, value => Number(value === 0)), w, h)}));
+}
+
 export function pressureStroke(mask, width, height) {
   const area = mask.reduce((n,v)=>n+Number(!!v),0);
   if (area < 11 || area > 16000 || width*height > 180000) return null;
@@ -135,14 +197,16 @@ export function pressureStroke(mask, width, height) {
     return result;
   }
   const tips=[];
-  let count=0;
+  let count=0, branched=false;
   for (let p=0;p<skeleton.length;p++) {
     if (!skeleton[p]) continue;
     const degree=neighbors(p,-1).length;
-    if (!degree || degree>2) return null;
+    if (!degree) return null;
+    if (degree>2) branched=true;
     if (degree===1) tips.push(p);
     count++;
   }
+  if (branched) return crossing(mask,width,height,tips,stride);
   if (tips.length!==2 || count<8) return null;
   const route=[];
   let p=tips[0],previous=-1,total=0;

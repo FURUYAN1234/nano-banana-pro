@@ -1,3 +1,4 @@
+import { frameGeminiInput } from './balloon-edit-frame.js';
 import { generateImageWithOpenAI } from './openai.js';
 import { generateImageWithImagen } from './imagen.js';
 import { OPENAI_IMAGE_SIZE_OPTIONS, resolveOpenAIImageOption } from './openai-image-settings.js';
@@ -31,10 +32,11 @@ export function balloonRemovalInstruction({ width, height, regions }, nativeMask
 
 // The worker handles pixels. Provider credentials stay in the app's existing API session.
 export async function editBalloonBackground(input, { provider, quality, signal }) {
-  const source = await asDataUrl(input.source);
+  const framed = provider === 'gemini' ? await frameGeminiInput(input) : input;
+  const source = await asDataUrl(framed.source);
   signal.throwIfAborted();
   const openAI = provider === 'openai';
-  const prompt = balloonRemovalInstruction(input, openAI);
+  const prompt = balloonRemovalInstruction(framed, openAI);
   const options = openAI ? resolveOpenAIImageOption(quality) : null;
   const sourceSize = `${input.width}x${input.height}`;
   const size = OPENAI_IMAGE_SIZE_OPTIONS.some(item => item.value === sourceSize) ? sourceSize : 'auto';
@@ -42,7 +44,7 @@ export async function editBalloonBackground(input, { provider, quality, signal }
     ? await generateImageWithOpenAI(prompt, () => {}, {
       quality, size, signal, imageInputs: [{ image_url: source }], editMask: input.mask
     })
-    : await generateImageWithImagen(prompt, () => {}, [source, await asDataUrl(input.guide)], { signal });
+    : await generateImageWithImagen(prompt, () => {}, [source, await asDataUrl(framed.guide)], { signal, aspectRatio: framed.aspectRatio });
   signal.throwIfAborted();
   if (response.usedModel !== (options?.model ?? GEMINI_IMAGE_MODEL)) {
     throw new Error('画像編集の応答モデルが選択したモデルと一致しません。');
@@ -51,8 +53,9 @@ export async function editBalloonBackground(input, { provider, quality, signal }
   const binary = atob(response.base64Img.replace(/\s+/g, ''));
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const edited = new Blob([bytes], { type: response.mimeType || 'image/png' });
   return {
-    image: new Blob([bytes], { type: response.mimeType || 'image/png' }),
+    image: openAI ? edited : await framed.restore(edited),
     model: response.usedModel,
     quality: options?.quality,
     requestId: response.requestId

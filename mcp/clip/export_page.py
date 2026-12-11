@@ -51,6 +51,20 @@ def read_page(stream):
                 raise ValueError("invalid-image")
             rgba = np.asarray(image.convert("RGBA"))
         yield width, height, name, left, top, rgba
+    material_size = manifest.get("materialBytes", 0)
+    if type(material_size) is not int or not 0 <= material_size <= width*height*2 + 65536:
+        raise ValueError("invalid-image")
+    materials = None
+    if material_size:
+        encoded = stream.read(material_size)
+        if len(encoded) != material_size:
+            raise ValueError("invalid-image")
+        with Image.open(io.BytesIO(encoded), formats=("PNG",)) as image:
+            if image.size != (width, height) or image.mode != "L":
+                raise ValueError("invalid-image")
+            materials = np.asarray(image)
+            if np.any((materials & 127) > 12):
+                raise ValueError("invalid-image")
     size = manifest["productionBytes"]
     if type(size) is not int or not 0 <= size <= 2_000_000:
         raise ValueError("invalid-image")
@@ -59,7 +73,7 @@ def read_page(stream):
         raise ValueError("invalid-image")
     if production:
         json.loads(production)
-    return production
+    return production, materials
 
 
 METADATA_NAME = "制作情報（FURU・非表示）"
@@ -117,7 +131,7 @@ def export_page(source, destination):
             try:
                 _, _, layer_name, x, y, pixels = next(records)
             except StopIteration as end:
-                production = end.value
+                production, materials = end.value
                 break
             h, w = pixels.shape[:2]
             canvas = np.zeros_like(art)
@@ -125,6 +139,24 @@ def export_page(source, destination):
             below = document.add_raster_layer(layer_name, canvas, below=below)
             expected_layers.append(layer_name)
         original = document.add_raster_layer(name, art, below=below)
+        if materials is not None:
+            owners = materials & 127
+            if not np.array_equal(owners > 0, art[:, :, 3] > 0):
+                raise ValueError("invalid-image")
+            labels = ("用紙", "主線", "黒ベタ", "網点トーン", "ハッチング", "濃淡トーン",
+                      "保留・細部", "基本色", "1影", "2影", "ハイライト", "色トレス線", "影の境界線")
+            parent = original
+            for index in range(len(labels)-1, -1, -1):
+                selection = materials >= 128 if index == 12 else owners == index + 1
+                if not selection.any():
+                    continue
+                canvas = np.zeros_like(art)
+                canvas[selection] = (62, 110, 245, 255) if index == 12 else art[selection]
+                label = "分解｜" + labels[index]
+                parent = document.add_raster_layer(label, canvas, below=parent)
+                document.set_layer_props(parent, visible=False)
+                expected_layers.append(label)
+            del owners, materials
         gray = np.asarray(Image.fromarray(art).convert("L"), dtype=np.int16)
         alpha = np.minimum(np.clip((192 - gray) * 3, 0, 255).astype(np.uint8), art[:, :, 3])
         lines, residual = split_ink(alpha)

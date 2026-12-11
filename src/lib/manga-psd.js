@@ -144,6 +144,50 @@ function readBalloon(bubble, byId) {
   return {body: byId(groups, id + '-body'), lettering: byId(groups, id + '-lettering')};
 }
 
+
+// Read only the named, cropped PNG layers emitted by the manga worker.
+// Older SVGs have no such group and retain their original export layout.
+function* readMaterials(groups,width,height) {
+  const group=groups.find(node=>node.getAttribute('id')==='art-materials');
+  if(!group)return;
+  const seen=new Set();
+  for(const part of elements(group)){
+    const id=Number(/^material-([0-9]+)$/.exec(part.getAttribute('id'))?.[1]);
+    const image=elements(part)[0];
+    if(!Number.isInteger(id)||id>12||seen.has(id)||image?.localName!=='image')throw Error('分解レイヤーの識別子が不正です。');
+    seen.add(id);
+    const [left,top,w,h]=['x','y','width','height'].map(key=>Number(image.getAttribute(key)));
+    if(![left,top,w,h].every(Number.isInteger)||left<0||top<0||w<1||h<1||left+w>width||top+h>height)
+      throw Error('分解レイヤーの位置が原稿の範囲外です。');
+    yield {id,layer:{name:nameOf(part),left,top,hidden:id===12,imageData:rasterImage(image,w,h)}};
+  }
+}
+
+// A single byte per pixel avoids transferring a stack of full-size bitmaps
+// to the native process. Zero is transparent. Bit 7 marks the optional guide.
+function clipMaterials(groups,base){
+  const {width,height}=base;
+  let map;
+  for(const {id,layer} of readMaterials(groups,width,height)){
+    map??=new Uint8Array(width*height);
+    const {left,top,imageData:{width:w,height:h,data}}=layer;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      if(!data[4*(y*w+x)+3])continue;
+      const i=(y+top)*width+x+left;
+      if(id===12)map[i]|=128;
+      else {
+        if(map[i]&127)throw Error('分解画像の画素に重複があります。');
+        map[i]|=id+1;
+      }
+    }
+  }
+  if(!map)return new Uint8Array();
+  for(let i=0;i<map.length;i++){
+    if(Boolean(map[i]&127)!==Boolean(base.data[4*i+3]))throw Error('原寸画像と分解層の透明度が一致しません。');
+  }
+  return encodePng({width,height,depth:8,channels:1,data:map});
+}
+
 export function buildClipPayload(source, render) {
   const {root, width, height, groups, byId, base} = readLayeredPage(source);
   const production = readProductionMetadataFromSvg(root);
@@ -167,11 +211,12 @@ export function buildClipPayload(source, render) {
     depth: 8, channels: 4,
   }));
   const records = renders.map(({name, left, top}, i) => ({name, left, top, bytes: images[i].byteLength}));
-  const manifest = new TextEncoder().encode(JSON.stringify({width, height, records, productionBytes: production ? new TextEncoder().encode(serializeGeneratedImageMetadata(production)).length : 0}));
+  const materials = clipMaterials(groups, base);
+  const manifest = new TextEncoder().encode(JSON.stringify({width, height, records, ...(materials.length && {materialBytes: materials.length}), productionBytes: production ? new TextEncoder().encode(serializeGeneratedImageMetadata(production)).length : 0}));
   const header = new DataView(new ArrayBuffer(4));
   header.setUint32(0, manifest.byteLength, true);
   const record = production ? new TextEncoder().encode(serializeGeneratedImageMetadata(production)) : new Uint8Array();
-  return new Blob([header.buffer, manifest, ...images, record], {type: 'application/vnd.furu.clip-layers'});
+  return new Blob([header.buffer, manifest, ...images, materials, record], {type: 'application/vnd.furu.clip-layers'});
 }
 
 // This consumes the verified SVG from the same save session. Each vector source
@@ -219,15 +264,27 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
   onProgress('PSDを書き出し中');
   const balloons = {name: 'フキダシ（ベクター）', children: bubbles, opened: false};
   const imageResources = production ? {xmpMetadata: productionMetadataXmp(production)} : undefined;
-  const bytes = writePsdUint8Array({width, height, imageData: composite, children: [paper, vectors, balloons], linkedFiles, imageResources},
+  const parts=Array.from(readMaterials(groups,width,height),entry=>entry.layer);
+  const children=[paper,vectors];
+  if(parts.length)children.push({name:'絵の分解（原寸）',hidden:true,opened:false,children:parts});
+  children.push(balloons);
+  const bytes = writePsdUint8Array({width, height, imageData: composite, children, linkedFiles, imageResources},
     {noBackground: true, invalidateTextLayers: true});
   onProgress('PSDのレイヤーと原寸を検査中');
   const check = readPsd(bytes, {skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true, skipLinkedFilesData: true});
   if (production && (!check.imageResources?.xmpMetadata ||
     serializeGeneratedImageMetadata(readProductionMetadataFromXmp(check.imageResources.xmpMetadata)) !== serializeGeneratedImageMetadata(production)))
     throw Error('PSDの制作情報を生成時の記録と照合できませんでした。');
-  const [baseCheck, vectorCheck, balloonCheck] = check.children || [];
-  if (check.width !== width || check.height !== height || check.children?.length !== 3 || !baseCheck || baseCheck.hidden ||
+  const [baseCheck, vectorCheck] = check.children || [];
+  const balloonCheck = check.children?.at(-1);
+  if(parts.length){
+    const group=check.children?.[2];
+    if(!group?.hidden || group.children?.length!==parts.length || parts.some((p,i)=>{
+      const item=group.children[i];
+      return item.name!==p.name || Boolean(item.hidden)!==p.hidden || item.left!==p.left || item.top!==p.top;
+    }))throw Error('PSDの分解レイヤーの名前、表示状態、位置を確認できませんでした。');
+  }
+  if (check.width !== width || check.height !== height || check.children?.length !== children.length || !baseCheck || baseCheck.hidden ||
     !vectorCheck?.hidden || balloonCheck?.hidden || balloonCheck?.children?.length !== bubbles.length ||
     vectorCheck.children?.length !== objects.length || (check.linkedFiles || []).length !== linkedFiles.length ||
     (vectorCheck.children || []).some((layer, index) => layer.placedLayer?.type !== 'vector' ||

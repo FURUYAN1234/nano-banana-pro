@@ -27,6 +27,68 @@ def skeleton_graph(skeleton):
     return graph
 
 
+def resolve_crossings(graph, distance):
+    """Collapse a shared neck only if two independent through-lines explain it."""
+    for start in list(graph):
+        if len(graph.get(start, ())) != 3:
+            continue
+        for link in graph[start][:]:
+            neck = [start, link]
+            while len(neck) < 64 and len(graph[neck[-1]]) == 2:
+                a, b = graph[neck[-1]]
+                neck.append(b if a == neck[-2] else a)
+            end = neck[-1]
+            if end <= start or len(graph[end]) != 3:
+                continue
+            arms = []
+            for node, inward in ((start, link), (end, neck[-2])):
+                for first in graph[node]:
+                    if first == inward:
+                        continue
+                    ray = [node, first]
+                    while len(ray) < 15 and len(graph[ray[-1]]) == 2:
+                        a, b = graph[ray[-1]]
+                        ray.append(b if a == ray[-2] else a)
+                    arms.append(ray)
+            if min(map(len, arms)) < 9 or len({p for ray in arms for p in ray[1:]} | set(neck)) != sum(len(ray)-1 for ray in arms)+len(neck):
+                continue
+            center = neck[len(neck)//2]
+            offsets = np.array([ray[-1] for ray in arms], float) - center
+            unit = offsets / np.linalg.norm(offsets, axis=1)[:, None]
+            radii = np.array([distance[ray[-1]] for ray in arms])
+            if len(neck) > 32 * np.median(radii) or unit[0] @ unit[1] < -0.55 or unit[2] @ unit[3] < -0.55:
+                continue
+            # Check direction and ink support away from the ambiguous neck.
+            valid = True
+            for i, ray in enumerate(arms):
+                delta = np.subtract(ray[-1], ray[3])
+                if delta @ unit[i] < 0.94 * np.linalg.norm(delta):
+                    valid = False
+                    break
+                yy, xx = np.rint(np.linspace(center, ray[4], len(neck)+8)).astype(int).T
+                if np.min(distance[yy, xx]) < 1:
+                    valid = False
+                    break
+            if not valid:
+                continue
+            pairs = min((((0,2),(1,3)), ((0,3),(1,2))),
+                        key=lambda pairs: sum(unit[i] @ unit[j] for i,j in pairs))
+            if any(unit[i] @ unit[j] > -0.97 or min(radii[i],radii[j]) < 0.55 * max(radii[i],radii[j])
+                   for i,j in pairs):
+                continue
+            for point in neck:
+                del graph[point]
+            graph[center] = []
+            for ray in arms:
+                for point in ray[1:4]:
+                    del graph[point]
+                graph[ray[4]].remove(ray[3])
+                graph[ray[4]].append(center)
+                graph[center].append(ray[4])
+            distance[center] = np.median(radii)
+            break
+
+
 def direction(graph, distance, joint, neighbor):
     previous, current = joint, neighbor
     for _ in range(4):
@@ -50,6 +112,18 @@ def pair_edges(graph, distance):
             continuation[a, node], continuation[b, node] = b, a
             continue
         tangents = {link: direction(graph, distance, node, link) for link in links}
+        if len(links) == 4:
+            # Pair jointly. At a shallow X both individual alternatives look straight.
+            def cost(pair):
+                a, b = (tangents[k] for k in pair)
+                return 1 + a[0]*b[0] + a[1]*b[1] + 0.15 * abs(a[2]-b[2])/max(a[2],b[2])
+            a, b, c, d = links
+            choices = (((a,b),(c,d)), ((a,c),(b,d)), ((a,d),(b,c)))
+            best = min(choices, key=lambda pairs: sum(map(cost,pairs)))
+            if max(map(cost,best)) < 0.18:
+                for a, b in best:
+                    continuation[a, node], continuation[b, node] = b, a
+                continue
         candidates = []
         for a, b in combinations(links, 2):
             ay, ax, ar = tangents[a]
@@ -157,11 +231,18 @@ def split_ink(alpha):
     """Return stroke (x, y, radius) arrays and the residual alpha on the original grid."""
     ink = np.pad(alpha >= 64, 1)
     distance = ndi.distance_transform_edt(ink)
-    limit = max(4, min(12, round(min(alpha.shape) / 180)))
+    # Only ink ridges vote. Adding a blank border cannot affect the radius.
+    peaks = distance[(distance >= 1) & (distance == ndi.maximum_filter(distance, size=3))]
+    typical = float(np.median(peaks)) if peaks.size else 1
+    limit = max(4, min(18, round(1.25 * typical)))
+    # Keep the boundary of a solid with internal white cuts intact.
+    filled = ndi.binary_fill_holes(ink)
+    if not np.array_equal(filled, ink) and typical >= 3:
+        limit = max(4, min(limit, int(np.percentile(peaks, 15)) + 1))
     thick_core = distance > limit + 1
     if thick_core.any():
         core_distance = ndi.distance_transform_edt(~thick_core)
-        holes, count = ndi.label(ndi.binary_fill_holes(ink) & ~ink)
+        holes, count = ndi.label(filled & ~ink)
         if count:
             # Estimate the silhouette of a solid with small enclosed cutouts.
             # The original cutout pixels are still excluded from the raster.
@@ -184,6 +265,7 @@ def split_ink(alpha):
         raise ValueError("ink-too-complex")
 
     graph = skeleton_graph(skeleton)
+    resolve_crossings(graph, distance)
     continuation = pair_edges(graph, distance)
     residual = alpha.copy()
     strokes = []
@@ -196,8 +278,27 @@ def split_ink(alpha):
             continue
         region, predicted = paint_path(points, alpha.shape)
         count = np.count_nonzero(predicted)
-        if not count or np.count_nonzero(predicted & (alpha[region] < 32)) > max(3, 0.18 * count):
+        if not count:
             continue
+        spill = np.count_nonzero(predicted & (alpha[region] < 32))
+        if spill > max(3, 0.18 * count):
+            # Retry only the rejected path, shrinking the radii at samples
+            # whose neighbourhood cannot support the first reconstruction.
+            refined = points.copy()
+            for k, (x, y, radius) in enumerate(points):
+                r = int(np.ceil(radius))
+                patch = alpha[max(0,int(y)-r):int(y)+r+1, max(0,int(x)-r):int(x)+r+1]
+                if patch.size and np.count_nonzero(patch < 32) > patch.size * .25:
+                    refined[k, 2] = max(.5, radius - .35)
+            if np.array_equal(refined, points):
+                continue
+            new_region, new_mask = paint_path(refined, alpha.shape)
+            new_count = np.count_nonzero(new_mask)
+            new_spill = np.count_nonzero(new_mask & (alpha[new_region] < 32))
+            if (not new_count or new_spill >= spill or new_spill > max(3, .18 * new_count)
+                    or new_count - new_spill < .85 * (count - spill)):
+                continue
+            points, region, predicted, count = refined, new_region, new_mask, new_count
         owned = predicted & ~protect[region] & (residual[region] > 0)
         if np.count_nonzero(owned) < 0.5 * count:
             continue

@@ -105,14 +105,20 @@ test('registration keeps matched pixels and recovers a shifted page outside the 
   assert.throws(()=>registerBackground(original,art(w,h,48),blocked,w,h),/位置/);
 });
 
-test('an isolated taper can be edited, intersecting branches retain a filled outline',()=>{
+test('an isolated taper can be edited, verified crosses retain two through strokes while T branches keep their outline',()=>{
   const w=76,h=40,mask=new Uint8Array(w*h),cross=new Uint8Array(w*h);
   for(let x=6;x<69;x++)for(let y=0;y<h;y++){
     if(Math.abs(y-20)<=1+Math.floor((31-Math.abs(x-37))/7))mask[y*w+x]=1;
     if(Math.abs(y-20)<=1 || Math.abs(x-38)<=1)cross[y*w+x]=1;
   }
   assert.ok(pressureStroke(mask,w,h)?.samples.length>2);
-  assert.equal(pressureStroke(cross,w,h),null);
+  const pair=pressureStroke(cross,w,h);
+  assert.equal(pair.length,2);
+  assert.ok(pair.every(line=>line.samples.length>=3 && line.outline && line.center));
+  const tee=cross.slice();
+  tee.fill(0,0,18*w);
+  assert.equal(pressureStroke(tee,w,h),null);
+  assert.ok(maskOutline(tee,w,h).length>0);
   assert.ok(maskOutline(cross,w,h).length>0);
 });
 

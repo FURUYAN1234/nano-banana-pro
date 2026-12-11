@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.6.0** / 現在のソース版: **v8.6.0**
+> Current source version: **v8.7.0** / 現在のソース版: **v8.7.0**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -710,7 +710,7 @@ Select a finished page in STEP4. The SVG button sits directly below PNG and show
 | Layer / レイヤー | Editing in Inkscape / Inkscapeでの操作 |
 | --- | --- |
 | Raster artwork / 絵のラスターレイヤー | Hide the balloons to see the full-resolution painting. The selected image AI draws the hidden areas. Pixels outside the edit mask retain the source artwork. / フキダシを非表示にすると原寸の絵を確認できます。隠れていた部分は選択中の画像AIが周囲から推定して描き足します。マスクの外には元絵の画素を使います。 |
-| Vector artwork / 絵のベクターレイヤー | Hide the raster and show this layer. Select a fill to change its color. The node tool edits shapes, and PowerStroke controls adjust local width on suitable lines. Intersections and complex strokes use editable filled outlines. / ラスターを隠して、このレイヤーを表示します。「塗り」では色面を、「線」では形を編集できます。中心線を推定できた線はPowerStrokeの制御点で途中の太さを変更できます。複雑な交点を含む線は塗りの輪郭として編集します。 |
+| Vector artwork / 絵のベクターレイヤー | Hide the raster and show this layer. Select a fill to change its color. The node tool edits shapes, and PowerStroke controls adjust local width on suitable lines. Ambiguous intersections and complex strokes retain editable outlines. / ラスターを隠して、このレイヤーを表示します。「塗り」では色面を、「線」では形を編集できます。中心線を推定できた線はPowerStrokeの制御点で途中の太さを変更できます。複雑な交点を含む線は塗りの輪郭として編集します。 |
 | Vector balloons / フキダシのベクターレイヤー | Move each balloon with its tail and lettering. To type new dialogue in a matched balloon, hide its printed glyphs and show its editable text. Other balloons preserve their lettering as paths. / 1個ずつ、しっぽと台詞ごと移動できます。台本と照合できた台詞を打ち替えるときは「印刷字形」を隠し、「編集用テキスト」を表示します。照合できなかった文字も字形のパスで残ります。 |
 
 ### Save and edit a CLIP document in Clip Studio Paint / クリスタで編集できるCLIPを保存
@@ -727,7 +727,33 @@ If the image service invents a face entirely behind a balloon, the browser uses 
 
 When you start the Windows edition with its launcher, the app writes the file to your Windows Downloads folder and confirms the write before reporting that the file was saved. On the public web app the browser handles the download. Check its download list for the transfer and destination. While the prepared file is available, use the download-again link beside its filename to save it at no additional API cost. During SVG, PSD or CLIP preparation, other editing and generation controls are locked. Use Emergency Stop in the top bar to cancel the remaining work. A request the provider has already accepted may still be billed. On the web app, manage a transfer already handed to the browser in its download list. / Windowsのローカル配布版をランチャーから起動した場合は、保存ボタンを一度押すとWindowsの「ダウンロード」に書き込みます。アプリが書き込みを確認してから保存完了を表示します。公開Web版で「ダウンロードを要求しました」と出たら、ブラウザーのダウンロード一覧で転送状況と保存先を確認できます。保存先や確認画面はブラウザーの設定に従います。画面にはファイル名と「SVGを再ダウンロード（追加料金なし）」または「PSDを再ダウンロード（追加料金なし）」のリンクが残ります。ここから準備済みのファイルをもう一度保存できます。SVG・PSD・CLIPの準備中はほかの編集・生成操作がロックされます。途中で止めるには上部の「緊急停止」を押します。APIがすでに受理した処理には料金がかかる場合があります。公開Web版でブラウザーに引き渡した後の転送は、ダウンロード一覧で操作します。
 
-**Editable variable-width vector lines / 筆圧のような強弱を編集できるベクター線**　The exporter estimates width from the visible ink in the PNG. Inkscape lets you move an entire fitted stroke, bend its centerline and adjust its width at individual points using PowerStroke. Intersections retain outline nodes. Original tablet pressure readings are unavailable in this workflow. / PNGに描かれた線の太さから、Gペンの入り抜きのような強弱を推定します。Inkscapeでは、中心線が取れた一本を移動し、途中の点を動かして曲げ、その位置だけ太くできます。交差部分は外周の点で編集します。描いたときの筆圧値は復元できません。
+**Separate crossed lines and edit shadows / 交差線と影を個別に編集する**
+
+In STEP4 save a copy, then hide the original raster. In SVG or PSD show the full-size material group. In CLIP show the layers prefixed with 分解｜. Inspect the ink, solid black, halftone dots, hatching, base colors, two shadow levels, highlights and colored lines at native resolution. Empty classes are omitted. Leave the shadow-edge guide hidden for normal viewing. / STEP4で複製を保存して原寸の絵を隠し、SVG・PSDの「絵の分解（原寸）」か、CLIPの「分解｜」で始まる層を表示します。白黒なら主線、黒ベタ、網点、ハッチング、カラーなら基本色、1影、2影、ハイライト、色トレス線などを原寸で見比べます。空の層は省略します。「影の境界線」は塗り直しのガイドなので、通常は非表示にします。
+
+For a single stroke in CLIP, hide the material layers and turn on the editing underlay and pen layer. Select one branch just before the crossing with the Object tool. Work on a copy and check the neighboring line after saving. / クリスタで線を直すときは分解層を隠し、「編集用の下絵」と「編集用のペン線」を表示します。オブジェクトツールで交点の少し手前を選び、片方を曲げて、もう一方の線が残るか保存後にも確かめます。
+
+For a four-way CLIP junction, compare the three possible pairings of outward unit tangents t and estimated radii r. Minimize the sum of pair costs. Accept only if both costs are below 0.18. Ambiguous ink stays in the underlay. / CLIPの四差路では外向きの単位接線 t と推定半径 r を使い、次のコストの合計が最小になる組を3通りから選びます。両方のコストが0.18未満のときだけ接続します。向かい合う同じ太さの線なら内積は−1でコストは0です。判断が難しい部分は下絵に残します。
+
+```math
+c_{ij}=1+t_i\cdot t_j+0.15\frac{|r_i-r_j|}{\max(r_i,r_j)}
+```
+
+Color classification uses luminance Y and nearby color frequencies. A color present n₀ times in the center cell receives three times that weight, with one vote per occurrence in the eight neighbors. / 色分類は輝度 Y と近くの色の出現回数を使います。中心区画の出現数 n₀ に3倍の重みを付け、周囲8区画の票を足すので、同じ色でも背景や服の周囲で役割が変わることがあります。
+
+```math
+Y=(54R+183G+19B)/256,\quad V=3n_0+\sum_{k=1}^{8}n_k
+```
+
+The check compares the restored art I without balloons with the raster layers recombined as J, excluding the guide. It counts pixels whose largest RGB error exceeds eight levels and checks alpha separately. A zero count cannot validate the inferred labels. / 「分解した層と再合成の検査」ではフキダシの裏を補った絵 I と、ガイドを除いて素材を重ねた絵 J を比較します。RGBのどれかが8階調を超えて違う画素を数え、透明度も別に検査します。0画素でも、髪の黒と服の影を取り違えている可能性はあります。
+
+```math
+N_8=\sum_p\mathbf{1}\left[\max_{c\in\{R,G,B\}}|I_c(p)-J_c(p)|>8\right]
+```
+
+The analysis runs locally using techniques adapted from AI Tracer Nazori-kun v1.0.0. Restoring hidden art uses a billable image API. The three formats can reuse the restoration for the same page and settings. / AIトレーサー なぞり君 v1.0.0の解析を応用し、線と色は端末内で分解します。隠れた絵を新たに補う場合は画像編集APIに料金がかかります。同じ原稿と設定なら復元結果を3形式で共用できます。
+
+**Editable variable-width vector lines / 筆圧のような強弱を編集できるベクター線**　The exporter estimates width from the visible ink in the PNG. Inkscape lets you move an entire fitted stroke, bend its centerline and adjust its width at individual points using PowerStroke. Suitable crossings split into editable strokes. Other crossings retain outline nodes. Original tablet pressure readings are unavailable in this workflow. / PNGに描かれた線の太さから、Gペンの入り抜きのような強弱を推定します。Inkscapeでは、中心線が取れた一本を移動し、途中の点を動かして曲げ、その位置だけ太くできます。分離できた交差線は個別に、複雑な交点は外周の点で編集します。描いたときの筆圧値は復元できません。
 
 CLIP STUDIO PAINT handles SVG paths differently. To edit a centerline there, export the transparent ink layer at original size in Inkscape and convert that raster layer to a vector layer in CLIP STUDIO PAINT. / クリスタで中心線を編集するには、Inkscapeで「線」だけを原寸の透明PNGに書き出し、クリスタの「レイヤーの変換」でベクターレイヤーを選びます。
 
@@ -1224,6 +1250,10 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.7.0 (2026-12-11)
+
+STEP4 can separate crossed ink and export editable tone and color layers in SVG, PSD and CLIP. A reconstruction check reports pixel differences. The Gemini restoration step pads the temporary edit canvas and maps the result back to the original page. / STEP4で交差線を扱いやすくし、トーンや色を分けたSVG・PSD・CLIPを保存できます。再合成した絵との差を画素数で表示します。Geminiでフキダシの裏を補うときは編集用の余白を設け、元のページ座標へ戻します。
 
 ### v8.6.0 (2026-12-11)
 

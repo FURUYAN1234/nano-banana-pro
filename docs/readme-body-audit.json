@@ -1,32 +1,32 @@
 {
-  "manualVersion": "8.6.0",
-  "manualSourceSha256": "64f43af977d51e16ab2929558b39fdf6b7acc4a87c2aaa9d7cb7f5c99fe29538",
+  "manualVersion": "8.7.0",
+  "manualSourceSha256": "ba5d40b759ab633f8417a398bae9ab7059319ec168c73a14639c27224ce80afb",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "cc9dbd1236debda11d54783a25fb776258f7dd41420d8000159639cbcf1e7ea1"
+      "sha256": "c1800980acee7a18df2b4aba69453fae5810bb039c8b58ca367ed53af4b25c81"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "04c2cef2d77dbc31b9aa0c49d3b36e6f8cf9f73c8c87d57efce1ce29022fabad"
+      "sha256": "15fde265e390f8fdd6fd9f555dd7af83f75fbdebb423be213b2bb387766f07eb"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "722630e87c4d9e1a88492104abc76c881e7f529b433403b5e72184419fc477ce"
+      "sha256": "2972a6647d7316dcd2172b254e32fdc7ae279fc0fe67e4fb7226a09d6a0a511d"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "0f08c48c7cab20e8ed62b4a138d5c1d365a90bab876a9cb7105c165a2f3e9e4a"
+      "sha256": "ea069a098056ee29d3d23ee2cc9a616e4ec031648237c00da38bf2bb91005452"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "e230512fa2597977e0dcb9d8e7c96d16c73460f28d5276e3ca5aea838097ee9f"
+      "sha256": "b0d448766c953e3e31061d7fac2aaa1f65f8fad29a6eeaeee7d46e1b131314de"
     }
   ],
-  "readmeSha256": "31dd43311fc37d49923b0d625fde8cabbd31952c2dfbcf74cc24aba3fb78b6a5",
-  "sourceTree": "77ea7e5b6d3af54f7107b2ee0ba942f45db6973f",
-  "publicTree": "4ef39319321634c26b5c28d4bc914afc4706b59e",
-  "packageSha256": "b061ede3319c303f45f385cfc838e7967153b6573133fee35304f1ee727e20b6",
+  "readmeSha256": "41ab459be0d8fb86891d81f242df24cf61cb1e39a5165e10006b552961f9e536",
+  "sourceTree": "e0361c22dca6545fdf671a522b3cab3b05d2f2a0",
+  "publicTree": "5727212485c9cdd59589ed017f2494285d6130c6",
+  "packageSha256": "35bad111fc6e8ad551e0afba384227829c4b28aaaccce5de71dfdb474310e048",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,12 +51,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-11T09:15:12.305Z",
-  "findings": "Compared all existing sections, links and code examples against the preceding README. Preserved the existing workflow links. Added saved-page selection, printed numbering, visible transfer evidence and final export checks in English and Japanese. Reviewed the additional OpenAI saved-page comparisons, unchanged full-resolution inputs and cost notice in both languages.",
-  "manualFindings": "Rebuilt the five PDF files. Checked all 102 pages for text, version, bounds and link retention. Reviewed the rendered changes, including page 55 of the operation manual and the delivery steps of both skill guides.",
+  "reviewedAt": "2026-12-11T13:14:18.746Z",
+  "findings": "Reviewed the STEP4 save instructions against SVG, PSD and CLIP. Corrected two blanket statements about intersections. Added instructions for hidden groups, guides, paid restoration and local processing, with equations and limits. All existing top-level sections, links, images and code samples remain in order.",
+  "manualFindings": "Reviewed all 103 pages across five v8.7.0 PDFs using rendered sheets, text, page bounds and links. Compared the 102 retained pages with the previous edition after normalizing versions and page totals. The operation manual adds page 59 on individual strokes, material visibility, paid restoration and the eight-level pixel check.",
   "pricingReview": {
-    "version": "8.6.0",
-    "checkedAt": "2026-12-11T08:15:00Z",
+    "version": "8.7.0",
+    "checkedAt": "2026-12-11T12:49:00Z",
     "sourceSha256": "f3ce32b96465458280a8defd8f55cb33429f1660be1f3703a6268fb0ea0395c4",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",

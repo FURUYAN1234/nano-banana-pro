@@ -48,6 +48,7 @@ export default function LayeredSvgSaveButton({
   const status = report?.identity === identity ? report : idle;
   const downloads = ready?.identity === identity && ready.outputIdentity === outputIdentity ? ready.downloads : {};
   const psd = downloads.psd;
+  const separation = Object.values(downloads).find(item => item.separation)?.separation;
   const running = status.kind === 'working';
   const localOutput = getLocalLayeredOutput();
   const outputKey = (embedProduction ? 'tagged:' : 'plain:') + (historyItem?.id ?? source);
@@ -99,7 +100,8 @@ export default function LayeredSvgSaveButton({
       if (!retained && (!page.file || page.outputIdentity !== outputIdentity)) {
         const metadata = embedProduction && await prepareGeneratedImageProductionMetadata({...historyItem, img: source}, appVersion, signal);
         const workerUrl = new URL(import.meta.env.BASE_URL + 'svg-export/manga-svg-worker.mjs', document.baseURI);
-        if (!page.rawFile) page.rawFile = (await prepareLayeredSvg({
+        if (!page.rawFile) {
+          const prepared = await prepareLayeredSvg({
           source, expected, workerUrl, signal, onProgress,
           editBackground: async input => {
             if (!page.edit) {
@@ -109,7 +111,10 @@ export default function LayeredSvgSaveButton({
             }
             return page.edit;
           },
-        })).file;
+          });
+          page.rawFile = prepared.file;
+          page.separation = prepared.separation;
+        }
         signal.throwIfAborted();
         const taggedFile = metadata ? await attachProductionMetadataToSvg(page.rawFile, metadata)
           : await removeMetadataFromLayeredSvg(page.rawFile);
@@ -139,7 +144,7 @@ export default function LayeredSvgSaveButton({
         const file = {psd: page.psd?.file, clip: page.clip, svg: page.file}[format];
         const filename = createGeneratedImageNames({...historyItem, img: source}).filename.replace(/\.png$/i, '.' + format);
         page.downloads[format] = {
-          file, url: URL.createObjectURL(file), filename, embedProduction,
+          file, url: URL.createObjectURL(file), filename, embedProduction, separation: page.separation,
           ...(format === 'psd' && {balloonCount: page.psd.balloonCount, editableTextCount: page.psd.editableTextCount}),
         };
       }
@@ -209,6 +214,12 @@ export default function LayeredSvgSaveButton({
         {' '}{item.savedFilename || item.filename}
       </p>;
     })}
+    {separation && <details className="manga-psd-open-help">
+      <summary>分解した層と再合成の検査（{separation.layers.length}層）</summary>
+      <p>{separation.layers.join('、')}</p>
+      <p>フキダシを外した絵の{separation.pixels.toLocaleString('ja-JP')}画素のうち、再合成後のRGB差が8階調を超えたのは{separation.changed}画素です。色が一致しても線や影の分類は推定です。</p>
+      <p>原寸の絵を隠し、SVG・PSDでは「絵の分解（原寸）」を、CLIPでは「分解｜」の各層を表示します。「影の境界線」は任意のガイドです。</p>
+    </details>}
     <p>線の太さの推定とSVG・PSD・CLIPへの変換は端末内で行います（API不要）。
     フキダシの裏を新しく描き足すときだけ、{provider === 'openai' ? resolveOpenAIImageOption(quality).label : 'Gemini'}の画像編集APIを使います（有料）。
     背景に生じた透明な欠けや新しい顔を端末内で補完し、結果を検査します。同じ原稿・設定では、SVG・PSD・CLIPが復元画像を共用します。

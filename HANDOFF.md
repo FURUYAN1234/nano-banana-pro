@@ -1,3 +1,9 @@
+# v8.7.0 release candidate
+
+STEP4 can separate crossed ink and export editable tone and color layers in SVG, PSD and CLIP. A reconstruction check reports pixel differences. The Gemini restoration step pads the temporary edit canvas and maps the result back to the original page. / STEP4で交差線を扱いやすくし、トーンや色を分けたSVG・PSD・CLIPを保存できます。再合成した絵との差を画素数で表示します。Geminiでフキダシの裏を補うときは編集用の余白を設け、元のページ座標へ戻します。
+
+Two API-assisted pages (762 × 1078 and 2240 × 3168) exported in all three formats. Both had N₈ = 0. The CLIP documents contained 1,247 and 3,111 editable strokes. These counts describe these pages only. / GeminiとOpenAIの画像編集APIを使った2ページ（762×1078、2240×3168）で3形式を保存し、いずれも N₈ = 0 でした。CLIPの編集用ペン線は順に1,247本と3,111本です。この2ページでの実測です。
+
 # v8.6.0 release candidate
 
 Saved-page review receives the printed number independently of the book index. A checkpoint retains the saved image when the display changes. The production skills track the reviewed and delivered files separately.
