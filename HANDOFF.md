@@ -1,3 +1,7 @@
+# v8.7.2 candidate
+
+GPT-6.3 Astra is available as a manual model selection. The existing default and fallback order for previous choices are preserved. The four API rate snapshots were reviewed against provider documentation. / GPT-6.3 Astraを手動で選択できます。既定モデルと既存選択時の代替順は維持しています。4種類のAPI料金表示は提供元の公式表で照合しました。
+
 # v8.7.1 release candidate
 
 STEP4 displays layer and recomposition results after saving. Expanding the results uses the existing check data. The interface, video, manuals and production skill use the v8.7.1 wording. / STEP4の保存後に「分解した層と再合成の検査結果」を表示できます。保存時の検査結果を表示する欄です。画面、動画、マニュアル、制作スキルの表記をv8.7.1にそろえました。

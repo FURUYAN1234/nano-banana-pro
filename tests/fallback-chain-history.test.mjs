@@ -35,8 +35,8 @@ test('Gemini image route, metadata default and Model Chain share Nano Banana 3 w
 test('the STEP2 OpenAI snapshot starts with the active scenario route', () => {
   assert.strictEqual(FALLBACK_CHAIN_SOURCE_IDS['step2-openai'], OPENAI_SCENARIO_TEXT_MODEL_IDS);
   const snapshot=FALLBACK_CHAINS.find(chain=>chain.id==='step2-openai').models;
-  assert.deepEqual(snapshot.filter(m=>m.role==='Selectable').map(m=>m.id),['gpt-6.2-astra','gpt-6.2-sol']);
-  assert.deepEqual(snapshot.filter(m=>m.role!=='Selectable').map(m=>m.id),OPENAI_SCENARIO_TEXT_MODEL_IDS.filter(id=>!id.startsWith('gpt-6.2')));
+  assert.deepEqual(snapshot.filter(m=>m.role==='Selectable').map(m=>m.id),['gpt-6.3-astra','gpt-6.2-astra','gpt-6.2-sol']);
+  assert.deepEqual(snapshot.filter(m=>m.role!=='Selectable').map(m=>m.id),OPENAI_SCENARIO_TEXT_MODEL_IDS.filter(id=>!['gpt-6.3-astra','gpt-6.2-astra','gpt-6.2-sol'].includes(id)));
 });
 
 test('the STEP1 and STEP3 OpenAI chains use their active routes', () => {

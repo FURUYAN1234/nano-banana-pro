@@ -314,7 +314,7 @@ page('全自動モードと連続ループ',
 page('やり直し・接続先変更・Model Chain',
  ('rows',[['操作','残すもの／やり直す範囲'],['シナリオ（STEP2）からやり直す','360°背景を含むSTEP1の素材・認識を残し、シナリオ以降を作り直す'],['キャラクター解析（STEP1）からやり直す','API接続を残し、資料・解析・後続工程を作り直す'],['最初からやり直す（設定クリア）','すべての作業・設定をクリアし、APIキーの入力へ戻る'],['Model Chain','現在のモデル構成やフォールバックの順序を確認する']]),
  ('body','上部の完了したSTEPのクリックでも戻れます。画像下の「移動先を選択」でSTEP1〜4へ画面移動できます。これは作業を消すやり直しではありません。プロバイダーを切り替える場合は、必要な画像とテキストを保存してから全設定クリアで接続画面へ戻り、キーを入力し直します。'),
- ('body','STEP1の画像解析・品質検査、STEP2の台本、STEP3の描画指示でGPT-6.2 AstraとSolを個別に選べます。初期値はすべてGPT-6 Lunaです。6.2 Astraの次は6.2 Sol、6.2 Solの次は6.1 Solです。ローカルでGPT-6 Lunaを選ぶと、そのモデルで処理します。Standard短文の入力／キャッシュ読取／出力は、100万トークン当たりAstraが8／0.40／40米ドル、Solが2／0.10／10米ドルです。入力が272,000トークンを超えると、要求全体で入力・キャッシュ単価が2倍、出力単価が1.5倍になります。'),
+ ('body','STEP1の画像解析・品質検査、STEP2の台本、STEP3の描画指示でGPT-6.3 Astra、GPT-6.2 Astra、GPT-6.2 Solなどを個別に選べます。初期値はすべてGPT-6 Lunaです。6.3 Astraは手動で選択できます。従来のモデルを選んだときの代替順は従来どおりです。ローカルでGPT-6 Lunaを選ぶと、そのモデルで処理します。Standard短文の入力／キャッシュ読取／出力は、100万トークン当たり6.3 Astraが8／0.40／40米ドル、6.2 Solが2／0.10／10米ドルです。入力が272,000トークンを超えると、要求全体で入力・キャッシュ単価が2倍、出力単価が1.5倍になります。'),
  ('small','モデルの一覧表示や参考単価は、利用権限・生成成功・実際の請求額の保証ではありません。')),
 page('ChatGPT用の1枚絵演出プロンプト',
  ('body','STEP4のChatGPT Web用の折り畳みを開くと、「4コマ漫画を動画化」の下に間隔を空けて「ChatGPT用 1枚絵エモーショナルプロンプトをコピー」があります。4コマとは別の用途で、感情に応じたカメラ、光、表情、VFX等を指示する文章をコピーします。その直下の同じ大きさの「ChatGPT用手描き風強化プロンプト」は、提供された手描き風追加文の全文をコピーします。コピー完了表示はそれぞれ独立しています。描きたい内容の後ろに追加し、必要な参照画像と一緒にChatGPTへ一度だけ送信してください。どちらもAPI用漫画プロンプトへ自動追加しません。'),
@@ -594,7 +594,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月11日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月12日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -637,7 +637,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月11日更新' in p.extract_text() for p in r.pages)
+ assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月12日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:

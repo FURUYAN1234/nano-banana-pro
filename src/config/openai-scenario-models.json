@@ -1,5 +1,5 @@
 {
-  "priceSnapshotDate": "2026-12-11",
+  "priceSnapshotDate": "2026-12-12",
   "priceSnapshotSource": "https://developers.openai.com/api/docs/pricing",
   "models": [
     {
@@ -11,6 +11,17 @@
       "outputPriceUsdPerM": 50,
       "comparisonNote": "最も難しい題材や複数の制約を優先。通常の4コマには過剰になり得ます。",
       "cachedInputPriceUsdPerM": 1
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "label": "GPT-6.3 Astra",
+      "group": "GPT-6.3",
+      "manualSelection": true,
+      "description": "複雑な指示や画像の精査に対応",
+      "inputPriceUsdPerM": 8,
+      "outputPriceUsdPerM": 40,
+      "cachedInputPriceUsdPerM": 0.4,
+      "comparisonNote": "Standard短コンテキストの単価です。入力が272,000トークンを超えると長コンテキスト料金が適用されます。"
     },
     {
       "id": "gpt-6.2-astra",

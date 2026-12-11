@@ -65,6 +65,7 @@ test('initial selection, invalid selection and full reset share the environment 
 test('the STEP2 selectable route includes every supported scenario fallback model', () => {
   assert.deepEqual(OPENAI_SCENARIO_TEXT_MODEL_IDS, [
     'gpt-6-astra',
+    'gpt-6.3-astra',
     'gpt-6.2-astra',
     'gpt-6.2-sol',
     'gpt-6.1-sol',
@@ -163,13 +164,15 @@ test('Vite development and production render the three independent initial model
 });
 
 test('automatic or invalid selection keeps the complete default route', () => {
-  const previousAutomaticRoute = OPENAI_SCENARIO_TEXT_MODEL_IDS.filter(id => !id.startsWith('gpt-6.2-'));
+  const previousAutomaticRoute = OPENAI_SCENARIO_TEXT_MODEL_IDS.filter(id => !['gpt-6.3-astra','gpt-6.2-astra','gpt-6.2-sol'].includes(id));
   assert.deepEqual(getOpenAIScenarioModelRoute('auto'), previousAutomaticRoute);
   assert.deepEqual(getOpenAIScenarioModelRoute('not-a-model'), previousAutomaticRoute);
 });
 
 test('6.2 models are selectable for text and vision without changing older fallback routes', () => {
   for (const route of [getOpenAIVisionModelRoute, getOpenAIScenarioModelRoute]) {
+    assert.deepEqual(route('gpt-6.3-astra').slice(0, 3), ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol']);
+    assert.equal(route('auto').includes('gpt-6.3-astra'), false);
     assert.deepEqual(route('gpt-6.2-astra').slice(0, 3), ['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol']);
     assert.deepEqual(route('gpt-6.2-sol').slice(0, 2), ['gpt-6.2-sol', 'gpt-6.1-sol']);
     assert.ok(!route('gpt-6.2-sol').some(id => id.endsWith('-astra')));
@@ -179,7 +182,7 @@ test('6.2 models are selectable for text and vision without changing older fallb
 });
 
 test('Standard pricing counts ordinary input, cache reads/writes and output exactly once', () => {
-  for (const [id, input, cached, output] of [['gpt-6.2-sol',2,.1,10], ['gpt-6.2-astra',8,.4,40]]) {
+  for (const [id, input, cached, output] of [['gpt-6.2-sol',2,.1,10], ['gpt-6.2-astra',8,.4,40], ['gpt-6.3-astra',8,.4,40]]) {
     for (const count of [272000, 272001]) {
       const details = { cached_tokens:100000, cache_write_tokens:50000 };
       const usage = { prompt_tokens:count, completion_tokens:5000, prompt_tokens_details:details, completion_tokens_details:{ reasoning_tokens:4000 } };
