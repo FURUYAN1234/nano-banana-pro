@@ -1,3 +1,9 @@
+# v8.7.1 release candidate
+
+STEP4 displays layer and recomposition results after saving. Expanding the results uses the existing check data. The interface, video, manuals and production skill use the v8.7.1 wording. / STEP4の保存後に「分解した層と再合成の検査結果」を表示できます。保存時の検査結果を表示する欄です。画面、動画、マニュアル、制作スキルの表記をv8.7.1にそろえました。
+
+The full application suite passed 3,022 tests. A new source install with an empty npm cache built and passed the focused MCP and STEP4 tests. / 全体テストは3,022件が合格しました。空のnpmキャッシュから新規導入し、ビルドとMCP・STEP4の関連テストに合格しました。
+
 # v8.7.0 release candidate
 
 STEP4 can separate crossed ink and export editable tone and color layers in SVG, PSD and CLIP. A reconstruction check reports pixel differences. The Gemini restoration step pads the temporary edit canvas and maps the result back to the original page. / STEP4で交差線を扱いやすくし、トーンや色を分けたSVG・PSD・CLIPを保存できます。再合成した絵との差を画素数で表示します。Geminiでフキダシの裏を補うときは編集用の余白を設け、元のページ座標へ戻します。
