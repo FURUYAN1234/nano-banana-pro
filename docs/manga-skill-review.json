@@ -1,12 +1,13 @@
 {
   "format": 1,
-  "version": "8.7.0",
-  "skillSha256": "8f4fb3dbc82000b82e0ea4b689e508130a21b1d4d78a895d297f42d5d9a7c6be",
-  "reviewedSince": "2026-12-11T08:35:17.900Z",
-  "reviewedAt": "2026-12-11T13:14:18.746Z",
+  "version": "8.7.1",
+  "skillSha256": "dd609de151a943bd1de680ffdafaed6baa5694d48ccadb27039e91bb6c2aa3a2",
+  "reviewedSince": "2026-12-11T13:14:18.746Z",
+  "reviewedAt": "2026-12-11T21:13:23.881+00:00",
   "sources": [
     "STEP4 export trials with two different image editing providers on 2026-12-11.",
-    "Saved document inspection and feedback on separating editable strokes from shadow, tone and fill layers."
+    "Saved document inspection and feedback on separating editable strokes from shadow, tone and fill layers.",
+    "User feedback on the STEP4 read-only panel label and approval of the synchronized v8.7.1 reference wording."
   ],
   "findings": [
     {
@@ -20,6 +21,12 @@
       "disposition": "not_generalized",
       "rule": "Check only classes present in the image.",
       "reason": "A fixed number would reject valid pages."
+    },
+    {
+      "observation": "The inspection results are calculated during saving and only shown when the disclosure is expanded.",
+      "disposition": "updated",
+      "rule": "Use the exact v8.7.1 panel label when pointing users to the results.",
+      "reason": "The old label made it sound as though a click would start a new check."
     }
   ],
   "checks": [
@@ -32,6 +39,11 @@
       "name": "Production instructions",
       "result": "passed",
       "evidence": "The bundled and installed MCP reference sections agree on layer visibility, single-line checks and limits of the pixel metric."
+    },
+    {
+      "name": "STEP4 panel label and skill reference",
+      "result": "passed",
+      "evidence": "Verified the label in the normal and narrow STEP4 layouts and verified identical reference content in the bundled and installed production skill. The 12 focused tests also passed in a fresh source installation."
     }
   ]
 }
