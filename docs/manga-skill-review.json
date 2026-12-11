@@ -1,25 +1,37 @@
 {
   "format": 1,
-  "version": "8.5.9",
-  "skillSha256": "8f80c5e41af0c70eeed4d6d767f1f6f5b53272b81d814451e0386b0bb65341fb",
-  "reviewedSince": "2026-12-10T14:19:05.023Z",
-  "reviewedAt": "2026-12-11T03:56:15.830Z",
+  "version": "8.5.10",
+  "skillSha256": "e60c032f722d01a7ab193941558e627b91ad336c764c964ce24166ca112f5d85",
+  "reviewedSince": "2026-12-11T03:56:15.830Z",
+  "reviewedAt": "2026-12-11T08:35:17.900Z",
   "sources": [
-    "Reproduced a STEP3 validation error with the original response and compared the standalone and linked workflows with the application parser."
+    "Six-page production review and final export comparison on 2026-12-11.",
+    "Single-app and linked production skill checklists and validation results."
   ],
   "findings": [
     {
-      "observation": "A silent guest was named by role after a scene label. The parser lost the connection to a speaker with a parenthesized age.",
-      "disposition": "already_covered",
-      "rule": "Keep the authored cast, actions and dialogue consistent across panels.",
-      "reason": "Both workflows supply the script and cast. The application can resolve an unambiguous subject without changing the writing or adding another production step."
+      "observation": "A cover displaced the storage index. A foreground hand overlapped another actor. A cropped export differed from the editable original.",
+      "disposition": "updated",
+      "rule": "Compare printed folios, trace ownership across viewpoints and record the selected and delivered versions with independent evidence.",
+      "reason": "These checks apply to both one-page and multipage work."
+    },
+    {
+      "observation": "The example used a specific vehicle arrangement, page count and ending.",
+      "disposition": "not_generalized",
+      "rule": "Choose panel count and staging from the story.",
+      "reason": "These choices belong to the individual book."
     }
   ],
   "checks": [
     {
-      "name": "Foreground subject regression",
+      "name": "Continuity and delivery records",
       "result": "passed",
-      "evidence": "The original six-panel plan passed replay and both live text providers preserved the guest. Regression tests cover ambiguous subjects, quotations, and excluded actors."
+      "evidence": "Both production checkers rejected 25 invalid cases each, including stale review hashes and undocumented changes. Equal panel counts, a consistent reverse viewpoint and a documented export change passed."
+    },
+    {
+      "name": "Saved page selection",
+      "result": "passed",
+      "evidence": "33 focused tests passed for page review, export identity, metadata, approval and job handling."
     }
   ]
 }

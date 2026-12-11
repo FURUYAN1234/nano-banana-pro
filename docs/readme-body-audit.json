@@ -1,32 +1,32 @@
 {
-  "manualVersion": "8.5.9",
-  "manualSourceSha256": "2e2e9aca32c33bb2c45ad7ee1d98681302dddcf11587c24fe8051ec84740ec61",
+  "manualVersion": "8.5.10",
+  "manualSourceSha256": "64f43af977d51e16ab2929558b39fdf6b7acc4a87c2aaa9d7cb7f5c99fe29538",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "2893453b9d2189fde31c8499f3c6fb4204276d24f3bb74b35b2556e0d05fcd22"
+      "sha256": "9eff9e6875c99c3fc624dd6182166351fd27abe1ac9eeeddb402608598540144"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "f9ba4d0372ca2686daed8d91e4bce9ca6e212f52147e968b20c6e6ee4a4d6781"
+      "sha256": "e7c7c99bf5951421e3726c6fed4ba0e50e181ea8bff9eb98c4f30b4118886d7d"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "9d627f94a85cb239b799c28dc16f4992a9e88411b5625dffb97c71746f9e1008"
+      "sha256": "d7602443e58e8e4a2acccf995f39cfa0b0db5ee2c8fbaa4efd73cd236bb6800b"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "2e9fc4b6d0d6b03107bc68a2dd2d8dc847fab6029f8c084be1fdf7b6813d78e5"
+      "sha256": "a70f300c0e3468fe52a6e92a9e519acd3cea08dad411aea0b6d61afcdcbd1d45"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "893c33e8fd0259ff4ed4ca15a753f05db224d0f89b26dd13504317cbf58bdbd0"
+      "sha256": "e49c4c14a7a3d1e3932a7c49ff58c58d8634121500c1c7acc331d0013ddf4d9d"
     }
   ],
-  "readmeSha256": "66f526fffafa6fc2ac277c33648c588b2f3d5713c40d4e2a90e9da0d910e8b3e",
-  "sourceTree": "d4fd6a3123e156b3e5572bbdcba22e1a1af39957",
-  "publicTree": "c2d32aae610a81028c37eae6cac22647cafbd946",
-  "packageSha256": "68a778a6d28878475e9af19608dd06b4de6160c7d9480a8fadc03f559635283f",
+  "readmeSha256": "03a934a55060a00be679229b9f059cfe8d7e3cf2ca075e7c2db82a08365460a0",
+  "sourceTree": "625fb729637a88c4d22ebbb80e2079dada2a7dd4",
+  "publicTree": "d14a3ee0f871a159dd664b44f0f3f6749c14bb28",
+  "packageSha256": "c3d50d3e2e1ca3babe88b9b9f25d35e2cfcfbcc589377431e105aea5771d838a",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,12 +51,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-11T04:04:35.355Z",
-  "findings": "Reviewed the bilingual README, model settings, installation instructions, downloads and linked workflows. Documented how STEP3 distinguishes a silent foreground guest from ambiguous and off-screen roles. Existing cast and reference inputs remain valid.",
-  "manualFindings": "Reviewed all five guide and manual files. Rebuilt three versioned PDFs and compared page text, links and bounds with the preceding release across 89 pages. The layout instructions on page 15 now describe silent guests. Neither skill guide needs a change.",
+  "reviewedAt": "2026-12-11T08:35:17.900Z",
+  "findings": "Compared all existing sections, links and code examples against the preceding README. Preserved the existing workflow links. Added saved-page selection, printed numbering, visible transfer evidence and final export checks in English and Japanese.",
+  "manualFindings": "Rebuilt the five PDF files. Checked all 102 pages for text, version, bounds and link retention. Reviewed the rendered changes, including page 55 of the operation manual and the delivery steps of both skill guides.",
   "pricingReview": {
-    "version": "8.5.9",
-    "checkedAt": "2026-12-11T03:40:00.000Z",
+    "version": "8.5.10",
+    "checkedAt": "2026-12-11T08:15:00Z",
     "sourceSha256": "f3ce32b96465458280a8defd8f55cb33429f1660be1f3703a6268fb0ea0395c4",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
