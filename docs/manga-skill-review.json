@@ -1,48 +1,25 @@
 {
   "format": 1,
-  "version": "8.5.8",
+  "version": "8.5.9",
   "skillSha256": "8f80c5e41af0c70eeed4d6d767f1f6f5b53272b81d814451e0386b0bb65341fb",
-  "reviewedSince": "2026-12-10T04:03:39.224Z",
-  "reviewedAt": "2026-12-10T14:19:05.023Z",
+  "reviewedSince": "2026-12-10T14:19:05.023Z",
+  "reviewedAt": "2026-12-11T03:56:15.830Z",
   "sources": [
-    "Compared the public production skill with recent real drawings and new feedback on reading order, panel breakouts and non-grid layouts."
+    "Reproduced a STEP3 validation error with the original response and compared the standalone and linked workflows with the application parser."
   ],
   "findings": [
     {
-      "observation": "A width change alone yielded a page of full-width horizontal bands.",
-      "disposition": "updated",
-      "rule": "When requesting a non-grid page, use a visible diagonal or a boundary that spans rows.",
-      "reason": "The effect can be specified with any cast, viewpoint or setting."
-    },
-    {
-      "observation": "A breakout silhouette touched an independent actor in the receiving panel.",
-      "disposition": "updated",
-      "rule": "Trace one silhouette from its source and allow it to overlap in front of clear space. Preserve the action and lettering of independent scenes.",
-      "reason": "Overlap is a page composition effect."
-    },
-    {
-      "observation": "Small changes in camera direction and local blur did not disrupt the panel.",
-      "disposition": "updated",
-      "rule": "Assess the actual artwork and preserve readable action, characters and dialogue when the parameter difference is small.",
-      "reason": "Meaningful visual and script errors remain actionable."
-    },
-    {
-      "observation": "The previous example limited the large foreground to one actor.",
-      "disposition": "updated",
-      "rule": "Arrange foreground figures so readers can follow the focal action and depth.",
-      "reason": "The composition contract supports multiple foreground figures."
+      "observation": "A silent guest was named by role after a scene label. The parser lost the connection to a speaker with a parenthesized age.",
+      "disposition": "already_covered",
+      "rule": "Keep the authored cast, actions and dialogue consistent across panels.",
+      "reason": "Both workflows supply the script and cast. The application can resolve an unambiguous subject without changing the writing or adding another production step."
     }
   ],
   "checks": [
     {
-      "name": "Real artwork in six production routes",
-      "evidence": "GPT and Gemini each completed standalone, manga MCP, and integrated five-app rendering. Readable page composition and dialogue were visually reviewed. The repaired original was reread in the browser and translated through the integrated translation route.",
-      "result": "passed"
-    },
-    {
-      "name": "MCP book save and large transfer regression",
-      "evidence": "138 MCP tests passed, including the loopback save of ordered page PNG/JSON pairs and heartbeat timing during a delayed checkpoint.",
-      "result": "passed"
+      "name": "Foreground subject regression",
+      "result": "passed",
+      "evidence": "The original six-panel plan passed replay and both live text providers preserved the guest. Regression tests cover ambiguous subjects, quotations, and excluded actors."
     }
   ]
 }

@@ -77,6 +77,28 @@ try {
     assert.ok(!alternate.plan.expectedCast[1].names.includes('星野真琴'));
     assert.ok(!alternate.plan.expectedCast[2].names.includes('相沢律'));
   });
+  test('a silent guest uses the unique annotated speaker from a later scene',async()=>{
+    const input=makeInput('職員は綱を引き、腕を伸ばす。');
+    input.scenario=input.scenario.replaceAll('客演者','受付の職員（42歳）')
+      .replace('ユウ「こちらだよ。」','セリフなし')
+      .replace('ミオ「見えるね。」','受付の職員（42歳）「どうぞ。」');
+    const result=await prepare(input);
+    assert.deepEqual(result.plan.expectedCast[0].names,['受付の職員（42歳）']);
+    assert.equal(result.plan.panels[0].dialogueIds.length,0);
+    assert.equal(result.source.scenario,input.scenario);
+    assert.match(result.prompt,/PAGE DOMINANT FIGURE F1: 受付の職員（42歳）/);
+    const aged=await prepare({...input,scenario:input.scenario.replace('職員は綱を','腕章を巻いた４２歳職員が綱を')});
+    assert.deepEqual(aged.plan.expectedCast[0].names,['受付の職員（42歳）']);
+    for(const action of ['職員は画面外で待機する。','職員は描かない。','看板に「職員は綱を引く」と書かれている。','ミオが座る。','31歳職員が綱を引く。']) {
+      await assert.rejects(prepare({...input,scenario:input.scenario.replace('職員は綱を引き、腕を伸ばす。',action)}),/可視人物/);
+    }
+    const mismatch=input.scenario.replace('受付の職員（42歳）「どうぞ。」','受付の職員（31歳）「どうぞ。」');
+    await assert.rejects(prepare({...input,scenario:mismatch}),/可視人物/);
+    for(const other of ['受付の職員（31歳）','別棟の職員']) {
+      const scenario=input.scenario.replace('ミオ「見えるね。」',other+'「待って。」');
+      await assert.rejects(prepare({...input,scenario}),/可視人物/);
+    }
+  });
   test('a registered foreground annotation resolves to its one visible canonical actor',async()=>{
     for(const foreground of ['案内係（仮名）','案内係(仮名)']) {
       const input=makeInput('案内係が大きく手を振る。ユウが横で見上げる。','\n案内係（仮名）「どうぞ。」');

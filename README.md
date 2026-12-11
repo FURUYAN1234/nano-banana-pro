@@ -3,7 +3,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.5.8** / 現在のソース版: **v8.5.8**
+> Current source version: **v8.5.9** / 現在のソース版: **v8.5.9**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -334,6 +334,8 @@ If you want a story to stay within the supplied events, say so in the STEP2 free
 
 Use the most effective visual moment to organize the page. Large and small panels, foreground/background contrast and intentional overlap should serve the action and reading order. Natural boundary adjustments and small proportional differences do not alone require regeneration. A foreground figure must be grounded in the source scene; a person shown inside a picture is distinct from a person physically present. / 最も効果的な見せ場を中心に、大コマと小コマ、前後の距離、意図した重なりを組みます。動作と読順が成立する自然な境界調整や小さな比率差だけで再生成しません。前景人物は元の場面に登場する人物とし、写真や画面の中の人物と、その場にいる人物を区別します。
 
+If a guest speaks elsewhere on the page, STEP 3 can match a shorter role in the action to the original speaker label, including an age in parentheses. When two guests share the role, write the full label in the source panel. / 別のコマで話すゲストは、無言のコマでも動作の主語から前景の人物と照合できます。たとえば「受付の職員（42歳）」が一人なら「職員が綱を引く」と書けます。同じ役の人が複数いるときは、元のコマに人物名を注記まで書いてください。
+
 A silent character can serve as the dominant foreground figure when the scenario shows them climbing or descending stairs, a ramp, or a ladder. / 階段やスロープ、はしごを上り下りする動作が台本に描かれていれば、無言の人物もページの主役となる前景に指定できます。
 
 Four-to-eight-panel free composition excludes pages made entirely of full-width horizontal strips. This restriction does not prohibit the explicitly requested two-panel book layout. Silent beats may convey action or feeling; they are not added solely to fill a count. More panels also mean less room per scene, so organize dialogue and cast density. / 4～8コマの自由配置では、全コマを横長の帯にして縦積みする構成を除きます。複数ページ用に指定した縦2コマを禁止するものではありません。動作や感情を示す無言コマは使えますが、数合わせのためには追加しません。コマを増やすほど一場面の空間は減るため、台詞と人物の密度も整理します。
@@ -649,7 +651,7 @@ If the connection drops before the first OpenAI Chat Completions request receive
 
 GPT-6.2 Astra and GPT-6.2 Sol can be selected in STEP1–3. Astra 6.2 can fall back to Sol 6.2, followed by the existing Sol 6.1 route. Sol 6.2 starts its fallback at Sol 6.1. Existing selections and automatic routes keep their original order. / STEP1〜3でGPT-6.2 AstraとSolを選べます。6.2 Astraを選ぶと、失敗時は6.2 Sol、次に6.1 Solの経路へ進みます。6.2 Solの次は6.1 Solです。既存の選択と自動経路は従来の順序を保ちます。
 
-| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-10） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
+| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-11） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
 | --- | ---: | ---: | ---: |
 | `gpt-6.2-astra` | $8 | $0.40 | $40 |
 | `gpt-6.2-sol` | $2 | $0.10 | $10 |
@@ -1218,6 +1220,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.5.9 (2026-12-11)
+- **[Fix & UX]** STEP 3 now recognizes a silent guest by a short role name when the script identifies a single speaker. It preserves age annotations and dialogue. / 無言のコマでゲストの呼び名が短くても、台詞の話者と一意に対応すれば前景の人物として認識します。年齢の注記と台詞を保持します。
 
 ### v8.5.8 (2026-12-10)
 - **[Fix & UX]** Improved non-grid layouts, natural panel breakouts, artwork review, and large manuscript saves through Manga MCP. / 非格子のコマ割り、自然な枠越え、作画検査、漫画MCPの大きな原稿の保存を改善。

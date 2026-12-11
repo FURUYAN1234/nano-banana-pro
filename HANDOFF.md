@@ -1,3 +1,8 @@
+# v8.5.9 release candidate
+
+- STEP3 keeps a silent foreground guest when a short role or age-qualified subject uniquely identifies a speaker elsewhere in the script. Ambiguous subjects require the original cast information.
+- Replayed the failing six-panel plan and checked new layout responses from both supported providers. The production skill inputs and save formats remain unchanged.
+
 # v8.5.8 release candidate
 
 - Non-grid manga retains authored diagonal or staggered geometry while overlapping figures stay attached to their source scene. Review uses on-page evidence for camera, silhouette, lettering and local motion.

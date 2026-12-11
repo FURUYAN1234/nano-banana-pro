@@ -212,6 +212,7 @@ page('コマ数とページ構成',
  ('body','STEP2の自由入力で、斜め枠や大ゴマ内の差し込み小コマを希望できます。たとえば「上段2コマの境目を斜めにして、下段の大ゴマに鍵のアップを差し込む」と指定します。非格子を指定した場合は斜め枠や段をまたぐコマを使います。枠を越えた身体は元のコマから続かせ、隣のコマの人物・動作・台詞を独立して読める余白を作ります。'),
  ('body','台本を直接編集するときは、最初のコマの前にあるPageCompositionを使います。斜め枠はcornersにコマ内の0〜1座標を左上から時計回りに4点指定します。差し込みは小コマ全体を親の内側に置き、insetOfに親コマの番号を記して読順で親の直後に並べます。変更後はSTEP3を再実行します。完成画像の部分修正は「コマごと」で対象を選びます。斜め枠は「画像上で修正範囲を囲む」で縁をなぞり、親コマの中の差し込みは除外範囲にします。'),
  ('body','STEP3は、完成台本のコマ数・順番・台詞・画風・カメラを保って画像指示文を構築します。4コマを引き延ばす方式ではありません。台本や資料を変えたらSTEP3を作り直してください。色だけを変更する場合は採用済みの配置を使います。'),
+ ('body','前景の人物が無言でも、別のコマで話す「受付の職員（42歳）」が一人なら、「職員が綱を引く」と書けます。職員が複数いるときは、動作の主語に注記を含めた名前を書きます。'),
  ('box','複数ページの1～3コマ','MCP経由ではOpenAIとGeminiの両方で1～8コマを指定できます。A4縦1コマ大ゴマ、縦2コマ、3コマも使えます。「自動」のページは全体構成を立てた段階でコマ数と理由を確認できます。')),
 page('大きく見せる動きを台本から選ぶ',
  ('h2','人物の支点、手前に来るもの、動作の終点を決める'),
@@ -582,7 +583,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月10日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月11日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -625,7 +626,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月10日更新' in p.extract_text() for p in r.pages)
+ assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月11日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:

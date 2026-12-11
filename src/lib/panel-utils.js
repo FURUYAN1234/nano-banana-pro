@@ -2360,17 +2360,26 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
   }
   // A guest introduced by dialogue remains a person when later acting silently.
   // Infer a shortened subject only when it identifies one known story guest.
-  const storyGuestsByName = [...new Set(extractDialogueOnly(validCharacters.length ? options.storyText || '' : '', castList, { asEntries: true })
-    .map(entry => entry.speaker).filter(name => name && !findSpeakerCastMatch(name, validCharacters) && !parseCollectiveSpeaker(name, validCharacters)))];
-  const visibleGuestText = actionAndMetaText.replace(/[「『"][^」』"\n]*[」』"]/g, '');
-  const guestSubjects = [...visibleGuestText.matchAll(/(?:^|[。！？\n、:：]|の|と|を|に|へ|で)([\p{Script=Han}\p{Script=Katakana}ー]{2,})(?=は|が)/gu)].map(match => match[1]);
-  for (const subject of guestSubjects) {
-    const candidates = storyGuestsByName.filter(name => name === subject || name.endsWith(subject));
-    if (candidates.length !== 1) continue;
-    const guest = candidates[0];
-    if (scriptedDepictions.includes(guest)) continue;
-    const offscreen = new RegExp(escapeRegex(subject) + '(?:は|が)(?:引き続き)?(?:画面外|画角外|フレーム外)(?:にいる|に居る|に残|で待機|[。\\n])').test(visibleGuestText);
-    if (!offscreen && !allPanelCharacters.includes(guest)) allPanelCharacters.push(guest);
+  const guestSpeakers = new Map();
+  const storyText = validCharacters.length || scriptedNames.length ? options.storyText || '' : '';
+  for (const {speaker,sourceSpeaker} of extractDialogueOnly(storyText,castList,{asEntries:true,withSourceSpeaker:true})) {
+    if (!speaker || findSpeakerCastMatch(speaker,validCharacters) || parseCollectiveSpeaker(speaker,validCharacters)) continue;
+    // The dialogue parser drops parenthetical annotations. Keep distinct original
+    // labels separate when deciding whether a silent subject is unambiguous.
+    const label = speakerTypographyKey(sourceSpeaker || speaker).normalize('NFKC');
+    guestSpeakers.set(label,speaker);
+  }
+  const visibleGuestText = actionAndMetaText.replace(/「[^」]*」|『[^』]*』|"[^"\n]*"|“[^”]*”/gu, '')
+    .split(/[。！？\n]/u).filter(clause=>!/(?:画面外|画角外|フレーム外|コマ外|描かない|描かず|映さない|写さない|表示しない|不在|登場しない|文字だけ|写真の中|画面内の)/u.test(clause)).join('\n');
+  const guestSubjects = visibleGuestText.normalize('NFKC').matchAll(/(?:(?<!\d)(\d{1,3}歳)|(?:^|[。！？\n、:：]|の|と|を|に|へ|で)\s*)([\p{Script=Han}\p{Script=Katakana}ー]{2,})(?=は|が)/gu);
+  for (const [,age,subject] of guestSubjects) {
+    const candidates = [...guestSpeakers].filter(([label,name]) =>
+      name.normalize('NFKC').endsWith(subject) && (!age || label.endsWith('('+age+')')));
+    if (candidates.length !== 1 || validCharacters.some(name=>name.endsWith(subject))) continue;
+    const [label,speaker] = candidates[0];
+    const guest = scriptedNames.find(name=>speakerTypographyKey(name).normalize('NFKC')===label) || speaker;
+    if ([speaker,guest].some(name=>scriptedDepictions.includes(name) || allPanelCharacters.includes(name) || offscreenCast.has(name))) continue;
+    allPanelCharacters.push(guest);
   }
 
   if (explicitRearSubject && !offscreenCast.has(explicitRearSubject) && !allPanelCharacters.includes(explicitRearSubject)) {
