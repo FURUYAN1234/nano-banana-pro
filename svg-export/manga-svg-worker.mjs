@@ -1,3 +1,4 @@
+import {classifyArtwork,checkAssembly} from './artwork-separation.mjs';
 import {findBalloons,bubbleMasks,printedPaths,balloonShape} from './manga-regions.mjs';
 import {traceArtworkColors} from './artwork-colors.mjs';
 import {editableInk} from './artwork-vectors.mjs';
@@ -37,6 +38,34 @@ function backgroundSamples(data,width,height,masks){
   return samples;
 }
 
+
+// Write cropped layers one at a time. Read the encoded pixels back before
+// reporting the reconstruction error (the flattened original is never drawn).
+async function materialLayers(data,width,height,onProgress){
+  onProgress('主線・ベタ・トーン・色と影を分解中');
+  const parts=classifyArtwork(data,width,height);
+  const proof=context(width,height), chunks=[];
+  for(const part of parts.layers){
+    const {id,name,left,top,width:w,height:h,hidden}=part;
+    const ctx=context(w,h);
+    ctx.putImageData(new ImageData(parts.pixels(part),w,h),0,0);
+    const blob=await ctx.canvas.convertToBlob({type:'image/png'});
+    ctx.canvas.width=1;
+    if(!hidden){
+      const decoded=await createImageBitmap(blob);
+      proof.drawImage(decoded,left,top);
+      decoded.close();
+    }
+    const img='<image x="'+left+'" y="'+top+'" width="'+w+'" height="'+h+'" xlink:href="'+await asDataUrl(blob)+'"/>';
+    chunks.push(layer('material-'+id,name,img,!hidden));
+  }
+  const score=checkAssembly(data,proof.getImageData(0,0,width,height).data);
+  proof.canvas.width=1;
+  if(score.alphaMismatch||score.changed)throw Error('分解画像の再合成で透明度または色の差が大きい画素があります。');
+  return {markup:layer('art-materials','絵の分解（原寸）',chunks.join(''),false),
+    report:{...score,layers:parts.layers.map(p=>p.name),pixels:width*height}};
+}
+
 export async function convertMangaImage(blob,expected,onProgress,requestEdit){
   const bitmap=await createImageBitmap(blob);
   const width=bitmap.width,height=bitmap.height;
@@ -74,6 +103,7 @@ export async function convertMangaImage(blob,expected,onProgress,requestEdit){
   });
   ctx.putImageData(new ImageData(restored,width,height),0,0);
   const raster=await asDataUrl(await ctx.canvas.convertToBlob({type:'image/png'}));
+  const parts=await materialLayers(restored,width,height,onProgress);
   onProgress('線の中心と太さを推定中');
   const ink=editableInk(restored,width,height);
   const opacity=artworkOpacity(restored,width,height);
@@ -89,8 +119,8 @@ export async function convertMangaImage(blob,expected,onProgress,requestEdit){
   onProgress('変換後検査中');
   const metadata = editInfo ? '<metadata>'+xmlEscape(JSON.stringify(editInfo))+'</metadata>' : '';
   const balloons = layer('balloons','フキダシのベクターレイヤー',bubbles.join(''));
-  const file = new Blob([header,metadata,'<defs>',ink.definitions,opacity.defs,'</defs>',backdrop,vectors,balloons,'</svg>'],{type:'image/svg+xml;charset=utf-8'});
-  return {file,width,height,samples:backgroundSamples(src,width,height,masks),balloonCount:regions.length,editableTextCount:words.size,strokeCount:ink.strokeCount};
+  const file = new Blob([header,metadata,'<defs>',ink.definitions,opacity.defs,'</defs>',backdrop,vectors,parts.markup,balloons,'</svg>'],{type:'image/svg+xml;charset=utf-8'});
+  return {file,width,height,samples:backgroundSamples(src,width,height,masks),balloonCount:regions.length,editableTextCount:words.size,strokeCount:ink.strokeCount,separation:parts.report};
 }
 
 function requestEditedImage(input) {
