@@ -1,4 +1,4 @@
-# v8.5.10 release candidate
+# v8.6.0 release candidate
 
 Saved-page review receives the printed number independently of the book index. A checkpoint retains the saved image when the display changes. The production skills track the reviewed and delivered files separately.
 
