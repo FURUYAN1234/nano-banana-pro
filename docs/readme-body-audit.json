@@ -25,7 +25,7 @@
   ],
   "readmeSha256": "66f526fffafa6fc2ac277c33648c588b2f3d5713c40d4e2a90e9da0d910e8b3e",
   "sourceTree": "d4fd6a3123e156b3e5572bbdcba22e1a1af39957",
-  "publicTree": "f93f6d15a3e704cecec0686799f42cfcf0e9b3d9",
+  "publicTree": "c2d32aae610a81028c37eae6cac22647cafbd946",
   "packageSha256": "68a778a6d28878475e9af19608dd06b4de6160c7d9480a8fadc03f559635283f",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
@@ -51,7 +51,7 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-11T03:57:08.099Z",
+  "reviewedAt": "2026-12-11T04:04:35.355Z",
   "findings": "Reviewed the bilingual README, model settings, installation instructions, downloads and linked workflows. Documented how STEP3 distinguishes a silent foreground guest from ambiguous and off-screen roles. Existing cast and reference inputs remain valid.",
   "manualFindings": "Reviewed all five guide and manual files. Rebuilt three versioned PDFs and compared page text, links and bounds with the preceding release across 89 pages. The layout instructions on page 15 now describe silent guests. Neither skill guide needs a change.",
   "pricingReview": {
