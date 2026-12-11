@@ -1,32 +1,32 @@
 {
-  "manualVersion": "8.5.10",
+  "manualVersion": "8.6.0",
   "manualSourceSha256": "64f43af977d51e16ab2929558b39fdf6b7acc4a87c2aaa9d7cb7f5c99fe29538",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "9eff9e6875c99c3fc624dd6182166351fd27abe1ac9eeeddb402608598540144"
+      "sha256": "cc9dbd1236debda11d54783a25fb776258f7dd41420d8000159639cbcf1e7ea1"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "e7c7c99bf5951421e3726c6fed4ba0e50e181ea8bff9eb98c4f30b4118886d7d"
+      "sha256": "04c2cef2d77dbc31b9aa0c49d3b36e6f8cf9f73c8c87d57efce1ce29022fabad"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "d7602443e58e8e4a2acccf995f39cfa0b0db5ee2c8fbaa4efd73cd236bb6800b"
+      "sha256": "722630e87c4d9e1a88492104abc76c881e7f529b433403b5e72184419fc477ce"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "a70f300c0e3468fe52a6e92a9e519acd3cea08dad411aea0b6d61afcdcbd1d45"
+      "sha256": "0f08c48c7cab20e8ed62b4a138d5c1d365a90bab876a9cb7105c165a2f3e9e4a"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "e49c4c14a7a3d1e3932a7c49ff58c58d8634121500c1c7acc331d0013ddf4d9d"
+      "sha256": "e230512fa2597977e0dcb9d8e7c96d16c73460f28d5276e3ca5aea838097ee9f"
     }
   ],
-  "readmeSha256": "03a934a55060a00be679229b9f059cfe8d7e3cf2ca075e7c2db82a08365460a0",
-  "sourceTree": "625fb729637a88c4d22ebbb80e2079dada2a7dd4",
-  "publicTree": "d14a3ee0f871a159dd664b44f0f3f6749c14bb28",
-  "packageSha256": "c3d50d3e2e1ca3babe88b9b9f25d35e2cfcfbcc589377431e105aea5771d838a",
+  "readmeSha256": "76b870c680531b4d77e450e166a24703d649c7c9fb5f69543119aa97828de65b",
+  "sourceTree": "e998ba935d52dc2bdf4132c44d234382b54f1958",
+  "publicTree": "4ef39319321634c26b5c28d4bc914afc4706b59e",
+  "packageSha256": "b061ede3319c303f45f385cfc838e7967153b6573133fee35304f1ee727e20b6",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,11 +51,11 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-11T08:35:17.900Z",
+  "reviewedAt": "2026-12-11T08:36:40.435Z",
   "findings": "Compared all existing sections, links and code examples against the preceding README. Preserved the existing workflow links. Added saved-page selection, printed numbering, visible transfer evidence and final export checks in English and Japanese.",
   "manualFindings": "Rebuilt the five PDF files. Checked all 102 pages for text, version, bounds and link retention. Reviewed the rendered changes, including page 55 of the operation manual and the delivery steps of both skill guides.",
   "pricingReview": {
-    "version": "8.5.10",
+    "version": "8.6.0",
     "checkedAt": "2026-12-11T08:15:00Z",
     "sourceSha256": "f3ce32b96465458280a8defd8f55cb33429f1660be1f3703a6268fb0ea0395c4",
     "sources": [
