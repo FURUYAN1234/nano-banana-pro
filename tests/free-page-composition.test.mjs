@@ -5,6 +5,7 @@ import {createServer} from 'vite';
 const server=await createServer({appType:'custom',logLevel:'silent',server:{middlewareMode:true}});
 try {
   const c=await server.ssrLoadModule('/src/lib/manga-page-composition.js');
+  const {repairGeneratedScenarioReadingOrder}=await server.ssrLoadModule('/src/lib/step2-reading-order.js');
   const m=await server.ssrLoadModule('/src/lib/experimental-manga.js');
   const v=await server.ssrLoadModule('/src/lib/scenario-validation.js');
   const {resolvePageWorkflow}=await server.ssrLoadModule('/src/lib/page-workflow.js');
@@ -24,9 +25,10 @@ try {
       breakouts:[{panel:3,part:'人物の右腕',into:4}], bleed:[],
     };
     const source = scenarioFor(draft);
-    const panels = Array(5).fill('');
+    const manualPrompt = direction => `\n トピック: ${direction}\n\n- ユーザー入力は外部事実として断定しない。\n\n${c.GENERATED_LAYOUT_CANDIDATE_INSTRUCTION}`;
+    const prompt = manualPrompt('音楽の練習');
     assert.throws(() => c.readPageComposition(source, 5), /読順/);
-    const repaired = c.selectGeneratedPageLayout(source, panels);
+    const repaired = repairGeneratedScenarioReadingOrder(source, prompt);
     const result = c.readPageComposition(repaired, 5);
     const stripComposition = scenario => scenario.replace(/^PageComposition: .*\n/m, '');
     assert.equal(stripComposition(repaired), stripComposition(source));
@@ -35,15 +37,15 @@ try {
       draft.frames.map(({ y, w, h }) => ({ y, w, h })));
     assert.deepEqual(result.heroPanels, [3]);
     assert.deepEqual(result.breakouts, draft.breakouts);
-    assert.equal(c.selectGeneratedPageLayout(repaired, panels), repaired);
-    assert.equal(c.selectGeneratedPageLayout(source, panels, { allowSelection:false }), source);
-    assert.equal(c.selectGeneratedPageLayout(source, panels, { sourceDirection:'左側に縦長の大ゴマ' }), source);
+    assert.equal(repairGeneratedScenarioReadingOrder(repaired, prompt), repaired);
+    assert.equal(repairGeneratedScenarioReadingOrder(source, ''), source);
+    assert.equal(repairGeneratedScenarioReadingOrder(source, manualPrompt('左側に縦長の大ゴマ')), source);
 
     const anchored = scenarioFor({ ...draft, breakouts:[{ ...draft.breakouts[0], at:.3 }] });
-    assert.equal(c.selectGeneratedPageLayout(anchored, panels), anchored);
+    assert.equal(repairGeneratedScenarioReadingOrder(anchored, prompt), anchored);
     const overlapping = scenarioFor({ ...draft, frames:draft.frames.map((frame, i) =>
       i === 3 ? { ...frame, x:.5 } : frame) });
-    assert.equal(c.selectGeneratedPageLayout(overlapping, panels), overlapping);
+    assert.equal(repairGeneratedScenarioReadingOrder(overlapping, prompt), overlapping);
   });
 
   test('ordinary four-beat page retains a dominant figure spanning three small panels through STEP3',async()=>{

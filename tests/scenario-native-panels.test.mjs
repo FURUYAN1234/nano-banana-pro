@@ -652,6 +652,31 @@ test('a malformed breakout retries its own schema and accepts the corrected bold
  assert(notices.some(m=>m.includes('ページ演出')));
 });
 
+test('STEP2 repairs a reversed rectangular band before requesting a new scenario', async () => {
+ const { readPageComposition, orderPageFrames } = await server.ssrLoadModule('/src/lib/manga-page-composition.js');
+ const composition = {
+  layout:'free', reason:'左の大コマのあとに右の小コマへ。',
+  frames:[
+   {x:.63,y:.03,w:.34,h:.24}, {x:.04,y:.04,w:.54,h:.27},
+   {x:.04,y:.34,w:.62,h:.60}, {x:.66,y:.34,w:.31,h:.30}, {x:.69,y:.66,w:.28,h:.29},
+  ],
+  heroPanels:[3], breakouts:[{panel:3,part:'Aの右腕',into:4}], bleed:[],
+ };
+ const panelText = panels(5).replace(/^PageComposition:.*\n/, '');
+ let generations = 0;
+ setFixtureResponse(async prompt => {
+  if (prompt.includes('構成監査')) return {text:JSON.stringify(reviewFor(5)),model:'fixture'};
+  generations += 1;
+  return {text:'Topic: 札\nScenario:\nPageComposition: '+JSON.stringify(composition)+'\n'+panelText,model:'fixture'};
+ });
+ const result = await provider.generateScenario({...args,...mode});
+ const adopted = readPageComposition(result.scenario, 5);
+ assert.equal(generations, 1);
+ assert.deepEqual(orderPageFrames(adopted.frames), [0,1,2,3,4]);
+ assert.deepEqual(adopted.breakouts, composition.breakouts);
+ assert.ok(result.scenario.endsWith(panelText));
+});
+
 test('STEP2 accepts an unambiguous model-generated breakout without regenerating the script',async()=>{
  const composition={layout:'tall_right_middle',reason:'主役が札を持ち上げる動きと小コマの反応をつなぐ',heroPanels:[3],breakouts:[{panel:3,part:'Aの頭髪',into:[1]}],bleed:[]};
  const draft='PageComposition: '+JSON.stringify(composition)+'\n'+panels(5).replace(/^PageComposition:.*\n/,'');

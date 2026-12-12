@@ -1,3 +1,5 @@
+import { repairGeneratedScenarioReadingOrder } from './step2-reading-order.js';
+
 const UNSAFE_LOCATION_PATTERNS = [
   /(?:ホラー|グロテスク|グロ描写|猟奇)/i,
   /(?:脳漿|脳みそ|脳のしわ|脳のシワ)/i,
@@ -152,7 +154,16 @@ export const requestSafeScenario = async ({
     }
 
     try {
-      validateScenario?.(parsed);
+      try {
+        validateScenario?.(parsed);
+      } catch (error) {
+        const issue = error?.qualityIssues?.find(issue => issue.code === 'PAGE_COMPOSITION_CONTRACT') ?? error;
+        if (issue?.code !== 'PAGE_COMPOSITION_CONTRACT' || !String(issue.message).includes('自由配置は右から左、上から下の読順')) throw error;
+        const repaired = repairGeneratedScenarioReadingOrder(parsed.scenario, initialPrompt);
+        if (repaired === parsed.scenario) throw error;
+        parsed.scenario = repaired;
+        validateScenario(parsed);
+      }
       return { response, parsed, attempts: attempt + 1, validationWarning: null };
     } catch (error) {
       error.diagnosticContext = {
