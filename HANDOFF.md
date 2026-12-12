@@ -1,3 +1,9 @@
+# v8.7.3 candidate
+
+STEP2 can correct reversed reading order in a newly generated rectangular layout. The correction keeps the panel text, scene numbering, sizes and supported crossings. The application validates the corrected layout before accepting the script. / STEP2で新しく生成した矩形配置の読順が逆の場合に補正します。コマの本文・番号・大きさと補正可能な枠越えを保持し、配置検査に通った台本を採用します。
+
+The focused regression tests cover the repaired layout, existing valid layouts, explicit placements and overlapping frames. / 回帰テストでは、補正した配置、既存の正常な配置、位置を明示した場合、コマが重なっている場合を確認しました。
+
 # v8.7.2 candidate
 
 GPT-6.3 Astra is available as a manual model selection. The existing default and fallback order for previous choices are preserved. The four API rate snapshots were reviewed against provider documentation. / GPT-6.3 Astraを手動で選択できます。既定モデルと既存選択時の代替順は維持しています。4種類のAPI料金表示は提供元の公式表で照合しました。
