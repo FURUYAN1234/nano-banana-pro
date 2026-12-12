@@ -24,7 +24,7 @@
     }
   ],
   "readmeSha256": "0759fd04565cb5957a075e366ef5ab10f25c03e90f8363a8a485083698fc5f9c",
-  "sourceTree": "544fc9de1298abf263a1ca1c237ad9369e3c209c",
+  "sourceTree": "65a341e2fa571004000dd35a38e5180bb52e7c3c",
   "publicTree": "1386afcb6122d267f65f1faa3386ad10d835df30",
   "packageSha256": "6b95e83a08a6d9ea3a439092903e20049774afe5203ecc6f781fb3f9a1311dc8",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -51,12 +51,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-12T21:37:28.463Z",
+  "reviewedAt": "2026-12-12T21:47:10.955Z",
   "findings": "Compared the candidate README with the previous published source. Its existing sections, links, illustrations and usage instructions are retained. The layout section explains when STEP2 can correct reversed rectangular frames, which scene details it protects, and when existing validation and retry still apply. The price confirmation date and release history are updated.",
   "manualFindings": "Compared all 103 pages across five manuals against their prior released PDFs. Page counts and per-page link destinations match. After excluding only version and date stamps, extracted text changes on full manual page 10. Reviewed the rendered STEP2 page, the version example on page 20, and the Gemini guide cover. All other rendered page changes were confined to the version and date area.",
   "pricingReview": {
     "version": "8.7.3",
-    "checkedAt": "2026-12-12T21:37:28.463Z",
+    "checkedAt": "2026-12-12T21:47:10.955Z",
     "sourceSha256": "211b5ce4a033c06e65abdd5cc003b4284a63bb5238a354bac1003cad70a0850d",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",

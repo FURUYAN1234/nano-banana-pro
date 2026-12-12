@@ -2,8 +2,8 @@
   "format": 1,
   "version": "8.7.3",
   "skillSha256": "dd609de151a943bd1de680ffdafaed6baa5694d48ccadb27039e91bb6c2aa3a2",
-  "reviewedSince": "2026-12-11T22:33:27.559Z",
-  "reviewedAt": "2026-12-12T21:37:28.463Z",
+  "reviewedSince": "2026-12-12T21:37:28.463Z",
+  "reviewedAt": "2026-12-12T21:47:10.955Z",
   "sources": [
     "The STEP2 free-layout reading-order incident in v8.7.2 and the bundled single-page and book production instructions."
   ],
