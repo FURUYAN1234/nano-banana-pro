@@ -1,32 +1,32 @@
 {
-  "manualVersion": "8.7.2",
-  "manualSourceSha256": "f6536a269d33f6ca77388ea5613cdd89556f510f1890560e903ab0a9b005afb1",
+  "manualVersion": "8.7.3",
+  "manualSourceSha256": "0abcaf446fcfc6b71363756bc7a30770f096f566b593ac40217434467869a0e8",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "0ce77a83a8ec539a0db4bef541ca53eb5b891b5080430f97c8187172611d6cbc"
+      "sha256": "10f92e3f8bb6a0e9e1d8315bc6629a913d84d60d175e662bc869b3c9e3900866"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "34cbf09eb7c8355acba398cf34d7a2fa5d5335f899a4e22286e9b2cea9ed3093"
+      "sha256": "355a16e1ca0e6e31fd034bad861dc7e5a2a5c0547f967ae9b5129ab732ae07f0"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "d14dbb534c0010148d28ae59e1e5f5c44b2d1c956d40ddbb4b987a70137f3a6b"
+      "sha256": "d986e31ed9d4942117ee2c52bcc80a0301661c3ec53cd2ac04f71bbf3ab87d73"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "87a4e1e83536df0e37f174689519f61fa13dc2526da518be57b96d1b444fa292"
+      "sha256": "8a1118d7937f82a21e2ea533970c0f0d630b7323b2a6a56d1760fdf306be0128"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "d8719ae922edb08dd799e83bcafb9977b3194ef601e0e180ed28bcdae6f28378"
+      "sha256": "dfe591e738f63e5cd89347a0b99c95da3c52b092d4f0bd4cb73adebe1896d4fe"
     }
   ],
-  "readmeSha256": "ec0c6d5afa038899637a072edc2a6fcf3b93b53befcb7aa1d254680c211925df",
-  "sourceTree": "f45175e4c32b73e7dfca54acd82caa5e07e6229c",
-  "publicTree": "5b03d6dfa3df9e3d8766988b4cbc2c266ccab18c",
-  "packageSha256": "bd6dde5ab5dd3b8a98869f7c8d2d8758e3a4f689d8b6a74cbc0f1d4576fc6dfa",
+  "readmeSha256": "0759fd04565cb5957a075e366ef5ab10f25c03e90f8363a8a485083698fc5f9c",
+  "sourceTree": "544fc9de1298abf263a1ca1c237ad9369e3c209c",
+  "publicTree": "1386afcb6122d267f65f1faa3386ad10d835df30",
+  "packageSha256": "6b95e83a08a6d9ea3a439092903e20049774afe5203ecc6f781fb3f9a1311dc8",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,13 +51,13 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-11T22:33:27.559Z",
-  "findings": "Reviewed the catalog order, the optional model selection, the table and pricing formula, and the v8.7.2 entry. All 21 prior bilingual sections, including SVG/PSD/CLIP explanations and illustrations, were retained.",
-  "manualFindings": "Text extraction compared all 103 pages of five PDFs with the v8.7.1 originals after normalizing version and date stamps. Page counts and exact linked destinations are unchanged. Visually checked all first pages and the changed Model Chain page in the full manual.",
+  "reviewedAt": "2026-12-12T21:37:28.463Z",
+  "findings": "Compared the candidate README with the previous published source. Its existing sections, links, illustrations and usage instructions are retained. The layout section explains when STEP2 can correct reversed rectangular frames, which scene details it protects, and when existing validation and retry still apply. The price confirmation date and release history are updated.",
+  "manualFindings": "Compared all 103 pages across five manuals against their prior released PDFs. Page counts and per-page link destinations match. After excluding only version and date stamps, extracted text changes on full manual page 10. Reviewed the rendered STEP2 page, the version example on page 20, and the Gemini guide cover. All other rendered page changes were confined to the version and date area.",
   "pricingReview": {
-    "version": "8.7.2",
-    "checkedAt": "2026-12-11T22:16:00.000Z",
-    "sourceSha256": "7a98f11405e8d9908cff1604b22238686e042ba3be0ab211dc11d956d5ec21f0",
+    "version": "8.7.3",
+    "checkedAt": "2026-12-12T21:37:28.463Z",
+    "sourceSha256": "211b5ce4a033c06e65abdd5cc003b4284a63bb5238a354bac1003cad70a0850d",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://developers.openai.com/api/docs/models/gpt-6-luna",
@@ -65,12 +65,12 @@
       "https://ai.google.dev/gemini-api/docs/pricing",
       "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
     ],
-    "findings": "Reviewed Standard pricing and distinguished it from Batch pricing. GPT-6 Luna uses $0.10 input, $0.01 cached input and $0.50 output per million tokens. GPT Image 2.6 Sunburst uses $5 text input and $1.25 cached, $8 image input, $2 cached and $30 image output per million tokens. Through December, Gemini 3.8 Flash uses $0.75 input and $3.75 output. Nano Banana 3 uses $1.50 input, $7.50 text or thinking output and $30 image output per million tokens. Standard 1K through 8K image estimates are $0.0336, $0.0504, $0.113 and $0.3402. GPT-6.3 Astra Standard is $8 input, $0.40 cached input, and $40 output per million tokens. Above 272,000 input tokens the entire request uses $16, $0.80, and $60. Gemini 3.8 Flash Standard is scheduled to change to $1.50 input and $7.50 output on January 1, 2027.",
+    "findings": "Reviewed Standard and Batch as distinct tiers for GPT-6 Luna, GPT-6.3 Astra, GPT Image 2.6 Sunburst, Gemini 3.8 Flash and Nano Banana 3. The configured Standard amounts match the official tables. Gemini 3.8 Flash is scheduled to change to 1.50 USD input, 0.15 USD cache reads and 7.50 USD output per million tokens on January 1, 2027.",
     "displayedDates": {
-      "geminiImage": "2026-12-12",
-      "geminiScenario": "2026-12-12",
-      "openaiImage": "2026-12-12",
-      "openaiScenario": "2026-12-12"
+      "geminiImage": "2026-12-13",
+      "geminiScenario": "2026-12-13",
+      "openaiImage": "2026-12-13",
+      "openaiScenario": "2026-12-13"
     }
   }
 }

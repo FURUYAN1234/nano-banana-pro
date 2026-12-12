@@ -1,56 +1,25 @@
 {
   "format": 1,
-  "version": "8.7.2",
+  "version": "8.7.3",
   "skillSha256": "dd609de151a943bd1de680ffdafaed6baa5694d48ccadb27039e91bb6c2aa3a2",
-  "reviewedSince": "2026-12-11T21:13:23.881+00:00",
-  "reviewedAt": "2026-12-11T22:33:27.559Z",
+  "reviewedSince": "2026-12-11T22:33:27.559Z",
+  "reviewedAt": "2026-12-12T21:37:28.463Z",
   "sources": [
-    "STEP4 export trials with two different image editing providers on 2026-12-11.",
-    "Saved document inspection and feedback on separating editable strokes from shadow, tone and fill layers.",
-    "User feedback on the STEP4 read-only panel label and approval of the synchronized v8.7.1 reference wording.",
-    "User requested an optional GPT-6.3 Astra model and a recurring official unit price check. Focused model, API pricing and MCP pairing checks passed 38 tests on the locally built candidate."
+    "The STEP2 free-layout reading-order incident in v8.7.2 and the bundled single-page and book production instructions."
   ],
   "findings": [
     {
-      "observation": "The correct visible composite can conceal a misassigned shadow or line.",
-      "disposition": "updated",
-      "rule": "Inspect isolated materials and a crossing in a copy. Report reassembly and semantic classification separately.",
-      "reason": "Layer editing and pixel fidelity answer different questions."
-    },
-    {
-      "observation": "The two tested pages have different layer counts and numbers of strokes.",
-      "disposition": "not_generalized",
-      "rule": "Check only classes present in the image.",
-      "reason": "A fixed number would reject valid pages."
-    },
-    {
-      "observation": "The inspection results are calculated during saving and only shown when the disclosure is expanded.",
-      "disposition": "updated",
-      "rule": "Use the exact v8.7.1 panel label when pointing users to the results.",
-      "reason": "The old label made it sound as though a click would start a new check."
-    },
-    {
-      "observation": "The extra model is explicitly selectable and changes pricing metadata without introducing a new production action.",
+      "observation": "A generated rectangular band can place a later reaction to the right of its earlier scene.",
       "disposition": "already_covered",
-      "rule": "Continue to verify the configured and adopted model and the applicable provider rate.",
-      "reason": "The existing model and verification guidance still applies."
+      "rule": "Check the numbered script and reading order before drawing, and preserve approved scene details through production.",
+      "reason": "STEP2 now corrects supported geometry internally. Existing authoring controls, approved manuscript handling and skill procedures still apply."
     }
   ],
   "checks": [
     {
-      "name": "Restored layers and individual strokes",
+      "name": "Generated layout and protected instructions",
       "result": "passed",
-      "evidence": "Two SVG, PSD and CLIP sets were saved. Both PSD and CLIP layer stacks reproduced the restored raster. One CLIP stroke moved independently of the other 1246, and a PSD ink layer moved by three pixels."
-    },
-    {
-      "name": "Production instructions",
-      "result": "passed",
-      "evidence": "The bundled and installed MCP reference sections agree on layer visibility, single-line checks and limits of the pixel metric."
-    },
-    {
-      "name": "STEP4 panel label and skill reference",
-      "result": "passed",
-      "evidence": "Verified the label in the normal and narrow STEP4 layouts and verified identical reference content in the bundled and installed production skill. The 12 focused tests also passed in a fresh source installation."
+      "evidence": "The failing draft passed locally after moving only the rectangular frames. A focused regression test preserves frame sizes, scene text, numbered breakouts, source placement instructions and rejection of overlapping story panels."
     }
   ]
 }
