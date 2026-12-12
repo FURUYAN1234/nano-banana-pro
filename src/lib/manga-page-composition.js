@@ -261,6 +261,62 @@ function preservesCrossingEdges(breakouts, current, candidate) {
   });
 }
 
+// A draft can place the large scene on the left of its reactions. Reflect
+// only the rectangular band with reversed reading order, keeping scene sizes
+// and panel numbers. Authored positions and effects with explicit anchors
+// require a layout retry instead.
+function repairGeneratedFrameOrder(composition, replace, count) {
+  const { frames, breakouts, bleed, foregrounds, restraintReason } = composition;
+  if (composition.layout !== 'free' || !Array.isArray(frames) || frames.length !== count ||
+      frames.some(frame => !frame || !['x','y','w','h'].every(key => Number.isFinite(frame[key])) ||
+        frame.corners !== undefined || frame.insetOf !== undefined || frame.borders !== undefined) ||
+      restraintReason || !Array.isArray(bleed) || bleed.length || foregrounds?.length ||
+      !Array.isArray(breakouts) || breakouts.some(b => !b || b.at !== undefined || b.contact !== undefined)) return null;
+
+  try {
+    const order = orderPageFrames(frames);
+    if (order.every((index, position) => index === position)) return null;
+
+    const bands = [];
+    for (const index of [...order].sort((a, b) => frames[a].y - frames[b].y)) {
+      const { y, h } = frames[index];
+      const band = bands.at(-1);
+      if (band && y < band.bottom) {
+        band.indices.push(index);
+        band.bottom = Math.max(band.bottom, y + h);
+      } else {
+        bands.push({ bottom: y + h, indices: [index] });
+      }
+    }
+
+    const adjusted = [...frames];
+    for (const { indices } of bands) {
+      if (orderPageFrames(indices.map(index => frames[index])).map(i => indices[i])
+        .every((index, i, actual) => i === 0 || actual[i - 1] < index)) continue;
+      const left = Math.min(...indices.map(index => frames[index].x));
+      const right = Math.max(...indices.map(index => frames[index].x + frames[index].w));
+      for (const index of indices) {
+        const frame = frames[index];
+        adjusted[index] = { ...frame, x: Number((left + right - frame.x - frame.w).toFixed(10)) };
+      }
+    }
+
+    // Cross-band breakouts could move to a different part of a horizontal
+    // border. Keep the original draft for a targeted API retry in that case.
+    if (breakouts.some(({ panel, into }) =>
+      (adjusted[panel - 1] !== frames[panel - 1] || adjusted[into - 1] !== frames[into - 1]) &&
+      !bands.some(({ indices }) => indices.includes(panel - 1) && indices.includes(into - 1)))) return null;
+
+    const reason = '各場面の大きさを保ち、右から左、上から下に台本の展開順で読めるように配置する。';
+    const repaired = replace({ ...composition, frames: adjusted, reason });
+    readPageComposition(repaired, count);
+    return repaired;
+  } catch (error) {
+    if (error.code === 'PAGE_COMPOSITION_CONTRACT') return null;
+    throw error;
+  }
+}
+
 // Consume the alternatives only on new STEP2 drafts. The saved manuscript and
 // STEP3 receive one validated PageComposition, in the existing format.
 export function selectGeneratedPageLayout(scenario, panelTexts, {sourceDirection='', allowSelection=true} = {}) {
@@ -270,14 +326,16 @@ export function selectGeneratedPageLayout(scenario, panelTexts, {sourceDirection
   const {index} = lines[0];
   let authored;
   try { authored = JSON.parse(json); } catch { return scenario; }
-  if (!authored || !Object.hasOwn(authored,'layoutCandidates')) return scenario;
+  if (!authored || typeof authored !== 'object' || Array.isArray(authored)) return scenario;
   const {layoutCandidates,...primary} = authored;
   const replace = value => scenario.slice(0,index)+prefix+JSON.stringify(value)+scenario.slice(index+line.length);
-  const original = replace(primary);
-  if (!allowSelection || !Array.isArray(layoutCandidates) || !layoutCandidates.length ||
-      primary.restraintReason || requestsFixedPageGeometry(sourceDirection)) return original;
+  const original = Object.hasOwn(authored,'layoutCandidates') ? replace(primary) : scenario;
+  if (!allowSelection || primary.restraintReason || requestsFixedPageGeometry(sourceDirection)) return original;
 
   const count = panelTexts.length;
+  const repaired = repairGeneratedFrameOrder(primary, replace, count);
+  if (repaired) return repaired;
+  if (!Array.isArray(layoutCandidates) || !layoutCandidates.length) return original;
   let base;
   try { base = readPageComposition(original,count); }
   catch (error) {

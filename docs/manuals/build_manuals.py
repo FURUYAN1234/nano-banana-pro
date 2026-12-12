@@ -175,6 +175,7 @@ page('STEP2  ニュース検索',
  ('body','「ニュース検索」を選び、対象日付とカテゴリを設定します。政治・経済、スポーツ、動物・癒し、グルメ、エンタメ、科学・宇宙、B級ニュース、生活・健康のカテゴリから題材を探します。'),
  ('body','日付には曜日が表示され、季節の目安も示されます。選択したカテゴリと日付を確認して「シナリオ作成を実行 (STEP 2)」を押します。接続先の検索機能を使って記事を調べ、題材と、選択モードに合う4コマまたは4〜8コマの台本を構築します。'),
  ('box','出典の確認','取得されたリンクや説明を読み、対象日付、登場人物、場所、数値などを原記事で確認します。検索結果やAIの説明だけで事実の正確さを保証する機能ではありません。'),
+ ('body','STEP2で新しく作った台本の矩形枠が右から左の読順と逆になった場合、配置だけで直せるときは枠の大きさと台詞を保って再検査します。ニュース検索と自由入力に共通です。STEP3へ進む前に台本を確認してください。枠の位置を明示した場合や特定の辺が必要な演出は配置検査と再試行の対象です。'),
  ('body','別の題材で作り直すときは、同じキャラクターを残してSTEP2からやり直せます。検索や文章生成にもAPI料金が発生する場合があります。')),
 page('STEP2  自由入力・URL・持ち込み台本',
  ('body','素材名や現在の画像番号で、使う・使わない、誰が持つ、動作・状態も指定できます。AIが明確な除外と主な希望を保ち、曖昧・矛盾する要望を可能な範囲で成立する場面へ整理します。未指定部分はおまかせです。認識や全要望の実現を保証するものではありません。'),
@@ -594,7 +595,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月12日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月13日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -637,7 +638,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月12日更新' in p.extract_text() for p in r.pages)
+ assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月13日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:

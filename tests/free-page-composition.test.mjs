@@ -13,6 +13,39 @@ try {
   const scenarioFor=c=>`Title: 朝の発見\nPageComposition: ${JSON.stringify(c)}\n`+Array.from({length:c.frames.length},(_,i)=>`[${i+1}コマ目]\n[Camera: ${i===0?'床から見上げる全身':'斜め上から俯瞰'}]\n[EMOTION: NORMAL]\n状況: ${i===0?'ユウが窓を開ける。':'ミオが窓辺を調べる。'}\n${i===0?'ユウ':'ミオ'}「確認${i+1}」`).join('\n');
   const input={enabled:true,scenarioMode:'experimental-manga',castList:'## ユウ\n## ミオ',colorMode:'monochrome',scenario:scenarioFor(composition)};
 
+  test('STEP2 corrects a reversed band without changing panel text or the breakout', () => {
+    const draft = {
+      layout:'free',
+      frames:[
+        {x:.63,y:.03,w:.34,h:.24}, {x:.04,y:.04,w:.54,h:.27},
+        {x:.04,y:.34,w:.62,h:.60}, {x:.66,y:.34,w:.31,h:.30}, {x:.69,y:.66,w:.28,h:.29},
+      ],
+      reason:'左の大コマと右の反応。', heroPanels:[3],
+      breakouts:[{panel:3,part:'人物の右腕',into:4}], bleed:[],
+    };
+    const source = scenarioFor(draft);
+    const panels = Array(5).fill('');
+    assert.throws(() => c.readPageComposition(source, 5), /読順/);
+    const repaired = c.selectGeneratedPageLayout(source, panels);
+    const result = c.readPageComposition(repaired, 5);
+    const stripComposition = scenario => scenario.replace(/^PageComposition: .*\n/m, '');
+    assert.equal(stripComposition(repaired), stripComposition(source));
+    assert.deepEqual(result.frames.slice(0, 2), draft.frames.slice(0, 2));
+    assert.deepEqual(result.frames.map(({ y, w, h }) => ({ y, w, h })),
+      draft.frames.map(({ y, w, h }) => ({ y, w, h })));
+    assert.deepEqual(result.heroPanels, [3]);
+    assert.deepEqual(result.breakouts, draft.breakouts);
+    assert.equal(c.selectGeneratedPageLayout(repaired, panels), repaired);
+    assert.equal(c.selectGeneratedPageLayout(source, panels, { allowSelection:false }), source);
+    assert.equal(c.selectGeneratedPageLayout(source, panels, { sourceDirection:'左側に縦長の大ゴマ' }), source);
+
+    const anchored = scenarioFor({ ...draft, breakouts:[{ ...draft.breakouts[0], at:.3 }] });
+    assert.equal(c.selectGeneratedPageLayout(anchored, panels), anchored);
+    const overlapping = scenarioFor({ ...draft, frames:draft.frames.map((frame, i) =>
+      i === 3 ? { ...frame, x:.5 } : frame) });
+    assert.equal(c.selectGeneratedPageLayout(overlapping, panels), overlapping);
+  });
+
   test('ordinary four-beat page retains a dominant figure spanning three small panels through STEP3',async()=>{
     const source=m.readExperimentalSource(input);
     const result=await m.prepareExperimentalManga(input,async()=>JSON.stringify({count:4,layout:'two_columns',reason:'ignored alternate',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',action:p.text,dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))}));
