@@ -1,5 +1,7 @@
 # Super FURU AI 4-koma System / Super FURU AI 4コマシステム
 
+[![Watch the 54-second opening movie on YouTube / 54秒のオープニングムービーをYouTubeで見る](docs/assets/super-furu-opening.jpg)](https://www.youtube.com/watch?v=pQdQaXCT3Xs)
+
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
