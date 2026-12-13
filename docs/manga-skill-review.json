@@ -1,25 +1,25 @@
 {
   "format": 1,
-  "version": "8.7.3",
+  "version": "8.7.4",
   "skillSha256": "dd609de151a943bd1de680ffdafaed6baa5694d48ccadb27039e91bb6c2aa3a2",
-  "reviewedSince": "2026-12-12T21:37:28.463Z",
-  "reviewedAt": "2026-12-12T21:47:10.955Z",
+  "reviewedSince": "2026-12-12T21:47:10.955Z",
+  "reviewedAt": "2026-12-13T12:07:46.285Z",
   "sources": [
-    "The STEP2 free-layout reading-order incident in v8.7.2 and the bundled single-page and book production instructions."
+    "The two STEP2 validation failures in v8.7.3, local originals replayed on the candidate, and the bundled single-page and book production instructions."
   ],
   "findings": [
     {
-      "observation": "A generated rectangular band can place a later reaction to the right of its earlier scene.",
+      "observation": "Generated inset and bleed edges need bounded geometric correction, and a filmed subject’s gaze must stay separate from the authored camera.",
       "disposition": "already_covered",
-      "rule": "Check the numbered script and reading order before drawing, and preserve approved scene details through production.",
-      "reason": "STEP2 now corrects supported geometry internally. Existing authoring controls, approved manuscript handling and skill procedures still apply."
+      "rule": "Review the numbered script, shot, acting and panel crossings as distinct properties before drawing.",
+      "reason": "Both fixes are internal to the existing STEP2 and shot compilation. The current single-page and book production steps already check the relevant manuscript and images."
     }
   ],
   "checks": [
     {
       "name": "Generated layout and protected instructions",
       "result": "passed",
-      "evidence": "The failing draft passed locally after moving only the rectangular frames. A focused regression test preserves frame sizes, scene text, numbered breakouts, source placement instructions and rejection of overlapping story panels."
+      "evidence": "Both attached failures passed when replayed locally with their manuscript unchanged. The 61 focused checks cover edge contact, sibling collision, explicit layouts and genuine camera contradictions."
     }
   ]
 }

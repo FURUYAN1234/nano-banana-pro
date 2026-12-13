@@ -1,32 +1,32 @@
 {
-  "manualVersion": "8.7.3",
-  "manualSourceSha256": "0abcaf446fcfc6b71363756bc7a30770f096f566b593ac40217434467869a0e8",
+  "manualVersion": "8.7.4",
+  "manualSourceSha256": "58c07640d42f13dd05de5795edf27be66d9889d95e19b0cf5c4f5bdea74cef52",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "10f92e3f8bb6a0e9e1d8315bc6629a913d84d60d175e662bc869b3c9e3900866"
+      "sha256": "46acebc22d39744f819d4c5dd1a65a3a4a026a73edc3a1a144660c65d261a65c"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "355a16e1ca0e6e31fd034bad861dc7e5a2a5c0547f967ae9b5129ab732ae07f0"
+      "sha256": "76180664259cb8a2024ef3f0a5b83edb2a9022c67bb50c5d6a5b121b6e4e12c8"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "d986e31ed9d4942117ee2c52bcc80a0301661c3ec53cd2ac04f71bbf3ab87d73"
+      "sha256": "91b15d7616770d77fd35dccb7e9be9ba4df02a638c076201ad26dc2ea8a61cc9"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "8a1118d7937f82a21e2ea533970c0f0d630b7323b2a6a56d1760fdf306be0128"
+      "sha256": "66bf49c3523a68f7b5af47681a91902c29e74084c960c509bdd717b3c107fdc2"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "dfe591e738f63e5cd89347a0b99c95da3c52b092d4f0bd4cb73adebe1896d4fe"
+      "sha256": "fa5b00978d33b1c345d71a214a943bb27b0c226a626f4b2786701e1e51c8b021"
     }
   ],
-  "readmeSha256": "0759fd04565cb5957a075e366ef5ab10f25c03e90f8363a8a485083698fc5f9c",
-  "sourceTree": "65a341e2fa571004000dd35a38e5180bb52e7c3c",
-  "publicTree": "1386afcb6122d267f65f1faa3386ad10d835df30",
-  "packageSha256": "6b95e83a08a6d9ea3a439092903e20049774afe5203ecc6f781fb3f9a1311dc8",
+  "readmeSha256": "9615111c6aea263f2b66725849aaec1f78134fd34e458cecd7ad243cf19e12ef",
+  "sourceTree": "e06e220ef82c83eee2707f3bc05ad41ef79b6052",
+  "publicTree": "2b7b6908e77759531d25376c441cc341f192b1bb",
+  "packageSha256": "532952431b251c5f8b5ce6eada3d5ef38e357584898fe1f489fb448072fe34ad",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,12 +51,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-12T21:47:10.955Z",
-  "findings": "Compared the candidate README with the previous published source. Its existing sections, links, illustrations and usage instructions are retained. The layout section explains when STEP2 can correct reversed rectangular frames, which scene details it protects, and when existing validation and retry still apply. The price confirmation date and release history are updated.",
-  "manualFindings": "Compared all 103 pages across five manuals against their prior released PDFs. Page counts and per-page link destinations match. After excluding only version and date stamps, extracted text changes on full manual page 10. Reviewed the rendered STEP2 page, the version example on page 20, and the Gemini guide cover. All other rendered page changes were confined to the version and date area.",
+  "reviewedAt": "2026-12-13T12:07:46.285Z",
+  "findings": "The existing README sections, links and illustrations are retained. The STEP2 free-layout explanation adds inset and bleed correction and distinguishes camera pitch from actor gaze. Current version and change history were aligned.",
+  "manualFindings": "Across all 103 pages of the five manuals, page counts and per-page links matched. After normalizing version text, the only extracted-text change was operation manual page 10, which was visually reviewed at full page size.",
   "pricingReview": {
-    "version": "8.7.3",
-    "checkedAt": "2026-12-12T21:47:10.955Z",
+    "version": "8.7.4",
+    "checkedAt": "2026-12-13T12:07:46.285Z",
     "sourceSha256": "211b5ce4a033c06e65abdd5cc003b4284a63bb5238a354bac1003cad70a0850d",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
