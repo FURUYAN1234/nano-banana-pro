@@ -1268,6 +1268,8 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 
 - **[Artwork and QA]** When a panel specifies local motion blur, the drawing prompt softens that contour in the direction of movement and keeps the other details sharp. A confirmed surplus frame or corroborated absence of the specified crossover can trigger one repair. / 局所モーションブラーを指定した輪郭は動く方向に短くにじませ、指定外の輪郭は鮮明に保つ描画指示にしました。余分な枠が確定した場合や、指定の枠越えが描かれていないと裏付けられた場合は、修正を1回実行できます。
 
+- **[OpenAI Prompt Budget]** OpenAI image requests with attachments count line endings as they appear in the multipart request. Prompt compaction preserves authored dialogue, art direction and camera work. / OpenAIの参照画像つき作画では、送信に使う改行を含めて文字数を計算します。上限に近い場合は重複する描画指示をまとめ、台詞・演出・撮影指定を保持します。
+
 ### v8.7.3 (2026-12-13)
 - **[Fix & UX]** Correct reversed reading order in STEP2 free layouts while preserving the manuscript and panel crossings. / STEP2の自由配置でコマの読順が左右逆になった場合に、台本と枠越えを保持して配置を補正します。
 
