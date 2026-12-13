@@ -35,7 +35,7 @@ test('explicit JSON output reaches Gemini and exposes completion metadata withou
     assert.equal(bodies.length, 3);
     assert.deepEqual(bodies[0].generationConfig, { maxOutputTokens: 8192 });
     assert.deepEqual(bodies[1], { ...bodies[0], generationConfig: { maxOutputTokens: 8192, responseMimeType: 'application/json' } });
-    assert.deepEqual(bodies[2].generationConfig, { maxOutputTokens: 16384, responseMimeType: 'application/json' });
+    assert.deepEqual(bodies[2].generationConfig, { maxOutputTokens: 24576, responseMimeType: 'application/json' });
     assert.equal(ordinary.finishReason, undefined);
     assert.equal(ordinary.usage, undefined);
     assert.equal(json.finishReason, 'STOP');

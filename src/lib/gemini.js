@@ -14,7 +14,8 @@ import {createApiError, readApiJson, aggregateApiErrors, formatApiErrorDetails, 
 
 const GEMINI_BASE_URL = geminiApiBaseUrl();
 const GEMINI_TEXT_TIMEOUT_MS = 600_000;
-const GEMINI_IMAGE_QA_OUTPUT_TOKENS = 16_384;
+// Gemini counts thinking and structured scene observations against the same limit.
+const GEMINI_IMAGE_QA_OUTPUT_TOKENS = 24_576;
 
 export const setApiKey = (key) => {
     if (key) setApiSession('gemini', key);
