@@ -408,11 +408,16 @@ try {
       if(colorMode==='color') assert.ok(prompt.includes('対象は保持者でなくActionで決定'),'only the separate compiler contract is translated'); else assert.match(prompt,/SOURCE PRIORITY/);
     }
   });
-  test('oversized authored staging is preserved for Web output and rejected before the image API',async()=>{
+  test('oversized authored staging is preserved unless the image provider or caller enforces a budget',async()=>{
     const oversized=structuredClone(plan);oversized.panels[0].action+='固有の手元描写は省略しない。'.repeat(1000);
     const prompt=m.buildExperimentalImagePrompt(oversized,source,input);
     assert.ok(prompt.includes(oversized.panels[0].action));assert.ok(prompt.length>32000);
     assert.equal(m.buildExperimentalWebCopy(prompt).join(''),prompt.endsWith('\n')?prompt:prompt+'\n');
-    await assert.rejects(m.prepareExperimentalManga(input,async()=>JSON.stringify(oversized)),/上限を超え/);
+    const respond = async () => JSON.stringify(oversized);
+    const gemini = await m.prepareExperimentalManga({...input,providerFamily:'gemini'},respond);
+    assert.ok(gemini.prompt.includes(oversized.panels[0].action));
+    assert.ok(gemini.prompt.length>32000);
+    await assert.rejects(m.prepareExperimentalManga({...input,providerFamily:'chatgpt'},respond),/上限を超え/);
+    await assert.rejects(m.prepareExperimentalManga({...input,providerFamily:'gemini',promptMaxChars:30000},respond),/上限を超え/);
   });
 } finally {await server.close();}
