@@ -949,12 +949,18 @@ function actionClimaxDirection(plan,source) {
     crossing=` P${hero} → P${target}: 元の時点はP${hero}、元のポーズの輪郭を${toward||'受け側'}のP${target}の空間へ置く。既定のplacementどおり輪郭が隣の絵の上を覆い、その背後で枠と白い溝が途切れて両側で再開する。先にこのシルエットを決めてから小コマの顔・台詞を脇へ配置する。`;
   }
   const panel = source.panels[hero-1].text;
-  const streaks = allowsPanelSpeedLines(panel,source.context) ? ' 背後に長短・太細のついた流線の束を走らせ、動く輪郭には紙白を残す。' : '';
+  const mentionsMotionBlur = /モーションブラー|motion[ -]blur/i.test(extractActionOnly(panel,source.castList));
+  const contourBlur = mentionsMotionBlur ? ' 台本で局所ブラーを指定した箇所は、輪郭線と色を動く方向へ短くにじませる。範囲の外は鮮明に保つ。' : '';
+  const streaks = allowsPanelSpeedLines(panel,source.context)
+    ? (mentionsMotionBlur
+      ? ' 背後に長短・太細のついた流線の束を走らせる。流線と輪郭自体の局所ブラーを描き分ける。'
+      : ' 背後に長短・太細のついた流線の束を走らせ、動く輪郭には紙白を残す。')
+    : '';
   const sound = buildMangaSfxLettering(`${source.context}\n${panel}`,{actionClimax:true}) ? ' 台本の音源のすぐ横へ、力の向きと強さを筆圧で見せる描き文字を置く。指定の音は原文どおり一度。' : '';
   const closest=breakout
-    ? `最前面は${breakout.part}。P${hero}.${breakoutEdge(rects[hero-1],rects[target-1])} から P${target}.${breakoutEdge(rects[target-1],rects[hero-1])} へ、指定の部位の付け根から受入枠まで一枚の輪郭を通す。指定部位の輪郭は鮮明に保ち、別の手足や受入枠の頭で越境を代用しない。`
+    ? `最前面は${breakout.part}。P${hero}.${breakoutEdge(rects[hero-1],rects[target-1])} から P${target}.${breakoutEdge(rects[target-1],rects[hero-1])} へ、指定の部位の付け根から受入枠まで一枚の輪郭を通す。${mentionsMotionBlur?'枠越えの部位は同じ身体から続く形にし、':'指定部位の輪郭は鮮明に保ち、'}別の手足や受入枠の頭で越境を代用しない。`
     : '最接近の部位は奥の頭が数個入る大きさでレンズに迫り、縁で大胆に見切れてよい。';
-  return `ACTION CLIMAX P${hero}: 力の起点は奥に小さく。台本の動作の最中、支持点から重心が移る瞬間を選ぶ。腰と肩をずらし、胴の傾きと手前へ重なる形で一続きの強い斜線を描く。輪郭だけでも起点・進行方向・接近が読める姿勢にする。${closest}${streaks}${sound} 山場だけ筆圧と黒、カラーなら明暗と色の差を強める。前後の溜めと静止を残す。${crossing}`;
+  return `ACTION CLIMAX P${hero}: 力の起点は奥に小さく。台本の動作の最中、支持点から重心が移る瞬間を選ぶ。腰と肩をずらし、胴の傾きと手前へ重なる形で一続きの強い斜線を描く。輪郭だけでも起点・進行方向・接近が読める姿勢にする。${closest}${contourBlur}${streaks}${sound} 山場だけ筆圧と黒、カラーなら明暗と色の差を強める。前後の溜めと静止を残す。${crossing}`;
 }
 
 // A fresh draw after an unrelated return starts from the approved script.

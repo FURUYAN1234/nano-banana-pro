@@ -294,6 +294,18 @@ try {
       assert.match(peak,/流線の束/);
       assert.match(peak,/描き文字/);
       assert.match(prompt,/P1 → P2/);
+      assert.match(peak,/動く輪郭には紙白を残す/);
+      const namedCrossing={...composition,foregrounds:[],breakouts:[{panel:1,part:'ユウの右腕',into:2}]};
+      const crossingStory=dynamic.replace(/^PageComposition: .*$/m,'PageComposition: '+JSON.stringify(namedCrossing));
+      assert.match(compile(crossingStory,mode,refs),/^ACTION CLIMAX P1:.*指定部位の輪郭は鮮明に保ち/m);
+      const scoped=compile(crossingStory.replace('拳を突き出し、窓が大きく開く。',
+        '拳を突き出し、窓が大きく開く。モーションブラーは右袖口の縁だけに限定され、顔と指先は鮮明に保つ。'),mode,refs);
+      const scopedPeak=scoped.match(/^ACTION CLIMAX P1:.*$/m)?.[0]||'';
+      assert.match(scopedPeak,/P1 → P2/);
+      assert.match(scopedPeak,/指定した箇所は、輪郭線と色を動く方向へ短くにじませる。範囲の外は鮮明/);
+      assert.match(scopedPeak,/流線と輪郭自体の局所ブラーを描き分ける/);
+      assert.doesNotMatch(scopedPeak,/指定部位の輪郭は鮮明に保ち|動く輪郭には紙白を残す/);
+      assert.match(scoped,/右袖口の縁だけに限定され、顔と指先は鮮明/);
       assert.doesNotMatch(compile(input.scenario,mode,refs),/ACTION CLIMAX/);
       const gentle=dynamic.replace('ユウが前方へ踏み込む。拳を突き出し、窓が大きく開く。','ユウはまだ大きく踏み込まない。つま先をそっと床に触れさせる。');
       assert.doesNotMatch(compile(gentle,mode,refs),/ACTION CLIMAX/);
