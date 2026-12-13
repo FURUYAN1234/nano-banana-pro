@@ -12,7 +12,7 @@ export const PAGE_SETTING_TYPES = Object.freeze({
   mosaicCopyrightedCharacters: 'boolean',
   allowImageQualityRepair: 'boolean', pageNumber: 'boolean',
   analysisModelId: 'string', scenarioModelId: 'string', promptModelId: 'string',
-  openAIImageQuality: 'string', openAIImageSize: 'string',
+  openAIImageQuality: 'string', openAIImageSize: 'string', geminiImageSize: 'string',
   customLocation: 'string', customOutfit: 'string', punchlineType: 'string',
   targetDate: 'string', inputMode: ['manual', 'news'],
   enhanceExpressions: 'boolean', enhanceBodyLang: 'boolean', enhanceEffects: 'boolean',

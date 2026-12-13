@@ -46,6 +46,20 @@ try {
   for(const p of plan.panels){assert.ok(prepared.prompt.includes(p.camera));assert.ok(prepared.prompt.includes(p.action));}
   for(const d of colorSource.dialogue)assert.ok(prepared.prompt.includes(JSON.stringify(d.text)));
  });
+ test('Gemini book pages keep long authored text and folio directions without the OpenAI default cap',async()=>{
+  const extra='夕暮れの窓の向こうを描く独立した追加指定。'.repeat(2000);
+  const long={...input,promptMaxChars:undefined,colorMode:'color',providerFamily:'gemini',
+   scenario:input.scenario.replace(/^状況:/m,'状況: '+extra),
+   bookPresentation:{presentation:{},pageIndex:0,pageNumber:true,displayPageNumber:1,showTitle:true}};
+  const longSource=m.readExperimentalSource(long);
+  const plan=applyPageComposition({...makePlan(),panels:longSource.panels.map(p=>({sourcePanel:p.id,kind:'anchor',camera:p.camera,action:p.text.match(/^状況:\s*(.+)$/m)[1],dialogueIds:p.dialogueIds,breakout:null}))},longSource);
+  const prepared=await m.prepareExperimentalManga(long,async()=>JSON.stringify(plan));
+  assert.ok(prepared.prompt.length>32000);
+  assert.ok(prepared.prompt.includes(extra));
+  for(const p of plan.panels)assert.ok(prepared.prompt.includes(p.camera));
+  for(const d of longSource.dialogue)assert.ok(prepared.prompt.includes(JSON.stringify(d.text)));
+  await assert.rejects(m.prepareExperimentalManga({...long,promptMaxChars:32000},async()=>JSON.stringify(plan)), {code:'IMAGE_PROMPT_BUDGET'});
+ });
  test('unshareable authored overflow still rejects without clipping or paid replanning',async()=>{
   const extra='独立した追加指定。'.repeat(4000);
   const oversized={...input,scenario:input.scenario.replace(/^状況:/m,'状況: '+extra)};

@@ -207,7 +207,7 @@ Use the capability contract and current tool schemas; tool registration alone do
 | Tool / 操作 | Purpose / 用途 |
 |---|---|
 | `manga_capabilities`, `manga_connection` | Capabilities and connection / 対応機能と接続 |
-| `manga_project_create`, `manga_project_list`, `manga_project_get`, `manga_project_update` | Projects and common settings / 作品と共通設定 |
+| `manga_project_create`, `manga_project_list`, `manga_project_get`, `manga_project_update` | Projects and common settings, including Gemini `geminiImageSize` / 作品と共通設定。Geminiの画像解像度は `geminiImageSize` |
 | `manga_page_update`, `manga_snapshot` | Page settings and snapshots / ページの設定と保存状態 |
 | `manga_asset_import`, `manga_asset_list`, `manga_asset_assign` | Import, inspect and assign shared reference assets / 共通の参照資料を取り込み、一覧確認・割り当て |
 | `manga_plan`, `manga_request_approval` | Plans and approval records / 構成と承認記録 |

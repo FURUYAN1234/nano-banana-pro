@@ -1039,6 +1039,11 @@ function stripReceivingForegroundProse(plan,source) {
   return {plan:{...plan,panels:plannedPanels},source:{...source,panels:sourcePanels}};
 }
 
+function experimentalImagePromptLimit({providerFamily, promptMaxChars}={}) {
+  if (promptMaxChars != null) return promptMaxChars;
+  return normalizePromptProviderFamily(providerFamily??PROMPT_PROVIDER_FAMILIES.GEMINI)===PROMPT_PROVIDER_FAMILIES.CHATGPT ? OPENAI_IMAGE_PROMPT_MAX_CHARS : undefined;
+}
+
 export function buildExperimentalImagePrompt(plan, source, options={}) {
   ({plan,source}=stripReceivingForegroundProse(plan,source));
   const presentation=options.bookPresentation?buildBookPresentation(options.bookPresentation):'';
@@ -1058,11 +1063,11 @@ export function buildExperimentalImagePrompt(plan, source, options={}) {
     '撮影と動作（必須・非印字）: Cameraの左右/前後/高さを厳守。仰俯角=下面/上面、広角/望遠=遠近の強調/圧縮、ダッチ=光軸回りの傾き。指定の動く輪郭だけにブラー。指定部位を指定辺から受入枠まで一続きに越境。出力前に台本と照合。',
     panelCuts && 'PANEL CUTS: 各枠は別カット。床/棚/壁の透視線・効果線は枠で止める。枠越えは元Camera/身体寸法を保つ一続きの前景。受入カットを先に描き、空間に前景を重ねて輪郭の背後だけ枠/溝を隠す。接触指定がなければ顔/手/道具から離し、接線・受け渡し・続きの動作を作らない。',
   ].filter(Boolean).join('\n')+'\n';
-  const maximum=options.promptMaxChars??OPENAI_IMAGE_PROMPT_MAX_CHARS;
-  if(finalDirections.length>=maximum)assertImagePromptBudget(finalDirections,maximum-1);
-  const available=maximum-finalDirections.length;
+  const maximum=experimentalImagePromptLimit(options);
+  if(maximum!==undefined&&finalDirections.length>=maximum)assertImagePromptBudget(finalDirections,maximum-1);
+  const available=maximum===undefined?undefined:maximum-finalDirections.length;
   const prompt=buildExperimentalImagePromptBase(plan,source,{...options,promptMaxChars:available,leadingDirections,overflowDirections})+finalDirections;
-  if(finalDirections)assertImagePromptBudget(prompt,maximum);
+  if(finalDirections&&maximum!==undefined)assertImagePromptBudget(prompt,maximum);
   return prompt;
 }
 const CROSSING_SIDE_NAME={上:'top',下:'bottom',左:'left',右:'right'};
@@ -2305,7 +2310,8 @@ export async function prepareExperimentalManga(input, requestPlan, {colorOnlyPre
     }
   }
   const prompt=buildExperimentalImagePrompt(plan,source,input);
-  try { assertImagePromptBudget(prompt,input.promptMaxChars); }
+  const maximum=experimentalImagePromptLimit(input);
+  try { if(maximum!==undefined)assertImagePromptBudget(prompt,maximum); }
   catch(error) {
     if(error?.code==='IMAGE_PROMPT_BUDGET') error.diagnosticContext={
       stage:'step3_image_prompt_budget',scenario:source.scenario,castList:source.castList,

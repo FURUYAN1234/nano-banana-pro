@@ -94,6 +94,10 @@ test('independent STEP1 and STEP3 selections reach the matching OpenAI requests'
 test('MCP selection, vision review and Chat/Responses requests use each requested 6.2 model and its price', async () => {
   const {getMcpSettingCatalog}=await import('../src/lib/mcp/catalog.js');
   const catalog=getMcpSettingCatalog();
+  const {validatePageSettings}=await import('../src/lib/mcp/contract.js');
+  assert.deepEqual(catalog.geminiImageSize,['1K','2K','4K','8K']);
+  assert.deepEqual(validatePageSettings({engine:'gemini',geminiImageSize:'2K'}),{engine:'gemini',geminiImageSize:'2K'});
+  assert.throws(()=>validatePageSettings({geminiImageSize:'3K'}),{code:'UNKNOWN_SETTING_VALUE'});
   for (const [id, price] of [['gpt-6.2-astra', .0136], ['gpt-6.2-sol', .0034]]) {
     for (const setting of ['analysisModelId','scenarioModelId','promptModelId']) assert.ok(catalog[setting].includes(id));
     for (const step of ['review','manual','search']) {

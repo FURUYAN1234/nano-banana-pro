@@ -404,7 +404,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const [geminiFullAutoPanelCount, setGeminiFullAutoPanelCount] = useState(null);
   const fullAutoPanelCount = isOpenAIEngine ? openAIFullAutoPanelCount : geminiFullAutoPanelCount;
   const setFullAutoPanelCount = isOpenAIEngine ? setOpenAIFullAutoPanelCount : setGeminiFullAutoPanelCount;
-  const [geminiImageOptions, setGeminiImageOptions] = useState(DEFAULT_GEMINI_IMAGE_OPTIONS);
+  const [manualGeminiImageOptions, setGeminiImageOptions] = useState(DEFAULT_GEMINI_IMAGE_OPTIONS);
+  const appliedGeminiSize = bookPageContext?.appliedSettings?.geminiImageSize;
+  const geminiImageOptions = appliedGeminiSize
+    ? {...manualGeminiImageOptions, imageSize:appliedGeminiSize} : manualGeminiImageOptions;
   const changeGeminiImageOption = (key, value) => {
     setGeminiImageOptions(previous => normalizeGeminiImageOptions({...previous, [key]: value}));
   };
@@ -3943,6 +3946,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         ...(watermarkOverrides.left === undefined ? {} : { watermarkLeft: watermarkOverrides.left }),
         ...(watermarkOverrides.right === undefined ? {} : { watermarkRight: watermarkOverrides.right }),
         analysisModelId, scenarioModelId, promptModelId, openAIImageQuality, openAIImageSize, punchlineType,
+        geminiImageSize:geminiImageOptions.imageSize,
         enhanceExpressions, enhanceBodyLang, enhanceEffects, enhanceBackgrounds, enhanceCameraWork, enhanceDialogue, enhanceGag,
         engine:effectiveEngine,useBackground360:bg360Enabled,backgroundSimplification:hasMangaBackgroundSimplification(finalPrompt),
         customLocation,customOutfit,targetDate,inputMode,newsCategories:categories.filter(category=>category.checked).map(category=>category.id) } };
