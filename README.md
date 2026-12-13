@@ -1270,6 +1270,8 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 
 - **[OpenAI Prompt Budget]** OpenAI image requests with attachments count line endings as they appear in the multipart request. Prompt compaction preserves authored dialogue, art direction and camera work. / OpenAIの参照画像つき作画では、送信に使う改行を含めて文字数を計算します。上限に近い場合は重複する描画指示をまとめ、台詞・演出・撮影指定を保持します。
 
+- **[Cast and Motion Review]** The cast check respects characters who are outside the panel or only mentioned. Verifiable extra frames and interrupted cross-panel poses can trigger one targeted correction. A requested motion blur is checked on the moving contour while the faces, letters and other story details stay sharp. / 画面にいない人物や言及だけの人物をキャストの人数から除きます。余分なコマや途切れた枠越えに実画像の根拠がある場合は、対象を絞って一度修正します。モーションブラーを指定した箇所は動く輪郭で確認し、顔・文字・その他の描写を鮮明に保ちます。
+
 ### v8.7.3 (2026-12-13)
 - **[Fix & UX]** Correct reversed reading order in STEP2 free layouts while preserving the manuscript and panel crossings. / STEP2の自由配置でコマの読順が左右逆になった場合に、台本と枠越えを保持して配置を補正します。
 
