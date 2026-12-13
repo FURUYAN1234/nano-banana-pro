@@ -450,11 +450,26 @@ try {
     assert.equal(issues.length,1);
     assert.match(issues[0].correction,/右腕を.*P2内まで一続き/);
     assert.equal(review.status,'unverified');
+    const direct=structuredClone(review);
+    direct.unboundObservations.compositionChecks[0].observed='P2への越境が必要だが、右腕は枠線内に完全に収まっており枠線を越えていない。';
+    direct.unboundObservations.evidence[0].breakout='ユウの右腕はコマ下辺の枠線を越えず、コマ内部に収まっている。';
+    assert.equal(m.experimentalRepairIssues(direct,plan).length,1);
+    direct.unboundObservations.compositionChecks[0].observed='P2へ越える指示だったが、P1の枠線は途切れず完全に閉じており、右腕もP1の枠内に収まっている。';
+    assert.deepEqual(m.experimentalRepairIssues(direct,plan),[]);
     const shifted=structuredClone(review);
     shifted.unboundObservations.evidence[0].breakout='腕が一続きで、別の共有辺を越えている。';
     assert.deepEqual(m.experimentalRepairIssues(shifted,plan),[]);
     const ambiguous=structuredClone(review);
     ambiguous.unboundObservations.observedFrames[1].panel=1;
+    assert.deepEqual(m.experimentalRepairIssues(ambiguous,plan),[]);
+  });
+
+  test('only a confirmed extra frame can trigger page layout repair',()=>{
+    const plan={count:2,panels:[{},{}]};
+    const reported=[0,.36,.72].map((y,index)=>({panel:index+1,bounds:[0,y,1,.27],edgeEvidence:"上下の罫線で独立した場面の枠を確認"}));
+    const valid=m.validateExperimentalReview({inspectionKind:'whole-page-geometry',complete:true,observedFrames:reported},plan);
+    assert.equal(m.experimentalRepairIssues(valid,plan)[0]?.subject,'physical panel count');
+    const ambiguous=m.validateExperimentalReview({inspectionKind:'whole-page-geometry',complete:true,observedFrames:[reported[0],reported[0],reported[2]]},plan);
     assert.deepEqual(m.experimentalRepairIssues(ambiguous,plan),[]);
   });
 

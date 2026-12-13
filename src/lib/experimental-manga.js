@@ -1654,6 +1654,14 @@ export function observedGestureIssues(evidence, count) {
 }
 
 export function experimentalRepairIssues(review, plan) {
+  if(['whole-page-geometry','frame-geometry'].includes(review?.inspectionKind)&&review.status==='warning'
+    &&Number.isInteger(review.observedCount)&&review.observedCount>plan.count
+    &&review.observedFrames?.length===review.observedCount) {
+    return [{type:'page_composition',panel:null,subject:'physical panel count',materialImpact:'material',
+      reason:"実画像で独立したコマ枠が"+review.observedCount+"件、承認済みのコマは"+plan.count+"件。",
+      impactReason:'追加の枠が予定にない場面を作り、承認済みのコマ数と読順が成立しない。',
+      correction:"承認した"+plan.count+"コマを各場面一枠で描く。前景の枠越えを独立した枠や別カットにしない。指定の差し込み、各場面のCamera・画風・台詞とコマ間の連続性を保持。"}];
+  }
   if(review?.nonComicOutput===true&&isConfirmedNonComic(normalizePageContent(review.pageContent)))return [{type:'story_integrity',panel:null,
     subject:'page content',reason:review.pageContent.evidence,correction:'不合格画像は編集せず、元の台本・描画指示から新規生成する。'}];
   const located=review?.observedCount===plan.count&&(!review.validationErrors?.length

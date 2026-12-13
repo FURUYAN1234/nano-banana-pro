@@ -729,9 +729,10 @@ function observesFiveFingertips(fingertips) {
 
 export function observesMissingNamedBreakout(value) {
   if(typeof value!=='string')return false;
-  const staysInside=/(?:P[1-8](?:の)?|[1-8]コマ(?:目)?(?:の)?|元の|送り側の)?(?:枠線?|コマ)(?:の)?内(?:側)?に(?:収ま|とどま|留ま)/u;
+  const staysInside=/(?:P[1-8](?:の)?|[1-8]コマ(?:目)?(?:の)?|元の|送り側の)?(?:枠線?|コマ)(?:の)?内(?:側|部)?に(?:(?:完全|全体)に|すべて|全て)?(?:収ま|とどま|留ま)/u;
   const crossingAbsent=/(?:枠越え|越境(?:表現)?|枠線跨ぎ(?:（[^）]{1,16}）)?)(?:が|は)(?:まったく|全く)?(?:描かれ(?:ず|ていない|ておらず)|見られ(?:ず|ない)|発生してい(?:ない|なく)|行われ(?:ず|ていない|ておらず)|ない)/u;
-  return staysInside.test(value)&&crossingAbsent.test(value);
+  const stayedBehindBorder=/(?:枠線|枠|境界線|境界|白溝)を(?:越え|超え)(?:ず|ない|て(?:いない|いなく|おらず))/u;
+  return staysInside.test(value)&&(crossingAbsent.test(value)||stayedBehindBorder.test(value));
 }
 
 export function inspectCompositionChecks(review, plan) {
