@@ -1,3 +1,9 @@
+# v8.7.4 candidate
+
+STEP2 validates generated inset gutters and full-bleed edges while retaining the authored scenes. Camera position and actor gaze are checked independently. Drawing instructions preserve the shared frame edge, the named crossing and any authored local motion blur. The regression suite covers both reported failures, connected silhouettes and unchanged prompts when local blur was not requested.
+
+STEP2は生成した差し込みの白溝とタチキリの外周を検査し、台本の場面を保持します。撮影位置と人物の視線を個別に検査します。描画指示は実際に共有するコマ辺、指定した枠越え、指定部位の局所モーションブラーを保持します。報告された2件、輪郭の連続、局所ブラー未指定時の指示文の互換性を回帰テストで確認します。
+
 # v8.7.3 candidate
 
 STEP2 can correct reversed reading order in a newly generated rectangular layout. The correction keeps the panel text, scene numbering, sizes and supported crossings. The application validates the corrected layout before accepting the script. / STEP2で新しく生成した矩形配置の読順が逆の場合に補正します。コマの本文・番号・大きさと補正可能な枠越えを保持し、配置検査に通った台本を採用します。
