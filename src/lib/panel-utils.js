@@ -832,6 +832,7 @@ export const readOffscreenCast = (source, castList, extraNames = []) => {
   const rules = [
     new RegExp(`${inFrame}\\s*${group}(?:は|が|も)\\s*${absentPredicate}(?=[。！？\\n]|$)`, 'gu'),
     new RegExp(`${group}(?:は|が|も)\\s*${inFrame}\\s*${absentPredicate}(?=[。！？\\n]|$)`, 'gu'),
+    new RegExp(`${inFrame}\\s*${group}の(?:姿|全身|身体)(?:は|が|も)\\s*(?:まだ|もう|一切)?(?:な[いく]|無[いく]|見え(?:ない|ず)|現れ(?:ない|ず))(?=[、，。！？\\n]|$)`, 'gu'),
     new RegExp(`${group}(?:は|を)\\s*(?:この|本)(?:コマ|画面|フレーム)(?:に|へ)は?(?:入れない|登場させない|出さない)(?=[。！？\\n、]|$)`, 'gu'),
     new RegExp(`${group}の声(?:は|が)${outsidePosition}から(?:届く|届いた|聞こえる|聞こえた|響く|響いた)(?=[。！？\\n、]|$)`, 'gu'),
     new RegExp(`${outsidePosition}から${group}の声(?:は|が)(?:届く|届いた|聞こえる|聞こえた|響く|響いた)(?=[。！？\\n、]|$)`, 'gu'),
@@ -855,6 +856,12 @@ export const readOffscreenCast = (source, castList, extraNames = []) => {
   }
   return absent;
 };
+
+function hasPhysicalCastMention(text, name) {
+  const actor = escapeRegex(name);
+  const referentialMentions = new RegExp(`${actor}(?:の(?:跳躍|走行|移動|進行|退避)方向|への(?:連携|合図|指示)|(?:は|が)[^。！？、\\n]{0,30}(?:だとしても|たとしても|としても|かもしれない))`, 'gu');
+  return text.replace(referentialMentions, '').includes(name);
+}
 
 // A scripted crop can hide a speaker's head while their hand or body stays in frame.
 // This changes the balloon endpoint without removing the actor from the panel cast.
@@ -2344,7 +2351,7 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
   const foreignPhysicalMentions=new Set(castMention?[...visibleActionMentions.matchAll(castMention)].map(match=>resolvePageName(match[0])).filter(name=>pageCast.has(name)):[]);
   validCharacters.forEach(charName => {
     const canonicalName = charLookup[charName].name;
-    if (!offscreenCast.has(canonicalName) && !allPanelCharacters.includes(canonicalName) && (pageCast.has(canonicalName)?foreignPhysicalMentions.has(canonicalName):visibleActionMentions.includes(charName))) {
+    if (!offscreenCast.has(canonicalName) && !allPanelCharacters.includes(canonicalName) && (pageCast.has(canonicalName)?foreignPhysicalMentions.has(canonicalName):hasPhysicalCastMention(visibleActionMentions,charName))) {
       allPanelCharacters.push(canonicalName);
     }
   });
@@ -2352,7 +2359,7 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
     .map(figure=>({...figure,name:flatCharLookup[figure.name]||figure.name}))
     .filter(figure=>!pageCast.has(figure.name)||foreignPhysicalMentions.has(figure.name)):scriptedFigures;
   for (const figure of localScriptedFigures) {
-    if (figure.kind === 'physical' && !allPanelCharacters.includes(figure.name)) allPanelCharacters.push(figure.name);
+    if (figure.kind === 'physical' && !offscreenCast.has(figure.name) && !allPanelCharacters.includes(figure.name)) allPanelCharacters.push(figure.name);
   }
   // 画中だけの登場を、参照があるという理由で現場の身体として追加しない。
   for (let i=allPanelCharacters.length-1;i>=0;i--) {

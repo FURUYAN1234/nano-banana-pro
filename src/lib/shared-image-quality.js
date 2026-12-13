@@ -44,13 +44,24 @@ const MOTION_EFFECTS = [
   },
 ];
 
+export function readDirectionalBlurIntent(action, { geminiDirection = true } = {}) {
+  const effect = MOTION_EFFECTS.find(item => item.rule === DIRECTIONAL_MOTION_BLUR);
+  const text = String(action ?? '').replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\r\n]*"/gu, '');
+  const denied = /(?:モーションブラー|方向ブラー)(?:は|を)?\s*(?:なし|無し|禁止|不要|付けない|入れない|使わない|省く)|\b(?:no|without|never|do not|don’t|don't)\s+(?:(?:use|add|apply)\s+)?(?:directional |local )?motion blur\b/iu;
+  for (const clause of text.split(/(?<=[。！？!?])|[\r\n]+/u).map(value => value.trim())) {
+    if (denied.test(clause)) return null;
+    if (effect.cue.test(clause) || effect.scopedCue.test(clause) || (geminiDirection && effect.geminiCue.test(clause))) return clause;
+  }
+}
+
 export function buildMotionEffectRules(panelActions, { japanese = false, geminiDirection = false } = {}) {
   const actions = panelActions.map(action => action
     .replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\r\n]*"/gu, '')
     .replace(/\b(?:do not|don't|never)\s+(?:use|add|draw|apply)\s*/giu, ''));
   return MOTION_EFFECTS.flatMap(({ name, japaneseName, cue, scopedCue, geminiCue, rule, japaneseRule }) => {
     const panels = actions.flatMap((action, index) =>
-      cue.test(action) || scopedCue?.test(action) || (geminiDirection && geminiCue?.test(action)) ? [`P${index + 1}`] : []);
+      (rule === DIRECTIONAL_MOTION_BLUR ? readDirectionalBlurIntent(panelActions[index], { geminiDirection })
+        : cue.test(action) || scopedCue?.test(action) || (geminiDirection && geminiCue?.test(action))) ? [`P${index + 1}`] : []);
     if (!panels.length) return [];
     return [japanese ? `${japaneseName}（${panels.join('、')}のみ）: ${japaneseRule}` : `${name} — ${panels.join(', ')} only: ${rule}`];
   });

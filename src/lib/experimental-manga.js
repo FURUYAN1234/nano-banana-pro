@@ -1,11 +1,11 @@
 import {normalizeBookPromptMetadata,bookPromptContext} from './book-prompt-metadata.js';
-import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observesMissingNamedBreakout, observedForegroundBodies, breakoutEdge, breakoutTiming, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames, requestsFixedPageGeometry } from './manga-page-composition.js';
+import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, requiredMotionBlurChecks, inspectCompositionChecks, observesMissingNamedBreakout, observedForegroundBodies, breakoutEdge, breakoutTiming, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames, requestsFixedPageGeometry } from './manga-page-composition.js';
 export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } from './manga-page-composition.js';
 import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
 import { readBookPageMode } from './page-production-contract.js';
 import { collectCastNameEntries, collectDialogueQuotes, extractActionOnly, extractDialogueOnly, extractEmotionStyle, cleanCastList, stripWeightTags, CONTACT_DETAIL_CAST_RULE, extractCastLimitRule, buildActorMediumInstruction, buildIdentityMatrix, buildNormalPanelRendering, resolveScriptedReferenceRoles, buildScriptedReferenceRoleInstruction } from './panel-utils.js';
-import { buildImageQualityContract, FUNCTIONAL_SURFACE_ORIENTATION_LOCK, OBJECT_GEOMETRY_LOCK, BODY_ACTING_BASELINE, EXPRESSIVE_DIRECTION, FUNCTIONAL_SURFACE_PROJECTION_RULE, HEAD_VOLUME_LOCK, buildMotionEffectRules, SCRIPTED_CAMERA_AND_MOTION_QA, SKIN_LIGHTING, WARDROBE_COMPONENT_LOCK, WARDROBE_COMPONENT_LOCK_COMPACT } from './shared-image-quality.js';
+import { buildImageQualityContract, FUNCTIONAL_SURFACE_ORIENTATION_LOCK, OBJECT_GEOMETRY_LOCK, BODY_ACTING_BASELINE, EXPRESSIVE_DIRECTION, FUNCTIONAL_SURFACE_PROJECTION_RULE, HEAD_VOLUME_LOCK, readDirectionalBlurIntent, buildMotionEffectRules, SCRIPTED_CAMERA_AND_MOTION_QA, SKIN_LIGHTING, WARDROBE_COMPONENT_LOCK, WARDROBE_COMPONENT_LOCK_COMPACT } from './shared-image-quality.js';
 import { COMPACT_EMOTION_STYLES, GEKIGA_FACE_CONSTRUCTION, SYSTEM_VERSION } from './constants.js';
 import { extractScenarioTitle, buildMangaWatermark, PROMPT_PROVIDER_FAMILIES, normalizePromptProviderFamily, buildMonochromePanelInkLock } from './prompt-assembler.js';
 import { translateMonochromeCompilerRules } from './monochrome-compiler-prose.js';
@@ -949,7 +949,7 @@ function actionClimaxDirection(plan,source) {
     crossing=` P${hero} → P${target}: 元の時点はP${hero}、元のポーズの輪郭を${toward||'受け側'}のP${target}の空間へ置く。既定のplacementどおり輪郭が隣の絵の上を覆い、その背後で枠と白い溝が途切れて両側で再開する。先にこのシルエットを決めてから小コマの顔・台詞を脇へ配置する。`;
   }
   const panel = source.panels[hero-1].text;
-  const mentionsMotionBlur = /モーションブラー|motion[ -]blur/i.test(extractActionOnly(panel,source.castList));
+  const mentionsMotionBlur = Boolean(readDirectionalBlurIntent(authoredPanelAction(source.panels[hero-1],source.castList)));
   const contourBlur = mentionsMotionBlur ? ' 台本で局所ブラーを指定した箇所は、輪郭線と色を動く方向へ短くにじませる。範囲の外は鮮明に保つ。' : '';
   const streaks = allowsPanelSpeedLines(panel,source.context)
     ? (mentionsMotionBlur
@@ -1480,8 +1480,10 @@ function buildExperimentalReviewPromptBase(plan, source, options={}) {
     left:DEFAULT_LEFT_WATERMARK,
     right:buildMangaWatermark({imageEngineLabel:options.imageEngineLabel||'Gemini',scenarioModelLabel:options.scenarioModelLabel,systemVersion:SYSTEM_VERSION,isChatGPTFamily:/^ChatGPT/.test(options.imageEngineLabel||'')})
   }):null;
+  const authoredBlur = requiredMotionBlurChecks(plan);
   return `Read the actual attached generated manga. Return ONLY JSON with pageContent (kind comic|non_comic|uncertain, category sequential_art|single_photograph|unrelated_image|blank_or_error_screen|uncertain, evidence of actual visible format/content; lack of borders alone is not non_comic), status (pass|warning|unverified), observedCount (integer or null), readingOrder/camera/style/story/anatomy/pageText (pass|fail|uncertain), breakout (pass|fail|uncertain|not_requested), issues (array of Japanese observed problems, empty when none), pageEvidence (STRING: transcribe actual title/footer lettering seen, including missing/unreadable text), evidence (one item for EVERY panel, with panel number, Japanese view.evidence/style_observation.evidence/story/anatomy observations, and breakout observation when requested). ${buildExperimentalReadingReviewContract(plan)} Never copy example text, source descriptions, or Camera labels as observed evidence. Defaults for anything not observable are uncertain/null, never pass. ${pageCompositionReview(plan)} Optional border breakouts and visualEffects may be omitted if needed for a clean coherent composition; their absence alone is not a material failure or a reason for regeneration. Distinguish translucent prop motion trails from solid duplicate props or extra limbs. Observe slanted borders as borders, not a change to the physical Camera.
 ${readingFlowDirection(source)}
+${authoredBlur.length ? `REQUIRED LOCAL MOTION BLUR: ${JSON.stringify(authoredBlur)}. Return one entry for each id in compositionChecks, with status, observed, materialImpact and impactReason. Locate the actual named moving edge and describe the direction of its own visible pigment or ink smear, as well as the adjacent sharp details. Clearly sharp target contours with only background speed strokes are a failure; name that edge. Faint but visible directional blur is sufficient. Use uncertain if the edge cannot be seen. Never count a second head, limb or full silhouette as blur.` : ''}
 Inspect exact panel count/reading order, ALL required camera elevations/projections/crops and style differences, original action/facts/ending/dialogue ownership and connected anatomy; adjacent faces/text remain legible. Locate each observation in the actual page, describe visible body extent and occlusion; never infer hidden/cropped feet or a breakout from the plan. Cropped feet alone are advisory, never a camera failure or a regeneration reason. Camera observations describe visible head/shoulder planes, horizon and perspective; style observations describe actor faces/bodies and background pigment/ink separately, not tag names. Keep each observation concise.
 ${LIMB_AND_SCENE_QA}
 ${WARDROBE_AND_PROP_QA}
@@ -1570,6 +1572,39 @@ function unboundNamedBreakoutIssues(review,plan) {
   });
 }
 
+function observedExtraFrameSplit(review, plan) {
+  const raw = review?.unboundObservations;
+  if (review?.inspectionKind !== 'whole-page-geometry' || review.status !== 'unverified'
+    || raw?.complete !== true || raw.pageContent?.kind !== 'comic' || raw.observedCount !== plan.count + 1
+    || !Array.isArray(raw.observedFrames) || !Array.isArray(raw.evidence)
+    || raw.observedFrames.length !== raw.observedCount || raw.evidence.length !== raw.observedCount) return null;
+
+  const completePanels = entries => entries.every((_, index) => entries.filter(entry => entry?.panel === index + 1).length === 1);
+  if (!completePanels(raw.observedFrames) || !completePanels(raw.evidence)) return null;
+  const splits = (Array.isArray(raw.corrections) ? raw.corrections : []).filter(issue =>
+    issue?.type === 'panel_layout' && issue.materialImpact === 'material'
+    && Number.isInteger(issue.panel) && issue.panel >= 1 && issue.panel <= plan.count
+    && /(?:[二2](?:つの独立した枠|コマ|段)[^。！？\n]{0,24}分割|分割[^。！？\n]{0,24}[二2](?:コマ|段))/u.test(issue.observed ?? ''));
+  if (splits.length !== 1) return null;
+
+  const {panel} = splits[0];
+  const observedPair = raw.observedFrames.filter(frame => frame.panel === panel || frame.panel === panel + 1);
+  const independent = frame => frame.insetOf == null && Array.isArray(frame.bounds) && frame.bounds.length === 4
+    && frame.bounds.every(value => Number.isFinite(value) && value >= 0 && value <= 1)
+    && frame.bounds[2] >= .05 && frame.bounds[3] >= .05
+    && /独立|四[方辺]|上下左右/u.test(frame.edgeEvidence ?? '');
+  if (observedPair.length !== 2 || !observedPair.every(independent)) return null;
+  const [[x1,y1,w1,h1],[x2,y2,w2,h2]] = observedPair.map(frame => frame.bounds).sort((a,b) => a[1] - b[1]);
+  const horizontalOverlap = Math.min(x1 + w1, x2 + w2) - Math.max(x1, x2);
+  const verticalGap = y2 - (y1 + h1);
+  if (x1 + w1 > 1.001 || x2 + w2 > 1.001 || y2 + h2 > 1.001
+    || horizontalOverlap < .85 * Math.min(w1, w2) || verticalGap < 0 || verticalGap > .06) return null;
+  return {type:'page_composition',panel:null,subject:'physical panel count',materialImpact:'material',
+    reason:`同じ帯に重ねず並んだ上下2つの独立した枠があり、実画像は${raw.observedCount}コマ。指定は${plan.count}コマ。`,
+    impactReason:'追加の枠が予定にない場面を作り、承認済みのコマ数と読順が成立しない。',
+    correction:`承認済みのP${panel}は一つの枠に戻し、${plan.count}コマを各場面一枠で描く。前景の枠越えは元の身体から受け枠へ連続させ、別カットにしない。差し込み・Camera・画風・人物・台詞を保持。`};
+}
+
 function independentlyObservedCompositionIssues(review,plan) {
   if(review?.inspectionKind==='whole-page-geometry')return plan.composition?.breakouts?.length?unboundNamedBreakoutIssues(review,plan):[];
   // An incomplete actor/text observation cannot certify the page. It also must
@@ -1593,6 +1628,12 @@ function independentlyObservedCompositionIssues(review,plan) {
   }
   return failedChecks.flatMap(check=>{
     if(check.id===`inset:P${check.panel}`&&missingInsets.has(check.panel))return [];
+    if (check.authored) {
+      if (check.materialImpact !== 'material' || !/シャープ|鮮明|くっきり|硬い輪郭|単線|速度線(?:だけ|のみ)|crisp|sharp|hard edge|speed (?:lines|streaks) only/iu.test(check.observed)) return [];
+      return [{type:'page_composition',panel:check.panel,subject:check.id,materialImpact:'material',
+        reason:check.observed,impactReason:check.impactReason,
+        correction:`台本の局所ブラー指定「${check.authored}」を対象の縁だけに適用する。元の墨線と色を動く方向へ短くにじませ、同じ部位から連続させる。人物・身体のつながりと手指・接点・顔・台詞を保つ。`}];
+    }
     const b=plan.composition.breakouts.find(b=>`breakout:P${b.panel}`===check.id);
     const f=plan.composition.foregrounds?.find(f=>`foreground:P${f.panel}`===check.id);
     const missingInsetCrossing=Boolean(f&&missingInsets.get(f.over[0])===f);
@@ -1679,6 +1720,8 @@ export function experimentalRepairIssues(review, plan) {
   }
   if(review?.nonComicOutput===true&&isConfirmedNonComic(normalizePageContent(review.pageContent)))return [{type:'story_integrity',panel:null,
     subject:'page content',reason:review.pageContent.evidence,correction:'不合格画像は編集せず、元の台本・描画指示から新規生成する。'}];
+  const isolatedSplit = observedExtraFrameSplit(review, plan);
+  if (isolatedSplit) return [isolatedSplit];
   const located=review?.observedCount===plan.count&&(!review.validationErrors?.length
     ||review.validationErrors.every(error=>/^evidence\[[1-9]\d*\]\./.test(error)));
   const depictionIssues=located&&review?.inspectionVersion>=12?(plan.expectedCast||[]).flatMap(({panel,depictedNames})=>

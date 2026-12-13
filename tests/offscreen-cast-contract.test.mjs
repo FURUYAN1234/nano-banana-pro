@@ -33,6 +33,18 @@ try {
       assert.match(rule, /(?:do NOT draw|Do NOT draw) \[丙\]/);
     }
   });
+  test('not-yet-visible actors and names used only in an inference do not become bodies', () => {
+    const sentences = [
+      '乙は窓際に立つ。画面内に甲の姿はまだなく、机の紙が風で揺れる。',
+      '乙は窓へ走る。背後の甲の跳躍方向を横目で確かめる。甲への連携を呼びかける。甲が紙を捕らえ損ねたとしても、窓を閉める。',
+    ];
+    for (const sentence of sentences) for (const compact of [false,true]) {
+      const panel = `状況: ${sentence}\n乙「任せて。」`;
+      assert.deepEqual(names(p.extractCastLimitRule(panel,cast,{compact})),['乙']);
+      const visible = panel.replace('\n','甲の手だけが画面内に見える。\n');
+      assert.deepEqual(names(p.extractCastLimitRule(visible,cast,{compact})),['乙','甲']);
+    }
+  });
   test('an object-only shot may put all figures offscreen without making its speech disappear', () => {
     const panel = '[Camera: 鉢と留め具の接写。]\n状況: 札を鉢に付け直した後。人物は画面外。\n甲「これで大丈夫。」';
     for (const direction of ['人物は画面外。', '人物の姿や手は画面内にない。', '人物の姿や手は入れず、札だけを捉える。']) {

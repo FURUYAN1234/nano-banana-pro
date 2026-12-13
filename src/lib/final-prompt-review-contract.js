@@ -5,6 +5,7 @@ import { collectCastNameEntries, extractActionOnly, extractCastLimitRule, extrac
 import { pageCastScope } from './manga-page-composition.js';
 import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
 import { readRenderOptions } from './render-options.js';
+import { readDirectionalBlurIntent } from './shared-image-quality.js';
 
 export const REDRAW_SCRIPT_START = '各コマは次の台本の一瞬を絵にする。台詞・指定された作中の文字だけを印字し、話者・演出指示は印字しない。';
 export const REDRAW_SCRIPT_END = '[END SOURCE SCRIPT]';
@@ -64,6 +65,8 @@ export function resolveFinalPromptReviewContract(prepared, prompt) {
     throw new Error('編集後の最終プロンプトからコマ構造を確認できません。画像を保持し、自動品質検査は未確認にします。');
   }
   const shared = [...prompt.matchAll(/^Applies only to ([^:]+): ([^\n]*)/gm)];
+  const sourceBeats = new Map([...prompt.matchAll(/^Source beat (\d+) \(facts only, not a panel layout\):\r?\n([\s\S]*?)(?=^\[PAGE FRAME P\1\b)/gm)]
+    .map(([,number, prose]) => [Number(number),prose]));
   const dialogue = [];
   const source = { ...prepared.source, scenario: prompt,
     context: prompt.slice(0, frames[0].index), colorMode: isMonochromePrompt(prompt) ? 'monochrome' : 'color' };
@@ -85,8 +88,10 @@ export function resolveFinalPromptReviewContract(prepared, prompt) {
     });
     const { separateNarration: _oldNarration, ...preparedPanel } = prepared.plan.panels[i];
     const separateNarration = captionIds.size ? readSeparateNarration(body,rawScript) : [];
+    const directionalBlur = [fields[3],fields[1],sourceBeats.get(number)].map(text => readDirectionalBlurIntent(text))
+      .find(intent => intent !== undefined) ?? null;
     return { ...preparedPanel, ...(separateNarration.length ? {separateNarration} : {}),camera: fields[1], action: fields[3], dialogueIds,
-      reviewText: contractText, reviewStyle: fields[2] };
+      reviewText: contractText, reviewStyle: fields[2], directionalBlur };
   });
   source.dialogue = dialogue;
   source.panels = panels.map((p, i) => ({ ...prepared.source.panels[i], text: p.reviewText,

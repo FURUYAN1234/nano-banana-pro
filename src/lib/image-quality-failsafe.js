@@ -385,11 +385,13 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
         ? `Panel ${issue.panel} PAGE BOUNDARY OVERRIDE: approved comic-area coordinates（画布x/yは換算目標）。指摘境界とadjacent panelsを再配置。他境界保持、切落とし禁止。`
         : `Panel ${issue.panel} PAGE BOUNDARY OVERRIDE: restore the reported boundary to the approved comic-area coordinates, not whole-page percentages. Move the affected gutter and reflow adjacent panels as needed. コマ数/読順/分割構造と全内容を保持。指摘された枠位置/寸法は変更し、隣接コマも新しい枠へ移動・再配置する。各Camera/画角/動作/人数/全台詞/書体を保ち、人物や文字を切らない。枠移動に必要な範囲では他の局所保持指示より本規則を優先し、無関係な境界は保持。`];
       if (issue.type === 'page_composition') {
+        if (/^motion-blur:P\d+$/.test(issue.subject ?? '')) return [
+          `Panel ${issue.panel} LOCAL MOTION BLUR: Only soften and streak the specified moving contour or color along its travel. Keep its pose, location, attached body, frame edges, other actors, faces, lettering and unaffected artwork intact. Do not add a second head, limb or silhouette.`];
         if(receivingInsets.includes(`P${issue.receivingInset}`))return [];
         if(compact) {
           if(sharedStructuralRules.has('composition'))return [];
           sharedStructuralRules.add('composition');
-          const panels=[...new Set(issues.filter(item=>item.type==='page_composition'&&Number.isInteger(item.panel)
+          const panels=[...new Set(issues.filter(item=>item.type==='page_composition'&&!/^motion-blur:P\d+$/.test(item.subject ?? '')&&Number.isInteger(item.panel)
             &&item.panel>=1&&item.panel<=panelCount).map(item=>`P${item.panel}`))];
           if(concise)return [`構図OVERRIDE ${panels.join('/')}: 指定一身体全体を先に移動/拡縮し受入枠へ連続させ、両コマの背景/溝を背後へ再配置。元位置/誤余白/枠/尺度は変更可。越える部位の輪郭を元の関節から共有辺の両側に通す。境界を隠す元コマ内の道具は必要量だけずらし、元の接触を保つ。分離片は消す。読順/全員・人数/Camera/媒体/動作/全台詞/題字を保持。フッターは重なり/遮蔽可。指定タチキリは文字背後から画布端へ、白帯禁止。未指定辺は保持。`];
           // Share only this invariant rule. Each defect and its complete

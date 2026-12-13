@@ -1,5 +1,6 @@
 // Shared by scenario authoring, validation and page compilation.
 import { readBookPageMode } from './page-production-contract.js';
+import { readDirectionalBlurIntent } from './shared-image-quality.js';
 const fail = message => { throw new Error(`実験的コマ割り: ${message}`); };
 const compositionError = message => { throw Object.assign(new Error(`PageComposition: ${message}`), {code:'PAGE_COMPOSITION_CONTRACT'}); };
 
@@ -688,9 +689,18 @@ export function pageCompositionForeground(plan,source) {
   })].filter(Boolean).join('\n');
 }
 
+export function requiredMotionBlurChecks(plan) {
+  return (plan.panels ?? []).flatMap(({action,camera,directionalBlur}, index) => {
+    const authored = [directionalBlur,readDirectionalBlurIntent(action),readDirectionalBlurIntent(camera)]
+      .find(intent => intent !== undefined);
+    return authored ? [{id:`motion-blur:P${index + 1}`,panel:index + 1,authored}] : [];
+  });
+}
+
 export function requiredCompositionChecks(plan) {
   const c=plan.composition;
-  if(!c)return [];
+  const motionBlur = requiredMotionBlurChecks(plan);
+  if(!c)return motionBlur;
   return [...c.heroPanels.map(panel=>({id:`hero:P${panel}`,panel})),
     ...(c.foregrounds||[]).map(f=>({id:`foreground:P${f.panel}`,panel:f.panel})),
     ...c.breakouts.map(b=>{
@@ -704,7 +714,7 @@ export function requiredCompositionChecks(plan) {
       ...(f.insetOf?[{id:`inset:P${i+1}`,panel:i+1}]:[]),
       ...Object.keys(f.borders||{}).map(edge=>({id:`border:P${i+1}:${edge}`,panel:i+1})),
     ]),
-    ...c.bleed.flatMap(b=>b.edges.map(edge=>({id:`bleed:P${b.panel}:${edge}`,panel:b.panel})))];
+    ...c.bleed.flatMap(b=>b.edges.map(edge=>({id:`bleed:P${b.panel}:${edge}`,panel:b.panel}))),...motionBlur];
 }
 
 const HAND_DIGITS = ['thumb','index','middle','ring','little'];
@@ -729,10 +739,11 @@ function observesFiveFingertips(fingertips) {
 
 export function observesMissingNamedBreakout(value) {
   if(typeof value!=='string')return false;
-  const staysInside=/(?:P[1-8](?:の)?|[1-8]コマ(?:目)?(?:の)?|元の|送り側の)?(?:枠線?|コマ)(?:の)?内(?:側|部)?に(?:(?:完全|全体)に|すべて|全て)?(?:収ま|とどま|留ま)/u;
+  const staysInside=/(?:枠線?|コマ)(?:の)?内(?:側|部)?(?:に|で[^。！？、\n]{1,12}(?:は|が))(?:(?:完全|全体)に|すべて|全て)?(?:収ま|とどま|留ま)/u;
   const crossingAbsent=/(?:枠越え|越境(?:表現)?|枠線跨ぎ(?:（[^）]{1,16}）)?)(?:が|は)(?:まったく|全く)?(?:描かれ(?:ず|ていない|ておらず)|見られ(?:ず|ない)|発生してい(?:ない|なく)|行われ(?:ず|ていない|ておらず)|ない)/u;
-  const stayedBehindBorder=/(?:枠線|枠|境界線|境界|白溝)を(?:越え|超え)(?:ず|ない|て(?:いない|いなく|おらず))/u;
-  return staysInside.test(value)&&(crossingAbsent.test(value)||stayedBehindBorder.test(value));
+  const stayedBehindBorder=/(?:枠線|枠|境界線|境界|白溝)を(?:越え|超え)(?:ず|ない|て(?:いない|いなく|おらず))|(?:枠線|境界線|白溝)(?:と白溝)?によって(?:完全に)?遮断され/u;
+  const confirmsCrossing=/(?:腕|手|指|肩|脚|足|身体|輪郭)(?:は|が)[^。！？、\n]{0,14}(?:枠線?|境界線?|白溝)を(?:越え|超え)て[^。！？、\n]{0,14}(?:いる|伸び|続|入り)/u;
+  return !confirmsCrossing.test(value)&&staysInside.test(value)&&(crossingAbsent.test(value)||stayedBehindBorder.test(value));
 }
 
 export function inspectCompositionChecks(review, plan) {
@@ -755,11 +766,13 @@ export function inspectCompositionChecks(review, plan) {
         :borderEdge?appearance===plan.composition.frames[expected.panel-1].borders[borderEdge]
           &&typeof observedFrame?.edgeEvidence==='string'&&observedFrame.edgeEvidence.trim().length>=8:true;
     const fingertipsObserved=!expected.requiresFingertips||observesFiveFingertips(c?.fingertips);
+    const blurObserved=!expected.authored||(/にじ[むみ]|滲[むみ]|色(?:が|の)流れ|墨(?:が|の)流れ|引きず|やわらかく伸|ぼけ|smear|streak/iu.test(c?.observed??'')
+      && !/(?:にじみ|滲み|流れ|ぼけ)(?:が|は)?(?:ない|なく|見えない)|速度線(?:だけ|のみ)|\b(?:no|without)\s+(?:smear|blur)/iu.test(c?.observed??''));
     const completelyMissingBreakout = expected.id.startsWith('breakout:') && c?.status==='fail'
       && c.materialImpact==='minor_variation' && observesMissingNamedBreakout(c.observed)
       && /(?:枠線|白溝|境界線)(?:は|が|も)[^。！？、\n]{0,18}(?:途切れ(?:ず|ていない)|連続して|閉じている|遮られていない)|(?:用紙|紙|小道具)(?:だけ|のみ)[^。！？、\n]{0,22}(?:越境|越え|またぐ)/u.test(c.observed);
     return {...expected,status:matches.length===1&&['pass','fail'].includes(c.status)&&typeof c.observed==='string'&&c.observed.trim().length>=8
-      &&(c.status!=='pass'||(shapeObserved&&fingertipsObserved))?c.status:'uncertain',observed:c?.observed||'',
+      &&(c.status!=='pass'||(shapeObserved&&fingertipsObserved&&blurObserved))?c.status:'uncertain',observed:c?.observed||'',
       materialImpact:completelyMissingBreakout?'material':c?.materialImpact,
       impactReason:completelyMissingBreakout?'指定部位が元の枠内に収まり、境界線が途切れないため、連続した枠越えが描かれていない。':c?.impactReason};
   });

@@ -8,6 +8,8 @@ try {
   const {repairGeneratedScenarioLayout}=await server.ssrLoadModule('/src/lib/step2-layout-repair.js');
   const {requestSafeScenario}=await server.ssrLoadModule('/src/lib/location-policy.js');
   const m=await server.ssrLoadModule('/src/lib/experimental-manga.js');
+  const {buildImageQualityRepairPrompt}=await server.ssrLoadModule('/src/lib/image-quality-failsafe.js');
+  const {resolveFinalPromptReviewContract}=await server.ssrLoadModule('/src/lib/final-prompt-review-contract.js');
   const v=await server.ssrLoadModule('/src/lib/scenario-validation.js');
   const {resolvePageWorkflow}=await server.ssrLoadModule('/src/lib/page-workflow.js');
   const frames=[{x:.36,y:0,w:.64,h:1},{x:0,y:0,w:.36,h:.3},{x:0,y:.3,w:.36,h:.32},{x:0,y:.62,w:.36,h:.38}];
@@ -466,6 +468,9 @@ try {
     direct.unboundObservations.compositionChecks[0].observed='P2への越境が必要だが、右腕は枠線内に完全に収まっており枠線を越えていない。';
     direct.unboundObservations.evidence[0].breakout='ユウの右腕はコマ下辺の枠線を越えず、コマ内部に収まっている。';
     assert.equal(m.experimentalRepairIssues(direct,plan).length,1);
+    direct.unboundObservations.compositionChecks[0].observed='指定の腕はP1枠線と白溝によって完全に遮断され、枠内に留まってP2へ届かない。';
+    direct.unboundObservations.evidence[0].breakout='元コマの枠線内で右手が収まっており、下部境界線を越えていない。';
+    assert.equal(m.experimentalRepairIssues(direct,plan).length,1);
     direct.unboundObservations.compositionChecks[0].observed='P2へ越える指示だったが、P1の枠線は途切れず完全に閉じており、右腕もP1の枠内に収まっている。';
     assert.deepEqual(m.experimentalRepairIssues(direct,plan),[]);
     const shifted=structuredClone(review);
@@ -474,6 +479,57 @@ try {
     const ambiguous=structuredClone(review);
     ambiguous.unboundObservations.observedFrames[1].panel=1;
     assert.deepEqual(m.experimentalRepairIssues(ambiguous,plan),[]);
+  });
+
+  test('independent split frames warrant one layout repair without accepting approximate polygons', () => {
+    const plan={count:2,composition:{breakouts:[]}};
+    const raw={complete:true,observedCount:3,pageContent:{kind:'comic'},
+      observedFrames:[{panel:1,bounds:[.01,.04,.98,.48],edgeEvidence:'上段の四辺と白溝が見える。'},
+        {panel:2,bounds:[.51,.49,.46,.19],edgeEvidence:'右下上段。上下左右の黒い線で独立。'},
+        {panel:3,bounds:[.52,.7,.46,.28],edgeEvidence:'右下下段。四辺の黒い罫で独立。'}],
+      evidence:[{panel:1},{panel:2},{panel:3}],
+      corrections:[{type:'panel_layout',panel:2,materialImpact:'material',observed:'右下が2つの独立した枠線で分割されている。'}]};
+    const review={inspectionKind:'whole-page-geometry',status:'unverified',observedFrames:[],unboundObservations:raw};
+    const repairs=m.experimentalRepairIssues(review,plan);
+    assert.deepEqual(repairs.map(issue=>issue.subject),['physical panel count']);
+    assert.match(repairs[0].correction,/P2は一つの枠に戻し/);
+    const ambiguous=structuredClone(review);
+    ambiguous.unboundObservations.observedFrames[2].bounds[1]=.58;
+    assert.deepEqual(m.experimentalRepairIssues(ambiguous,plan),[]);
+  });
+
+  test('required local blur rejects speed lines alone and repairs only the named contour', () => {
+    const plan={count:2,panels:[{action:'モーションブラーは右袖口の縁だけに限定する。'},{action:'モーションブラーは入れない。'}],
+      composition:{layout:'free',frames:[{x:0,y:0,w:1,h:.48},{x:0,y:.52,w:1,h:.48}],breakouts:[],heroPanels:[],bleed:[]}};
+    const [check]=c.requiredMotionBlurChecks(plan);
+    assert.equal(check.id,'motion-blur:P1');
+    assert.equal(c.requiredMotionBlurChecks({panels:[plan.panels[1]]}).length,0);
+    const review={observedCount:2,corrections:[],observedFrames:plan.composition.frames.map(({x,y,w,h},i)=>({panel:i+1,bounds:[x,y,w,h],edgeEvidence:'黒い枠線が四方に連続して見える。'})),
+      compositionChecks:[{id:check.id,status:'pass',observed:'右袖口に変化はなく、背後の速度線だけがある。'}]};
+    assert.equal(c.inspectCompositionChecks(review,plan).status,'uncertain');
+    review.compositionChecks[0]={id:check.id,status:'fail',observed:'右袖口は単線で鮮明。背景の速度線のみ。',materialImpact:'material',impactReason:'動く袖口の方向を示す残像が見えない。'};
+    const issues=m.experimentalRepairIssues(review,plan);
+    assert.deepEqual(issues.map(issue=>issue.subject),[check.id]);
+    assert.match(issues[0].correction,/対象の縁だけ/);
+    const repair=buildImageQualityRepairPrompt({originalPrompt:'元のコマと台詞',issues,mode:'experimental-manga',panelCount:2,sourceMode:'source-image'});
+    assert.match(repair,/LOCAL MOTION BLUR.*Keep its pose, location/);
+    assert.doesNotMatch(repair,/WHOLE CONNECTED FIGURE FIRST/);
+    review.compositionChecks[0]={id:check.id,status:'pass',observed:'右袖口の墨が斜め後方へ短くにじみ、指先と顔の線はくっきり見える。'};
+    assert.equal(c.inspectCompositionChecks(review,plan).status,'pass');
+  });
+
+  test('an authored source-beat blur survives condensed staging and respects a final edit', () => {
+    const prepared={plan:{count:1,panels:[{}]},source:{panels:[{}]}};
+    const prompt=`Source beat 1 (facts only, not a panel layout):
+状況: モーションブラーは右袖口の縁だけに限定される。王冠と文字は鮮明に保つ。
+[PAGE FRAME P1 | FULL WIDTH]
+Camera: 床すれすれ; Style: NORMAL; Action: 顔が分かる姿勢で走る。
+Dialogue: SILENT
+[END PAGE FRAME P1]`;
+    const original=resolveFinalPromptReviewContract(prepared,prompt).plan;
+    assert.deepEqual(c.requiredMotionBlurChecks(original).map(check=>check.id),['motion-blur:P1']);
+    const edited=resolveFinalPromptReviewContract(prepared,prompt.replace('姿勢で走る。','姿勢で走る。モーションブラーは入れない。')).plan;
+    assert.deepEqual(c.requiredMotionBlurChecks(edited),[]);
   });
 
   test('only a confirmed extra frame can trigger page layout repair',()=>{
