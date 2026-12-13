@@ -1584,7 +1584,7 @@ function observedExtraFrameSplit(review, plan) {
   const splits = (Array.isArray(raw.corrections) ? raw.corrections : []).filter(issue =>
     issue?.type === 'panel_layout' && issue.materialImpact === 'material'
     && Number.isInteger(issue.panel) && issue.panel >= 1 && issue.panel <= plan.count
-    && /(?:[二2](?:つの独立した枠|コマ|段)[^。！？\n]{0,24}分割|分割[^。！？\n]{0,24}[二2](?:コマ|段))/u.test(issue.observed ?? ''));
+    && /(?:[二2](?:つの独立した[^。！？\n]{0,10}?(?:コマ|枠)|コマ|段)[^。！？\n]{0,24}分割|分割[^。！？\n]{0,24}[二2](?:コマ|段))/u.test(issue.observed ?? ''));
   if (splits.length !== 1) return null;
 
   const {panel} = splits[0];
@@ -1592,20 +1592,24 @@ function observedExtraFrameSplit(review, plan) {
   const independent = frame => frame.insetOf == null && Array.isArray(frame.bounds) && frame.bounds.length === 4
     && frame.bounds.every(value => Number.isFinite(value) && value >= 0 && value <= 1)
     && frame.bounds[2] >= .05 && frame.bounds[3] >= .05
-    && /独立|四[方辺]|上下左右/u.test(frame.edgeEvidence ?? '');
+    && /独立|四[方辺]|上下左右|分割[^。！？\n]{0,12}(?:上側|下側)/u.test(frame.edgeEvidence ?? '');
   if (observedPair.length !== 2 || !observedPair.every(independent)) return null;
-  const [[x1,y1,w1,h1],[x2,y2,w2,h2]] = observedPair.map(frame => frame.bounds).sort((a,b) => a[1] - b[1]);
+  const [upper,lower] = observedPair.sort((a,b) => a.bounds[1] - b.bounds[1]);
+  const [x1,y1,w1,h1] = upper.bounds;
+  const [x2,y2,w2,h2] = lower.bounds;
   const horizontalOverlap = Math.min(x1 + w1, x2 + w2) - Math.max(x1, x2);
   const verticalGap = y2 - (y1 + h1);
+  const observedOppositeEdges = /分割[^。！？\n]{0,12}上側/u.test(upper.edgeEvidence)
+    && /分割[^。！？\n]{0,12}下側/u.test(lower.edgeEvidence);
   if (x1 + w1 > 1.001 || x2 + w2 > 1.001 || y2 + h2 > 1.001
-    || horizontalOverlap < .85 * Math.min(w1, w2) || verticalGap < 0 || verticalGap > .06) return null;
+    || horizontalOverlap < .85 * Math.min(w1, w2) || verticalGap < (observedOppositeEdges ? -.012 : 0) || verticalGap > .06) return null;
   return {type:'page_composition',panel:null,subject:'physical panel count',materialImpact:'material',
-    reason:`同じ帯に重ねず並んだ上下2つの独立した枠があり、実画像は${raw.observedCount}コマ。指定は${plan.count}コマ。`,
+    reason:`上下に分かれた2つの独立した枠があり、実画像は${raw.observedCount}コマ。指定は${plan.count}コマ。`,
     impactReason:'追加の枠が予定にない場面を作り、承認済みのコマ数と読順が成立しない。',
     correction:`承認済みのP${panel}は一つの枠に戻し、${plan.count}コマを各場面一枠で描く。前景の枠越えは元の身体から受け枠へ連続させ、別カットにしない。差し込み・Camera・画風・人物・台詞を保持。`};
 }
 
-function independentlyObservedCompositionIssues(review,plan) {
+function independentlyObservedCompositionIssues(review,plan,allowGeminiGeometry) {
   if(review?.inspectionKind==='whole-page-geometry')return plan.composition?.breakouts?.length?unboundNamedBreakoutIssues(review,plan):[];
   // An incomplete actor/text observation cannot certify the page. It also must
   // not erase a separate, fully located observation of a required composition
@@ -1614,7 +1618,7 @@ function independentlyObservedCompositionIssues(review,plan) {
   if(!validationErrors.every(error=>/^evidence\[[1-9]\d*\]\./.test(error))
     ||review.observedCount!==plan.count)return [];
   let frames;
-  try {frames=orderObservedFrames(review.observedFrames,plan.count,{structured:hasStructuredFrames(plan)});} catch {return [];}
+  try {frames=orderObservedFrames(review.observedFrames,plan.count,{structured:hasStructuredFrames(plan),allowGeminiGeometry});} catch {return [];}
   const concrete=value=>typeof value==='string'&&value.trim().length>=8;
   if(!frames.every(frame=>concrete(frame.edgeEvidence)))return [];
   const failedChecks=inspectCompositionChecks(review,plan).checks.filter(check=>check.status==='fail'&&concrete(check.impactReason));
@@ -1709,7 +1713,7 @@ export function observedGestureIssues(evidence, count) {
   return issues;
 }
 
-export function experimentalRepairIssues(review, plan) {
+export function experimentalRepairIssues(review, plan, {allowGeminiGeometry=false}={}) {
   if(['whole-page-geometry','frame-geometry'].includes(review?.inspectionKind)&&review.status==='warning'
     &&Number.isInteger(review.observedCount)&&review.observedCount>plan.count
     &&review.observedFrames?.length===review.observedCount) {
@@ -1727,8 +1731,8 @@ export function experimentalRepairIssues(review, plan) {
   const depictionIssues=located&&review?.inspectionVersion>=12?(plan.expectedCast||[]).flatMap(({panel,depictedNames})=>
     inspectDepictedFigures(review.evidence?.find(entry=>entry.panel===panel),depictedNames,panel).issues.filter(issue=>issue.type==='story_integrity')):[];
   const gestures=located?observedGestureIssues(review.evidence,plan.count):[];
-  if(review?.validationErrors?.length)return [...independentlyObservedCompositionIssues(review,plan),...depictionIssues,...gestures];
-  const compositionIssues=independentlyObservedCompositionIssues(review,plan);
+  if(review?.validationErrors?.length)return [...independentlyObservedCompositionIssues(review,plan,allowGeminiGeometry),...depictionIssues,...gestures];
+  const compositionIssues=independentlyObservedCompositionIssues(review,plan,allowGeminiGeometry);
   if(!Array.isArray(review?.corrections))return [...compositionIssues,...gestures];
   const knownNames=[...new Set((plan.expectedCast||[]).flatMap(entry=>entry.names))];
   const castIssues=(plan.expectedCast||[]).flatMap(({panel,names})=>{
@@ -2391,7 +2395,8 @@ export async function prepareExperimentalManga(input, requestPlan, {colorOnlyPre
   const restoredCameraPanels=[];
   if(!plan) {
     const planPrompt=buildExperimentalPlanPrompt(source,input);
-    const response=await requestPlan(planPrompt,input.signal);
+    const planResponseOptions={responseFormat:'json_object'};
+    const response=await requestPlan(planPrompt,input.signal,planResponseOptions);
     cancelled(input.signal);
     try {
       plan=readExperimentalPlanResponse(response,source,omittedEffectPanels,restoredCameraPanels);
@@ -2399,7 +2404,7 @@ export async function prepareExperimentalManga(input, requestPlan, {colorOnlyPre
       if(error?.code!=='EXPLICIT_LAYOUT_CONTRACT') throw error;
       input.onProgress?.('明示された縦連結コマが配置案で抜けたため、台本を保持して配置だけを1回修正します。');
       omittedEffectPanels.length=0;
-      const corrected=await requestPlan(`${planPrompt}\nEXPLICIT_LAYOUT_CONTRACT: ${error.message}`,input.signal);
+      const corrected=await requestPlan(`${planPrompt}\nEXPLICIT_LAYOUT_CONTRACT: ${error.message}`,input.signal,planResponseOptions);
       cancelled(input.signal);
       plan=readExperimentalPlanResponse(corrected,source,omittedEffectPanels,restoredCameraPanels);
     }

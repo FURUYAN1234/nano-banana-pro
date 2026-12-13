@@ -1691,8 +1691,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     try {
       if (isExperimentalPage()) {
         const input=experimentalInput(currentScenario);
-        const prepared=await prepareExperimentalManga({...input,signal:controller.signal,onProgress:message=>setAssembleThought(prev=>prev+'\n'+message)},async(prompt,signal)=>
-          (await callStep3AI(prompt,[],null,message=>setAssembleThought(prev=>prev+'\n'+message),{signal})).text,
+        const prepared=await prepareExperimentalManga({...input,signal:controller.signal,onProgress:message=>setAssembleThought(prev=>prev+'\n'+message)},async(prompt,signal,options)=>
+          (await callStep3AI(prompt,[],null,message=>setAssembleThought(prev=>prev+'\n'+message),{...options,signal})).text,
           {colorOnlyPrepared:promptAssemblyRunRef.colorLayoutPrepared});
         if(promptScenarioEpoch!==scenarioRunEpochRef.current||assemblyRun!==promptAssemblyRunRef.current) return null;
         if(prepared.source.scenario!==currentScenario) setScenario(prepared.source.scenario);
@@ -2776,7 +2776,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           }
           const result={pass:review.status==='pass',
             ...(review.nonComicOutput===true?{nonComicOutput:true}:{}),...(review.pageContent?{pageContent:review.pageContent}:{}),
-            issues:[...experimentalRepairIssues(review,reviewContract.plan),
+            issues:[...experimentalRepairIssues(review,reviewContract.plan,{allowGeminiGeometry:!isOpenAIEngine}),
               ...review.issues.map(reason=>({type:'unverified',panel:null,reason}))],
             evidenceContext:{panelCount:experimentalPrepared.plan.count},
             observations};

@@ -417,9 +417,12 @@ try {
     ]};
     const authored={...input,scenario:scenarioFor(planned)};
     const source=m.readExperimentalSource(authored);
-    const result=await m.prepareExperimentalManga(authored,async()=>JSON.stringify({count:4,layout:'two_columns',
-      reason:'preserve source',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',
-        action:p.text,dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))}));
+    const result=await m.prepareExperimentalManga(authored,async(_prompt,_signal,options)=>{
+      assert.equal(options.responseFormat,'json_object');
+      return JSON.stringify({count:4,layout:'two_columns',reason:'preserve source',
+        panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',
+          action:p.text,dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))});
+    });
     for(const providerFamily of ['chatgpt','gemini']){
       const prompt=m.buildExperimentalImagePrompt(result.plan,result.source,{providerFamily,colorMode:'color'});
       assert.match(prompt,/PAGE FIGURE OVER INSET P4: P3.*指定部位の輪郭.*差し込みの内側.*枠線/);
@@ -471,6 +474,9 @@ try {
     direct.unboundObservations.compositionChecks[0].observed='指定の腕はP1枠線と白溝によって完全に遮断され、枠内に留まってP2へ届かない。';
     direct.unboundObservations.evidence[0].breakout='元コマの枠線内で右手が収まっており、下部境界線を越えていない。';
     assert.equal(m.experimentalRepairIssues(direct,plan).length,1);
+    direct.unboundObservations.compositionChecks[0].observed='ユウの右腕は下枠線の手前で止まっており、P2へ突き抜ける枠越え（ブレイクアウト）は描かれておらず枠線が完全に閉じている。';
+    direct.unboundObservations.evidence[0].breakout='右腕はP1枠線内に留まり、白溝を越えてP2へ越境していない。';
+    assert.equal(m.experimentalRepairIssues(direct,plan).length,1);
     direct.unboundObservations.compositionChecks[0].observed='P2へ越える指示だったが、P1の枠線は途切れず完全に閉じており、右腕もP1の枠内に収まっている。';
     assert.deepEqual(m.experimentalRepairIssues(direct,plan),[]);
     const shifted=structuredClone(review);
@@ -496,6 +502,14 @@ try {
     const ambiguous=structuredClone(review);
     ambiguous.unboundObservations.observedFrames[2].bounds[1]=.58;
     assert.deepEqual(m.experimentalRepairIssues(ambiguous,plan),[]);
+    const rounded=structuredClone(review);
+    rounded.unboundObservations.corrections[0].observed='右下領域が上下2つの独立した劇画コマに分割され、ページ全体で3コマになっている。';
+    rounded.unboundObservations.observedFrames[1].edgeEvidence='右下の上下2分割された上側の枠。';
+    rounded.unboundObservations.observedFrames[2].edgeEvidence='右下の上下2分割された下側の枠。';
+    rounded.unboundObservations.observedFrames[2].bounds[1]=.674;
+    assert.equal(m.experimentalRepairIssues(rounded,plan).length,1);
+    rounded.unboundObservations.observedFrames[2].edgeEvidence='下の方は斜めに重なるかもしれない。';
+    assert.deepEqual(m.experimentalRepairIssues(rounded,plan),[]);
   });
 
   test('required local blur rejects speed lines alone and repairs only the named contour', () => {
@@ -516,6 +530,10 @@ try {
     const repair=buildImageQualityRepairPrompt({originalPrompt:'元のコマと台詞',issues,mode:'experimental-manga',panelCount:2,sourceMode:'source-image'});
     assert.match(repair,/LOCAL MOTION BLUR.*Keep its pose, location/);
     assert.doesNotMatch(repair,/WHOLE CONNECTED FIGURE FIRST/);
+    review.compositionChecks[0]={id:check.id,status:'fail',observed:'右袖口の輪郭には局所的なモーションブラーのにじみはなく、通常のスピード線と鮮明なインク線で描かれている。',materialImpact:'minor_variation'};
+    assert.deepEqual(m.experimentalRepairIssues(review,plan).map(issue=>issue.subject),[check.id]);
+    review.compositionChecks[0].observed='右袖口から墨の流れが弱く伸びる。指先は鮮明。';
+    assert.deepEqual(m.experimentalRepairIssues(review,plan),[]);
     review.compositionChecks[0]={id:check.id,status:'pass',observed:'右袖口の墨が斜め後方へ短くにじみ、指先と顔の線はくっきり見える。'};
     assert.equal(c.inspectCompositionChecks(review,plan).status,'pass');
   });

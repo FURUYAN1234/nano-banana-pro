@@ -739,8 +739,8 @@ function observesFiveFingertips(fingertips) {
 
 export function observesMissingNamedBreakout(value) {
   if(typeof value!=='string')return false;
-  const staysInside=/(?:枠線?|コマ)(?:の)?内(?:側|部)?(?:に|で[^。！？、\n]{1,12}(?:は|が))(?:(?:完全|全体)に|すべて|全て)?(?:収ま|とどま|留ま)/u;
-  const crossingAbsent=/(?:枠越え|越境(?:表現)?|枠線跨ぎ(?:（[^）]{1,16}）)?)(?:が|は)(?:まったく|全く)?(?:描かれ(?:ず|ていない|ておらず)|見られ(?:ず|ない)|発生してい(?:ない|なく)|行われ(?:ず|ていない|ておらず)|ない)/u;
+  const staysInside=/(?:枠線?|コマ)(?:の)?内(?:側|部)?(?:に|で[^。！？、\n]{1,12}(?:は|が))(?:(?:完全|全体)に|すべて|全て)?(?:収ま|とどま|留ま)|(?:枠線?|境界線?|白溝)(?:の)?手前で(?:止ま|終わ|途切)/u;
+  const crossingAbsent=/(?:枠越え|越境(?:表現)?|枠線跨ぎ)(?:（[^）]{1,16}）)?(?:(?:が|は)(?:まったく|全く)?(?:描かれ(?:ず|ていない|ておらず)|見られ(?:ず|ない)|発生してい(?:ない|なく)|行われ(?:ず|ていない|ておらず)|ない)|せず|し(?:ない|て(?:いない|いなく|おらず)))/u;
   const stayedBehindBorder=/(?:枠線|枠|境界線|境界|白溝)を(?:越え|超え)(?:ず|ない|て(?:いない|いなく|おらず))|(?:枠線|境界線|白溝)(?:と白溝)?によって(?:完全に)?遮断され/u;
   const confirmsCrossing=/(?:腕|手|指|肩|脚|足|身体|輪郭)(?:は|が)[^。！？、\n]{0,14}(?:枠線?|境界線?|白溝)を(?:越え|超え)て[^。！？、\n]{0,14}(?:いる|伸び|続|入り)/u;
   return !confirmsCrossing.test(value)&&staysInside.test(value)&&(crossingAbsent.test(value)||stayedBehindBorder.test(value));
@@ -770,11 +770,16 @@ export function inspectCompositionChecks(review, plan) {
       && !/(?:にじみ|滲み|流れ|ぼけ)(?:が|は)?(?:ない|なく|見えない)|速度線(?:だけ|のみ)|\b(?:no|without)\s+(?:smear|blur)/iu.test(c?.observed??''));
     const completelyMissingBreakout = expected.id.startsWith('breakout:') && c?.status==='fail'
       && c.materialImpact==='minor_variation' && observesMissingNamedBreakout(c.observed)
-      && /(?:枠線|白溝|境界線)(?:は|が|も)[^。！？、\n]{0,18}(?:途切れ(?:ず|ていない)|連続して|閉じている|遮られていない)|(?:用紙|紙|小道具)(?:だけ|のみ)[^。！？、\n]{0,22}(?:越境|越え|またぐ)/u.test(c.observed);
+      && /(?:枠線|白溝|境界線)(?:は|が|も)[^。！？、\n]{0,18}(?:途切れ(?:ず|ていない)|連続して|閉じて(?:いる|おり)|遮られていない)|(?:用紙|紙|小道具)(?:だけ|のみ)[^。！？、\n]{0,22}(?:越境|越え|またぐ)/u.test(c.observed);
+    const completelyMissingBlur = expected.authored && c?.status==='fail' && c.materialImpact==='minor_variation'
+      && /(?:モーションブラー|方向ブラー|にじみ|滲み)[^。！？、\n]{0,14}(?:な[いく]|見えない|欠け|描かれていない)|\b(?:no|without)\s+(?:directional )?(?:smear|motion blur)/iu.test(c.observed)
+      && /シャープ|鮮明|くっきり|硬い輪郭|単線|速度線だけ|スピード線だけ|crisp|sharp|hard edge/iu.test(c.observed);
+    const missingAuthoredEffect=Boolean(completelyMissingBreakout||completelyMissingBlur);
     return {...expected,status:matches.length===1&&['pass','fail'].includes(c.status)&&typeof c.observed==='string'&&c.observed.trim().length>=8
       &&(c.status!=='pass'||(shapeObserved&&fingertipsObserved&&blurObserved))?c.status:'uncertain',observed:c?.observed||'',
-      materialImpact:completelyMissingBreakout?'material':c?.materialImpact,
-      impactReason:completelyMissingBreakout?'指定部位が元の枠内に収まり、境界線が途切れないため、連続した枠越えが描かれていない。':c?.impactReason};
+      materialImpact:missingAuthoredEffect?'material':c?.materialImpact,
+      impactReason:completelyMissingBreakout?'指定部位が元の枠内に収まり、境界線が途切れないため、連続した枠越えが描かれていない。'
+        :completelyMissingBlur?'指定部位の輪郭に方向を示すにじみや色の流れが見られない。':c?.impactReason};
   });
   return {status:checks.some(c=>c.status==='fail')?'fail':checks.every(c=>c.status==='pass')?'pass':'uncertain',checks};
 }
