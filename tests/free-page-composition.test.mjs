@@ -435,6 +435,29 @@ try {
     assert.deepEqual(m.experimentalRepairIssues(shifted,plan),[]);
   });
 
+  test('confirmed named crossing loss survives unusable whole-page polygon coordinates',()=>{
+    const plan={count:2,composition:{breakouts:[{panel:1,into:2,part:'ユウの右腕'}]}};
+    const raw={complete:true,observedCount:2,pageContent:{kind:'comic'},observedFrames:[
+      {panel:1,edgeEvidence:'中段の大ゴマの下端は斜めに伸びる。'},
+      {panel:2,edgeEvidence:'右下の小ゴマの上辺は斜めに走る。'},
+    ], evidence:[
+      {panel:1,anatomy:'右腕は肩と肘から手のひらまで一続き。',breakout:'右腕はコマ内に留まり、P2への越境表現は行われていないが、紙が枠線をまたいでいる。'},
+      {panel:2,story:'ユウが宿題を拾い上げる別時点が描かれる。'},
+    ],compositionChecks:[{id:'breakout:P1',status:'fail',materialImpact:'minor_variation',
+      observed:'ユウの右腕によるP1からP2への枠越えは行われておらず、腕はP1枠内に収まっている（プリント用紙のみ下枠を一部越境）。'}]};
+    const review={inspectionKind:'whole-page-geometry',status:'unverified',complete:false,observedFrames:[],unboundObservations:raw};
+    const issues=m.experimentalRepairIssues(review,plan);
+    assert.equal(issues.length,1);
+    assert.match(issues[0].correction,/右腕を.*P2内まで一続き/);
+    assert.equal(review.status,'unverified');
+    const shifted=structuredClone(review);
+    shifted.unboundObservations.evidence[0].breakout='腕が一続きで、別の共有辺を越えている。';
+    assert.deepEqual(m.experimentalRepairIssues(shifted,plan),[]);
+    const ambiguous=structuredClone(review);
+    ambiguous.unboundObservations.observedFrames[1].panel=1;
+    assert.deepEqual(m.experimentalRepairIssues(ambiguous,plan),[]);
+  });
+
   test('a fully missed named body crossing reaches repair while a natural inset overlap does not',()=>{
     const frames=[
       {x:.52,y:0,w:.48,h:.4},

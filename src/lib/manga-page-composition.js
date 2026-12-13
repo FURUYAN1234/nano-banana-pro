@@ -727,6 +727,13 @@ function observesFiveFingertips(fingertips) {
   return digits.size===HAND_DIGITS.length && contours.size===HAND_DIGITS.length;
 }
 
+export function observesMissingNamedBreakout(value) {
+  if(typeof value!=='string')return false;
+  const staysInside=/(?:P[1-8](?:の)?|[1-8]コマ(?:目)?(?:の)?|元の|送り側の)?(?:枠線?|コマ)(?:の)?内(?:側)?に(?:収ま|とどま|留ま)/u;
+  const crossingAbsent=/(?:枠越え|越境(?:表現)?|枠線跨ぎ(?:（[^）]{1,16}）)?)(?:が|は)(?:まったく|全く)?(?:描かれ(?:ず|ていない|ておらず)|見られ(?:ず|ない)|発生してい(?:ない|なく)|行われ(?:ず|ていない|ておらず)|ない)/u;
+  return staysInside.test(value)&&crossingAbsent.test(value);
+}
+
 export function inspectCompositionChecks(review, plan) {
   const required=requiredCompositionChecks(plan);
   if(!required.length)return {status:'not_requested',checks:[]};
@@ -748,10 +755,8 @@ export function inspectCompositionChecks(review, plan) {
           &&typeof observedFrame?.edgeEvidence==='string'&&observedFrame.edgeEvidence.trim().length>=8:true;
     const fingertipsObserved=!expected.requiresFingertips||observesFiveFingertips(c?.fingertips);
     const completelyMissingBreakout = expected.id.startsWith('breakout:') && c?.status==='fail'
-      && c.materialImpact==='minor_variation' && typeof c.observed==='string'
-      && /(?:枠越え|越境)(?:が|は)(?:まったく|全く)?(?:描かれ(?:ず|ていない)|見られ(?:ず|ない)|発生してい(?:ない|なく)|ない)/u.test(c.observed)
-      && /(?:P[1-8]|[1-8]コマ(?:目)?)(?:の)?(?:枠線|枠)(?:の)?内(?:側)?に(?:収ま|とどま|留ま)/u.test(c.observed)
-      && /(?:枠線|白溝|境界線)(?:は|が|も)[^。！？、\n]{0,18}(?:途切れ(?:ず|ていない)|連続して|閉じている|遮られていない)/u.test(c.observed);
+      && c.materialImpact==='minor_variation' && observesMissingNamedBreakout(c.observed)
+      && /(?:枠線|白溝|境界線)(?:は|が|も)[^。！？、\n]{0,18}(?:途切れ(?:ず|ていない)|連続して|閉じている|遮られていない)|(?:用紙|紙|小道具)(?:だけ|のみ)[^。！？、\n]{0,22}(?:越境|越え|またぐ)/u.test(c.observed);
     return {...expected,status:matches.length===1&&['pass','fail'].includes(c.status)&&typeof c.observed==='string'&&c.observed.trim().length>=8
       &&(c.status!=='pass'||(shapeObserved&&fingertipsObserved))?c.status:'uncertain',observed:c?.observed||'',
       materialImpact:completelyMissingBreakout?'material':c?.materialImpact,

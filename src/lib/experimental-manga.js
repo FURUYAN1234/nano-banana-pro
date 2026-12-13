@@ -1,5 +1,5 @@
 import {normalizeBookPromptMetadata,bookPromptContext} from './book-prompt-metadata.js';
-import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observedForegroundBodies, breakoutEdge, breakoutTiming, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames, requestsFixedPageGeometry } from './manga-page-composition.js';
+import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, inspectCompositionChecks, observesMissingNamedBreakout, observedForegroundBodies, breakoutEdge, breakoutTiming, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames, requestsFixedPageGeometry } from './manga-page-composition.js';
 export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } from './manga-page-composition.js';
 import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
@@ -1134,7 +1134,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
       const {into,part}=breakout;
       const fromEdge=breakoutEdge(rects[index],rects[into-1]);
       const toEdge=breakoutEdge(rects[into-1],rects[index]);
-      return [`指定枠越え P${index+1}.${fromEdge} → P${into}.${toEdge}: ${part}を元の身体につないだ一枚の前景として、共有辺と白溝を越えて描く。両方の枠線と白溝を輪郭の背後で隠し、輪郭の外で再開する。越境した部位の視点と画風は送り側のコマを保つ。受け側の時点・演技・台詞はその周囲に置き、渡った輪郭を新しい腕や身体として描き足さない。`];
+      return [`指定枠越え P${index+1}.${fromEdge} → P${into}.${toEdge}: ${part}を下描きの最初に元の身体から受け枠内の空白まで一続きに通す。途中で共有辺と白溝をまたぎ、先端を受け枠内の絵の上へ出す。別の手足や小道具のはみ出しで代用しない。両方の枠線と白溝を輪郭の背後で隠し、輪郭の外で再開する。越境した部位の視点と画風は送り側のコマを保つ。受け側の時点・演技・台詞はその周囲に置き、渡った輪郭を新しい腕や身体として描き足さない。`];
     }),
   ].join('\n') : '';
   const geminiStaging=useGeminiVisualDirection
@@ -1528,7 +1528,35 @@ function hasMissingInsetCrossing(figure, plan, evidence) {
   return stopsShort.test(source?.breakout??'')&&uninterrupted.test(inset?.breakout??'');
 }
 
+function unboundNamedBreakoutIssues(review,plan) {
+  const raw=review?.unboundObservations;
+  if(review?.inspectionKind!=='whole-page-geometry'||review.status!=='unverified'||raw?.complete!==true
+    ||raw.pageContent?.kind!=='comic'||raw.observedCount!==plan.count) return [];
+  const completeInventory=entries=>Array.isArray(entries)&&entries.length===plan.count
+    && Array.from({length:plan.count},(_,i)=>i+1).every(n=>entries.filter(entry=>entry?.panel===n).length===1);
+  if(!completeInventory(raw.observedFrames)||!completeInventory(raw.evidence))return [];
+  const concrete=value=>typeof value==='string'&&value.trim().length>=8;
+  const evidenceByPanel=new Map(raw.evidence.map(entry=>[entry.panel,entry]));
+  const framesByPanel=new Map(raw.observedFrames.map(frame=>[frame.panel,frame]));
+  return plan.composition.breakouts.flatMap(({panel,into,part})=>{
+    const id=`breakout:P${panel}`;
+    const checks=(Array.isArray(raw.compositionChecks)?raw.compositionChecks:[]).filter(check=>check?.id===id);
+    const [check]=checks;
+    const source=evidenceByPanel.get(panel),receiver=evidenceByPanel.get(into);
+    if(checks.length!==1||check.status!=='fail'||!observesMissingNamedBreakout(check.observed)
+      ||!observesMissingNamedBreakout(source.breakout)||!check.observed.includes(`P${into}`)
+      ||![source.anatomy,receiver.story,framesByPanel.get(panel).edgeEvidence,framesByPanel.get(into).edgeEvidence].every(concrete))return [];
+    // The whole-page evidence locates the two scenes, but its approximate
+    // polygons cannot support a crop, acceptance, or unrelated corrections.
+    return [{type:'page_composition',panel,subject:id,materialImpact:'material',
+      reason:`Observed: ${check.observed} / ${source.breakout}`,
+      impactReason:'指定部位が元コマ内に収まり、指定した共有辺を越えて続く演出が実画像で欠落している。',
+      correction:`P${panel}の${part}を、元のCamera・姿勢・自然な長さを保ってP${into}内まで一続きに通す。先端の周りに余白を取り、指定部位の後ろだけ共有枠線と白溝を隠す。別の部位や小道具の越境で代用しない。台詞、他のコマ、元の画風と人物・小道具を保持。`}];
+  });
+}
+
 function independentlyObservedCompositionIssues(review,plan) {
+  if(review?.inspectionKind==='whole-page-geometry')return plan.composition?.breakouts?.length?unboundNamedBreakoutIssues(review,plan):[];
   // An incomplete actor/text observation cannot certify the page. It also must
   // not erase a separate, fully located observation of a required composition
   // failure. No root/schema/geometry error is eligible for this narrow path.
