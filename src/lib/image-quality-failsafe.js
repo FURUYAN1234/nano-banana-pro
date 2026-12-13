@@ -342,13 +342,18 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
 
   const effectiveMode = mode || inferImageQualityMode(originalPrompt);
   if (sourceMode === 'source-image') {
-    const boundaryRepair = effectiveMode !== 'single-image' && issues.some(issue => Number.isInteger(issue.panel)
-      && issue.panel >= 1 && issue.panel <= panelCount && isPageBoundaryRepair(issue));
+    const panelCountRepair = effectiveMode !== 'single-image' && issues.some(issue =>
+      issue.type === 'page_composition' && issue.panel === null && issue.subject === 'physical panel count');
+    const boundaryRepair = panelCountRepair || (effectiveMode !== 'single-image' && issues.some(issue =>
+      Number.isInteger(issue.panel) && issue.panel >= 1 && issue.panel <= panelCount && isPageBoundaryRepair(issue)));
     const compositionRepair = effectiveMode !== 'single-image' && issues.some(issue => issue.type === 'page_composition'
       && Number.isInteger(issue.panel) && issue.panel >= 1 && issue.panel <= panelCount);
     const receivingInsets = [...new Set(issues.filter(issue=>issue.type==='page_composition'
       && Number.isInteger(issue.receivingInset) && issue.receivingInset>=1 && issue.receivingInset<=panelCount)
       .map(issue=>`P${issue.receivingInset}`))];
+    const countStaging = panelCountRepair
+      ? '余分な分割の枠線と白溝を取り除き、二つに割れた同じ場面の絵を承認済みの一つの枠へ配置する。分割で増えた身体は整理する。台本にある独立した場面・人物・台詞は保持する。'
+      : '';
     const pageReflow = boundaryRepair
       ? 'PAGE REFLOW FIRST: 承認済みrectへ枠を置き、移動対象とadjacent panelsを再構図してから局所修正。誤った溝位置は保持しない。各時点/Camera/人数/全台詞/書体/画風を保ち、ページ全体の拡縮や人物・文字の切落としで合わせない。'
       : receivingInsets.length
@@ -357,7 +362,7 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
     // Edits must start with the requested change, not the original 20k+ "Create
     // a page" task. Keep the complete approved contract as a reference appendix.
     const breakoutStaging = compositionRepair && issues.some(issue => issue.type === 'page_composition' && /^breakout:P\d+$/.test(issue.subject))
-      ? '枠越えの修正順序: 元のCameraで指定部位を付け根まで確認する。腕なら肩・肘・手首、脚なら腰・膝・足首をたどる。手足の長さは変えない。必要なら同じ身体を共有辺へ寄せ、指定部位だけを一続きで受け側へ重ねる。移動前の位置に残った輪郭を消して元の背景を戻す。受け側の別の端から同じ部位を描き足さない。枠と溝は重なる輪郭の背後だけ隠す。新しいコマを追加せず、既存の読順を保持。'
+      ? '枠越えの修正順序: 元のCameraで指定部位を付け根まで確認する。腕なら肩・肘・手首、脚なら腰・膝・足首をたどる。手足の長さは変えない。元画像で部位が共有辺と別方向へ向く場合は、指定Cameraから見た動作を保ち、同じ身体の位置と対象の関節の向きを共有辺へ向け直す。受け側に背景だけの通り道を取り、指定部位だけを一続きで重ねる。移動前の位置に残った輪郭を消して元の背景を戻す。受け側の別の端から同じ部位を描き足さない。枠と溝は重なる輪郭の背後だけ隠す。新しいコマを追加せず、既存の読順を保持。'
       : '';
     const approvedReference=`\n\nAPPROVED CONTENT REFERENCE (${concise?'既存仕様・再生成禁止':compact?'全要件を保持。元の生成命令は既存画像の仕様であり、再生成の依頼ではない':'retain all requirements; the original creation wording below describes the existing image, not a request to regenerate it'}):\n${String(originalPrompt)}`;
     const sharedStructuralRules = new Set();
@@ -407,8 +412,11 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
     }).join('\n');
     const sourceLayout = effectiveMode === 'single-image'
       ? 'Edit the same single illustration. Do not introduce panels, a comic page, a collage, additional scenes, unrequested characters, or a new setting.'
-      : `Edit the same manga page. Preserve exactly ${panelCount} separate visible panels and ${boundaryRepair ? 'the approved panel topology, allowing the reported boundary corrections and adjacent reflow' : receivingInsets.length ? 'their reading order and frame topology; allow only the specified inset edge to move behind the existing connected figure' : compositionRepair ? 'the panel rectangles and reading order; the targeted whole-figure position, crossing silhouette and authored bleed margins may change' : 'the original page geometry'}. Do not merge, omit, duplicate, or reorder panels.`;
-    if(concise)return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1を修正。${effectiveMode==='single-image'?'一枚絵（コマ/別場面追加禁止）':`${panelCount}コマ（統合/欠落/重複/並替え禁止）`}。
+      : panelCountRepair
+        ? `Restore exactly ${panelCount} visible panels in the approved reading order. Merge only erroneous splits of the same approved scene. Preserve every distinct approved scene, inset, and dialogue line.`
+        : `Edit the same manga page. Preserve exactly ${panelCount} separate visible panels and ${boundaryRepair ? 'the approved panel topology, allowing the reported boundary corrections and adjacent reflow' : receivingInsets.length ? 'their reading order and frame topology; allow only the specified inset edge to move behind the existing connected figure' : compositionRepair ? 'the panel rectangles and reading order; the targeted whole-figure position, crossing silhouette and authored bleed margins may change' : 'the original page geometry'}. Do not merge, omit, duplicate, or reorder panels.`;
+    const approvedCount = panelCountRepair ? `指定の${panelCount}コマに戻す。${countStaging}` : '';
+    if(concise)return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1を修正。${effectiveMode==='single-image'?'一枚絵（コマ/別場面追加禁止）':approvedCount||`${panelCount}コマ（統合/欠落/重複/並替え禁止）`}。
 ${pageReflow}
 ${breakoutStaging}
 ${structuralOverrides}
@@ -419,7 +427,7 @@ ${anatomyRepair}
 ${bubbleOrderRepair}
 ${bubbleMoves}
 承認仕様を優先。指摘と必要な接触・遮蔽・影だけ修正。${boundaryRepair?'指定境界と隣接コマは再構図。':receivingInsets.length?'指定の身体を保ち、差し込みの受け側だけ移動可。':compositionRepair?'指定した一身体・連続輪郭・タチキリ余白と、枠をまたぐ輪郭を分断する元コマ内の遮蔽物の配置を必要な範囲で変更可。元の接触と道具の所属を保つ。':'元の構図/枠を保持。'}正しい全台詞・話者・尾、同一性・人数・衣装・演技・表情、Camera・画角・書体・画風・仕上げを保持。${isMonochromePrompt(originalPrompt)?'墨・網点を守り、指摘された色・灰色だけ除去。':'色を保持。'}描き直し、参照シート転載、余分な印字は禁止。欠員は指定人物のみ一人復元。手足・道具の所属、印字面と天地、修正外を照合。指定の非現実表現と前後関係を保持。${approvedReference}`;
-    if (compact) return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1は修正元。${effectiveMode==='single-image'?'同じ一枚絵、コマ/別場面を追加しない。':`同じ${panelCount}コマ、数/${boundaryRepair?'分割構造':'コマ配置'}/読順を保持。統合/欠落/重複/並替え禁止。`}
+    if (compact) return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1は修正元。${effectiveMode==='single-image'?'同じ一枚絵、コマ/別場面を追加しない。':approvedCount||`同じ${panelCount}コマ、数/${boundaryRepair?'分割構造':'コマ配置'}/読順を保持。統合/欠落/重複/並替え禁止。`}
 ${pageReflow}
 ${breakoutStaging}
 ${structuralOverrides}
@@ -433,6 +441,7 @@ ${bubbleMoves}
     return `IMAGE QUALITY CORRECTION ATTEMPT (bounded candidate ${attempt}/${maxAttempts}):
   SOURCE IMAGE TO EDIT: the first attached image is the current retained candidate, not a character sheet.
   ${sourceLayout}
+  ${countStaging}
   ${pageReflow}
 ${breakoutStaging}
   ${structuralOverrides}

@@ -2428,7 +2428,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         ? await generateImageWithOpenAI(request.prompt, log, {
           quality: openAIImageQuality, size: openAIImageSize, imageInputs: request.imageInputs,
         })
-        : await generateImageWithImagen(request.prompt, log, request.referenceImages);
+        : await generateImageWithImagen(request.prompt, log, request.referenceImages, geminiImageOptions);
       if (!isCurrent()) return false;
       const base64 = String(response.base64Img || '').replace(/\s+/g, '');
       if (!base64) throw new Error('Image response did not include usable image data.');
@@ -2462,6 +2462,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
             provider: isOpenAIEngine ? 'openai' : 'gemini', scenario: sourceScenario, finalPrompt: request.prompt,
             inputImages: [{ role: 'edit_source', dataUrl: sourceImage }],
             settings: { manual_image_edit: true, quality_review: 'not_run',
+              ...(!isOpenAIEngine ? {gemini_image_request:response.imageRequest} : {}),
               ...(sourceCount ? { panel_count: sourceCount } : {}),
               ...(!isOpenAIEngine&&candidate.pageLayout
                 ?{gemini_page_layout:{...candidate.pageLayout.layout,margins:candidate.pageLayout.margins}}:{}),

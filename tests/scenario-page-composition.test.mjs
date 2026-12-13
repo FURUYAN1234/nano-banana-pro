@@ -349,7 +349,7 @@ try {
     assert.match(c.pageCompositionReview(plan),/thumb and four fingertips/i);
     assert.match(c.pageCompositionReview(plan),/abrupt pinch at the wrist/i);
     assert.equal(c.pageContactGuide(plan,panels).strokes[0].allFingers,true);
-    const check={id:'breakout:P1',status:'pass',observed:'袖が一続きで、五本の指が見えると報告した。'};
+    const check={id:'breakout:P1',status:'pass',observed:'袖は送り側の下辺から受け側まで一続きで、枠線は袖の背後で途切れ、五本の指が見える。'};
     const result=check=>c.inspectCompositionChecks({compositionChecks:[check]},plan).checks[0].status;
     assert.equal(result(check),'uncertain','a claim of five tips does not locate them');
     const fingertips=[
@@ -631,7 +631,9 @@ try {
   });
   test('composition QA separates visible failure, authorized bleed and missing evidence',()=>{
     const plan={composition};
-    const compositionChecks=c.requiredCompositionChecks(plan).map(check=>({...check,status:'pass',observed:'対象人物の輪郭とページ端へ続く背景がはっきり見える。'}));
+    const compositionChecks=c.requiredCompositionChecks(plan).map(check=>({...check,status:'pass',observed:check.id.startsWith('breakout:')
+      ?'右手の輪郭は隣のコマへ続き、共有する枠線が手の背後で消える。'
+      :'対象人物の輪郭とページ端へ続く背景がはっきり見える。'}));
     assert.equal(c.inspectCompositionChecks({compositionChecks},plan).status,'pass');
     assert.equal(c.inspectCompositionChecks({compositionChecks:[]},plan).status,'uncertain');
     assert.equal(c.inspectCompositionChecks({compositionChecks:compositionChecks.slice(1)},plan).status,'uncertain');

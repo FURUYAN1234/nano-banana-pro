@@ -1134,6 +1134,20 @@ test('repairing a crossing repositions the figure and seam without stretching th
   }
 });
 
+test('a verified extra frame can be merged in every repair prompt tier', () => {
+  const issue={type:'page_composition',panel:null,subject:'physical panel count',
+    correction:'右下P5の余分な分割を元の一枠へ戻す。台詞と人物を保持。'};
+  for (const tier of [{}, {compact:true}, {compact:true,concise:true}]) {
+    const prompt=buildImageQualityRepairPrompt({originalPrompt:'APPROVED',mode:'experimental-manga',
+      sourceMode:'source-image',panelCount:6,issues:[issue],...tier});
+    assert.match(prompt,/Restore exactly 6 visible panels|指定の6コマに戻す/);
+    assert.match(prompt,/PAGE REFLOW FIRST/);
+    assert.match(prompt,/余分な分割の枠線と白溝を取り除き/);
+    assert.match(prompt,/台本にある独立した場面・人物・台詞は保持/);
+    assert.doesNotMatch(prompt,/統合\/欠落\/重複\/並替え禁止|Do not merge, omit/);
+  }
+});
+
 test('source-image repair states change preserve and verify while retaining the approved contract', () => {
   const prompt = buildImageQualityRepairPrompt({
     originalPrompt: 'APPROVED SCRIPT',

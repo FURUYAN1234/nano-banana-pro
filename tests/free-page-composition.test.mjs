@@ -446,6 +446,9 @@ try {
     const repairs=m.experimentalRepairIssues(review,plan);
     assert.equal(repairs.length,1);
     assert.match(repairs[0].correction,/右腕を同じ身体のままP2へ接続/);
+    const reportedMomentum={...review,compositionChecks:[{...observation,status:'pass',
+      observed:'迫り出す右腕の勢いがコマ割りを超越するほどの迫力で次コマへ視線を誘導する。'}]};
+    assert.equal(c.inspectCompositionChecks(reportedMomentum,plan).checks[0].status,'uncertain');
     const shifted={...review,compositionChecks:[{...observation,
       observed:'指定の上辺には枠越えが見られないが、右腕は別の共有辺を一つの輪郭のまま越えている。'}]};
     assert.equal(c.inspectCompositionChecks(shifted,plan).checks[0].materialImpact,'minor_variation');
@@ -476,6 +479,9 @@ try {
     assert.equal(m.experimentalRepairIssues(direct,plan).length,1);
     direct.unboundObservations.compositionChecks[0].observed='ユウの右腕は下枠線の手前で止まっており、P2へ突き抜ける枠越え（ブレイクアウト）は描かれておらず枠線が完全に閉じている。';
     direct.unboundObservations.evidence[0].breakout='右腕はP1枠線内に留まり、白溝を越えてP2へ越境していない。';
+    assert.equal(m.experimentalRepairIssues(direct,plan).length,1);
+    direct.unboundObservations.compositionChecks[0].observed='ユウの右腕はP1の枠線内に留まっており、下辺を越えてP2へ侵入するコマ越え（ブレイクアウト）は描かれていない。枠線は途切れず引かれている。';
+    direct.unboundObservations.evidence[0].breakout='ユウの右腕はP2へ越境せず、コマ枠線の内側に完全に収まっている。';
     assert.equal(m.experimentalRepairIssues(direct,plan).length,1);
     direct.unboundObservations.compositionChecks[0].observed='P2へ越える指示だったが、P1の枠線は途切れず完全に閉じており、右腕もP1の枠内に収まっている。';
     assert.deepEqual(m.experimentalRepairIssues(direct,plan),[]);
@@ -531,6 +537,8 @@ try {
     assert.match(repair,/LOCAL MOTION BLUR.*Keep its pose, location/);
     assert.doesNotMatch(repair,/WHOLE CONNECTED FIGURE FIRST/);
     review.compositionChecks[0]={id:check.id,status:'fail',observed:'右袖口の輪郭には局所的なモーションブラーのにじみはなく、通常のスピード線と鮮明なインク線で描かれている。',materialImpact:'minor_variation'};
+    assert.deepEqual(m.experimentalRepairIssues(review,plan).map(issue=>issue.subject),[check.id]);
+    review.compositionChecks[0].observed='右袖口には効果線（スピード線）が描かれているが、袖口の輪郭自体をにじませる局所的なモーションブラーは見られない。';
     assert.deepEqual(m.experimentalRepairIssues(review,plan).map(issue=>issue.subject),[check.id]);
     review.compositionChecks[0].observed='右袖口から墨の流れが弱く伸びる。指先は鮮明。';
     assert.deepEqual(m.experimentalRepairIssues(review,plan),[]);

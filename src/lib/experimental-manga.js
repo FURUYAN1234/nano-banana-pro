@@ -1,5 +1,5 @@
 import {normalizeBookPromptMetadata,bookPromptContext} from './book-prompt-metadata.js';
-import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, requiredMotionBlurChecks, inspectCompositionChecks, observesMissingNamedBreakout, observedForegroundBodies, breakoutEdge, breakoutTiming, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames, requestsFixedPageGeometry } from './manga-page-composition.js';
+import { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout, pageCompositionRects, readPageComposition, applyPageComposition, pageCompositionRendering, renderExpressiveBorder, pageCompositionForeground, pageCompositionReview, requiredMotionBlurChecks, inspectCompositionChecks, observesMissingNamedBreakout, observesClearUnblurredContour, observedForegroundBodies, breakoutEdge, breakoutTiming, pageCastScope, breakoutFrameDirections, sharedFrameEdge, hasStructuredFrames, orderPageFrames, requestsFixedPageGeometry } from './manga-page-composition.js';
 export { EXPERIMENTAL_LAYOUTS, experimentalLayoutOptions, experimentalLayout } from './manga-page-composition.js';
 import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, formatMangaScenarioValidationIssue, getScenarioPanelCountRange, userRequestsEyeLevel } from './scenario-validation.js';
 import { buildBookPresentation } from './book-presentation.js';
@@ -1572,6 +1572,11 @@ function unboundNamedBreakoutIssues(review,plan) {
   });
 }
 
+function restoreCrossingAfterFrameRepair(plan) {
+  return (plan.composition?.breakouts || []).map(({panel, into, part}) =>
+    `P${panel}の${part}を元の関節から受け枠P${into}へ通す。元のCameraと自然な長さを保って、身体の位置と該当部位の向きを必要な範囲で共有辺に合わせる。越境用の別の身体は加えず、受け側の独立した演技は背景の空きを隔てて配置する。`).join(' ');
+}
+
 function observedExtraFrameSplit(review, plan) {
   const raw = review?.unboundObservations;
   if (review?.inspectionKind !== 'whole-page-geometry' || review.status !== 'unverified'
@@ -1606,7 +1611,7 @@ function observedExtraFrameSplit(review, plan) {
   return {type:'page_composition',panel:null,subject:'physical panel count',materialImpact:'material',
     reason:`上下に分かれた2つの独立した枠があり、実画像は${raw.observedCount}コマ。指定は${plan.count}コマ。`,
     impactReason:'追加の枠が予定にない場面を作り、承認済みのコマ数と読順が成立しない。',
-    correction:`承認済みのP${panel}は一つの枠に戻し、${plan.count}コマを各場面一枠で描く。前景の枠越えは元の身体から受け枠へ連続させ、別カットにしない。差し込み・Camera・画風・人物・台詞を保持。`};
+    correction:`承認済みのP${panel}は一つの枠に戻し、${plan.count}コマを各場面一枠で描く。前景の枠越えは元の身体から受け枠へ連続させ、別カットにしない。差し込み・Camera・画風・人物・台詞を保持。 ${restoreCrossingAfterFrameRepair(plan)}`.trim()};
 }
 
 function independentlyObservedCompositionIssues(review,plan,allowGeminiGeometry) {
@@ -1633,7 +1638,7 @@ function independentlyObservedCompositionIssues(review,plan,allowGeminiGeometry)
   return failedChecks.flatMap(check=>{
     if(check.id===`inset:P${check.panel}`&&missingInsets.has(check.panel))return [];
     if (check.authored) {
-      if (check.materialImpact !== 'material' || !/シャープ|鮮明|くっきり|硬い輪郭|単線|速度線(?:だけ|のみ)|crisp|sharp|hard edge|speed (?:lines|streaks) only/iu.test(check.observed)) return [];
+      if (check.materialImpact !== 'material' || !observesClearUnblurredContour(check.observed)) return [];
       return [{type:'page_composition',panel:check.panel,subject:check.id,materialImpact:'material',
         reason:check.observed,impactReason:check.impactReason,
         correction:`台本の局所ブラー指定「${check.authored}」を対象の縁だけに適用する。元の墨線と色を動く方向へ短くにじませ、同じ部位から連続させる。人物・身体のつながりと手指・接点・顔・台詞を保つ。`}];
@@ -1720,7 +1725,7 @@ export function experimentalRepairIssues(review, plan, {allowGeminiGeometry=fals
     return [{type:'page_composition',panel:null,subject:'physical panel count',materialImpact:'material',
       reason:"実画像で独立したコマ枠が"+review.observedCount+"件、承認済みのコマは"+plan.count+"件。",
       impactReason:'追加の枠が予定にない場面を作り、承認済みのコマ数と読順が成立しない。',
-      correction:"承認した"+plan.count+"コマを各場面一枠で描く。前景の枠越えを独立した枠や別カットにしない。指定の差し込み、各場面のCamera・画風・台詞とコマ間の連続性を保持。"}];
+      correction:"承認した"+plan.count+"コマを各場面一枠で描く。前景の枠越えを独立した枠や別カットにしない。指定の差し込み、各場面のCamera・画風・台詞とコマ間の連続性を保持。"+restoreCrossingAfterFrameRepair(plan)}];
   }
   if(review?.nonComicOutput===true&&isConfirmedNonComic(normalizePageContent(review.pageContent)))return [{type:'story_integrity',panel:null,
     subject:'page content',reason:review.pageContent.evidence,correction:'不合格画像は編集せず、元の台本・描画指示から新規生成する。'}];
