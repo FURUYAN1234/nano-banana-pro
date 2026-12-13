@@ -35,9 +35,11 @@ test('natural direction and motion blur in continued action lines bind only the 
     '状況: 紙は左へ飛ぶ。紙の後縁に短いモーションブラーを入れ、紙面と接点はくっきり描く。',
     '状況: 靴が手前へ滑る。モーションブラーは速く動く靴の輪郭だけ。',
     '状況: 人物は静止。方向ブラーは入れない。',
+    '状況: 残像のモーションブラーは風を孕む右袖口の縁だけに限定され、顔と紙は鮮明。',
+    '状況: モーションブラーは袖口だけに限定しない。',
   ];
   const rules=buildMotionEffectRules(panels.map(panel=>extractActionOnly(panel,'## ユウ')),{japanese:true});
-  assert.deepEqual(rules.map(rule=>rule.split(':')[0]),['方向ブラー（P1、P4、P5のみ）']);
+  assert.deepEqual(rules.map(rule=>rule.split(':')[0]),['方向ブラー（P1、P4、P5、P7のみ）']);
 });
 
 let server;

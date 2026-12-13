@@ -413,6 +413,28 @@ try {
     }
   });
 
+  test('grounded evidence of a completely absent designated breakout reaches repair',()=>{
+    const frames=[{x:0,y:0,w:1,h:.5},{x:0,y:.5,w:1,h:.5}];
+    const plan={count:2,composition:{layout:'free',frames,heroPanels:[],foregrounds:[],bleed:[],
+      breakouts:[{panel:1,into:2,part:'ユウの右腕',timing:'separate_moment'}]}};
+    const observation={id:'breakout:P1',status:'fail',materialImpact:'minor_variation',impactReason:'各コマの動作はそれぞれ読める。',
+      observed:'P1下端からP2上端へのユウの右腕の枠越えが描かれず、右腕はP1枠線内に収まって境界線が完全に閉じている。'};
+    const review={observedCount:2,corrections:[],observedFrames:frames.map((f,i)=>({
+      panel:i+1,bounds:[f.x,f.y,f.w,f.h],edgeEvidence:'黒い枠線の角と白い溝が見える。',
+    })),compositionChecks:[observation],evidence:[
+      {panel:1,breakout:'右袖と手は元のコマに収まる。',anatomy:'肩から肘と右手へ一続きに見える。'},
+      {panel:2,breakout:'上側の斜め境界は途切れない。',anatomy:'このコマに前景の腕は見えない。'},
+    ]};
+    assert.equal(c.inspectCompositionChecks(review,plan).checks[0].materialImpact,'material');
+    const repairs=m.experimentalRepairIssues(review,plan);
+    assert.equal(repairs.length,1);
+    assert.match(repairs[0].correction,/右腕を同じ身体のままP2へ接続/);
+    const shifted={...review,compositionChecks:[{...observation,
+      observed:'指定の上辺には枠越えが見られないが、右腕は別の共有辺を一つの輪郭のまま越えている。'}]};
+    assert.equal(c.inspectCompositionChecks(shifted,plan).checks[0].materialImpact,'minor_variation');
+    assert.deepEqual(m.experimentalRepairIssues(shifted,plan),[]);
+  });
+
   test('a fully missed named body crossing reaches repair while a natural inset overlap does not',()=>{
     const frames=[
       {x:.52,y:0,w:.48,h:.4},
