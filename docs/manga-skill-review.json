@@ -2,8 +2,8 @@
   "format": 1,
   "version": "8.7.4",
   "skillSha256": "dd609de151a943bd1de680ffdafaed6baa5694d48ccadb27039e91bb6c2aa3a2",
-  "reviewedSince": "2026-12-13T13:17:14.076Z",
-  "reviewedAt": "2026-12-13T13:53:02.663Z",
+  "reviewedSince": "2026-12-13T13:53:02.663Z",
+  "reviewedAt": "2026-12-13T14:15:42.142Z",
   "sources": [
     "The two STEP2 validation failures in v8.7.3, the color prompt budget replay, concrete observations from the provider tests, and the bundled single-page and book production instructions."
   ],

@@ -1264,6 +1264,8 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 - **[Gemini MCP]** Retain long Gemini prompts and expose `geminiImageSize` for project/page settings. / Geminiの長文作画指示を保持し、MCPの作品・ページ設定へ `geminiImageSize` を追加します。
 - **[Image QA]** Use confirmed whole-page evidence for a targeted repair when the named crossover is absent and panel coordinates remain inconclusive. / コマ境界の座標が確定しない場合も、欠落が確認できた枠越えは原稿全体から対象を絞って修正します。
 
+- **[Gemini Image QA]** Gemini image reviews use a larger response limit for complete observations of dense pages. Crossover instructions keep the receiving scene in one frame and keep the crossing silhouette on a separate drawing layer. / Geminiの画像検査では、情報量の多いページの観察結果を最後まで返せるよう、応答上限を拡大しました。枠越えでは、受けコマの場面を一枠に収め、はみ出す輪郭をその手前の描画レイヤーとして扱います。
+
 ### v8.7.3 (2026-12-13)
 - **[Fix & UX]** Correct reversed reading order in STEP2 free layouts while preserving the manuscript and panel crossings. / STEP2の自由配置でコマの読順が左右逆になった場合に、台本と枠越えを保持して配置を補正します。
 
