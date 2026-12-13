@@ -18,7 +18,7 @@ import { inspectImageDimensions, extractNativeImageRegion, inspectVariablePanelF
 import { extractPanelCastContracts, castInventoryIssues, groundWardrobeIssue, WARDROBE_CONTINUITY_QA_CONTRACT } from './image-quality-qa.js';
 import { gestureDrawingDirection, LIMB_REACH_AND_GRIP, LIMB_AND_SCENE_QA, SCENE_CONTINUITY_QA, WARDROBE_AND_PROP_QA } from './shared-image-quality.js';
 import { classifyCameraElevation, getPanelShotExecution, sharePanelShotExecution } from './composition-variety.js';
-import { assertImagePromptBudget, OPENAI_IMAGE_PROMPT_MAX_CHARS } from './image-prompt-budget.js';
+import { assertImagePromptBudget, normalizeImagePromptForMultipart, OPENAI_IMAGE_PROMPT_MAX_CHARS } from './image-prompt-budget.js';
 import { withScenarioBalloonLayoutRecovery } from './prompt-assembly-recovery.js';
 import { readExplicitOutfit, hasScopedOutfitAssignment, OUTFIT_SCOPE_CONTRACT } from './seasonal-outfit.js';
 import { withImageReviewCancellation } from './api-work-cancellation.js';
@@ -1050,6 +1050,12 @@ function experimentalImagePromptLimit({providerFamily, promptMaxChars}={}) {
   return normalizePromptProviderFamily(providerFamily??PROMPT_PROVIDER_FAMILIES.GEMINI)===PROMPT_PROVIDER_FAMILIES.CHATGPT ? OPENAI_IMAGE_PROMPT_MAX_CHARS : undefined;
 }
 
+function experimentalPromptBudgetText(prompt,{providerFamily,imageReferenceCount}={}) {
+  const multipart=imageReferenceCount>0
+    &&normalizePromptProviderFamily(providerFamily??PROMPT_PROVIDER_FAMILIES.GEMINI)===PROMPT_PROVIDER_FAMILIES.CHATGPT;
+  return multipart ? normalizeImagePromptForMultipart(prompt) : prompt;
+}
+
 export function buildExperimentalImagePrompt(plan, source, options={}) {
   ({plan,source}=stripReceivingForegroundProse(plan,source));
   const presentation=options.bookPresentation?buildBookPresentation(options.bookPresentation):'';
@@ -1070,10 +1076,11 @@ export function buildExperimentalImagePrompt(plan, source, options={}) {
     panelCuts && 'PANEL CUTS: 各枠は別カット。床/棚/壁の透視線・効果線は枠で止める。枠越えは元Camera/身体寸法を保つ一続きの前景。受入カットを先に描き、空間に前景を重ねて輪郭の背後だけ枠/溝を隠す。接触指定がなければ顔/手/道具から離し、接線・受け渡し・続きの動作を作らない。',
   ].filter(Boolean).join('\n')+'\n';
   const maximum=experimentalImagePromptLimit(options);
-  if(maximum!==undefined&&finalDirections.length>=maximum)assertImagePromptBudget(finalDirections,maximum-1);
-  const available=maximum===undefined?undefined:maximum-finalDirections.length;
+  const budgetTail=experimentalPromptBudgetText(finalDirections,options);
+  if(maximum!==undefined&&budgetTail.length>=maximum)assertImagePromptBudget(budgetTail,maximum-1);
+  const available=maximum===undefined?undefined:maximum-budgetTail.length;
   const prompt=buildExperimentalImagePromptBase(plan,source,{...options,promptMaxChars:available,leadingDirections,overflowDirections})+finalDirections;
-  if(finalDirections&&maximum!==undefined)assertImagePromptBudget(prompt,maximum);
+  if(finalDirections&&maximum!==undefined)assertImagePromptBudget(experimentalPromptBudgetText(prompt,options),maximum);
   return prompt;
 }
 const CROSSING_SIDE_NAME={上:'top',下:'bottom',左:'left',右:'right'};
@@ -1415,10 +1422,12 @@ ${buildProtectedCastContract(collectCastNameEntries(source.castList).map(entry=>
 ${watermarkTexts?'':showWatermarks?`FOOTER ONLY: Bottom-left EXACTLY ${JSON.stringify(DEFAULT_LEFT_WATERMARK)}. Bottom-right EXACTLY ${JSON.stringify(watermark)}. 横書き各1回、作中道具転載禁止。`:bottomBleed?'No watermark or footer text; continue the authored bleed artwork to the canvas bottom.':'No watermark or footer text; leave footer blank.'}
 描画前確認: コマ数/日本式読順/元の結末/全台詞と話者/強い物理Camera/連続する人体/正確な枠越え層。全コマを正面バストへ変換しない。原文にない題字を作らない。`;
   };
+  const budgetLength=prompt=>experimentalPromptBudgetText(prompt,{providerFamily:effectiveProviderFamily,imageReferenceCount}).length;
   const full=render(false);
-  if(full.length<=Math.min(promptMaxChars,EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS+leadingDirections.length)) return full;
+  const softTarget=EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS+leadingDirections.length;
+  if(full.length<=softTarget&&budgetLength(full)<=promptMaxChars) return full;
   const compact=sharePanelShotExecution(render(true));
-  if(effectiveProviderFamily!==PROMPT_PROVIDER_FAMILIES.CHATGPT||compact.length<=promptMaxChars) return compact;
+  if(effectiveProviderFamily!==PROMPT_PROVIDER_FAMILIES.CHATGPT||budgetLength(compact)<=promptMaxChars) return compact;
   // On OpenAI overflow, bind exact repeated recipes to their own frames.
   // Authored fields and each frame's actor, ink and cast directions stay local.
   const sharedMedia=new Map();
@@ -1428,10 +1437,10 @@ ${watermarkTexts?'':showWatermarks?`FOOTER ONLY: Bottom-left EXACTLY ${JSON.stri
     if(panels.length>1) sharedMedia.set(style,panels);
   }
   const shared=sharedMedia.size ? sharePanelShotExecution(render(true,sharedMedia)) : compact;
-  if(shared.length<=promptMaxChars) return shared;
+  if(budgetLength(shared)<=promptMaxChars) return shared;
   if(colorMode==='monochrome') return sharePanelShotExecution(render(true,sharedMedia,true));
   const overflow=sharePanelShotExecution(render(true,sharedMedia,false,true));
-  return overflow.length < shared.length ? overflow : shared;
+  return budgetLength(overflow)<budgetLength(shared) ? overflow : shared;
 }
 
 export function buildExperimentalReviewPrompt(plan, source, options={}) {
@@ -2328,7 +2337,8 @@ export async function prepareExperimentalManga(input, requestPlan, {colorOnlyPre
       // Reconstruct the stored full/compact form independently of the new request budget.
       // A smaller current cap must reject locally, never spend another layout request.
       const originalPrompt=buildExperimentalImagePrompt(candidate,{...source,colorMode:previous.source.colorMode},{...input,colorMode:previous.source.colorMode,
-        showBubblePeriods:readRenderOptions(previous.prompt).showBubblePeriods,promptMaxChars:previous.prompt?.length});
+        showBubblePeriods:readRenderOptions(previous.prompt).showBubblePeriods,
+        promptMaxChars:typeof previous.prompt==='string'?experimentalPromptBudgetText(previous.prompt,input).length:undefined});
       if(previous.prompt===originalPrompt) plan=candidate;
     } catch {
       // A legacy or invalid plan uses the ordinary planning path, never a bypass.
@@ -2353,7 +2363,7 @@ export async function prepareExperimentalManga(input, requestPlan, {colorOnlyPre
   }
   const prompt=buildExperimentalImagePrompt(plan,source,input);
   const maximum=experimentalImagePromptLimit(input);
-  try { if(maximum!==undefined)assertImagePromptBudget(prompt,maximum); }
+  try { if(maximum!==undefined)assertImagePromptBudget(experimentalPromptBudgetText(prompt,input),maximum); }
   catch(error) {
     if(error?.code==='IMAGE_PROMPT_BUDGET') error.diagnosticContext={
       stage:'step3_image_prompt_budget',scenario:source.scenario,castList:source.castList,

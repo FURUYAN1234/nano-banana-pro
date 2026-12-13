@@ -1,3 +1,4 @@
+import {normalizeImagePromptForMultipart} from '../src/lib/image-prompt-budget.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createServer } from 'vite';
@@ -376,6 +377,17 @@ try {
     assert.equal((await m.prepareExperimentalManga({...input,promptMaxChars:compact.length},async request=>planResponse(request,long))).prompt,compact);
     assert.equal((await m.prepareExperimentalManga({...input,promptMaxChars:prompt.length},async request=>planResponse(request,long))).prompt,prompt);
   });
+  test('OpenAI attachment budgets reserve the CRLF size before the image request',()=>{
+    const options={...input,providerFamily:'chatgpt',imageReferenceCount:4};
+    const ordinary=m.buildExperimentalImagePrompt(plan,source,options);
+    const cap=ordinary.length;
+    assert.ok(normalizeImagePromptForMultipart(ordinary).length>cap);
+    const compact=m.buildExperimentalImagePrompt(plan,source,{...options,promptMaxChars:cap});
+    assert.ok(normalizeImagePromptForMultipart(compact).length<=cap);
+    for(const panel of plan.panels)assert.ok(compact.includes(panel.camera));
+    for(const dialogue of source.dialogue)assert.ok(compact.includes(JSON.stringify(dialogue.text)));
+  });
+
   test('reference cast data precedes frame instructions while shared execution contracts follow complete frames',()=>{
     for(const colorMode of ['color','monochrome']) {
       const prompt=m.buildExperimentalImagePrompt(plan,source,{...input,colorMode,referenceContext:'参照資料: 同一性を保持。'});
