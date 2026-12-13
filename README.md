@@ -1260,6 +1260,7 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 
 ### v8.7.4 (2026-12-13)
 - **[Fix & UX]** Fix STEP2 inset and bleed boundary handling and distinguish subject gaze from camera pitch. When color free layouts exceed the STEP3 image prompt budget, shorten shared instructions and retain the authored scenes and effects. / STEP2の差し込み小コマ・タチキリの境界と、人物の視線によるカメラ角の誤判定を修正します。STEP3のカラー自由配置で描画指示が上限を超えた場合は、共通説明を短くし、台本と各コマの演出を保持します。
+- **[Drawing & Review]** Bind localized motion blur to the specified contour and treat a visibly absent required breakout as an omission. / 局所モーションブラーを指定部位の輪郭に結び付け、指定した枠越えが描かれていない場合は画像検査で欠落として扱います。
 
 ### v8.7.3 (2026-12-13)
 - **[Fix & UX]** Correct reversed reading order in STEP2 free layouts while preserving the manuscript and panel crossings. / STEP2の自由配置でコマの読順が左右逆になった場合に、台本と枠越えを保持して配置を補正します。
