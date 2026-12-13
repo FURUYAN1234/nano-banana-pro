@@ -120,6 +120,27 @@ test('a near-floor object, gaze, or rejected upward direction does not specify t
   }
 });
 
+test('the gaze modifying a filmed actor does not compete with camera pitch', () => {
+  const low = '卓上より低い左前方からのローアングル。モニターの側面と、画面を見下ろす作業員の顔を斜めに捉える。';
+  const high = '天井隅の右後方からのハイアングル。棚を見上げた作業員の横顔を画面の端に収める。';
+  assert.equal(classifyCameraElevation(low), 'low');
+  assert.equal(classifyCameraElevation(high), 'high');
+  assert.doesNotThrow(() => assertGeneratedScenarioCameraContract(scenario(low)));
+  assert.match(getPanelShotExecution(low), /look up: chin/);
+  assert.doesNotMatch(getPanelShotExecution(low), /look down from/);
+  assert.equal(classifyCameraElevation('画面を見下ろす人物の顔を正面から捉える。'), 'unspecified');
+  assert.equal(classifyCameraElevation('床近くから展示物を見下ろす。'), 'high');
+  for (const conflict of [
+    'ローアングルと俯瞰を同じ画面に指定する。',
+    'ローアングル。上から見下ろす作業員の顔を捉える。',
+    'ローアングル。天井カメラが画面を見下ろす作業員の顔を捉える。',
+    'ローアングル。画面を見下ろす位置から作業員の顔を捉える。',
+  ]) {
+    assert.equal(classifyCameraElevation(conflict), 'unspecified', conflict);
+    assert.throws(() => assertGeneratedScenarioCameraContract(scenario(conflict)), {code:'CAMERA_CONTRACT'});
+  }
+});
+
 test('the existing provider retry gate accepts a valid relative origin unchanged after one response', async () => {
   const accepted = scenario('作業台の天面より低い右前方からの広角。成人の作業員と箱を捉える。');
   let requests = 0;

@@ -1,10 +1,14 @@
 import {
   GENERATED_LAYOUT_CANDIDATE_INSTRUCTION,
+  INSET_EDGE_EPSILON,
   orderPageFrames,
   readPageComposition,
   requestsFixedPageGeometry,
 } from './manga-page-composition.js';
 import { getScenarioPanelBlocks } from './scenario-validation.js';
+
+const GENERATED_INSET_GAP = .001;
+const GENERATED_BLEED_MARGIN = .02;
 
 // Non-book STEP2 app drafts include the layout-candidate instructions. Recover
 // the manual direction from the topic field in that draft prompt so the same
@@ -22,7 +26,7 @@ function readDraftDirection(prompt) {
     ? null : prompt.slice(start + manualField.length, end);
 }
 
-export function repairGeneratedScenarioReadingOrder(scenario, prompt) {
+export function repairGeneratedScenarioLayout(scenario, prompt) {
   const direction = readDraftDirection(prompt);
   if (direction === null || requestsFixedPageGeometry(direction)) return scenario;
   const lines = [...scenario.matchAll(/^([ \t]*PageComposition[ \t]*[:：][ \t]*)([^\r\n]+)$/gm)];
@@ -31,9 +35,72 @@ export function repairGeneratedScenarioReadingOrder(scenario, prompt) {
   let composition;
   try { composition = JSON.parse(body); } catch { return scenario; }
   if (!composition || typeof composition !== 'object' || Array.isArray(composition)) return scenario;
+  if (composition.restraintReason) return scenario;
   const { index } = lines[0];
   const replace = value => scenario.slice(0, index) + prefix + JSON.stringify(value) + scenario.slice(index + line.length);
-  return repairGeneratedFrameOrder(composition, replace, getScenarioPanelBlocks(scenario).length) ?? scenario;
+  const count = getScenarioPanelBlocks(scenario).length;
+  return repairGeneratedFrameMargins(composition, replace, count)
+    ?? repairGeneratedFrameOrder(composition, replace, count)
+    ?? scenario;
+}
+
+// Generated rectangles can touch the host outline after decimal rounding.
+// Keep the inset's size and only translate by the clearance needed at that edge.
+function insetAxis(start, size, hostStart, hostSize, perpendicularSize) {
+  const startGap = start - hostStart;
+  const endGap = hostStart + hostSize - (start + size);
+  if (Math.min(startGap, endGap) < -GENERATED_INSET_GAP - Number.EPSILON) return null;
+  if (Math.min(startGap, endGap) * perpendicularSize > INSET_EDGE_EPSILON) return start;
+  if (hostSize - size < 2 * GENERATED_INSET_GAP) return null;
+  const first = hostStart + GENERATED_INSET_GAP;
+  const last = hostStart + hostSize - size - GENERATED_INSET_GAP;
+  return Number(Math.min(Math.max(start, first), last).toFixed(10));
+}
+
+const plainRectangle = frame => frame && frame.corners === undefined && frame.borders === undefined
+  && ['x', 'y', 'w', 'h'].every(key => Number.isFinite(frame[key]));
+
+function extendGeneratedBleed(frame, edges) {
+  if (!plainRectangle(frame) || frame.insetOf !== undefined || !Array.isArray(edges)) return frame;
+  const nearPageEdge = distance => distance > 1e-6 && distance <= GENERATED_BLEED_MARGIN + Number.EPSILON;
+  const right = frame.x + frame.w;
+  const bottom = frame.y + frame.h;
+  const x = edges.includes('left') && nearPageEdge(frame.x) ? 0 : frame.x;
+  const y = edges.includes('top') && nearPageEdge(frame.y) ? 0 : frame.y;
+  const endX = edges.includes('right') && nearPageEdge(1 - right) ? 1 : right;
+  const endY = edges.includes('bottom') && nearPageEdge(1 - bottom) ? 1 : bottom;
+  if (x === frame.x && y === frame.y && endX === right && endY === bottom) return frame;
+  return { ...frame, x, y, w: Number((endX - x).toFixed(10)), h: Number((endY - y).toFixed(10)) };
+}
+
+function repairGeneratedFrameMargins(composition, replace, count) {
+  const { layout, frames, bleed, breakouts } = composition;
+  if (layout !== 'free' || !Array.isArray(frames) || frames.length !== count
+    || !Array.isArray(bleed) || !Array.isArray(breakouts)) return null;
+  // Leave explicit crossings between distinct panels on their original edges.
+  const crossingPanels = new Set(breakouts.flatMap(crossing => [crossing?.panel, crossing?.into]));
+  const bleedEdges = new Map(bleed.map(entry => [entry?.panel, entry?.edges]));
+  const extended = frames.map((frame, index) => crossingPanels.has(index + 1)
+    ? frame : extendGeneratedBleed(frame, bleedEdges.get(index + 1)));
+  const adjusted = extended.map((frame, index) => {
+    if (!Number.isInteger(frame?.insetOf) || crossingPanels.has(index + 1)) return frame;
+    const host = extended[frame.insetOf - 1];
+    if (!plainRectangle(host) || !plainRectangle(frame) || index === frame.insetOf - 1
+      || host.insetOf !== undefined) return frame;
+
+    const x = insetAxis(frame.x, frame.w, host.x, host.w, host.h);
+    const y = insetAxis(frame.y, frame.h, host.y, host.h, host.w);
+    return x === null || y === null || (x === frame.x && y === frame.y) ? frame : { ...frame, x, y };
+  });
+  if (adjusted.every((frame, index) => frame === frames[index])) return null;
+  const repaired = replace({ ...composition, frames: adjusted });
+  try {
+    readPageComposition(repaired, count);
+    return repaired;
+  } catch (error) {
+    if (error.code === 'PAGE_COMPOSITION_CONTRACT') return null;
+    throw error;
+  }
 }
 
 // A draft can place the large scene on the left of its reactions. Reflect

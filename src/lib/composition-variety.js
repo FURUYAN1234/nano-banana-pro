@@ -106,7 +106,7 @@ const FLOOR_CAMERA_RE = /(?:floor|ground)[ -]level|(?:床|地面)(?:すれすれ
 // Require a camera origin or explicit camera placement, not "behind the head"
 // in an occlusion, a panel border or an in-scene character position.
 const REAR_CAMERA_RE = /(?:^|[、。;；\s]|の(?:左|右)?|(?:左|右))(?:後方|後ろ|背中側|背後)(?:[左右]?[上下](?:方)?|[左右])?(?=\s*(?:から|より|へ(?:引[くい]|カメラを移|視点を移)|の(?:[高低]い|[高低]めの?)?(?:撮影)?(?:位置|視点)|(?:に|で)(?:カメラ|視点|撮|構え|見上げ|見下ろ)|[、,]|$))|rear[ -]view|from (?:the )?(?:(?:left|right)[ -])?rear/i;
-const HIGH_CAMERA_RE = /overhead|high[ -]angle|innocent high|bird['’]?s?[ -]eye|top[ -]down|バード(?:ズ)?アイ|(?:天井|天頂)(?:近く|付近)?から(?:真下|鉛直下向き)|俯瞰|真上|斜め上(?:から|より|の(?:視点|位置|カメラ))|上から|高(?:い|めの?)(?:撮影)?位置(?:から|より|で(?=[、,]?\s*(?:カメラ|撮|捉|構え|水平)))|高め(?:から|より|に(?:撮|捉え))|高く(?:撮|捉え|構え)|(?:カメラ|撮影位置|視点)[はをが:：\s]*(?:やや|少し)?高(?:い|め|く)|高所から|上方から|見下ろ[すし]/i;
+const HIGH_CAMERA_RE = /overhead|high[ -]angle|ハイアングル|innocent high|bird['’]?s?[ -]eye|top[ -]down|バード(?:ズ)?アイ|(?:天井|天頂)(?:近く|付近)?から(?:真下|鉛直下向き)|俯瞰|真上|斜め上(?:から|より|の(?:視点|位置|カメラ))|上から|高(?:い|めの?)(?:撮影)?位置(?:から|より|で(?=[、,]?\s*(?:カメラ|撮|捉|構え|水平)))|高め(?:から|より|に(?:撮|捉え))|高く(?:撮|捉え|構え)|(?:カメラ|撮影位置|視点)[はをが:：\s]*(?:やや|少し)?高(?:い|め|く)|高所から|上方から|見下ろ[すし]/i;
 const LOW_CAMERA_RE = /low[ -]angle|dominant low|worm['’]?s?[ -]eye|ローアングル|ワームズアイ|アオリ|煽[りる]|下から|見上げ|低(?:い|めの?)(?:撮影)?位置(?:から|より|で(?=[、,]?\s*(?:カメラ|撮|捉|構え|水平))|[、。]|$)|低(?:い|めの?)斜め|低め(?:から|より|に(?:撮|捉え))|低く(?:撮|捉え|構え)|(?:カメラ|撮影位置|視点)[はをが:：\s]*(?:やや|少し)?低(?:い|め|く)|低所(?:から|の|に|より)?|(?:[^\s、。]+上|[^\s、。]+面)すれすれ(?:から|より|[、。]|$)/i;
 const CAMERA_AZIMUTH = '(?:斜め)?(?:(?:左|右)(?:前(?:方)?|後(?:ろ|方)?|側面)?|前(?:方)?|後(?:ろ|方)?|側面)(?:斜め)?';
 const CAMERA_AZIMUTH_ORIGIN = `${CAMERA_AZIMUTH}(?:から|より)`;
@@ -178,6 +178,11 @@ export const classifyCameraElevation = (camera = '') => {
     // A body crop's range start (膝上から…まで) is framing, not an
     // above/below camera origin. Keep separate placement and pitch cues intact.
     .replace(/(膝|ひざ|腰|胸|肩|首)[上下](?=から[^。;；\n]*?まで)/g, '$1')
+    // In 「画面を見下ろす人物の顔」 the relative clause describes the
+    // subject of the shot. A standalone 「画面を見下ろす」 still sets camera pitch.
+    .replace(/([^、。,.;；\n]{1,36}を)見(?:下ろ(?:す|した|している)|上げ(?:る|た|ている))(?=(?:人物|登場人物|少年|少女|男性|女性|子ども|子供|作業員)(?:の|を|が|は)|(?!カメラ|レンズ|撮影者|視点|ショット|位置|高さ|角度|アングル|構図|方向|場所|向き)[\p{L}\p{N}・]{1,12}?の(?:顔|横顔|表情|目元|目線|視線|後頭部|頭|首|姿|上半身|全身))/gu,
+      (phrase, object) => /(?:カメラ|レンズ|撮影者|視点)[^、。]{0,10}[がは]|[上下](?:方)?から/u.test(object)
+        ? phrase : object)
     .replace(/(?:^|[。;；\n、])([^。;；\n、]*?)(?:が|は)([^。;；\n、]*)/g, (clause, subject, description) => {
       if (/カメラ|撮影(?:者|位置)|視点|\bcamera\b/i.test(subject)) return clause;
       // Mask the subject's described height, retaining a camera origin written
@@ -207,7 +212,7 @@ export const classifyCameraElevation = (camera = '') => {
   if(high&&low){
     // Origin height is not optical pitch: a floor camera can look down at a
     // small object. Only conflicting affirmative pitch directions are ambiguous.
-    const down=pitches.has('俯角')||/overhead|high[ -]angle|innocent high|bird['’]?s?[ -]eye|top[ -]down|バード(?:ズ)?アイ|俯瞰|見下ろ[すし]/i.test(text);
+    const down=pitches.has('俯角')||/overhead|high[ -]angle|ハイアングル|innocent high|bird['’]?s?[ -]eye|top[ -]down|バード(?:ズ)?アイ|俯瞰|見下ろ[すし]/i.test(text);
     const up=nearFloorUpward||pitches.has('仰角')||/low[ -]angle|dominant low|worm['’]?s?[ -]eye|ローアングル|ワームズアイ|アオリ|煽[りる]|見上げ/i.test(text);
     if(down!==up)return down?'high':'low';
     return 'unspecified';

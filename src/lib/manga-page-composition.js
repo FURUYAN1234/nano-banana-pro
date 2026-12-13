@@ -6,6 +6,7 @@ const compositionError = message => { throw Object.assign(new Error(`PageComposi
 const BOX_CORNERS=[[0,0],[1,0],[1,1],[0,1]];
 const FRAME_SIDES=['top','right','bottom','left'];
 const OBSERVED_CORNER_TOLERANCE=.01;
+export const INSET_EDGE_EPSILON = 1e-7;
 const cross=([ax,ay],[bx,by],[cx,cy])=>(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
 const polygon=({x,y,w,h,corners=BOX_CORNERS})=>corners.map(([a,b])=>[x+a*w,y+b*h]);
 const frameCenter=frame=>{
@@ -101,7 +102,7 @@ export function orderPageFrames(frames,{tolerance=.001,observed=false,allowInset
     const center=frameCenter(frame);
     const permitted=observed&&allowInsetOverhang&&parentEdges.every(([a,b])=>cross(a,b,center)>1e-7);
     if(!parentEdges.every(([a,b])=>polygons[i].every(p=>cross(a,b,p)>
-      (permitted?-Math.hypot(b[0]-a[0],b[1]-a[1])*.025:1e-7)))) {
+      (permitted?-Math.hypot(b[0]-a[0],b[1]-a[1])*.025:INSET_EDGE_EPSILON)))) {
       compositionError('差し込み小コマは別の主コマの内側に収め、insetOfにそのコマ番号を指定してください。');
     }
     children.set(parent,[...(children.get(parent)||[]),i]);

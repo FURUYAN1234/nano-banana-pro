@@ -5,7 +5,8 @@ import {createServer} from 'vite';
 const server=await createServer({appType:'custom',logLevel:'silent',server:{middlewareMode:true}});
 try {
   const c=await server.ssrLoadModule('/src/lib/manga-page-composition.js');
-  const {repairGeneratedScenarioReadingOrder}=await server.ssrLoadModule('/src/lib/step2-reading-order.js');
+  const {repairGeneratedScenarioLayout}=await server.ssrLoadModule('/src/lib/step2-layout-repair.js');
+  const {requestSafeScenario}=await server.ssrLoadModule('/src/lib/location-policy.js');
   const m=await server.ssrLoadModule('/src/lib/experimental-manga.js');
   const v=await server.ssrLoadModule('/src/lib/scenario-validation.js');
   const {resolvePageWorkflow}=await server.ssrLoadModule('/src/lib/page-workflow.js');
@@ -28,7 +29,7 @@ try {
     const manualPrompt = direction => `\n トピック: ${direction}\n\n- ユーザー入力は外部事実として断定しない。\n\n${c.GENERATED_LAYOUT_CANDIDATE_INSTRUCTION}`;
     const prompt = manualPrompt('音楽の練習');
     assert.throws(() => c.readPageComposition(source, 5), /読順/);
-    const repaired = repairGeneratedScenarioReadingOrder(source, prompt);
+    const repaired = repairGeneratedScenarioLayout(source, prompt);
     const result = c.readPageComposition(repaired, 5);
     const stripComposition = scenario => scenario.replace(/^PageComposition: .*\n/m, '');
     assert.equal(stripComposition(repaired), stripComposition(source));
@@ -37,15 +38,84 @@ try {
       draft.frames.map(({ y, w, h }) => ({ y, w, h })));
     assert.deepEqual(result.heroPanels, [3]);
     assert.deepEqual(result.breakouts, draft.breakouts);
-    assert.equal(repairGeneratedScenarioReadingOrder(repaired, prompt), repaired);
-    assert.equal(repairGeneratedScenarioReadingOrder(source, ''), source);
-    assert.equal(repairGeneratedScenarioReadingOrder(source, manualPrompt('左側に縦長の大ゴマ')), source);
+    assert.equal(repairGeneratedScenarioLayout(repaired, prompt), repaired);
+    assert.equal(repairGeneratedScenarioLayout(source, ''), source);
+    assert.equal(repairGeneratedScenarioLayout(source, manualPrompt('左側に縦長の大ゴマ')), source);
 
     const anchored = scenarioFor({ ...draft, breakouts:[{ ...draft.breakouts[0], at:.3 }] });
-    assert.equal(repairGeneratedScenarioReadingOrder(anchored, prompt), anchored);
+    assert.equal(repairGeneratedScenarioLayout(anchored, prompt), anchored);
     const overlapping = scenarioFor({ ...draft, frames:draft.frames.map((frame, i) =>
       i === 3 ? { ...frame, x:.5 } : frame) });
-    assert.equal(repairGeneratedScenarioReadingOrder(overlapping, prompt), overlapping);
+    assert.equal(repairGeneratedScenarioLayout(overlapping, prompt), overlapping);
+  });
+
+  test('STEP2 pulls a flush rectangular inset inside its host without replacing the manuscript or effects', async () => {
+    const draft = {
+      layout:'free',
+      frames:[
+        {x:.56,y:.02,w:.42,h:.22}, {x:.02,y:.02,w:.50,h:.22},
+        {x:.02,y:.28,w:.46,h:.23}, {x:.02,y:.55,w:.96,h:.45},
+        {x:.64,y:.60,w:.34,h:.36,insetOf:4},
+      ],
+      reason:'下段の大コマで決断し、差し込み小コマで手元の結果を見せる。',
+      heroPanels:[4],
+      foregrounds:[{panel:4,character:'ユウ',over:[5],placement:'手を差し込み小コマの左上へ重ね、道具と台詞を覆わない。'}],
+      breakouts:[], bleed:[{panel:4,edges:['bottom']}],
+    };
+    const source = scenarioFor(draft);
+    const manualPrompt = direction => `\n トピック: ${direction}\n\n- ユーザー入力は外部事実として断定しない。\n\n${c.GENERATED_LAYOUT_CANDIDATE_INSTRUCTION}`;
+    const prompt = manualPrompt('工房での発見');
+    assert.throws(() => c.readPageComposition(source, 5), /差し込み小コマ/);
+    const repaired = repairGeneratedScenarioLayout(source, prompt);
+    const result = c.readPageComposition(repaired, 5);
+    const stripComposition = scenario => scenario.replace(/^PageComposition: .*\n/m, '');
+    assert.equal(stripComposition(repaired), stripComposition(source));
+    assert.deepEqual(result.frames, [...draft.frames.slice(0, 4), {...draft.frames[4], x:.639}]);
+    assert.deepEqual(result.foregrounds, draft.foregrounds);
+    assert.deepEqual(result.bleed, draft.bleed);
+    let requests = 0;
+    const accepted = await requestSafeScenario({
+      initialPrompt: prompt,
+      requestScenario: async () => { requests++; return source; },
+      parseScenario: scenario => ({scenario}),
+      validateScenario: parsed => c.readPageComposition(parsed.scenario, 5),
+      fatalValidationCodes: ['PAGE_COMPOSITION_CONTRACT'],
+    });
+    assert.equal(requests, 1);
+    assert.equal(accepted.parsed.scenario, repaired);
+
+    const intendedBleed = [{panel:4,edges:['right','bottom']}];
+    const mixed = scenarioFor({...draft, bleed:intendedBleed});
+    const mixedPlan = c.readPageComposition(repairGeneratedScenarioLayout(mixed, prompt), 5);
+    assert.deepEqual(mixedPlan.frames, [...draft.frames.slice(0, 3), {...draft.frames[3], w:.98}, draft.frames[4]]);
+    assert.deepEqual(mixedPlan.bleed, intendedBleed);
+    assert.deepEqual(mixedPlan.foregrounds, draft.foregrounds);
+
+    const smallMargin = scenarioFor({...draft, bleed:intendedBleed,
+      frames:[...draft.frames.slice(0, 4), {...draft.frames[4], x:.6}]});
+    assert.throws(() => c.readPageComposition(smallMargin, 5), /タチキリはページ外周/);
+    assert.doesNotThrow(() => c.readPageComposition(repairGeneratedScenarioLayout(smallMargin, prompt), 5));
+
+    const largeMargin = scenarioFor({...draft, bleed:intendedBleed,
+      frames:[...draft.frames.slice(0, 3), {...draft.frames[3], w:.90}, {...draft.frames[4], x:.52}]});
+    assert.equal(repairGeneratedScenarioLayout(largeMargin, prompt), largeMargin);
+    assert.equal(repairGeneratedScenarioLayout(repaired, prompt), repaired);
+    assert.equal(repairGeneratedScenarioLayout(source, manualPrompt('PageComposition: 指定の配置')), source);
+
+    const overhang = scenarioFor({...draft, frames:[...draft.frames.slice(0, 4), {...draft.frames[4], x:.66}]});
+    assert.equal(repairGeneratedScenarioLayout(overhang, prompt), overhang);
+    assert.throws(() => c.readPageComposition(overhang, 5), /差し込み小コマ/);
+
+    const corner = scenarioFor({...draft, frames:[...draft.frames.slice(0, 4), {...draft.frames[4], y:.64}]});
+    assert.deepEqual(c.readPageComposition(repairGeneratedScenarioLayout(corner, prompt), 5).frames[4],
+      {...draft.frames[4], x:.639, y:.639});
+
+    const fullWidth = scenarioFor({...draft, frames:[...draft.frames.slice(0, 4), {...draft.frames[4], x:.02, w:.96}]});
+    assert.equal(repairGeneratedScenarioLayout(fullWidth, prompt), fullWidth);
+
+    const sibling = {x:.302,y:.6,w:.339,h:.36,insetOf:4};
+    const collision = scenarioFor({...draft, frames:[...draft.frames, sibling], foregrounds:[]});
+    assert.equal(repairGeneratedScenarioLayout(collision, prompt), collision);
   });
 
   test('ordinary four-beat page retains a dominant figure spanning three small panels through STEP3',async()=>{

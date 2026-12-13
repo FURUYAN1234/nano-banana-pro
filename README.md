@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.7.3** / 現在のソース版: **v8.7.3**
+> Current source version: **v8.7.4** / 現在のソース版: **v8.7.4**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -300,6 +300,8 @@ OpenAI and Gemini support free composition with four to eight panels in color or
 In OpenAI free layout, ask for diagonal borders or a distinct inset panel in STEP2. For direct control, edit the `PageComposition` line before the first panel. Use `layout:"free"` and give each frame its page position and size (`x,y,w,h`). Add `corners` as four local 0–1 points clockwise from top left for a slanted frame. Add `insetOf` with the enclosing panel number for a fully contained inset, then place it immediately after its parent in the reading order. A character can cross a shared diagonal border. Rebuild STEP3 before generating in STEP4. / OpenAIの自由配置では、STEP2で斜め枠や独立した差し込み小コマを希望できます。直接指定する場合は、最初のコマの前にある `PageComposition` を編集します。`layout:"free"` とし、各コマの位置と大きさを `x,y,w,h` で指定します。斜め枠は `corners` にコマ内の0〜1座標を左上から時計回りに4点指定します。差し込みは枠全体を親コマの内側に置き、`insetOf` に親番号を入れて読順で親の直後に並べます。斜めの共有辺にも人物の枠越えを指定できます。編集後はSTEP3を作り直してからSTEP4で生成します。
 
 If a new STEP2 draft places the large panel to the left of a reaction that comes after it, STEP2 can correct the reading order by moving rectangular frames in the affected section. It keeps panel sizes, the numbered script, and any supported crossings, then checks the corrected composition again. Review the accepted script before STEP3. Layouts with explicit placement or effects that need a fixed edge still use the layout check and STEP2 retry. / 新しいSTEP2台本で、大ゴマの後に読む反応コマが大ゴマの右に来た場合などは、対象部分の矩形枠の位置を補正できます。枠の大きさ・コマ番号付きの台本・補正可能な枠越えの指定を保ち、構成を再検査します。STEP3へ進む前に採用された台本を確認してください。枠の位置を指定した場合や、特定の辺が必要な演出がある場合は、引き続き配置検査とSTEP2の再試行が働きます。
+
+For a newly generated layout, STEP2 can move a rectangular inset just inside its parent or extend a rectangular bleed edge that falls just short of the page edge. It accepts the correction after checking the complete arrangement, including reading order and crossings. Explicit layouts still use the normal placement checks. The camera check distinguishes optical pitch from a filmed actor looking up or down. / STEP2で新しく生成した台本では、親枠に接した矩形の差し込みをわずかに内側へ移し、ページ外周のすぐ手前で止まるタチキリは辺を外周まで伸ばせます。読順と枠越えを含む配置全体を再検査して採用します。明示された配置には通常の配置検査が適用されます。人物が上下を見る動作とカメラの仰角・俯角は個別に読み取ります。
 
 For a large foreground figure, list the panels it overlaps in `foregrounds.over`. In `placement`, name the body part and edge and reserve space where the same contour stays visible on both sides of the border. STEP3 draws that crossing as part of the source pose and keeps each receiving scene's own actions and dialogue. / 大きな前景の人物を描くときは、`foregrounds.over` に重なるコマを並べます。`placement` には、越える部位と辺、同じ輪郭を枠の内外で追える余白を書きます。STEP3では越境する身体を元コマの姿勢につなぎ、重なり先の場面の動作と台詞を保ちます。
 
@@ -1255,6 +1257,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.7.4 (2026-12-13)
+- **[Fix & UX]** Fix STEP2 inset and bleed boundary handling and distinguish subject gaze from camera pitch. / STEP2の差し込み小コマ・タチキリの境界と、人物の視線によるカメラ角の誤判定を修正します。
 
 ### v8.7.3 (2026-12-13)
 - **[Fix & UX]** Correct reversed reading order in STEP2 free layouts while preserving the manuscript and panel crossings. / STEP2の自由配置でコマの読順が左右逆になった場合に、台本と枠越えを保持して配置を補正します。

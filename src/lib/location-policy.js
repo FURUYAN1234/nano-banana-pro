@@ -1,4 +1,4 @@
-import { repairGeneratedScenarioReadingOrder } from './step2-reading-order.js';
+import { repairGeneratedScenarioLayout } from './step2-layout-repair.js';
 
 const UNSAFE_LOCATION_PATTERNS = [
   /(?:ホラー|グロテスク|グロ描写|猟奇)/i,
@@ -158,8 +158,9 @@ export const requestSafeScenario = async ({
         validateScenario?.(parsed);
       } catch (error) {
         const issue = error?.qualityIssues?.find(issue => issue.code === 'PAGE_COMPOSITION_CONTRACT') ?? error;
-        if (issue?.code !== 'PAGE_COMPOSITION_CONTRACT' || !String(issue.message).includes('自由配置は右から左、上から下の読順')) throw error;
-        const repaired = repairGeneratedScenarioReadingOrder(parsed.scenario, initialPrompt);
+        if (issue?.code !== 'PAGE_COMPOSITION_CONTRACT' ||
+          !/自由配置は右から左、上から下の読順|差し込み小コマは別の主コマの内側|タチキリはページ外周に接する辺/.test(issue.message)) throw error;
+        const repaired = repairGeneratedScenarioLayout(parsed.scenario, initialPrompt);
         if (repaired === parsed.scenario) throw error;
         parsed.scenario = repaired;
         validateScenario(parsed);
