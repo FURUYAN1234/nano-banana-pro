@@ -69,6 +69,7 @@ function setup(overrides = {}) {
     isFixingPolicy: false, isAnalyzing: false, is360CameraWorking: false,
     imageEditRunRef: { current: null }, scenarioRunEpochRef: { current: 1 },
     isOpenAIEngine: true, colorMode: 'color', openAIImageQuality: 'high', openAIImageSize: '1024x1536',
+    geminiImageOptions: {imageSize:'2K',aspectRatio:'3:4',thinkingLevel:'medium'},
     formatPageLayoutStatus,
     autoSaveFinalImage: async (item, isCurrent) => { if (!isCurrent()) return false; saves.push(item); return true; },
     buildImageEditRequest: (image, instruction) => {
@@ -125,10 +126,13 @@ test('Gemini edits a known six-panel image without four-strip normalization', as
   h.state().history[0].metadataContext = { settings: { panel_count: 6, page_kind: 'experimental-manga' } };
   const pending = h.context.edit('文字だけ変更');
   assert.equal(h.calls.length, 1);
-  h.calls[0].resolve({base64Img:'ZWRpdA==',mimeType:'image/png',usedModel:'gemini-nano-banana-3'});
+  assert.deepEqual(h.calls[0].args[3], {imageSize:'2K',aspectRatio:'3:4',thinkingLevel:'medium'});
+  const imageRequest={requestedModel:'gemini-nano-banana-3',imageSize:'2K',aspectRatio:'3:4',thinkingLevel:'medium'};
+  h.calls[0].resolve({base64Img:'ZWRpdA==',mimeType:'image/png',usedModel:'gemini-nano-banana-3',imageRequest});
   assert.equal(await pending, true);
   assert.equal(h.normalizations.length, 0);
   assert.deepEqual(h.state().history[0].pageLayout.layout, {width:794,height:1123});
+  assert.deepEqual(h.state().history[0].metadataContext.settings.gemini_image_request,imageRequest);
   assert.equal(h.state().history[0].metadataContext.settings.panel_count, 6);
   assert.notEqual(h.state().displayed, source);
 });

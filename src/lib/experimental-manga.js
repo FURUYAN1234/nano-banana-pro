@@ -939,15 +939,14 @@ function actionClimaxDirection(plan,source) {
   if(!hero)return '';
   const overlay=c.foregrounds?.find(f=>f.panel===hero);
   const breakout=c.breakouts?.find(b=>b.panel===hero);
-  const target=overlay?.over[0]??breakout?.into;
+  const target=breakout?.into??overlay?.over[0];
   const rects=pageCompositionRects(plan);
-  let crossing='';
-  if(target){
-    const a=rects[hero-1],b=rects[target-1];
-    const dx=(b.x+b.w/2)-(a.x+a.w/2),dy=(b.y+b.h/2)-(a.y+a.h/2);
-    const toward=(Math.abs(dy)>.08?(dy<0?'上':'下'):'')+(Math.abs(dx)>.08?(dx<0?'左':'右'):'');
-    crossing=` P${hero} → P${target}: 元の時点はP${hero}、元のポーズの輪郭を${toward||'受け側'}のP${target}の空間へ置く。既定のplacementどおり輪郭が隣の絵の上を覆い、その背後で枠と白い溝が途切れて両側で再開する。先にこのシルエットを決めてから小コマの顔・台詞を脇へ配置する。`;
-  }
+  const edgeRoute=breakout
+    ? `P${hero}.${breakoutEdge(rects[hero-1],rects[target-1])} から P${target}.${breakoutEdge(rects[target-1],rects[hero-1])} へ`
+    : '';
+  const crossing=target
+    ? ` P${hero} → P${target}: ${edgeRoute?`${edgeRoute}、台本の動きと指定通過点を合わせ、送り側の関節から受け枠の絵の中まで輪郭を通す。届く位置に元の身体を構え、受け側には先端の周りまで背景の空きを取る。`:'台本の前景配置どおり、送り側の身体の輪郭を受け側の絵に重ねる。'} 枠と白い溝は輪郭の背後で途切れ、輪郭の外で再開する。このシルエットを先に決め、受け側の顔・動作・台詞をその脇へ置く。`
+    : '';
   const panel = source.panels[hero-1].text;
   const mentionsMotionBlur = Boolean(readDirectionalBlurIntent(authoredPanelAction(source.panels[hero-1],source.castList)));
   const contourBlur = mentionsMotionBlur ? ' 台本で局所ブラーを指定した箇所は、輪郭線と色を動く方向へ短くにじませる。範囲の外は鮮明に保つ。' : '';
@@ -958,7 +957,7 @@ function actionClimaxDirection(plan,source) {
     : '';
   const sound = buildMangaSfxLettering(`${source.context}\n${panel}`,{actionClimax:true}) ? ' 台本の音源のすぐ横へ、力の向きと強さを筆圧で見せる描き文字を置く。指定の音は原文どおり一度。' : '';
   const closest=breakout
-    ? `最前面は${breakout.part}。P${hero}.${breakoutEdge(rects[hero-1],rects[target-1])} から P${target}.${breakoutEdge(rects[target-1],rects[hero-1])} へ、指定の部位の付け根から受入枠まで一枚の輪郭を通す。${mentionsMotionBlur?'枠越えの部位は同じ身体から続く形にし、':'指定部位の輪郭は鮮明に保ち、'}別の手足や受入枠の頭で越境を代用しない。`
+    ? `最前面は${breakout.part}。${edgeRoute}、指定の部位の付け根から受入枠まで一枚の輪郭を通す。${mentionsMotionBlur?'枠越えの部位は同じ身体から続く形にし、':'指定部位の輪郭は鮮明に保ち、'}別の手足や受入枠の頭で越境を代用しない。`
     : '最接近の部位は奥の頭が数個入る大きさでレンズに迫り、縁で大胆に見切れてよい。';
   return `ACTION CLIMAX P${hero}: 力の起点は奥に小さく。台本の動作の最中、支持点から重心が移る瞬間を選ぶ。腰と肩をずらし、胴の傾きと手前へ重なる形で一続きの強い斜線を描く。輪郭だけでも起点・進行方向・接近が読める姿勢にする。${closest}${contourBlur}${streaks}${sound} 山場だけ筆圧と黒、カラーなら明暗と色の差を強める。前後の溜めと静止を残す。${crossing}`;
 }
@@ -1352,7 +1351,7 @@ ${watermarkTexts?'':showWatermarks?`FOOTER ONLY: Bottom-left EXACTLY ${JSON.stri
     .replace('Do not duplicate, merge, or replace main characters. Allow ordinary background people suited to the setting; no main-cast clones or new dominant characters.', '主要人物の複製/融合/置換禁止。場所に合う普通の背景人物は許容し、主要人物の分身や新たな支配的キャラは追加しない。')
     .replace('Keep focal surfaces legible; avoid accidental compression noise, moire and decorative particles. Preserve deliberate pigment pooling, paper grain, pencil texture or hatching belonging to the assigned medium. VFX never replace physical setting or story evidence.', '主焦点の面を明瞭にし、偶発的な圧縮ノイズ/モアレ/装飾粒子を避ける。指定媒体の意図した色溜まり/紙目/鉛筆の質感/カケアミは保持。VFXで実在の場所や物語の証拠を代用しない。')
     .replace(BODY_ACTING_BASELINE, 'BODY ACTING BASELINE: 参照ポーズは同一性資料で、反復演技/性格の型ではない。明示動作を全保持。物語に必要な指差し/伸手/打撃/全身反動/跳躍/強い短縮を許容し、種類を禁じず目的/シルエット/振幅を変える。動作の時点・支持/空中軌道・重心・左右の手の役割・接触対象を解き、脚本の視点内で可視の演技/手掛かりを読めるように。')
-    .replace(EXPRESSIVE_DIRECTION, 'EXPRESSIVE DIRECTION: 明瞭で生きた漫画。強い高さ/傾き/短縮、全身誇張、重さ/輪郭/表情。Camera/Actionを実描写し、速度線で動作/透視を代用しない。任意の方向ブラーは指定動線に沿い、主動作/接触/文字を保持、静止へ動きを捏造しない。水平目線の集合絵に均さず、距離/光/VFXでコマ対比。明示静寂/Camera/Action/同一性/台詞原文/四肢/道具の所有と向きを守る。誇張自体は描画欠陥でない。')
+    .replace(EXPRESSIVE_DIRECTION, 'EXPRESSIVE DIRECTION: 明瞭で生きた漫画。強い高さ/傾き/短縮、全身誇張、重さ/輪郭/表情。Camera/Actionを実描写し、速度線で動作/透視を代用しない。台本で指定した方向ブラーはその部位と動線に沿わせる。主動作/接触/文字は読み取れるように描き、静止へ動きを捏造しない。水平目線の集合絵に均さず、距離/光/VFXでコマ対比。明示静寂/Camera/Action/同一性/台詞原文/四肢/道具の所有と向きを守る。誇張自体は描画欠陥でない。')
     .replace(FUNCTIONAL_SURFACE_PROJECTION_RULE, 'VIEWPOINT: 読み手の反対から直立端末/紙は裏、平置きの文字は上下逆/回転して見え、可読性のため画布に直立させない。位置未指定時だけ実際の読み手の後頭部/肩を前景にして表を見せる。他者が読む時に保持者の肩越しにしない。明示Cameraと強い高さ/傾斜/短縮を保ち、その視点から表裏と文字を投影。標準肩越しへ平坦化しない。')
     .replace(HEAD_VOLUME_LOCK, '頭蓋/顔縁/耳/眼鏡は一つの頭部体積。指定の向き/遮蔽を保持。耳は片側一つ、遠い耳は遮蔽。頭蓋の伸長/積重ね禁止、顎と首は整合。後頭部に顔を捏造しない。横顔/様式化/短縮は許容。硬い被り物も頭と回転し、視点通りの表/裏/縁に。明示の両面意匠は許容。')
     .replace(FUNCTIONAL_SURFACE_ORIENTATION_LOCK, 'FUNCTIONAL SURFACE ORIENTATION LOCK: 情報/操作/光学/サービス面（画面・モニター・携帯・名札・看板・ラベル・文書・申請書・印刷紙・カード・本・地図・領収書・券・メニュー・新聞・キーボード・操作盤・レンズ・背面画面）の表/裏/対象を解く。対象は保持者でなくActionで決定: 読む/操作=本人、提出/提示=受取人。作中の操作/接客/読書/鑑賞/撮影対象へ正面を向け、漫画読者への読みやすさで回転しない。対象の反対からは裏/縁。モニター背面は筐体/台座、画面を透かさない。机の上向き紙は上から見え、文字の天地は読む人物向き。後ろ向き人物の胸元の紙/端末は胴体に隠れてよく、正面や手を背中に透過させず、見える場合だけ身体に接続した側面/裏/縁を描く。明示Cameraの位置/高さ/仰俯角/レンズ/切取りは固定、可読性のため移動禁止。位置未指定時のみ物でなくCameraを移し、実際に読む人物の後頭部/肩を前景に。カメラ/閲覧者へ提示する例外は脚本で受取人として明示された時だけ。')

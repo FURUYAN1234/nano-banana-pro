@@ -443,6 +443,8 @@ try {
     const climax=result.prompt.split('\n').find(line=>line.startsWith('ACTION CLIMAX P3:'));
     assert.match(climax,/最前面はユウの右前腕.*P3\.top.*P1\.bottom/);
     assert.match(climax,/指定の部位の付け根.*受入枠まで/);
+    assert.match(climax,/P3 → P1: P3\.top から P1\.bottom へ、台本の動きと指定通過点を合わせ/);
+    assert.doesNotMatch(climax,/元のポーズの輪郭を[上下左右]/);
     assert.match(result.prompt,/床近くから広角で見上げる/);
   });
 
