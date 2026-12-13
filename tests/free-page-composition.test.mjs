@@ -504,6 +504,8 @@ try {
     const [check]=c.requiredMotionBlurChecks(plan);
     assert.equal(check.id,'motion-blur:P1');
     assert.equal(c.requiredMotionBlurChecks({panels:[plan.panels[1]]}).length,0);
+    const mixedScope={panels:[{action:'背景にモーションブラーを入れない。袖口にモーションブラーを加える。'}]};
+    assert.equal(c.requiredMotionBlurChecks(mixedScope)[0].authored,'袖口にモーションブラーを加える。');
     const review={observedCount:2,corrections:[],observedFrames:plan.composition.frames.map(({x,y,w,h},i)=>({panel:i+1,bounds:[x,y,w,h],edgeEvidence:'黒い枠線が四方に連続して見える。'})),
       compositionChecks:[{id:check.id,status:'pass',observed:'右袖口に変化はなく、背後の速度線だけがある。'}]};
     assert.equal(c.inspectCompositionChecks(review,plan).status,'uncertain');

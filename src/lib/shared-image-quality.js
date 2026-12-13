@@ -48,10 +48,15 @@ export function readDirectionalBlurIntent(action, { geminiDirection = true } = {
   const effect = MOTION_EFFECTS.find(item => item.rule === DIRECTIONAL_MOTION_BLUR);
   const text = String(action ?? '').replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\r\n]*"/gu, '');
   const denied = /(?:モーションブラー|方向ブラー)(?:は|を)?\s*(?:なし|無し|禁止|不要|付けない|入れない|使わない|省く)|\b(?:no|without|never|do not|don’t|don't)\s+(?:(?:use|add|apply)\s+)?(?:directional |local )?motion blur\b/iu;
+  let prohibited = false;
   for (const clause of text.split(/(?<=[。！？!?])|[\r\n]+/u).map(value => value.trim())) {
-    if (denied.test(clause)) return null;
+    if (denied.test(clause)) {
+      prohibited = true;
+      continue;
+    }
     if (effect.cue.test(clause) || effect.scopedCue.test(clause) || (geminiDirection && effect.geminiCue.test(clause))) return clause;
   }
+  return prohibited ? null : undefined;
 }
 
 export function buildMotionEffectRules(panelActions, { japanese = false, geminiDirection = false } = {}) {
