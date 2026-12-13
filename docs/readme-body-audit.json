@@ -23,8 +23,8 @@
       "sha256": "fa5b00978d33b1c345d71a214a943bb27b0c226a626f4b2786701e1e51c8b021"
     }
   ],
-  "readmeSha256": "9615111c6aea263f2b66725849aaec1f78134fd34e458cecd7ad243cf19e12ef",
-  "sourceTree": "e06e220ef82c83eee2707f3bc05ad41ef79b6052",
+  "readmeSha256": "0cfd068b1c844fe63785e40473bfcca5228f585ed49f45e634d1bda15f715b14",
+  "sourceTree": "5af161ce72ffe45caa7c77eafaedbcd6f92cb1ff",
   "publicTree": "2b7b6908e77759531d25376c441cc341f192b1bb",
   "packageSha256": "532952431b251c5f8b5ce6eada3d5ef38e357584898fe1f489fb448072fe34ad",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -51,12 +51,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-13T12:07:46.285Z",
-  "findings": "The existing README sections, links and illustrations are retained. The STEP2 free-layout explanation adds inset and bleed correction and distinguishes camera pitch from actor gaze. Current version and change history were aligned.",
+  "reviewedAt": "2026-12-13T12:33:15.677Z",
+  "findings": "The existing README sections, links and illustrations are retained. The STEP2 free-layout explanation adds inset and bleed correction and distinguishes camera pitch from actor gaze. The color prompt notes explain how repeated shared instructions are shortened on overflow while retaining the supplied cameras, action and dialogue. Current version and change history were aligned.",
   "manualFindings": "Across all 103 pages of the five manuals, page counts and per-page links matched. After normalizing version text, the only extracted-text change was operation manual page 10, which was visually reviewed at full page size.",
   "pricingReview": {
     "version": "8.7.4",
-    "checkedAt": "2026-12-13T12:07:46.285Z",
+    "checkedAt": "2026-12-13T12:33:15.677Z",
     "sourceSha256": "211b5ce4a033c06e65abdd5cc003b4284a63bb5238a354bac1003cad70a0850d",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
