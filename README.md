@@ -1262,6 +1262,7 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 - **[Fix & UX]** Fix STEP2 inset and bleed boundary handling and distinguish subject gaze from camera pitch. When color free layouts exceed the STEP3 image prompt budget, shorten shared instructions and retain the authored scenes and effects. / STEP2の差し込み小コマ・タチキリの境界と、人物の視線によるカメラ角の誤判定を修正します。STEP3のカラー自由配置で描画指示が上限を超えた場合は、共通説明を短くし、台本と各コマの演出を保持します。
 - **[Drawing & Review]** Bind localized motion blur to the specified contour and treat a visibly absent required breakout as an omission. / 局所モーションブラーを指定部位の輪郭に結び付け、指定した枠越えが描かれていない場合は画像検査で欠落として扱います。
 - **[Gemini MCP]** Retain long Gemini prompts and expose `geminiImageSize` for project/page settings. / Geminiの長文作画指示を保持し、MCPの作品・ページ設定へ `geminiImageSize` を追加します。
+- **[Image QA]** Use confirmed whole-page evidence for a targeted repair when the named crossover is absent and panel coordinates remain inconclusive. / コマ境界の座標が確定しない場合も、欠落が確認できた枠越えは原稿全体から対象を絞って修正します。
 
 ### v8.7.3 (2026-12-13)
 - **[Fix & UX]** Correct reversed reading order in STEP2 free layouts while preserving the manuscript and panel crossings. / STEP2の自由配置でコマの読順が左右逆になった場合に、台本と枠越えを保持して配置を補正します。

@@ -2,8 +2,8 @@
   "format": 1,
   "version": "8.7.4",
   "skillSha256": "dd609de151a943bd1de680ffdafaed6baa5694d48ccadb27039e91bb6c2aa3a2",
-  "reviewedSince": "2026-12-13T12:54:09.006Z",
-  "reviewedAt": "2026-12-13T13:17:14.076Z",
+  "reviewedSince": "2026-12-13T13:17:14.076Z",
+  "reviewedAt": "2026-12-13T13:53:02.663Z",
   "sources": [
     "The two STEP2 validation failures in v8.7.3, the color prompt budget replay, concrete observations from the provider tests, and the bundled single-page and book production instructions."
   ],
@@ -19,7 +19,7 @@
     {
       "name": "Generated layout and protected instructions",
       "result": "passed",
-      "evidence": "Both attached failures passed when replayed locally with their manuscript unchanged. Focused checks cover edge contact, sibling collision, camera contradictions, overflow, local blur and an explicitly missing crossing with grounded visual evidence."
+      "evidence": "Both attached failures passed when replayed locally with their manuscript unchanged. Focused checks cover edge contact, sibling collision, camera contradictions, overflow, local blur and explicit crossing loss. The two preserved Gemini review responses each produce one bounded correction while their imprecise full-page border coordinates remain unverified."
     }
   ]
 }
