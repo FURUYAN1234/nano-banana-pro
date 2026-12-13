@@ -24,7 +24,7 @@
     }
   ],
   "readmeSha256": "00b8573748d75c7260281b297cf210588d4bf790bae013ce962823aaa5ca4c50",
-  "sourceTree": "57a31672322f71024c4404cb5dd47399ff1e449a",
+  "sourceTree": "914624567b9cc790997d815587eeeca49c91d16f",
   "publicTree": "2b7b6908e77759531d25376c441cc341f192b1bb",
   "packageSha256": "532952431b251c5f8b5ce6eada3d5ef38e357584898fe1f489fb448072fe34ad",
   "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
@@ -51,12 +51,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-13T17:05:18.897Z",
+  "reviewedAt": "2026-12-13T17:23:08.906Z",
   "findings": "The existing README sections, links and illustrations are retained. The STEP2 free-layout explanation adds inset and bleed correction and distinguishes camera pitch from actor gaze. The color prompt notes cover repeated shared instructions, localized motion blur, and checking a visibly absent specified crossing. The version history and MCP README include long Gemini prompts and the Gemini image-size setting.",
   "manualFindings": "Across all 103 pages of the five manuals, page counts and per-page links matched. After normalizing version text, the only extracted-text change was operation manual page 10, which was visually reviewed at full page size.",
   "pricingReview": {
     "version": "8.7.4",
-    "checkedAt": "2026-12-13T17:05:18.897Z",
+    "checkedAt": "2026-12-13T17:23:08.906Z",
     "sourceSha256": "211b5ce4a033c06e65abdd5cc003b4284a63bb5238a354bac1003cad70a0850d",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
