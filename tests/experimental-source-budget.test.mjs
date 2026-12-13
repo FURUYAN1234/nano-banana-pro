@@ -31,6 +31,21 @@ try {
   for(const original of source.panels)assert.ok(prepared.prompt.includes(original.text.match(/^状況:\s*(.+)$/m)[1]));
   for(const d of source.dialogue)assert.ok(prepared.prompt.includes(JSON.stringify(d.text)));
  });
+ test('color overflow compacts compiler text without clipping physical shots or panel content',async()=>{
+  const color={...input,colorMode:'color',imageReferenceCount:4,hasCharacterReferences:true};
+  const colorSource=m.readExperimentalSource(color);
+  const plan=makePlan();
+  const normal=m.buildExperimentalImagePrompt(plan,colorSource,{...color,promptMaxChars:32000});
+  const cap=normal.length-520;
+  const prepared=await m.prepareExperimentalManga({...color,promptMaxChars:cap},async()=>JSON.stringify(plan));
+  const multipart=prepared.prompt.replace(/\r\n|\r|\n/g,'\r\n');
+  assert.ok(multipart.length<=cap);
+  assert.match(prepared.prompt,/仰俯角=下面\/上面/);
+  assert.match(prepared.prompt,/局所|輪郭だけにブラー/);
+  assert.deepEqual(prepared.plan.composition,colorSource.composition);
+  for(const p of plan.panels){assert.ok(prepared.prompt.includes(p.camera));assert.ok(prepared.prompt.includes(p.action));}
+  for(const d of colorSource.dialogue)assert.ok(prepared.prompt.includes(JSON.stringify(d.text)));
+ });
  test('unshareable authored overflow still rejects without clipping or paid replanning',async()=>{
   const extra='独立した追加指定。'.repeat(4000);
   const oversized={...input,scenario:input.scenario.replace(/^状況:/m,'状況: '+extra)};

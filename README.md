@@ -419,7 +419,7 @@ Camera validation accepts an elevated placement followed by a comma and a shot d
 
 On book pages, an explicitly assigned eye-level shot stays attached to its panel through STEP2, layout, rendering and review. In the same outline entry, the camera may follow the panel's medium in the next sentence. Automatic shots still use an identifiable high or low camera position. / 本文ページで明示したアイレベルは、台本・構成・作画・査読を通じてそのコマに引き継ぎます。同じ構成欄で画風の次の文にカメラを書いても指定が届きます。自動で決めるカメラには、俯瞰かアオリの撮影位置が必要です。
 
-STEP3 reserves room for reference-image instructions. On monochrome overflow, compiler-owned drawing rules use equivalent Japanese wording. The source scenario and planned Action both remain verbatim, including dialogue, cameras, media and layout. Inputs still above the limit stop before the image API request; the failure log retains the assembled candidate. / STEP3は参照画像の説明用の文字数も予約します。白黒で上限を超える場合は、アプリ側の共通描画ルールを同じ条件の日本語で記載します。元台本とActionの全文、台詞・カメラ・描法・コマ割りは保持します。それでも超過する入力は画像APIの送信前に停止し、失敗ログへ組立後の候補全文を残します。
+STEP3 reserves room for reference-image instructions. On monochrome overflow, compiler-owned drawing rules use equivalent Japanese wording. For color free layouts that exceed the reserved budget, STEP3 also shortens shared framing and staging instructions while retaining the original scenes, camera, dialogue, panel vertices, and crossing directions. The source scenario and planned Action both remain verbatim, including dialogue, cameras, media and layout. Inputs still above the limit stop before the image API request; the failure log retains the assembled candidate. / STEP3は参照画像の説明用の文字数も予約します。白黒で上限を超える場合は、アプリ側の共通描画ルールを同じ条件の日本語で記載します。元台本とActionの全文、台詞・カメラ・描法・コマ割りは保持します。それでも超過する入力は画像APIの送信前に停止し、失敗ログへ組立後の候補全文を残します。 カラー自由配置でも予約後の上限を超える場合は、共通の配置・演技の説明を短くします。台本、各コマのCamera・台詞、斜め枠の頂点と枠越えの指定は保持します。
 
 Quality review separates people inside screens or pictures from live actors, while still checking their presence and speech. Composition differences need visible material impact before an automatic edit; harmless border overlap remains advisory. Long source-image repairs share repeated instructions without clipping the approved content or individual fixes. / 品質検査は画面や絵の中の人物を現場の人物と分け、描像の有無と台詞の対応を確認します。構図の差で自動修正するには、絵や物語への具体的な実害を必要とし、無害なはみ出しは参考指摘として残します。長い画像修正では共通指示を一度だけ記載し、承認済み全文と個別の修正指示を保持します。
 
@@ -1259,7 +1259,7 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 ## 📋 ChangeLog / 更新履歴
 
 ### v8.7.4 (2026-12-13)
-- **[Fix & UX]** Fix STEP2 inset and bleed boundary handling and distinguish subject gaze from camera pitch. / STEP2の差し込み小コマ・タチキリの境界と、人物の視線によるカメラ角の誤判定を修正します。
+- **[Fix & UX]** Fix STEP2 inset and bleed boundary handling and distinguish subject gaze from camera pitch. When color free layouts exceed the STEP3 image prompt budget, shorten shared instructions and retain the authored scenes and effects. / STEP2の差し込み小コマ・タチキリの境界と、人物の視線によるカメラ角の誤判定を修正します。STEP3のカラー自由配置で描画指示が上限を超えた場合は、共通説明を短くし、台本と各コマの演出を保持します。
 
 ### v8.7.3 (2026-12-13)
 - **[Fix & UX]** Correct reversed reading order in STEP2 free layouts while preserving the manuscript and panel crossings. / STEP2の自由配置でコマの読順が左右逆になった場合に、台本と枠越えを保持して配置を補正します。

@@ -5,7 +5,7 @@ import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, f
 import { buildBookPresentation } from './book-presentation.js';
 import { readBookPageMode } from './page-production-contract.js';
 import { collectCastNameEntries, collectDialogueQuotes, extractActionOnly, extractDialogueOnly, extractEmotionStyle, cleanCastList, stripWeightTags, CONTACT_DETAIL_CAST_RULE, extractCastLimitRule, buildActorMediumInstruction, buildIdentityMatrix, buildNormalPanelRendering, resolveScriptedReferenceRoles, buildScriptedReferenceRoleInstruction } from './panel-utils.js';
-import { buildImageQualityContract, FUNCTIONAL_SURFACE_ORIENTATION_LOCK, OBJECT_GEOMETRY_LOCK, BODY_ACTING_BASELINE, EXPRESSIVE_DIRECTION, FUNCTIONAL_SURFACE_PROJECTION_RULE, HEAD_VOLUME_LOCK, buildMotionEffectRules, SCRIPTED_CAMERA_AND_MOTION_QA, SKIN_LIGHTING, WARDROBE_COMPONENT_LOCK } from './shared-image-quality.js';
+import { buildImageQualityContract, FUNCTIONAL_SURFACE_ORIENTATION_LOCK, OBJECT_GEOMETRY_LOCK, BODY_ACTING_BASELINE, EXPRESSIVE_DIRECTION, FUNCTIONAL_SURFACE_PROJECTION_RULE, HEAD_VOLUME_LOCK, buildMotionEffectRules, SCRIPTED_CAMERA_AND_MOTION_QA, SKIN_LIGHTING, WARDROBE_COMPONENT_LOCK, WARDROBE_COMPONENT_LOCK_COMPACT } from './shared-image-quality.js';
 import { COMPACT_EMOTION_STYLES, GEKIGA_FACE_CONSTRUCTION, SYSTEM_VERSION } from './constants.js';
 import { extractScenarioTitle, buildMangaWatermark, PROMPT_PROVIDER_FAMILIES, normalizePromptProviderFamily, buildMonochromePanelInkLock } from './prompt-assembler.js';
 import { translateMonochromeCompilerRules } from './monochrome-compiler-prose.js';
@@ -1051,10 +1051,17 @@ export function buildExperimentalImagePrompt(plan, source, options={}) {
   const direction='撮影と動作（必須・非印字）: 左右・前後と高さは各Cameraの撮影位置を厳守。アオリ・フカンは見える下面・上面、広角・望遠は遠近の強調・圧縮、ダッチアングルは画面の傾きで描き分ける。モーションブラーは指定の動く輪郭に沿わせ、枠越えは指定部位が指定の辺を越えて受け側まで一続きに見えるよう描く。出力前に配置・撮影・動作を台本と照合する。';
   const panelCuts=plan.count>1?'PANEL CUTS: 各コマを独立したカットとして撮影し、床・棚・壁・背景の透視線や効果線をそれぞれの枠の位置で止める。枠越えは元のCameraと身体の長さを保つ一続きの前景。別カットを先に描き、その空いた部分の手前に前景を重ね、輪郭の背後だけ枠と溝を隠す。接触指定がない枠越えでは受け側の顔・手・道具から間をあけ、接触に見える接線を避ける。指定のない接触・受け渡し・動作の続きは作らない。':'';
   const leadingDirections=[panelLayout,direction,panelCuts].filter(Boolean).join('\n')+'\n';
+  const overflowDirections=[
+    fixedLayout
+      ? 'コマ割り（必須・非印字）: 明示された枠の並び・大小・PAGE FRAMEの相対位置を保持。'
+      : 'コマ割り（必須・非印字）: 格子禁止。指定の斜辺・段またぎ・差し込み・開放辺を描く。大小差/全幅のみでは不可。コマの位置/頂点/重なり/読順を保ち、境界を別段へ延長しない。',
+    '撮影と動作（必須・非印字）: Cameraの左右/前後/高さを厳守。仰俯角=下面/上面、広角/望遠=遠近の強調/圧縮、ダッチ=光軸回りの傾き。指定の動く輪郭だけにブラー。指定部位を指定辺から受入枠まで一続きに越境。出力前に台本と照合。',
+    panelCuts && 'PANEL CUTS: 各枠は別カット。床/棚/壁の透視線・効果線は枠で止める。枠越えは元Camera/身体寸法を保つ一続きの前景。受入カットを先に描き、空間に前景を重ねて輪郭の背後だけ枠/溝を隠す。接触指定がなければ顔/手/道具から離し、接線・受け渡し・続きの動作を作らない。',
+  ].filter(Boolean).join('\n')+'\n';
   const maximum=options.promptMaxChars??OPENAI_IMAGE_PROMPT_MAX_CHARS;
   if(finalDirections.length>=maximum)assertImagePromptBudget(finalDirections,maximum-1);
   const available=maximum-finalDirections.length;
-  const prompt=buildExperimentalImagePromptBase(plan,source,{...options,promptMaxChars:available,leadingDirections})+finalDirections;
+  const prompt=buildExperimentalImagePromptBase(plan,source,{...options,promptMaxChars:available,leadingDirections,overflowDirections})+finalDirections;
   if(finalDirections)assertImagePromptBudget(prompt,maximum);
   return prompt;
 }
@@ -1074,7 +1081,7 @@ function buildPageForegroundStaging(plan,source,rects) {
   return [foreground,...edgeDirections].filter(Boolean).join('\n');
 }
 
-function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFamily=PROMPT_PROVIDER_FAMILIES.GEMINI, geminiVisualDirection=false, mosaicCopyrightedCharacters=false, showWatermarks:watermarksEnabled=false, watermarkTexts, showTitle=true, showBubblePeriods, referenceContext='', hasCharacterReferences=true, imageReferenceCount, imageEngineLabel='Gemini', scenarioModelLabel, promptMaxChars=OPENAI_IMAGE_PROMPT_MAX_CHARS, leadingDirections='' }={}) {
+function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFamily=PROMPT_PROVIDER_FAMILIES.GEMINI, geminiVisualDirection=false, mosaicCopyrightedCharacters=false, showWatermarks:watermarksEnabled=false, watermarkTexts, showTitle=true, showBubblePeriods, referenceContext='', hasCharacterReferences=true, imageReferenceCount, imageEngineLabel='Gemini', scenarioModelLabel, promptMaxChars=OPENAI_IMAGE_PROMPT_MAX_CHARS, leadingDirections='', overflowDirections=leadingDirections }={}) {
   const limbDirection=LIMB_REACH_AND_GRIP+gestureDrawingDirection(source.panels.map(p=>p.action));
   const effectiveProviderFamily=normalizePromptProviderFamily(providerFamily);
   const useGeminiVisualDirection=geminiVisualDirection && effectiveProviderFamily===PROMPT_PROVIDER_FAMILIES.GEMINI;
@@ -1129,6 +1136,9 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
     ? '完成ページの主役は台本で最も強調する一場面。指定の視点・体勢のまま重心がどこに掛かり、手前と奥のどこに人物や物が見えるかを描く。顔・手・小道具など意味のある部分へ線と明暗を集め、周囲に台詞の余白を置く。小コマはそれぞれの視点と間を生かす。指定された画角、画風、台詞と読順を保つ。作画は中央のA4縦紙面にまとめる。画像全体が3:4ならA4紙面の左右に余る部分は無地の白。紙面の上下左右の外縁は、題字・人物・枠・フッターを切らずに読める約0.6%の細い余白とし、コマ間の溝は構図に合わせる。複数の場面に続く小道具は、その形・大きさ・持ち主と直前の状態を引き継ぐ。似た用途の物でも、台本が区別する物は同じ物に置き換えない。出し入れ、開閉、点灯などの変化は、台本でその出来事が起きる場面に描く。'
     : '';
   const authoredStaging=[geminiStaging,artDirection,actionStaging].filter(Boolean).map(rule=>`\n${rule}`).join('');
+  const overflowStaging=[geminiStaging,artDirection,actionStaging&&
+    'ACTION STAGING: 指定視点/レンズから決め姿勢・軌道・強い短縮と近遠差を一枚に。手前の部位を大きく、接点と身体のつながりは明瞭。効果線/残像/衝撃の描き文字は動線に沿う補助。残像を別の身体にしない。主役と接点に描き込みを集め、他は明暗の面/余白で抜く。静止と速度の差を出し、未指定の静止/会話に速度効果を足さない。'
+  ].filter(Boolean).map(rule=>'\n'+rule).join('');
   const openBorders=plan.composition?.frames?.some(f=>Object.values(f.borders||{}).includes('open'));
   const activeOutfit=readExplicitOutfit(source.context);
   // Move only the authored global line, outside reference observations. Keep the
@@ -1332,7 +1342,7 @@ ${watermarkTexts?'':showWatermarks?`FOOTER ONLY: Bottom-left EXACTLY ${JSON.stri
   const hasDominantFigure=Boolean(plan.composition?.foregrounds?.length);
   const colorSceneContract=(hasDominantFigure||openBorders)?'story scenes. Preserve their separate beats, including all foreground scenes and any open borders.':'framed panels.';
   const colorGutterContract=openBorders?'開放辺は明暗・余白・輪郭で読み分け、他のコマは溝で分離。':hasDominantFigure?'小コマ同士は白溝で分離し、大きな前景人物の背後では枠線と溝を止める。':'コマ間は白溝で明瞭に分離し、外余白で代用しない。';
-  const render=(compact, sharedMedia=new Map(), translateMonochrome=false)=>{
+  const render=(compact, sharedMedia=new Map(), translateMonochrome=false, overflow=false)=>{
     const frames=plan.panels.map((p,i)=>{
       const orig=source.panels[p.sourcePanel-1];
       // Anchors retain the source cast. Inserts use only their own visible staging,
@@ -1352,11 +1362,11 @@ ${contactDetails[i]?contactMedium(i,orig.style):recipe?`FRAME MEDIUM P${i+1} —
 ${colorMode==='monochrome'?buildMonochromePanelInkLock(orig.text+'\n'+p.action,monochromeIdentity)+'\n':''}${contactDetails[i]?'':buildActorMediumInstruction(orig.style,colorMode)}
 ${castRule}
 Dialogue: ${p.dialogueIds.length?(compact?compactDialogue[i]:fullDialogue[i]):'SILENT'}${frameLettering(orig.text)}${incoming.length?'\n'+incoming.join('\n'):''}${edge?`\nCROSSING EDGE: P${i+1}.${edge} -> P${p.breakout.into}.${opposite[edge]}. 指定部位そのものをこの共有辺へ配置。他の手足だけの越境で代用しない。`:''}
-${p.breakout?`${p.breakout.required?'REQUIRED BREAKOUT: ' : ''}Intentional border breakout: ${p.breakout.part} of a character in P${i+1} crosses into adjacent P${p.breakout.into}. One continuous foreground layer; border and gutter disappear behind its connected silhouette and resume after it. 越境部の描法・身体はP${i+1}所属。受入枠の描法や別人物へ置換しない。 Keep source shoulder/hip ownership, no duplicate or detached limb. Keep adjacent faces, acting hands, key props and text readable. Contact across the edge only for a scripted simultaneous action; draw later possession in its own moment. ${p.breakout.required?'Keep this authored crossing visible; adjust neighboring negative space, never omit it or sever the body.':'If a clean crossing is impossible, keep the body inside its source panel.'}`:''}
+${p.breakout?`${p.breakout.required?'REQUIRED BREAKOUT: ' : ''}${overflow?`${p.breakout.part}はP${i+1}の身体/描法のままP${p.breakout.into}へ。一続きの前景にし、枠線と溝は輪郭の背後で止め外側で再開。元の肩/腰につなぎ、切断/複製/受入枠の画風や別人への置換禁止。顔・演技する手・重要物・文字を保護。接触は同時の明示動作だけ、後の所持は別時点。 ${p.breakout.required?'指定枠越えは省略せず周辺余白を調整。':'自然に越境できなければ元枠内へ。'}`:`Intentional border breakout: ${p.breakout.part} of a character in P${i+1} crosses into adjacent P${p.breakout.into}. One continuous foreground layer; border and gutter disappear behind its connected silhouette and resume after it. 越境部の描法・身体はP${i+1}所属。受入枠の描法や別人物へ置換しない。 Keep source shoulder/hip ownership, no duplicate or detached limb. Keep adjacent faces, acting hands, key props and text readable. Contact across the edge only for a scripted simultaneous action; draw later possession in its own moment. ${p.breakout.required?'Keep this authored crossing visible; adjust neighboring negative space, never omit it or sever the body.':'If a clean crossing is impossible, keep the body inside its source panel.'}`}`:''}
 [END PAGE FRAME P${i+1}]`;
   }).join('\n');
     return `Create ONE complete Japanese manga page with EXACTLY ${plan.count} ${colorSceneContract} ${plan.composition?.bleed.length?'A4縦。基本の左右余白は各0.6%。下記FULL BLEED指定辺だけ絵を画布端まで延長し白余白と外枠線を除く。その他の辺は保持。':'A4縦、外周全体を保持。左右白余白各0.6%、残り98.8%をコマに使用し切り落とさない。'}${showTitle?'上6.5%は題字、中91.3%はコマと溝、下2.2%はフッター。':'題字と題字用の空白帯は不要。小さな上端安全余白から下2.2%のフッターまで、旧題字領域も含めコマと溝へ配分。'}${colorGutterContract}
-${leadingDirections.trimEnd()}${plan.composition?'\n'+pageCompositionRendering(plan):''}
+${(overflow?overflowDirections:leadingDirections).trimEnd()}${plan.composition?'\n'+pageCompositionRendering(plan,{compact:overflow}):''}
 ${plan.composition?foregroundStaging+'\n'+(plan.composition.foregrounds?.length?'PAGE LAYER PRIORITY: the dominant figure keeps its SOURCE Camera and medium across the page. Receiving frame CAST/ALL ACTORS/MEDIUM rules apply to local scene actors, not to the connected overlaid figure.\n':''):''}${showTitle?`Top title EXACTLY ${JSON.stringify(title)}: ${topBleed?'指定コマの絵を画布上端まで連続させ、その上の安全域中央に読みやすく題字を置く。全面白帯で絵を止めない。':'白地中央に'}大きい極太長体ゴシック、囲み枠/帯/罫線なし。`:noPageTitle}台詞は縦書き漫画明朝。コマ番号/計画ラベル/Camera/参照トークンは印字禁止。RTL READING ORDER: P1〜P${plan.count}は右→左、上→下の順。${plan.composition?'各時点と読順を保持し、矩形は構図と可読性を両立する空間の目安にする。':'指定矩形と各時点を厳守。'}
 ${climax?climax+'\n':''}${VERTICAL_DIALOGUE_GEOMETRY}${sfxLettering?'\n'+sfxLettering:''}
 PHYSICAL READING PATH（非印字）: ${rects.map((_,i)=>`P${i+1}`).join(' -> ')}. ${hasDominantFigure?'各場面は指定位置へ。前景人物の所属する場面も一場面として数え、同じ身体を枠内にもう一度描かない。':'各場面は指定枠へ。'}結末の台詞/反応はP${plan.count}。${spans.length?`\nSPANNING FRAMES（非印字）: ${spans.join(' ')} 先に全${plan.count}枠を確保し、無言の動作も一枠ずつ描く。動作の接触と反動を同じ絵へ統合してコマを省かない。`:''}
@@ -1364,7 +1374,7 @@ ${readingPairs.length?`ROW CHRONOLOGY: ${readingPairs.join('; ')}. 各組の先�
 ${colorMode==='monochrome'?'BLACK AND WHITE ink and screentones only, no colored regions.\n'+MONOCHROME_REFERENCE_SEPARATION:'Full color; preserve each source panel art style.'}
 台詞IDは参照専用、印字/重複発話禁止。source beat番号は配置指定でない。
 PAGE PLAN layout=${plan.layout}: rectは漫画領域内の正規化座標、x=左,y=上。細い白溝は枠内側。読順位置固定、またぎ矩形は一枚の未分割コマ。${plan.composition?'台詞・演技・主役の大きさを保つ自然な境界調整を許容。数値差のために人物を縮めない。':'原文条件で配置を変えない。'}
-PAGE DIRECTION: ${typeof plan.pageIntent==='string'?plan.pageIntent:plan.reason}${authoredStaging}${geminiSketchDirection?'\n'+geminiSketchDirection+'\n'+frames:''}
+PAGE DIRECTION: ${typeof plan.pageIntent==='string'?plan.pageIntent:plan.reason}${overflow?overflowStaging:authoredStaging}${geminiSketchDirection?'\n'+geminiSketchDirection+'\n'+frames:''}
 強調前にCameraと体/道具の関係を解く。意図した切取りを保持し、接写へ全身を強制しない。顔/体/服/道具/背景を指定媒体で構築し、アニメ顔へのフィルター化は禁止。
 場面内の隣接/前後/向かい/席位置を移動/転換の根拠なく入替えない。画面左右の固定ではない。俯瞰/アオリ/切返し/アップ/望遠の奥行圧縮/寄引き/遮蔽と自然な移動を許容。登場指定を守り、全員を毎回横一列にしない。
 PAGE FRAME内 Camera: execute physical projection at full strength. Camera/Action/原文内の左右・前後はコマ内部の演技で、ページ上の位置ではない。Dialogue: Bnの引用符内の本文だけを原文通り印字。B1から右→左 (rightmost balloon first)。話者名/番号/TAIL TIP LOCK/BALLOON LAYOUTは印字禁止。本文内の呼びかけ/名乗りは保持。TAIL TIP LOCK: proximity never reassigns ownership. SILENTは発話追加禁止。
@@ -1379,7 +1389,7 @@ ${readingFlowDirection(source)}${revealLock?`\n${revealLock}`:''}
 PANEL RENDERING MAP: 各PnのStyleが媒体を指定。コマ順保持。
 Identity is not a frozen drawing style. 年齢/髪/眼鏡/衣装/明示同一性を保ち、全可視人物をコマの媒体で描き直す。顔構造・目対顔/頭対体比・輪郭・影形の変更は意図した画風差。${colorMode==='monochrome'?'白黒の各FRAME MEDIUMを顔/髪/服/背景へ適用。NORMALのアニメ目/セル顔をGEKIGAへ持ち込まない。GEKIGAは遠景の脇役も細い解剖学的瞼/写実面/墨の顔影。水彩枠も墨線/紙白による白黒用の描法で、人物だけ別媒体にしない。実現のための拡大/切抜きは禁止。':'NORMALのアニメ目/セル顔をGEKIGAへ、不透明人物を水彩背景へ持ち込まない。GEKIGAは遠景の脇役も細い解剖学的瞼/写実面/墨の顔影。実現のための拡大/切抜きは禁止。水彩は顔/服/背景すべて透明顔料と紙白。'}隣接媒体/明暗を明確に切替え、表情/表面質感だけの変化にしない。
 ${hasCharacterReferences?'REFERENCES: identity and asset design; selected panel recipe determines drawing style, face/eye construction and body stylization. 参照の描法/目の大きさ/簡略顔を同一性として固定しない。年齢・顔の識別点・髪・肌色・眼鏡を保持し、設定資料の配置/ラベルを転載しない。':'TEXT-ONLY CAST IDENTITY: supplied character descriptions are sufficient; no character image attachment is required. Keep each named character recognizable across panels; render the story, not character-setting labels.'}${activeOutfit?(hasCharacterReferences?'Outfitは参照の服より優先。同一性/髪/眼鏡は保持。':'Outfitは人物設定の服より優先。同一性/髪/眼鏡は保持。'):''} ${referenceContext}
-${WARDROBE_COMPONENT_LOCK}
+${overflow?WARDROBE_COMPONENT_LOCK_COMPACT:WARDROBE_COMPONENT_LOCK}
 ${scopedOutfit||panelOutfits.some(Boolean)?OUTFIT_SCOPE_CONTRACT:''}
 ${sceneOutfit&&!renderedContext?'':`SOURCE FACTS (not captions): preserve every condition. Context: ${renderedContext}`}
 ${styles.includes('GEKIGA')?`GEKIGA CAST CHECK (${plan.panels.flatMap((p,i)=>source.panels[p.sourcePanel-1].style==='GEKIGA'?[`P${i+1}`]:[]).join(', ')} only): HATCH-FIRST FACE CONSTRUCTION — DEEP-CUT GEKIGA。ペン線で意図的に深い彫りを作る。穏やか・微笑・遠景・眼鏡を含む全可視顔を再構築。ハッチ前に頭蓋と顔面を組立て、眉骨下へくぼむ眼、眼球を包む厚い瞼と狭い開口・小さい虹彩、突出する鼻梁/鼻側面/小鼻、明瞭な頬骨/顎角を陰影なしでも読める輪郭にする。眼窩/こめかみ/鼻側面/頬下面/首へ、各面と脚本の光に沿う細い交差ペン線。線間隔/角度/筆圧を変え、個々の線と狭い紙白の隙間を残す。明部へ線を先細りさせ、影は広い塗潰しや柔らかなグラデでなく線の層で深める。内部は細線、外輪郭は強弱ある太い筆線。黒ベタは鼻孔/顎下など最深部の小さな遮蔽の補助だけ。顔のハッチを大きな平坦セル影で代替しない。彫った顔の量感であり、汚れ/装飾傷/加齢皺/灰色テクスチャ被せではない。柔光でも同じ光向きでハッチ密度差を明瞭にし、穏やかな感情で彫りを弱めない。${colorMode==='monochrome'?'墨と紙白。顔の陰影はペン線で、均一な灰色網点にしない。':'主となるハッチの下に不透明色。明部の肌色と顔の影全体の細線を保持。'}参照の眼形状/簡略鼻を上書き。劇画の柔らかさは感情で、丸いアニメ顔ではない。年齢/髪/肌色/眼鏡/顔の識別点で同一性を保つ。微笑は口と頬を緩め、目を拡大せず、彫った面/密な顔ハッチを消さない。脚本の視線/Camera/切取り/表情と性別表現を保持し、怒り/加齢/皺を追加しない。冷静な顔は冷静に。他コマは各自の顔構造/媒体を保持。`:''}
@@ -1408,7 +1418,9 @@ ${watermarkTexts?'':showWatermarks?`FOOTER ONLY: Bottom-left EXACTLY ${JSON.stri
   }
   const shared=sharedMedia.size ? sharePanelShotExecution(render(true,sharedMedia)) : compact;
   if(shared.length<=promptMaxChars) return shared;
-  return colorMode==='monochrome' ? sharePanelShotExecution(render(true,sharedMedia,true)) : shared;
+  if(colorMode==='monochrome') return sharePanelShotExecution(render(true,sharedMedia,true));
+  const overflow=sharePanelShotExecution(render(true,sharedMedia,false,true));
+  return overflow.length < shared.length ? overflow : shared;
 }
 
 export function buildExperimentalReviewPrompt(plan, source, options={}) {

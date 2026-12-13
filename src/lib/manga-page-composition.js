@@ -629,19 +629,29 @@ export function pageContactGuide(plan,panels) {
   return strokes.length?{frames:rects.map(polygon),strokes}:null;
 }
 
-export function pageCompositionRendering(plan) {
+export function pageCompositionRendering(plan,{compact=false}={}) {
   const c=plan.composition;
   if(!c)return '';
+  const pageLock=compact
+    ? `非印字。全体で${(c.foregrounds?.length||0)>1?'指定前景を前後順に置き主動作一つ':'主役/主動作一つ'}と小コマの大小差・読順・台詞を整理。座標は空間の目安。コマ数/順/大小差/Camera/物語/可読性を保ち境界と輪郭を自然に調整。大きな前景を各矩形に縮めない。`
+    : `Production metadata, NEVER printed. Draw the PAGE AS A WHOLE: ${(c.foregrounds?.length||0)>1?'the authored foreground figures in depth order, one clear focal action':'one dominant character/action'}, smaller story beats, clear reading path and lettering. Coordinates guide space allocation; adapt boundaries and silhouette naturally while preserving panel count, order, visual hierarchy, camera, story and legibility. Never shrink the dominant figure to make every rectangle an isolated box.`;
   // Each authored field is rendered in its own execution block below. Repeating
   // the entire JSON here wastes the image API budget and competes with the prose.
-  return `AUTHORED PAGE COMPOSITION: layout=${c.layout}; hero scenes=${c.heroPanels.map(p=>`P${p}`).join(', ')||'none'}. Story emphasis: ${c.reason}${c.restraintReason?` Restraint: ${c.restraintReason}`:''}. Production metadata, NEVER printed. Draw the PAGE AS A WHOLE: ${(c.foregrounds?.length||0)>1?'the authored foreground figures in depth order, one clear focal action':'one dominant character/action'}, smaller story beats, clear reading path and lettering. Coordinates guide space allocation; adapt boundaries and silhouette naturally while preserving panel count, order, visual hierarchy, camera, story and legibility. Never shrink the dominant figure to make every rectangle an isolated box.\n`
+  return `AUTHORED PAGE COMPOSITION: layout=${c.layout}; hero scenes=${c.heroPanels.map(p=>`P${p}`).join(', ')||'none'}. Story emphasis: ${c.reason}${c.restraintReason?` Restraint: ${c.restraintReason}`:''}. ${pageLock}\n`
     +(c.bleed.length?`FULL BLEED RULE: 指定辺の絵を実際の画布端まで連続させ、白余白と外枠線を除く。他の辺の余白は保持。内部の読順と区切りは明確にし、主役の輪郭に合わせ境界を調整。顔・必要な手/道具・台詞・題字は安全域で読めるようにし、背景や非重要の輪郭は端へ続けてよい。Footer credits may overlay artwork or remain hidden/clipped; 絵を縮める理由にしない。Title/footer zonesは文字の安全域で、コマ境界ではない。top/bottom artworkは文字の背後まで連続。No full-width blank band. ページ全体の拡大・裁切りは禁止。\n`: '')
     +c.bleed.map(b=>`FULL BLEED P${b.panel}: on ${b.edges.join(', ')} ONLY; apply the shared rule.\n`).join('')
     +(c.frames||[]).flatMap((f,i)=>[
-      ...(f.corners?[`SLANTED FRAME P${i+1}: follow the four comic-area vertices (top-left, top-right, bottom-right, bottom-left): ${JSON.stringify(polygon(f).map(p=>p.map(n=>Number(n.toFixed(4)))))}. Keep the visibly diagonal sides and adjoining gutter; preserve the authored camera inside the frame.`]:[]),
+      ...(f.corners?[renderSlantedFrame(f,i+1,compact)]:[]),
       ...(f.insetOf?[renderInset(f,i+1,c.frames[f.insetOf-1],c.foregrounds?.some(figure=>figure.panel===f.insetOf&&figure.over.includes(i+1)))]:[]),
       ...Object.entries(f.borders||{}).map(([edge,kind])=>renderExpressiveBorder(i+1,edge,kind)),
     ]).join('\n');
+}
+
+function renderSlantedFrame(frame,panel,compact) {
+  const vertices=JSON.stringify(polygon(frame).map(point=>point.map(n=>Number(n.toFixed(4)))));
+  return compact
+    ? `SLANTED FRAME P${panel}: 漫画領域の左上/右上/右下/左下=${vertices}。斜辺が見える角度と隣の溝、枠内の指定Cameraを保持。`
+    : `SLANTED FRAME P${panel}: follow the four comic-area vertices (top-left, top-right, bottom-right, bottom-left): ${vertices}. Keep the visibly diagonal sides and adjoining gutter; preserve the authored camera inside the frame.`;
 }
 
 export function renderExpressiveBorder(panel,edge,kind) {
