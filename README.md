@@ -1266,6 +1266,8 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 
 - **[Gemini Image QA]** Gemini image reviews use a larger response limit for complete observations of dense pages. Crossover instructions keep the receiving scene in one frame and keep the crossing silhouette on a separate drawing layer. / Geminiの画像検査では、情報量の多いページの観察結果を最後まで返せるよう、応答上限を拡大しました。枠越えでは、受けコマの場面を一枠に収め、はみ出す輪郭をその手前の描画レイヤーとして扱います。
 
+- **[Artwork and QA]** When a panel specifies local motion blur, the drawing prompt softens that contour in the direction of movement and keeps the other details sharp. A confirmed surplus frame or corroborated absence of the specified crossover can trigger one repair. / 局所モーションブラーを指定した輪郭は動く方向に短くにじませ、指定外の輪郭は鮮明に保つ描画指示にしました。余分な枠が確定した場合や、指定の枠越えが描かれていないと裏付けられた場合は、修正を1回実行できます。
+
 ### v8.7.3 (2026-12-13)
 - **[Fix & UX]** Correct reversed reading order in STEP2 free layouts while preserving the manuscript and panel crossings. / STEP2の自由配置でコマの読順が左右逆になった場合に、台本と枠越えを保持して配置を補正します。
 
