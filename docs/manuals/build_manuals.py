@@ -202,7 +202,7 @@ page('シナリオ強化と元に戻す操作',
  ('body','台本が20文字を超えると「シナリオ強化」が表示されます。初回実行前と処理中は、開くと後続のプレビュー・説明・STEP3〜4を隠し、実行前は強化実行ボタンまでを表示します。強化終了後は部分採用・元台本保持・エラーの場合も、開いたまま後続欄を表示します。台本完成時と強化終了時は、次に押せるSTEP3ボタン全体を画面内へ移動します。閉じても入力・結果を保ちます。強化したい項目を選びます。表情、身体、演出、背景、カメラ、セリフ、物語の演出を個別に選択できます。'),
  ('body','「シナリオ強化実行」で候補を作り、同じ選択モデルの別の文章API呼出しで元台本と比較します。表記や同義語だけの変更は改善扱いせず、引用を照合し、人物・画風・話の退行を確認します。候補作成は最大2回です。'),
  ('body','全選択項目の改善、一部の改善、元台本保持を区別して表示します。比較失敗や退行のある候補は採用しません。API判定も誤ることがあるため、比較ログと画像を確認してください。候補作成・比較には追加の文章API料金がかかります。「強化前に戻す」で復元でき、台本が変わった後はSTEP3を再構築します。'),
- ('body','自動カメラは俯瞰・アオリを使い、通常の広角を使えます。「魚眼にはしない」は魚眼の指定に含めません。アイレベルは明示したコマだけに適用し、本文の作画と査読にも引き継ぎます。構成欄では、コマ番号とカメラを同じ行の隣り合う文に書けます。人物や物を基準にした撮影位置も認識します。「目の高さより少し低い位置から見上げる」は浅いアオリとして読み取ります。人物の背丈や、台本で否定された撮影位置とは区別します。寄り・長焦点も判定します。手元を捉える例では、Camera欄に「作業台の高さより少し上、右斜めからの寄り」と書けます。STEP3では撮影の高さと寄りの画角が描画指示に入ります。短縮後も顔・身体の投影指示を残し、背景だけの傾きでは検査を合格にしません。実画像の確認は必要です。'),
+ ('body','自動カメラは俯瞰・アオリを使い、通常の広角を使えます。「魚眼にはしない」「魚眼歪みなし」は広角のまま、周辺を湾曲させずに描く指定です。アイレベルは明示したコマだけに適用し、本文の作画と査読にも引き継ぎます。構成欄では、コマ番号とカメラを同じ行の隣り合う文に書けます。人物や物を基準にした撮影位置も認識します。「目の高さより少し低い位置から見上げる」は浅いアオリとして読み取ります。人物の背丈や、台本で否定された撮影位置とは区別します。寄り・長焦点も判定します。手元を捉える例では、Camera欄に「作業台の高さより少し上、右斜めからの寄り」と書けます。STEP3では撮影の高さと寄りの画角が描画指示に入ります。短縮後も顔・身体の投影指示を残し、背景だけの傾きでは検査を合格にしません。実画像の確認は必要です。'),
  ('body','絵柄は人物・服・小物・背景へ適用します。劇画は顔の彫りとカケアミ、POPは太い輪郭と網点、水彩は薄塗りとにじみ、スケッチは鉛筆の線、ちびギャグは頭身を変えたリアクションで描き分けます。台本では「[画風: ちびギャグ]」のように指定できます。構成の自動修正でも割り当てた画風を保持します。カメラ・演技・人物・台詞を保ち、実画像で確認してください。'),
  ('box','カメラの強弱を見る','全コマが同じ距離・同じ目線になっていないか確認します。意味のある反復や、明示した正面・肩越し等の構図は残し、身体の動きと反応が読めることを重視します。')),
 page('コマ数とページ構成',
@@ -543,7 +543,7 @@ SYSTEM.append(page('線を1本ずつ直す・服の影だけを選ぶ',
 class Book:
  def __init__(self,path,title,pages):
   self.path=path; self.pages=pages; self.c=canvas.Canvas(str(path),pagesize=A4,pageCompression=1)
-  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-09')
+  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-16')
   self.y=0;self.number=0;self.layout=[]
  def para(self,text,style='body',gap=10):
   p=Paragraph(text,STYLES[style]);_,h=p.wrap(CW,1000)
@@ -595,7 +595,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月13日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月16日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -638,7 +638,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月13日更新' in p.extract_text() for p in r.pages)
+ assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月16日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:

@@ -60,3 +60,25 @@ test('missing elevation and unrequested eye-level still fail with their actual r
  }
  assert.doesNotThrow(()=>assertGeneratedScenarioCameraContract(scenario('アイレベル。魚眼や樽型歪みは使わない。'),'1コマ目はアイレベルで撮る。'));
 });
+
+test('compound fisheye distortion exclusions keep the low-angle projection and never add radial warp', () => {
+  const shot = '台より低い位置から左前方を仰ぐHyper Perspective。';
+  for (const clause of ['魚眼歪みなし', '魚眼の歪み無し', '魚眼ひずみはなし', 'フィッシュアイのひずみを避ける', '魚眼レンズ歪みなし', '魚眼歪みや樽型歪みは使わない']) {
+    const camera = shot + clause + '。';
+    assert.equal(isFisheyeCamera(camera), false, clause);
+    assert.equal(assertGeneratedScenarioCameraContract(scenario(camera)), true, clause);
+    for (const compact of [false, true]) {
+      const execution = getPanelShotExecution(camera, { compact });
+      assert.match(execution, /near\/far scale contrast|近遠の尺度差/);
+      assert.doesNotMatch(execution, /fisheye:|魚眼|radial warp/i);
+    }
+  }
+});
+
+test('a distortion exclusion applies only to its own lens clause', () => {
+  for (const clause of ['魚眼歪みを強調する', '魚眼歪みなし。ここでは魚眼を使う', '魚眼レンズを使う。樽型歪みなし']) {
+    const camera = '右上から見下ろす。' + clause;
+    assert.equal(isFisheyeCamera(camera), true, clause);
+    assert.throws(() => assertGeneratedScenarioCameraContract(scenario(camera)), /肯定の魚眼指定/);
+  }
+});

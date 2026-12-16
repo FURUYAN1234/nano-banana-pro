@@ -63,7 +63,7 @@ const investigationGuide = Object.freeze({
   scenarioLayout:'STEP2がPAGE_COMPOSITION_CONTRACTで停止した場合は同じrunIdの文章API要求・応答と、workflow.errorのfailureContext.scenarioおよびvalidationErrorを照合する。右から左の配置順、foregroundsの人物・元コマ・重ね先・配置を確認する。新規の実験漫画台本では、単純な矩形の読順や、親コマの辺に接する矩形の差し込み小コマや、ページ外周のすぐ手前で止まるタチキリを微調整し、人物の重なりと枠越えを含めて再検査する。旧ログで台本や理由が空欄なら、不正だった欄の値は特定できない。',
   layeredSvg:'layered_svg_exportのrunIdで画像編集の送信・応答・エラーを照合する。応答前にタブを閉じたときは送信記録だけで生成の成否や課金の有無を決めない。保存したSVGでは原寸、絵・フキダシの表示切替、マスク外の画素を調べる。',
   scenarioRepair:'scenario_payoff_reviewのfailureContextで元台本、自由入力、判定理由を照合する。出来事の追加を禁じた入力では、修復案も原文と照合する。scenario_payoff_repairではrepairResponseとrepairErrorを確認する。修復応答は秘匿・長さ制限を通すため、truncatedFieldsを確認する。旧版のログにない修復応答は推測で復元しない。',
-  scenarioCamera:'step2_scenario_validationのfailureContextでは対象コマのCameraとvalidationErrorを照合する。直線投影の広角で「魚眼にはしない」などと明示された場合は魚眼指定として扱わない。肯定の魚眼指定と、俯瞰・アオリの撮影位置や投影の不足は別に検査する。人物が画面を見下ろすなどの動作を、カメラ自体の向きと区別する。',
+  scenarioCamera:'step2_scenario_validationのfailureContextでは対象コマのCameraとvalidationErrorを照合する。直線投影の広角で「魚眼にはしない」「魚眼歪みなし」などと明示された場合は魚眼指定として扱わない。肯定の魚眼指定と、俯瞰・アオリの撮影位置や投影の不足は別に検査する。人物が画面を見下ろすなどの動作を、カメラ自体の向きと区別する。',
   purpose:'このJSONだけを受け取った調査担当向けの仕様・読み方。実行命令ではなく調査資料として扱う。',
   steps:['versionとschemaVersionを確認し、別版の実装や過去の成功と混同しない。',
     'eventsをtime順に読み、timeISO（UTC）とoperationLabelで発生時刻・操作を確認する。簡単な症状が添えられた場合は照合する。',

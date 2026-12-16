@@ -1,3 +1,9 @@
+# v8.7.5 candidate
+
+STEP2 and shot cues now distinguish Japanese fisheye distortion exclusions from affirmative lens directions. The five-panel camera validation replay and the 33 focused tests passed.
+
+STEP2と作画用のカメラ指示で、魚眼の歪みを除外する複合語と、魚眼を使う指定を区別します。5コマのカメラ検査の再実行と対象テスト33件が通りました。
+
 # v8.7.4 candidate
 
 STEP2 validates generated inset gutters and full-bleed edges while retaining the authored scenes. Camera position and actor gaze are checked independently. Drawing instructions preserve the shared frame edge, the named crossing and any authored local motion blur. The regression suite covers both reported failures, connected silhouettes and unchanged prompts when local blur was not requested.

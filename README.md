@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.7.4** / 現在のソース版: **v8.7.4**
+> Current source version: **v8.7.5** / 現在のソース版: **v8.7.5**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -661,7 +661,7 @@ If the connection drops before the first OpenAI Chat Completions request receive
 
 GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol can be selected in STEP1–3. Astra 6.2 can fall back to Sol 6.2, followed by the existing Sol 6.1 route. Sol 6.2 starts its fallback at Sol 6.1. Existing selections and automatic routes keep their original order. / STEP1〜3でGPT-6.3 Astra、GPT-6.2 Astra、GPT-6.2 Solを選べます。6.2 Astraを選ぶと、失敗時は6.2 Sol、次に6.1 Solの経路へ進みます。6.2 Solの次は6.1 Solです。既存の選択と自動経路は従来の順序を保ちます。
 
-| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-13） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
+| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-16） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
 | --- | ---: | ---: | ---: |
 | `gpt-6.3-astra` | $8 | $0.40 | $40 |
 | `gpt-6.2-astra` | $8 | $0.40 | $40 |
@@ -830,7 +830,7 @@ Four-panel prompts protect cast count, identity markers such as glasses, wardrob
 
 ### Expressive readability / 漫画としての表現と読みやすさ
 
-STEP2 accepts rectilinear wide-angle directions that explicitly exclude fisheye, including Japanese phrasing such as 「魚眼にはしない」. Automatic scripts still require a high or low viewpoint unless the user explicitly requests eye level for that panel. / STEP2では「魚眼にはしない」など、魚眼を除外する広角指定を受け付けます。自動生成する台本には俯瞰またはアオリが必要です。アイレベルは、そのコマに利用者が明示した場合に適用します。
+STEP2 accepts rectilinear wide-angle directions that explicitly exclude fisheye, including 「魚眼にはしない」 and 「魚眼歪みなし」. For example, 「床近くから見上げる広角。魚眼歪みなし。」 keeps the low viewpoint and wide perspective without adding curved edges to the drawing instructions. Automatic scripts still require a high or low viewpoint unless the user explicitly requests eye level for that panel. / STEP2では「魚眼にはしない」「魚眼歪みなし」など、魚眼を除外する広角指定を受け付けます。例えば「床近くから見上げる広角。魚眼歪みなし。」なら、アオリと広角の遠近感を保ち、描画指示に周辺の湾曲を加えません。自動生成する台本には俯瞰またはアオリが必要です。アイレベルは、そのコマに利用者が明示した場合に適用します。
 
 Focus follows each panel’s story. Useful depth separation keeps the acting subject sharp and visibly defocuses nonessential foreground or background at a different distance. Explanatory wide views, explicit deep focus, abstract styles, required signs, contacts, reactions and same-depth actors take priority. Focus does not change camera position, height, side, lens, framing, acting or panel styles. Background simplification retains its separate spatial/abstract design. Check the rendered image; small or uncertain focus differences alone do not trigger paid regeneration. / 焦点はコマの物語に合わせます。有効な場面では演技する対象を鮮明にし、別距離の不要な前景・背景を実際にぼかします。説明全景、明示deep focus、抽象画風、必要な看板・接触・反応、同距離の人物を優先します。カメラの位置・高低・撮影側・レンズ・画角、演技や画風は変更しません。背景簡略化の空間・抽象の指定も保持します。実画像で確認し、軽微・不確かな焦点差だけでは有料再生成を開始しません。
 
@@ -1259,6 +1259,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.7.5 (2026-12-16)
+- **[Camera]** STEP2 now accepts compound Japanese exclusions such as 「魚眼歪みなし」. Drawing instructions retain the intended perspective without adding fisheye distortion. / STEP2で「魚眼歪みなし」を魚眼の使用指示と誤認して止まる問題を修正しました。指定した遠近感を保ち、描画指示に魚眼の歪みを加えません。
 
 ### v8.7.4 (2026-12-13)
 - **[Fix & UX]** Fix STEP2 inset and bleed boundary handling and distinguish subject gaze from camera pitch. When color free layouts exceed the STEP3 image prompt budget, shorten shared instructions and retain the authored scenes and effects. / STEP2の差し込み小コマ・タチキリの境界と、人物の視線によるカメラ角の誤判定を修正します。STEP3のカラー自由配置で描画指示が上限を超えた場合は、共通説明を短くし、台本と各コマの演出を保持します。
