@@ -1125,6 +1125,8 @@ The workflow generates and checks each segment, comparing up to five candidates 
 
 The `20261023195344` package contains the 31-node, 42-link workflow and companion custom nodes. The audio-only ModelAttentionBackend branch uses Comfy Kitchen while the main video path retains SLA; BGM gain is −18 dB with zero ducking. H3 generates dialogue, restrained effects, and ambient sound; after the segments are joined, ACE-Step generates and checks one continuous instrumental BGM track for mixing. Follow the bundled environment and setup requirements; inspect the dialogue, video, and audio produced in your environment. / `20261023195344` 配布には31ノード・42リンクのワークフローと対応カスタムノードを含みます。音声専用のModelAttentionBackend分岐はComfy Kitchenを使い、映像側のSLA接続を保持します。BGM音量は−18 dB、ダッキングは0です。H3が台詞・控えめな効果音・環境音を生成し、区間結合後にACE-Stepで全尺を通したインストBGMを1曲生成・検査して合成します。同梱の環境要件・導入手順に従い、実行した台詞・映像・音声を確認してください。
 
+In v8.7.5 the bundled FourPanel node sends Gemini credentials in the HTTPS request header for image generation and H3 prompt writing. Both requests reject redirects. Replace the previous custom node before using these features. To verify the extracted package on Windows, run `python -X utf8 verify_package.py` from its top folder. / v8.7.5に付属するFourPanelノードは、Geminiでの画像生成とH3用文章生成で認証情報をHTTPSのリクエストヘッダーに設定し、転送を拒否します。利用前に旧ノードを差し替えてください。Windowsでの展開後の検査はパッケージの先頭フォルダーで `python -X utf8 verify_package.py` を実行します。
+
 The `_authfix1` package reapplies the existing authentication-model validation fix at the browser and server boundaries; the workflow is unchanged. The supplied validation record reports a fresh normal-path run on October 23, 2026 with all four selected cuts and preprocessing passing, producing a 26.542-second final video. The audio was inspected automatically, without manual listening; execution on another PC is untested. Local distribution and credential checks cover this authentication correction; no additional live authentication or ComfyUI generation was performed for the corrected ZIP. / `_authfix1` はブラウザーとサーバーの認証モデル検証に既存の修正を再適用した版で、ワークフロー本体は同じです。原版の同梱検証記録では2026年10月23日の新規通常経路で採用4区間と前処理が合格し、最終動画は26.542秒です。音声は自動検査で、人による試聴と別PC実行は未検証です。認証修正後ZIPの証拠はローカルの配布・資格情報検査であり、実API認証・ComfyUI生成は追加実行していません。
 
 ## Package licenses and privacy / 配布ライセンスと個人情報
@@ -1261,6 +1263,7 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 ## 📋 ChangeLog / 更新履歴
 
 ### v8.7.5 (2026-12-16)
+- **[Security]** Move Gemini credentials out of request URLs in the bundled FourPanel node, reject redirects, and update the development dependency semver to 6.3.2. / 付属のFourPanelノードでGeminiの認証情報をURLからヘッダーに移し、転送を拒否します。開発用のsemverを6.3.2に更新しました。
 - **[Camera]** STEP2 now accepts compound Japanese exclusions such as 「魚眼歪みなし」. Drawing instructions retain the intended perspective without adding fisheye distortion. / STEP2で「魚眼歪みなし」を魚眼の使用指示と誤認して止まる問題を修正しました。指定した遠近感を保ち、描画指示に魚眼の歪みを加えません。
 
 ### v8.7.4 (2026-12-13)

@@ -23,11 +23,11 @@
       "sha256": "09932c052b4f97145685f76583632d4dce06ebee55cc07f45fd8f425b628b88a"
     }
   ],
-  "readmeSha256": "697478eb17331b6dc7b33d8384c32da0d72e00400ebc16e49cfc6f401c71a652",
+  "readmeSha256": "4261c073572e5c4896a558a99fc8642dd9d257cc01938725fa35203ef3093826",
   "sourceTree": "54718399ee0109f895dff6d9df2886b2ca4946b1",
   "publicTree": "fe5aabe5ee3201e16e09975aa9d2113c67648509",
   "packageSha256": "8cc1f9467bb98f2b4c22d9b8ba6db9801ffacad102f527ef107df03fb038fe93",
-  "releaseAssetSha256": "c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e",
+  "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
     "Introduction video / 紹介動画",
@@ -51,8 +51,8 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-16T00:53:13.709Z",
-  "findings": "Compared all 21 top-level sections, current camera validation, both shot cue modes and the API price display. Added a low-angle example and restored a missing Japanese directory label. Existing links and media retain their order.",
+  "reviewedAt": "2026-12-16T01:12:14.000Z",
+  "findings": "Compared all 21 top-level sections, current camera validation, both shot cue modes and the API price display. Added a low-angle example and restored a missing Japanese directory label. Existing links and media retain their order. The FourPanel installation section now covers the updated Gemini header and UTF-8 package verification. The workflow and all non-manifest files other than its provider node are unchanged.",
   "manualFindings": "Compared the extracted text of 103 pages and inspected rendered sheets for five PDFs and the revised camera paragraph at full size. The operation guide page 14 explains the exclusion. Other pages retain their text apart from the release stamp and dates.",
   "pricingReview": {
     "version": "8.7.5",
