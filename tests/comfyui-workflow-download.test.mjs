@@ -269,7 +269,7 @@ test('supplied current Fused4 SLA workflow bytes and graph are preserved', () =>
 });
 
 test('release asset preserves the supplied timestamped distribution manifest, licensing, verifier, and no credential artifact', () => {
-  assert.equal(hashBytes(bundleBytes), 'c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e');
+  assert.equal(hashBytes(bundleBytes), '4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310');
   if (existsSync(new URL('../../scripts/release-apps.json', import.meta.url))) {
     const asset = readConfiguredWorkflowAsset(fileURLToPath(new URL('..', import.meta.url)));
     assert.equal(asset.path, '.release-assets/ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip');
@@ -307,6 +307,14 @@ test('release asset preserves the supplied timestamped distribution manifest, li
   assert.ok(models.some(model => model.name === 'ace_step_v1_3.5b.safetensors'));
   assert.ok(models.some(model => model.repo === 'openai/whisper-large-v3-turbo' && model.cpu_only === true));
   const serverCode = files.get('custom_nodes/ComfyUI-NanoBanana-H3/__init__.py').toString('utf8');
+  for (const name of ['_request', '_h3_llm_request']) {
+    const start = serverCode.indexOf('def ' + name + '(');
+    assert.ok(start >= 0, name);
+    const request = serverCode.slice(start).split(/\n(?:async )?def /, 1)[0];
+    assert.match(request, /"x-goog-api-key":\s*api_key/);
+    assert.doesNotMatch(request, /[?&]key=/i);
+    assert.match(request, /requests\.post\([^\n]*allow_redirects=False/);
+  }
   const browserCode = files.get('custom_nodes/ComfyUI-NanoBanana-H3/web/nanobanana_h3_dialogue_contract_v1.js').toString('utf8');
   assert.match(serverCode, /_SESSION_CREDENTIALS:\s*dict\[str, dict\[str, str\]\] = \{\}/);
   assert.match(serverCode, /_validate_credential, provider, api_key[\s\S]*_set_session_credential\(provider, slot, api_key\)/);

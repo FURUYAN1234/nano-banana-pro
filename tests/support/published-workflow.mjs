@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 const name = 'ComfyUI_H3_FourPanel_NonLM_20261023195344_authfix1.zip';
-const published = new URL(`https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.4.6/${name}`);
-const expectedHash = 'c2c6e430de40f14279cd7a97624164f9cb7e46105eadb0763c01ed9fb1a3f96e';
+const published = new URL(`https://github.com/FURUYAN1234/nano-banana-pro/releases/download/v8.7.5/${name}`);
+const expectedHash = '4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310';
 
 // Source checkouts do not ship release attachments. Use exactly the same bytes
 // as the publisher's staged asset before inspecting or executing any fixture.
