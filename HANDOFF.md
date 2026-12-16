@@ -1,3 +1,9 @@
+# v8.7.6 candidate
+
+The Windows CLIP exporter fits brush width and opacity along each editable stroke and compensates for the ink already drawn over the underlay. In the 1,122 × 1,402 px clockmaker fixture, moving one hair 3 px left in Clip Studio Paint EX 4.1.4 changed only its 59 points. The remaining 9,702 strokes and the embedded production record survived the save.
+
+Windows版のCLIP保存で筆線の太さと不透明度を点ごとに推定し、筆線と下絵の二重描きを抑えます。検証用の「時計職人」をクリスタで開き、前髪を一本だけ左に3 px動かして保存しました。移動したのはその線の59点だけで、ほかの9,702本と制作情報は変わりませんでした。
+
 # v8.7.5 candidate
 
 STEP2 and shot cues now distinguish Japanese fisheye distortion exclusions from affirmative lens directions. The five-panel camera validation replay and the 33 focused tests passed.
