@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.7.5** / 現在のソース版: **v8.7.5**
+> Current source version: **v8.7.6** / 現在のソース版: **v8.7.6**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -726,9 +726,47 @@ On Windows, extract the entire distribution ZIP and double-click \`start_app.bat
 
 In STEP4, choose **CLIPを保存** below PSD. In Clip Studio Paint, each balloon has separate raster layers for its shape and printed lettering. Select one layer to move it independently, or select both to move the whole balloon. The default artwork is a full-resolution raster with the balloons removed. To edit individual strokes, hide the original artwork layer and show both the editable underdrawing and native vector pen layers. Use the editable text in PSD or SVG to retype dialogue. / STEP4でPSDの下の「CLIPを保存」を押します。クリスタでは、フキダシごとに「形」と「セリフ」が別々のラスターレイヤーになります。片方だけを動かす場合はそのレイヤーを、フキダシごと動かす場合は両方を選びます。通常表示はフキダシを除去した原寸の絵です。線を一本ずつ編集するときは「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」の両方を表示します。「セリフ」レイヤーには印刷字形を保存します。文字の打ち替えにはPSDの編集用テキストかSVGのテキストを使えます。
 
+#### Moving one strand of hair / 前髪を一本だけ動かす
+
+![Comparison of stored CLIP centerlines and the stroke edited in PAINT / CLIPに保存した中心線の比較と、クリスタで動かした前髪](docs/assets/clip-strokes-876.png)
+
+The figure joins stored control points with straight, equal-width segments. It omits the underdrawing and the brush renderer so that you can see what is selectable. The green line marks the stroke used in the edit. The circles show a sample of its points. / 図は同じ範囲の制御点を等幅の直線で結んだものです。選べる線が分かるよう、下絵とブラシの描画効果を省いています。緑は実際に動かした筆線で、丸印は制御点の一部です。
+
+| One 1,122 × 1,402 px clockmaker drawing / 「時計職人」原寸1枚 | v8.7.5 | v8.7.6 |
+|---|---:|---:|
+| Editable strokes / 編集できる筆線 | 3,429 | 9,703 |
+| Control points / 制御点 | 16,523 | 88,591 |
+| File size, decimal MB / 容量（100万バイト単位） | 12.13 | 18.59 |
+| Local conversion, one run in seconds / 端末内変換の秒数（各1回） | 18.9 | 24.6 |
+
+We used identical layered input with a test balloon and production record. Timing covers conversion through file verification after the runtime probe, excluding image generation and background repair. Counts depend on the page. The ratio 9,703 ÷ 3,429 ≈ 2.83 describes stroke count alone. More handles can mean a larger file and more work when selecting dense lines. / テスト用フキダシと制作情報を含む同一の入力で比較しました。実行環境の確認後から変換・ファイル検査までを計測し、作画と背景補完は含めていません。9,703 ÷ 3,429 ≈ 2.83 はこの1枚の筆線数の比です。細部を選べる一方、容量が増え、線が密集した部分では選択に手間がかかる場合があります。
+
+In CLIP STUDIO PAINT EX 4.1.4 we selected a single fringe stroke with the Object tool, moved it left by 3 px and saved a copy. Reading back all 88,591 points showed that only the 59 points of that stroke moved. Widths, opacity, the other 9,702 strokes and the production record were preserved. / CLIP STUDIO PAINT EX 4.1.4のオブジェクトツールで前髪を一本選び、左へ3画素移動して複製を保存しました。全88,591点を読み直すと、移動したのはその線の59点だけでした。線幅、不透明度、ほかの9,702本と制作情報は変わりませんでした。
+
+#### How a faint contour becomes a stroke / 薄い輪郭を筆線にする仕組み
+
+1. **Identify the ink. / 主線を見分ける。** On an opaque page with material data, the exporter follows the original material assignments. It protects solid fills and screens, looking for continuous narrow ridges among the remaining pixels. If converting ink to gray changes any RGB channel by more than 8 out of 255, the editing copy assigns that pixel to color or detail. The original layers keep their pixels. / 不透明で分解情報のある原稿では、各画素がどの素材に属するかを参照します。ベタや網点を保護しながら、細く連続する濃度の山を探します。灰色にするとRGBのどれかが0〜255の値で8を超えて変わる画素は、編集用の処理で色線または細部に戻します。元絵と分解層は保持します。
+2. **Fit the brush. / 筆の形を合わせる。** The fitting algorithm from AI Tracer Nazori-kun v1.2.0 follows the centerline through junctions, estimates local radius and opacity and adjusts fine contours between pixels. The stored brush radius R is the largest fitted radius. A point with radius rᵢ gets width factor wᵢ. / AIトレーサー なぞり君 v1.2.0の処理を取り入れました。交差点で線の向きを調べ、中心線上の半径と不透明度を推定し、細線の位置を画素より細かく調整します。一本の中で最も大きい半径をブラシ半径 R とし、各点には幅の比率 wᵢ を持たせます。
+
+```math
+R=\max_i r_i,\qquad w_i=\frac{r_i}{R}
+```
+
+For example, radii of 0.5, 1 and 2 px give width factors of 0.25, 0.5 and 1. This lets a single stroke taper. / 半径が0.5、1、2画素なら、幅の比率は0.25、0.5、1です。一本の線の中で毛先と根元の太さを変えられます。
+
+3. **Avoid double ink. / 下絵との二重描きを抑える。** At a neutral edge on white, let D be the target darkness and V the estimated brush contribution, both normalized to 0–1. The remaining underdrawing darkness B follows the compositing relation below. / 白地の無彩色の縁で、元の濃さを D、補正後の筆線が受け持つ濃さを V とします。0が白、1が黒です。下絵に残す濃さ B は、次の重ね合わせの関係から求めます。
+
+```math
+D=V+(1-V)B,\qquad B=\max\left(0,\frac{D-V}{1-V}\right)\quad(0\le V<1)
+```
+
+With D = 0.60 and V = 0.50, the underdrawing needs only 0.20. Leaving 0.60 underneath would give 0.80. The implementation uses 8-bit rounding, calibrated edge estimates and a protected denominator. / 目標が0.60、筆線が0.50なら、下絵に必要なのは0.20です。元の0.60をそのまま残すと合成後は0.80になり、縁が黒くなります。実際は線の縁で推定値を補正し、ゼロ除算を防いで8ビットに丸めます。
+
+Transparent pages and older inputs without material data use centerline extraction and brush calibration without white-paper refinement. Broad fills and unmatched details can remain raster. Keep the original visible for faithful viewing. For editing, switch to the two editing layers described above and zoom in before selecting a strand. If conversion reports excessive complexity, keep the original and save a layered PSD or SVG as well. / 透過原稿や分解情報のない旧データでは、中心線の抽出とブラシ補正を使い、白地を前提とする濃度調整を省きます。広いベタや線にできない細部はラスターに残ります。元の見た目を確認するときは原寸の絵を表示し、線を直すときは前述の編集用2層に切り替えて拡大します。複雑さの上限に達した場合は原稿を保持し、レイヤー付きPSDやSVGも保存してください。
+
 The checkbox above PNG controls production metadata for all four formats and starts checked. With it off, every button shows **制作情報埋込無し**. In CLIP, the production record is stored in a hidden layer. / PNGの上の「制作情報を画像ファイルに埋め込む」は初期設定でオンです。オフにするとPNG・SVG・PSD・CLIPすべてが「制作情報埋込無し」になり、制作情報を格納せずに保存します。CLIPでは制作情報を非表示レイヤーに格納します。
 
-The SVG, PSD and CLIP buttons warn of a possible image API charge. A charge applies only when the app sends the page and mask to the selected provider for a new background edit. All three layered formats reuse the available reconstruction for the same page, provider and settings. Tracing, matching dialogue and checking the file run in the browser. / SVG・PSD・CLIPの「API料金あり」は、フキダシの裏を新しく描き足すときの料金です。選択中の画像APIに原稿と編集範囲を送ります。同じ原稿・プロバイダー・設定で補完済みの絵があれば、3形式で共用します。トレース、台詞の照合、ファイル検査はブラウザー内で行います。
+The SVG, PSD and CLIP buttons warn of a possible image API charge. A charge applies only when the app sends the page and mask to the selected provider for a new background edit. All three layered formats reuse the available reconstruction for the same page, provider and settings. The browser traces the SVG and matches dialogue. The Windows helper fits the CLIP brush strokes and reopens the file locally. / SVG・PSD・CLIPの「API料金あり」は、フキダシの裏を新しく描き足すときの料金です。選択中の画像APIに原稿と編集範囲を送ります。同じ原稿・プロバイダー・設定で補完済みの絵があれば、3形式で共用します。SVGのトレースと台詞の照合はブラウザー内で、CLIPの筆線補正とファイルの再読込検査はWindowsのローカル処理で行います。
 
 If the image service invents a face entirely behind a balloon, the browser uses LaMa to reconstruct that part and checks it again. The first such repair loads about 77 MB of model and runtime files. The button keeps the format and layer names on retry. If a new background edit is required, a message appears below the buttons. A local retry uses the image already received at no additional API cost. Requesting a fresh background edit can incur another charge. / フキダシの内側に新しい顔の候補が見つかると、ブラウザーがその部分をLaMaで補完して再検査します。初回はモデルと実行ファイルを約77 MB読み込みます。再試行時もボタンに形式とレイヤー名が残ります。新たに背景を補完する必要がある場合は、ボタンの下に案内が出ます。受信済みの画像で変換し直す場合は追加料金なし、新たに背景の画像編集を依頼する場合は再度API料金がかかります。
 
@@ -1261,6 +1299,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.7.6 (2026-12-16)
+- **[CLIP]** Windows export fits finer editable strokes and adjusts the raster underlay at neutral edges. The CLIP section includes a comparison and an editing example. / Windows版で細い筆線をベクターとして取り出し、無彩色の縁で下絵の濃さを調整します。CLIPの節に比較図と編集例を掲載しました。
 
 ### v8.7.5 (2026-12-16)
 - **[Security]** Move Gemini credentials out of request URLs in the bundled FourPanel node, reject redirects, and update the development dependency semver to 6.3.2. / 付属のFourPanelノードでGeminiの認証情報をURLからヘッダーに移し、転送を拒否します。開発用のsemverを6.3.2に更新しました。

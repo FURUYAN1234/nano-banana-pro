@@ -1,32 +1,32 @@
 {
-  "manualVersion": "8.7.5",
-  "manualSourceSha256": "8b4c0eef7d7f902f546e29ec9cfec7d605dd3c71eca68c58478c1a10cd0ba4bb",
+  "manualVersion": "8.7.6",
+  "manualSourceSha256": "81e18f1dbd272966890d51f213e335591bee071c48e4ae1470bc60eef58c3ba9",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "0474abb0a04d61f0cc94f40e7b2ee42580dfec6ce8141b5a83e85e7863a6b5d6"
+      "sha256": "548d2876fb1fd86d54c1b5520a36ecea0b660142f0da98cc27835fe7818dd6a3"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "062a87a7ac75ceee11732a73d450637fe8a0c15f58f4c1a3db0875b4eb72bfb9"
+      "sha256": "006f6f6be252eaf241c47da8b55c4d9c1025358ff89db6440b7bb82783edd48d"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "bae14e1482ee37f4a29dc0ccd475ffb18018419614bb3d393c5f590ec0d1e504"
+      "sha256": "9d75583700c0e1652e26a0adb0759f9289b7a19525406c1d303b5912a97b0648"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "9a353572f29b0dd30b69da5c4503186c28de3eed48dc7f89033c0bb518266390"
+      "sha256": "f19a42935feb600c72ec31ed5410c8240bf63c0a60f2719b8be1f3b42e5b7418"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "09932c052b4f97145685f76583632d4dce06ebee55cc07f45fd8f425b628b88a"
+      "sha256": "d5d884b8f1d9357adab9373e676ac047c1b80d4e2638d4eb16873e47c967cb7f"
     }
   ],
-  "readmeSha256": "4261c073572e5c4896a558a99fc8642dd9d257cc01938725fa35203ef3093826",
+  "readmeSha256": "d0eaf0ae86c40efb5607931b6c08bb059984276c2b525792954bae001726d9e7",
   "sourceTree": "d1fb1768c742b6c9e734152d19253d336544471c",
   "publicTree": "fe5aabe5ee3201e16e09975aa9d2113c67648509",
-  "packageSha256": "8cc1f9467bb98f2b4c22d9b8ba6db9801ffacad102f527ef107df03fb038fe93",
+  "packageSha256": "3a8b8bf52ff43a064fdb9227c27e2915ae7d7cbd91d53270b5a38fab514991df",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,18 +51,18 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-16T01:12:14.000Z",
-  "findings": "Compared all 21 top-level sections, current camera validation, both shot cue modes and the API price display. Added a low-angle example and restored a missing Japanese directory label. Existing links and media retain their order. The FourPanel installation section now covers the updated Gemini header and UTF-8 package verification. The workflow and all non-manifest files other than its provider node are unchanged.",
-  "manualFindings": "Compared the extracted text of 103 pages and inspected rendered sheets for five PDFs and the revised camera paragraph at full size. The operation guide page 14 explains the exclusion. Other pages retain their text apart from the release stamp and dates.",
+  "reviewedAt": "2026-12-16T11:59:01.482Z",
+  "findings": "Reviewed the section list and the Windows CLIP instructions against the layer reader and local converter. Corrected the processing location, documented source and editing layer visibility, the transparent and legacy paths, two equations, the sample file size and the verified single stroke edit. All previous links and media remain in sequence.",
+  "manualFindings": "Compared the text of all 103 pages across five guides and reviewed rendered contact sheets. The only substantive text change is the editing procedure and scope of refinement on page 43, also checked at full size.",
   "pricingReview": {
-    "version": "8.7.5",
-    "checkedAt": "2026-12-16T00:46:04.000Z",
+    "version": "8.7.6",
+    "checkedAt": "2026-12-16T11:46:15.000Z",
     "sourceSha256": "2242599980badde69dbabbe457ffc2a543211f49926dc92e46ef536cab66da49",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Checked Standard separately from Batch for GPT-6 Luna, GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT Image 2.6 Sunburst, Gemini 3.8 Flash and Nano Banana 3. No change to current rates. Gemini 3.8 Flash rates are scheduled to change on January 1, 2027.",
+    "findings": "Checked current Standard prices separately from Batch. GPT-6 Luna, GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT Image 2.6 Sunburst, Gemini 3.8 Flash and Gemini Nano Banana 3 match the displayed rates. No change. Gemini 3.8 Flash prices are scheduled to change on January 1, 2027.",
     "displayedDates": {
       "geminiImage": "2026-12-16",
       "geminiScenario": "2026-12-16",

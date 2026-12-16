@@ -1,25 +1,25 @@
 {
   "format": 1,
-  "version": "8.7.5",
+  "version": "8.7.6",
   "skillSha256": "dd609de151a943bd1de680ffdafaed6baa5694d48ccadb27039e91bb6c2aa3a2",
-  "reviewedSince": "2026-12-13T17:49:07.152Z",
-  "reviewedAt": "2026-12-16T00:53:13.709Z",
+  "reviewedSince": "2026-12-16T00:53:13.709Z",
+  "reviewedAt": "2026-12-16T11:59:01.482Z",
   "sources": [
-    "v8.7.4 STEP2 validation report for a five-panel page and the current single-page and multipage camera instructions."
+    "Windows layered export from a shared monochrome page and a colour illustration, a CLIP STUDIO PAINT EX 4.1.4 save and reopen check, and the current single-page and multipage instructions."
   ],
   "findings": [
     {
-      "observation": "A Japanese compound noun followed by a lens exclusion generated an unwanted distortion cue.",
+      "observation": "An editable CLIP must preserve original materials and balloon data while allowing a selected line to move independently.",
       "disposition": "already_covered",
-      "rule": "Preserve camera position and lens intent from the script through the drawing prompt.",
-      "reason": "Both production modes already require camera fidelity. Handling particle omission belongs to the parser. Authors do not need a fixed wording or an extra approval step."
+      "rule": "Preserve the approved manuscript and verify the saved output before distribution.",
+      "reason": "Only the local brush fitting and editing underlay changed. The production skill uses the same manuscript, output options and approval flow. The example stroke counts do not define a universal threshold."
     }
   ],
   "checks": [
     {
-      "name": "Camera validation and shot directions",
+      "name": "CLIP geometry and layer regression",
       "result": "passed",
-      "evidence": "Five-panel replay and 33 focused tests, including the original false positive, compact and full cues, affirmative lens choices, and missing elevation."
+      "evidence": "13 Python tests and 22 service and layered export tests passed. One of 9,703 strokes moved in PAINT, all 59 of its points moved three pixels left, and the embedded record survived."
     }
   ]
 }

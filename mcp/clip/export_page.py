@@ -15,6 +15,7 @@ from scipy import ndimage
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "clipvec")]
 
+from clip_brush import brush_opacity, brush_radii, prepare_brush_lines
 from clip_strokes import split_ink
 from clipvec.document import ClipDocument
 from clipvec.raster import layer_render
@@ -117,13 +118,86 @@ def read_production(document):
     return b""
 
 
+def editable_ink(art, materials):
+    """Build a separate editing pair. Never modify source or archived material layers."""
+    if materials is None or not np.all(art[:, :, 3] == 255):
+        # Legacy pages lack ownership. For transparent art, never insert white paper.
+        gray = np.asarray(Image.fromarray(art).convert("L"), dtype=np.int16)
+        alpha = np.minimum(np.clip((192 - gray) * 3, 0, 255).astype(np.uint8), art[:, :, 3])
+        lines, residual = split_ink(alpha)
+        represented = (alpha >= 64) & (residual == 0)
+        clean = art.copy()
+        if represented.any() and not represented.all():
+            y, x = ndimage.distance_transform_edt(represented, return_distances=False, return_indices=True)
+            clean[represented] = art[y[represented], x[represented]]
+        for line in lines:
+            radii = brush_radii(line)
+            line[:, 3] = brush_opacity(line, radii)
+            line[:, 2] = radii
+        return lines, clean
+
+    # Low seven bits encode material ID + 1. The guide bit never owns ink.
+    owners = materials & 127
+    roles = ("Paper", "Ink", "Solid", "Dots", "Hatching", "Wash", "Detail",
+             "Base", "Shadow 1", "Shadow 2", "Light", "Color line")
+    ink = np.zeros_like(art)
+    # Match Nazori's luma and colour-loss check, using bounded scratch space.
+    chromatic = 0
+    lost = np.zeros_like(owners, dtype=bool)
+    for top in range(0, len(art), 128):
+        rows = slice(top, top + 128)
+        rgb = art[rows, :, :3]
+        chromatic += np.count_nonzero(np.ptp(rgb, axis=2) >= 18)
+        r, g, b = rgb.astype(np.uint16).transpose(2, 0, 1)
+        luma = ((54*r + 183*g + 19*b + 128) >> 8).astype(np.uint8)
+        pen = owners[rows] == 2
+        lost[rows] = pen & (np.abs(rgb.astype(np.int16) - luma[:, :, None]).max(axis=2) > 8)
+        ink[rows, :, 3] = np.where(pen & ~lost[rows], 255 - luma, 0)
+    owners[lost] = 12 if chromatic > max(3, .004 * owners.size) else 7
+
+    def record(role, pixels, *, hidden=False, x=0, y=0):
+        return (dict(separation=role, hidden=hidden, left=x, top=y,
+                     width=pixels.shape[1], height=pixels.shape[0]), pixels)
+
+    records = [record("Ink", ink)]
+    bounds = ndimage.find_objects(owners, max_label=len(roles))
+    for index in range(2, len(roles)):
+        box = bounds[index]
+        if box is None:
+            continue
+        take = owners[box] == index + 1
+        pixels = np.zeros_like(art[box])
+        pixels[take] = art[box][take]
+        records.append(record(roles[index], pixels, x=box[1].start, y=box[0].start))
+    records.extend([record("source", art, hidden=True), record("Paper", np.full_like(art, 255))])
+    lines, residual = prepare_brush_lines(records)
+
+    # The source materials do not overlap. Bake only their retained opacity
+    # into the editing underlay, leaving the original paper texture intact.
+    clean = records[-1][1]
+    paper = owners == 1
+    clean[paper] = art[paper]
+    for layer, pixels in records[1:-2]:
+        y, x = layer["top"], layer["left"]
+        target = clean[y:y+len(pixels), x:x+pixels.shape[1], :3]
+        for top in range(0, len(pixels), 128):
+            rows = slice(top, top + 128)
+            part = pixels[rows]
+            alpha = part[:, :, 3:4].astype(np.uint16)
+            take = owners[y+top:y+top+len(part), x:x+pixels.shape[1]] == roles.index(layer["separation"]) + 1
+            composite = 255 - ((255 - part[:, :, :3]) * alpha + 127) // 255
+            target[rows][take] = composite[take]
+    pen = owners == 2
+    clean[pen, :3] = 255 - residual[pen, None]
+    return lines, clean
+
+
 def export_page(source, destination):
     with source.open("rb") as stream:
         records = read_page(stream)
         width, height, name, _, _, art = next(records)
         document = ClipDocument.new(width, height)
-        # Use the template's vector layer for the actual editable ink; insert
-        # balloons below it, then move a new pen layer below the balloons.
+        # Stack the visible balloons above the original and the hidden editing pair.
         empty = document.vector_layers()[0].layer_id
         below = empty
         expected_layers = []
@@ -156,17 +230,8 @@ def export_page(source, destination):
                 parent = document.add_raster_layer(label, canvas, below=parent)
                 document.set_layer_props(parent, visible=False)
                 expected_layers.append(label)
-            del owners, materials
-        gray = np.asarray(Image.fromarray(art).convert("L"), dtype=np.int16)
-        alpha = np.minimum(np.clip((192 - gray) * 3, 0, 255).astype(np.uint8), art[:, :, 3])
-        lines, residual = split_ink(alpha)
-        represented = (alpha >= 64) & (residual == 0)
-        clean = art.copy()
-        if represented.any():
-            # Keep every unconverted pixel, including broad ink and lettering
-            # outside balloons. Fill underneath only the lines made editable.
-            y, x = ndimage.distance_transform_edt(represented, return_distances=False, return_indices=True)
-            clean[represented] = art[y[represented], x[represented]]
+            del owners, canvas, selection
+        lines, clean = editable_ink(art, materials)
         raster = document.add_raster_layer("編集用の下絵（抽出した線を除去）", clean, below=original)
         document.set_layer_props(raster, visible=False)
         vector = document.add_vector_layer("編集用のペン線（ベクター）", above=raster)
@@ -175,7 +240,7 @@ def export_page(source, destination):
         brush = document.default_brush_id()
         strokes = []
         for line in lines:
-            radii = line[:, 2] + 0.45
+            radii = line[:, 2]
             radius = float(max(radii))
             points = [Point(float(x), float(y), width=float(r / radius), opacity=float(opacity))
                       for (x, y, _, opacity), r in zip(line, radii)]
