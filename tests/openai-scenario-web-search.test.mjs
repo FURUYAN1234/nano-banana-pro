@@ -30,7 +30,7 @@ import { callAI } from '${new URL('src/lib/ai-provider.js', projectRoot).href}';
 import { setOpenAIApiKey } from '${new URL('src/lib/openai.js', projectRoot).href}';
 
 const requests = [];
-setOpenAIApiKey('sk-proj-test-key-for-web-search-routing-1234567890');
+setOpenAIApiKey('sk-' + 'x'.repeat(47));
 globalThis.fetch = async (url, init) => {
   requests.push({ url, body: JSON.parse(init.body) });
   return new Response(JSON.stringify({
