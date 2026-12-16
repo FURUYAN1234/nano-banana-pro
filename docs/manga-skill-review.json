@@ -1,25 +1,25 @@
 {
   "format": 1,
-  "version": "8.7.4",
+  "version": "8.7.5",
   "skillSha256": "dd609de151a943bd1de680ffdafaed6baa5694d48ccadb27039e91bb6c2aa3a2",
-  "reviewedSince": "2026-12-13T17:36:23.405Z",
-  "reviewedAt": "2026-12-13T17:49:07.152Z",
+  "reviewedSince": "2026-12-13T17:49:07.152Z",
+  "reviewedAt": "2026-12-16T00:53:13.709Z",
   "sources": [
-    "The two STEP2 validation failures in v8.7.3, the color prompt budget replay, concrete observations from the provider tests, and the bundled single-page and book production instructions."
+    "v8.7.4 STEP2 validation report for a five-panel page and the current single-page and multipage camera instructions."
   ],
   "findings": [
     {
-      "observation": "Generated inset and bleed edges need bounded geometric correction. Actor gaze and camera pitch, local blur and speed strokes, and a visibly missing crossing and a natural placement variation need distinct checks. Gemini needs its own prompt limits and a readable MCP image-size setting.",
+      "observation": "A Japanese compound noun followed by a lens exclusion generated an unwanted distortion cue.",
       "disposition": "already_covered",
-      "rule": "Review the numbered script, shot, acting and panel crossings as distinct properties before drawing.",
-      "reason": "Existing production steps already check the manuscript, capabilities, effective production settings and image. The optional Gemini resolution is documented in the app’s MCP reference and follows the normal project/page settings workflow."
+      "rule": "Preserve camera position and lens intent from the script through the drawing prompt.",
+      "reason": "Both production modes already require camera fidelity. Handling particle omission belongs to the parser. Authors do not need a fixed wording or an extra approval step."
     }
   ],
   "checks": [
     {
-      "name": "Generated layout and protected instructions",
+      "name": "Camera validation and shot directions",
       "result": "passed",
-      "evidence": "Both attached failures passed when replayed locally with their manuscript unchanged. Focused checks cover edge contact, sibling collision, camera contradictions, overflow, local blur and explicit crossing loss. The two preserved Gemini review responses each produce one bounded correction while their imprecise full-page border coordinates remain unverified."
+      "evidence": "Five-panel replay and 33 focused tests, including the original false positive, compact and full cues, affirmative lens choices, and missing elevation."
     }
   ]
 }
