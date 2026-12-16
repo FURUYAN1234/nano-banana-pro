@@ -24,8 +24,8 @@
     }
   ],
   "readmeSha256": "d0eaf0ae86c40efb5607931b6c08bb059984276c2b525792954bae001726d9e7",
-  "sourceTree": "d1fb1768c742b6c9e734152d19253d336544471c",
-  "publicTree": "fe5aabe5ee3201e16e09975aa9d2113c67648509",
+  "sourceTree": "a6c2e2fb55d9c3df4b25de33868d121aca3175cd",
+  "publicTree": "eac577eecdf8725cc55181897e9316b2b598df3c",
   "packageSha256": "3a8b8bf52ff43a064fdb9227c27e2915ae7d7cbd91d53270b5a38fab514991df",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
@@ -51,7 +51,7 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-16T11:59:01.482Z",
+  "reviewedAt": "2026-12-16T12:19:42.678Z",
   "findings": "Reviewed the section list and the Windows CLIP instructions against the layer reader and local converter. Corrected the processing location, documented source and editing layer visibility, the transparent and legacy paths, two equations, the sample file size and the verified single stroke edit. All previous links and media remain in sequence.",
   "manualFindings": "Compared the text of all 103 pages across five guides and reviewed rendered contact sheets. The only substantive text change is the editing procedure and scope of refinement on page 43, also checked at full size.",
   "pricingReview": {
