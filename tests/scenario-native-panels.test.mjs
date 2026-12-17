@@ -691,6 +691,65 @@ test('STEP2 accepts an unambiguous model-generated breakout without regenerating
  assert.ok(result.scenario.includes('"part":"Aの頭髪","into":1'));
 });
 
+test('STEP2 tightens a generated slanted frame without moving its vertices or attempting another draft',async()=>{
+ const {assertGeneratedPageComposition,normalizeGeneratedPageComposition}=await server.ssrLoadModule('/src/lib/manga-page-composition.js');
+ const topLeft={x:.04,y:.03,w:.66,h:.22,corners:[[.09,0],[1,0],[.94,1],[.05,.85]]};
+ const lowerRight={x:.71,y:.3,w:.25,h:.66};
+ const frames=[{x:.73,y:.02,w:.23,h:.24},topLeft,lowerRight,
+  {x:.04,y:.31,w:.62,h:.29},{x:.36,y:.62,w:.3,h:.29},{x:.04,y:.65,w:.3,h:.29}];
+ const foregrounds=[{panel:3,character:'A',over:[5],placement:'札を掲げる半身が左辺を越え、奥のコマの空白に続く。'}];
+ const page={layout:'free',frames,reason:'大きな見せ場と手前の動作をつなぐ。',heroPanels:[3],foregrounds,breakouts:[],bleed:[]};
+ const body=panels(6).replace(/^PageComposition:.*\n/,'');
+ const draft='PageComposition: '+JSON.stringify(page)+'\n'+body;
+ assert.throws(()=>assertGeneratedPageComposition(draft,6,mode),{code:'PAGE_COMPOSITION_CONTRACT',message:/corners/});
+ let requests=0;
+ setFixtureResponse(async prompt=>{
+  if(prompt.includes('構成監査')) return {text:JSON.stringify(reviewFor(6)),model:'fixture'};
+  requests++;
+  return {text:'Topic: 札\nScenario:\n'+draft,model:'fixture'};
+ });
+ const result=await provider.generateScenario({...args,...mode});
+ assert.equal(requests,1);
+ const adopted=assertGeneratedPageComposition(result.scenario,6,mode);
+ const fixed=adopted.frames[1];
+ const pagePoints=({x,y,w,h,corners})=>corners.map(([u,v])=>[x+u*w,y+v*h]);
+ pagePoints(fixed).forEach((point,index)=>point.forEach((value,axis)=>
+  assert.ok(Math.abs(value-pagePoints(topLeft)[index][axis])<1e-12)));
+ assert.deepEqual(adopted.frames.filter((_,index)=>index!==1),frames.filter((_,index)=>index!==1));
+ assert.deepEqual(adopted.heroPanels,[3]);
+ assert.deepEqual(adopted.foregrounds,foregrounds);
+ assert.equal(result.scenario.replace(/^PageComposition:.*\n/,''),body);
+ assert.equal(normalizeGeneratedPageComposition(result.scenario),result.scenario);
+ for(const corners of [
+  [[.09,0],[1,1],[.94,0],[.05,.85]], // Invalid winding and crossing sides.
+  [[.09,.11],[.76,.11],[.72,.96],[.05,.82]], // Neither axis ties the polygon to the local box.
+  [[.93,0],[1,0],[.98,1],[.92,.88]], // Tight shape would be narrower than the reading limit.
+ ]) {
+  const invalid={...page,frames:frames.map((frame,index)=>index===1?{...frame,corners}:frame)};
+  const text='PageComposition: '+JSON.stringify(invalid)+'\n'+body;
+  assert.equal(normalizeGeneratedPageComposition(text),text);
+  assert.throws(()=>assertGeneratedPageComposition(text,6,mode),{code:'PAGE_COMPOSITION_CONTRACT'});
+ }
+});
+
+test('STEP2 keeps the original cancellation signal across a malformed draft and a new operation',async()=>{
+ const {beginApiWork,cancelApiWork}=await server.ssrLoadModule('/src/lib/api-work-cancellation.js');
+ beginApiWork('step2');
+ let requests=0;
+ setFixtureResponse(async (_prompt,_images,_system,_progress,options)=>{
+  requests++;
+  assert.equal(options.timeoutMs,600_000);
+  assert.equal(options.modelRoute,'scenario');
+  assert.equal(options.signal.aborted,false);
+  cancelApiWork();
+  beginApiWork('step1');
+  assert.equal(options.signal.aborted,true);
+  return {text:'Topic: 札\nScenario:\n'+panels(5).replace('[5コマ目: 展開]','[2コマ目: 展開]'),model:'fixture'};
+ });
+ await assert.rejects(provider.generateScenario({...args,...mode}),{code:'CANCELLED'});
+ assert.equal(requests,1);
+});
+
 test('STEP2 prefers a nonuniform layout only when it preserves the authored camera and both crossing edges', async () => {
  const { readPageComposition, pageCompositionRects, breakoutEdge, experimentalLayout } =
    await server.ssrLoadModule('/src/lib/manga-page-composition.js');

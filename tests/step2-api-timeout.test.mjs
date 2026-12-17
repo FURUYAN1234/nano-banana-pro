@@ -8,7 +8,7 @@ test('STEP2 scenario creation and enhancement request a ten-minute text API time
   assert.match(source, /const STEP2_TEXT_TIMEOUT_MS = 600_000;/);
   assert.match(
     source,
-    /callAI\(contentPrompt, \[\], scenarioCastContext, onProgress, \{[\s\S]*?timeoutMs: STEP2_TEXT_TIMEOUT_MS,[\s\S]*?modelRoute: 'scenario',[\s\S]*?useWebSearch: inputMode === 'news'[\s\S]*?\}\)/
+    /request\(contentPrompt, \[\], scenarioCastContext, onProgress, \{[\s\S]*?timeoutMs: STEP2_TEXT_TIMEOUT_MS,[\s\S]*?modelRoute: 'scenario',[\s\S]*?useWebSearch: inputMode === 'news'[\s\S]*?\}\)/
   );
   assert.match(
     source,

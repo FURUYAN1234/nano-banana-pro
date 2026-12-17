@@ -140,7 +140,7 @@ export function createMangaBridgeClient({ origin, fetcher = fetch, execute, canc
   }
   return {
     async connect(pairingToken, operations) {
-      const session = await request('connect', { contractVersion: 1, clientId: crypto.randomUUID(), operations,features:[ASSET_REFS_FEATURE] }, pairingToken);
+      const session = await request('connect', { contractVersion: 1, clientId: crypto.randomUUID(), operations,features:[ASSET_REFS_FEATURE,'repair-decision-review-v1'] }, pairingToken);
       features=session.features??[];token = session.token; onStatus({ connected: true, busy: false }); void poll();
     },
     disconnect() {

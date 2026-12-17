@@ -280,8 +280,9 @@ test('both comic paths retain original and repaired API pixels without a third r
 test('provider rejection stops the normal generation action without an automatic prompt retry',async()=>{
   const callback=workflowSource.match(/const regenerateImage = ([\s\S]+?);\r?\n\r?\n  \/\//)[1];
   let generated=0;
-  const context={setPolicyPromptHistory:()=>{},generateImageOnce:async()=>{generated++;return false;},
+  const context={qualitySubmissionRef:{current:false},setPolicyPromptHistory:()=>{},generateImageOnce:async()=>{generated++;return false;},
     runPolicyAutoRetries:()=>assert.fail('a rejected generation cannot start a hidden paid loop')};
   const generate=new Function(...Object.keys(context),'return ('+callback+');')(...Object.values(context));
-  assert.equal(await generate(),false);assert.equal(generated,1);
+  assert.deepEqual(await Promise.all([generate(),generate()]),[false,false]);assert.equal(generated,1);
+  assert.equal(await generate(),false);assert.equal(generated,2);
 });

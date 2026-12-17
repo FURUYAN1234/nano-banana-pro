@@ -120,6 +120,66 @@ test('whole-book JSON restores hashes without exporting internal history or inve
  f.project.assetBindings.sheet.provenance={source:'Declared source',license:'Not checked',verification:'user_declared'};await writeProjectManifest(f.store,f.project,{downloadsDirectory:f.downloadsDirectory});const declared=JSON.parse(await fs.readFile(saved.manifestPath,'utf8'));assert.equal(declared.project.assetBindings.sheet.asset.provenance.verification,'user_declared');assert.equal(declared.project.assetBindings.sheet.asset.provenance.license,'Not checked');
  manifest.project.assetBindings.sheet.asset.relativePath='../outside.png';await fs.writeFile(saved.manifestPath,JSON.stringify(manifest));await assert.rejects(readPortableProject(f.store,saved.manifestPath),{code:'PATH_REJECTED'});
 });
+
+test('saved page metadata verifies after a portable copy, including legacy journals and modified files', async t => {
+ const {store,project,downloadsDirectory}=await fixture(), root=path.dirname(downloadsDirectory), page=project.pages[0];
+ t.after(()=>fs.rm(root,{recursive:true,force:true}));
+ const asset=project.assetBindings.sheet.asset;
+ const metadata={scenario:'Approved scene',inputImages:[{role:'character_reference',dataUrl:asset}]};
+ const first=await exportCompletedPage(store,project,page,{dataUrl:png,metadata},{downloadsDirectory,attemptId:'original',now});
+ const second=await exportCompletedPage(store,project,page,{dataUrl:png,metadata},{downloadsDirectory,attemptId:'latest',now});
+ const sourceManifest=await fs.readFile(second.manifestPath);
+ const manifest=JSON.parse(sourceManifest);
+ for(const entry of manifest.productionHistory.pages)assert.match(entry.metadataHash,/^[a-f0-9]{64}$/);
+ const portableReference=manifest.productionHistory.pages[0].metadata.inputImages[0].dataUrl;
+ assert.match(portableReference.relativePath,/^資料\//);
+ assert.equal(portableReference.role,'character_sheet');
+ assert.equal(portableReference.sha256,asset.sha256);
+
+ for (const legacy of [true,false]) {
+  const copiedDownloads=path.join(root,legacy?'legacy-downloads':'new-downloads');
+  const copiedBook=path.join(copiedDownloads,path.basename(second.directory));
+  const copiedManifest=path.join(copiedBook,path.basename(second.manifestPath));
+  await fs.mkdir(copiedDownloads);
+  await fs.cp(second.directory,copiedBook,{recursive:true});
+  if(legacy){
+   const oldManifest=structuredClone(manifest);
+   for(const entry of oldManifest.productionHistory.pages)delete entry.metadataHash;
+   await fs.writeFile(copiedManifest,JSON.stringify(oldManifest));
+  }
+  const restoredStore=await new ProjectStore(path.join(root,legacy?'legacy-state':'new-state')).init();
+  const restored=await readPortableProject(restoredStore,copiedManifest);
+  const options={downloadsDirectory:copiedDownloads};
+  const read=attemptId=>readSavedPageVersion(restoredStore,restored,page.id,attemptId,options);
+  for(const attempt of ['original','latest']){
+   const result=await read(attempt);
+   assert.equal(result.image.sha256,second.image.sha256);
+   assert.deepEqual(result.metadata,metadata);
+  }
+
+  const copiedJson=path.join(copiedBook,path.basename(second.jsonPath));
+  const original=await fs.readFile(copiedJson,'utf8');
+  for(const tamper of [
+   json=>{json.metadata.scenario='Changed script';},
+   json=>{json.metadata.inputImages[0].role='prop';},
+   json=>{json.metadata.inputImages[0].dataUrl.relativePath='objects/changed.png';},
+   json=>{json.metadata.inputImages[0].dataUrl.provenance={verification:'fabricated'};},
+   json=>{json.metadata.inputImages[0].dataUrl.sha256='0'.repeat(64);},
+   json=>{json.metadata.inputImages[0].dataUrl=portableReference;},
+  ]){
+   const changed=JSON.parse(original);tamper(changed);await fs.writeFile(copiedJson,JSON.stringify(changed));
+   await assert.rejects(read('latest'),{code:'EXPORTED_PAGE_CHANGED'});
+  }
+  await fs.writeFile(copiedJson,original);
+  if(legacy){
+   const copiedAsset=path.join(copiedBook,portableReference.relativePath);
+   await fs.appendFile(copiedAsset,'changed bytes');
+   await assert.rejects(read('latest'),{code:'EXPORTED_PAGE_CHANGED'});
+  }
+ }
+ assert.deepEqual(await fs.readFile(second.manifestPath),sourceManifest);
+ assert.equal(JSON.parse(await fs.readFile(path.join(second.directory,'履歴',path.basename(first.jsonPath)))).metadata.scenario,metadata.scenario);
+});
 test('canonical accepted project, not a legacy whole-book JSON, controls migration selection',async()=>{
  const f=await fixture(),legacy=path.join(path.dirname(f.downloadsDirectory),'legacy-canonical'),dir=path.join(legacy,'pages','old');await fs.mkdir(dir,{recursive:true});
  const image=f.project.assetBindings.sheet.asset;f.project.pages[0].snapshot={accepted:true,generatedImage:image,scenario:'Canonical scene',finalPrompt:'Canonical prompt',settings:{showWatermarks:false}};

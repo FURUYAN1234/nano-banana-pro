@@ -1,4 +1,5 @@
 import React from 'react';
+import RepairDecisionPanel from './RepairDecisionPanel.jsx';
 import { displayableHistoryImage, isRejectedGeneration } from '../lib/generation-history.js';
 import { GEMINI_A4_LAYOUT_VERSION } from '../lib/manga-page-layout.js';
 import { buildRenderOptionsContract, readRenderOptions, readFooterLettering, DEFAULT_LEFT_WATERMARK, NO_PAGE_TITLE, hasMangaBackgroundSimplification, setMangaBackgroundSimplification } from '../lib/render-options.js';
@@ -386,6 +387,7 @@ export default function Step4Panel({
   setOpenAIImageSize,
   openAIImageVerificationWarning,
   allowImageQualityRepair,
+  reviewImageConcern,
   stopQualityRetries,
   setAllowImageQualityRepair,
   setOpenAIImageQuality,
@@ -1465,8 +1467,9 @@ No explanations. No partial results.`;
               </p>
               <label className="step4-help-copy mb-2 flex items-start gap-2 px-1 text-slate-300">
                 <input type="checkbox" checked={allowImageQualityRepair} onChange={event => setAllowImageQualityRepair(event.target.checked)} disabled={isGeneratingImage || isFixingPolicy} />
-                <span>画像検査・自動修正（追加のAPI料金あり）<br />ONでは画像を1回検査し、必要な場合に最大1回修正します。OFFでは生成画像を保存します。</span>
+                <span>画像検査・自動修正（追加のAPI料金あり）<br />ONでは一次検査を行い、指摘や確認対象があるときは修正要否を判定します。必要に応じて画像を最大1回修正し、修正版を再検査します。OFFでは生成画像をそのまま保存します。</span>
               </label>
+              <p className="step4-help-copy mb-2 px-1 text-slate-400">身体の重なり、実在物、再登場、利用者の指摘は一次検査に指摘がなくても確認対象です。判定や描き直しには追加のAPI料金がかかります。通信が切れた場合は既存の実行結果を確認してから再検査してください。</p>
               {retryImageReview && (
                 <button
                   type="button"
@@ -1623,6 +1626,8 @@ No explanations. No partial results.`;
                 {isGeneratingImage && processingStatus}
               </div>
               <p style={{ fontSize: '11px', lineHeight: 1.6 }} className="text-slate-400">{getDisplayedImageInfo(displayedImageSize?.image === generatedImage ? displayedImageSize : null, displayedHistory?.pageLayout)}</p>
+              <RepairDecisionPanel key={displayedHistory?.id || generatedImage} review={displayedHistory?.qualityReview}
+                onReviewConcern={reviewImageConcern} busy={imageEditorBusy} />
               <ImageEditSection key={generatedImage} image={generatedImage}
                 busy={imageEditorBusy}
                 panelEditor={preparePanelStyleEditor && generatePanelStyleEdit && adoptPanelStyleEdit && discardPanelStyleEdit && (

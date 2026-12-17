@@ -237,13 +237,56 @@ async function writeManifest(ctx){
  const manifestPath=path.join(ctx.book,'作品全体.json'),record={format:2,project,productionHistory:{recordPurpose:'Production/restart evidence, not certification of rights or publisher acceptance.',exporterAppVersion:app.version,createdAt:ctx.project.createdAt,updatedAt:ctx.project.updatedAt,approval:ctx.project.approval??null,approvalResponse:ctx.project.approvalResponse??null,userEditRevision:ctx.project.userEditRevision??0,priorEditDetails:'Only recorded facts are included; unrecorded past edits are unavailable.',pages:await portable(completed.map(({status:_status,...p})=>p))}};await atomicJson(ctx.store,manifestPath,record);await finishPageHistory(ctx,superseded);return {directory:ctx.book,manifestPath};
 }
 export async function writeProjectManifest(store,project,options={}){if(!Object.keys(project.assetBindings||{}).length&&!project.pages.some(p=>p.snapshot?.generatedImage||Object.values(p.assetOverrides||{}).some(Boolean)))return {skipped:true,reason:'NO_GENERATED_OR_IMPORTED_OUTPUT'};return withBook(store,project,options,writeManifest);}
+
+const isPortableReference = value => value?.__mangaAsset === true
+  && typeof value.relativePath === 'string' && !value.relativePath.startsWith('objects/');
+function hasPortableReference(value) {
+ if(value?.__mangaAsset===true)return isPortableReference(value);
+ return Boolean(value && typeof value==='object' && Object.values(value).some(hasPortableReference));
+}
+async function legacyJournalMetadata(ctx,entry) {
+ if(!hasPortableReference(entry.metadata))return entry.metadata;
+ const manifestFile=path.join(ctx.book,'作品全体.json');
+ await ctx.store.rejectLinkedFile(manifestFile);
+ let manifest;
+ try{manifest=JSON.parse(await fs.readFile(manifestFile,'utf8'));}catch(error){if(error.code==='ENOENT')return entry.metadata;throw error;}
+ const recorded=manifest.project?.id===ctx.project.id && manifest.productionHistory?.pages?.find(page=>
+   page.pageId===entry.pageId&&page.attemptId===entry.attemptId&&page.pngName===entry.pngName&&page.jsonName===entry.jsonName
+   &&page.image?.sha256===entry.image.sha256&&generationMetadataHash(page.metadata)===generationMetadataHash(entry.metadata));
+ if(!recorded)return entry.metadata;
+
+ const references=new Map();
+ async function restore(value) {
+  if(isPortableReference(value)){
+   // Convert only the export annotations added to immutable asset references.
+   // The sidecar's content metadata remains untouched for comparison.
+   const {relativePath,role:_role,provenance:_provenance,...original}=value;
+   const key=`${value.id}:${relativePath}`;
+   if(!references.has(key))references.set(key,readPortableAsset(ctx.store,ctx.book,value));
+   const source=await references.get(key);
+   if(source.id!==value.id||source.sha256!==value.sha256||source.mimeType!==value.mimeType)throw fail('EXPORTED_PAGE_CHANGED','Saved generation reference differs from its portable image.');
+   return {...original,relativePath:source.relativePath};
+  }
+  if(Array.isArray(value))return Promise.all(value.map(restore));
+  if(value&&typeof value==='object')return Object.fromEntries(await Promise.all(Object.entries(value).map(async([key,child])=>[key,await restore(child)])));
+  return value;
+ }
+ try{return await restore(entry.metadata);}
+ catch{throw fail('EXPORTED_PAGE_CHANGED','A portable image reference no longer matches the saved generation details.');}
+}
+
 export async function readSavedPageVersion(store,project,pageId,attemptId,options={}) {
  return withBook(store,project,options,async ctx=>{
   const entry=ctx.state.pages[`${pageId}:${attemptId}`];
   if(!entry||entry.pageId!==pageId||entry.status!=='committed'||entry.awaitingAdoption)throw fail('PAGE_VERSION_NOT_FOUND','This page has no accepted version with that ID.');
   assertPairNames(entry);
   const receipt=await verifyPair(ctx,entry);
-  if(entry.metadata && generationMetadataHash(receipt.metadata)!==generationMetadataHash(entry.metadata))throw fail('EXPORTED_PAGE_CHANGED','Saved generation details differ from the recorded version.');
+  // New exports keep a digest of the sidecar before the book manifest rewrites asset paths.
+  const hasDigest=Object.hasOwn(entry,'metadataHash');
+  if(hasDigest||entry.metadata){
+   const expected=hasDigest?entry.metadataHash:generationMetadataHash(await legacyJournalMetadata(ctx,entry));
+   if(generationMetadataHash(receipt.metadata)!==expected)throw fail('EXPORTED_PAGE_CHANGED','Saved generation details differ from the recorded version.');
+  }
   const bytes=await fs.readFile(path.join(ctx.book,pairPath(entry,entry.pngName)));
   const url='data:image/png;base64,'+bytes.toString('base64');
   const image=await store.assets.putDataUrl(url);
@@ -258,7 +301,7 @@ export async function exportCompletedPage(store,project,page,{dataUrl,metadata},
  return withBook(store,project,options,async ctx=>{
   const key=`${page.id}:${attemptId}`;let e=ctx.state.pages[key];if(e&&e.image.sha256!==image.sha256)throw fail('EXPORTED_PAGE_CHANGED','The completed attempt image changed.');if(e?.status==='committed'){await verifyPair(ctx,e);if(!options.deferManifest)await writeManifest(ctx);return result(ctx,e,true);}
   const refs=await bindAssets(ctx);async function gather(v,context={}){if(v?.__mangaAsset===true){if(!refs.has(v.id)){const previous=Object.values(ctx.state.pages).find(p=>p.status==='committed'&&p.image.id===v.id);if(previous){await verifyPair(ctx,previous);refs.set(v.id,{...v,relativePath:pairPath(previous,previous.pngName),role:'previous_page_continuity',provenance:{source:'completed_page',sourcePageId:previous.pageId}});}else refs.set(v.id,await portableAsset(ctx,v,{role:context.role||'input_reference',...referenceBinding(ctx,v,context)}));}}else if(v&&typeof v==='object')for(const c of Object.values(v))await gather(c,v);}await gather(metadata);const assets=[...refs.values()].map(r=>({assetId:r.id,sha256:r.sha256,relativePath:r.relativePath,role:r.role,provenance:r.provenance}));
-  if(!e){const now=options.now||new Date(),base=`${title(project)}_${pageLabel(project,page)}_${timestamp(now)}`;for(let i=1;;i++){const stem=base+(i===1?'':`_${String(i).padStart(2,'0')}`),pngName=stem+'.png',jsonName=stem+'.json';if(Object.values(ctx.state.pages).some(p=>p.pngName===pngName)||await exists(path.join(ctx.book,pngName))||await exists(path.join(ctx.book,jsonName)))continue;e={pageId:page.id,pageIndex:page.index,attemptId,jobId:options.jobId,pngName,jsonName,image,exportedAt:new Date(now).toISOString(),status:'pending',...(options.requireAdoption?{awaitingAdoption:true}:{}),metadata};ctx.state.pages[key]=e;await ctx.save();break;}}
+  if(!e){const now=options.now||new Date(),base=`${title(project)}_${pageLabel(project,page)}_${timestamp(now)}`;for(let i=1;;i++){const stem=base+(i===1?'':`_${String(i).padStart(2,'0')}`),pngName=stem+'.png',jsonName=stem+'.json';if(Object.values(ctx.state.pages).some(p=>p.pngName===pngName)||await exists(path.join(ctx.book,pngName))||await exists(path.join(ctx.book,jsonName)))continue;e={pageId:page.id,pageIndex:page.index,attemptId,jobId:options.jobId,pngName,jsonName,image,exportedAt:new Date(now).toISOString(),status:'pending',...(options.requireAdoption?{awaitingAdoption:true}:{}),metadata,metadataHash:generationMetadataHash(metadata)};ctx.state.pages[key]=e;await ctx.save();break;}}
   const staging=await stagingDirectory(store,ctx.book),stage=await directory(store,staging,sha(key).slice(0,24)),json={format:2,projectId:project.id,pageId:page.id,pageIndex:page.index,attemptId,jobId:e.jobId,exportedAt:e.exportedAt,planRevision:project.plan?.revision,approvedPlanHash:project.approval?.hash,image:{sha256:image.sha256,relativePath:e.pngName,width:image.width,height:image.height},assets,metadata};assertNoSecrets(json);
   const moved=[];
   try{
@@ -275,9 +318,20 @@ export async function migrateLegacyExports(store,project,{sourceDirectory,downlo
  async function walk(dir){for(const item of await fs.readdir(dir,{withFileTypes:true})){const f=path.join(dir,item.name);if(item.isSymbolicLink())throw fail('PATH_REJECTED','Migration refuses linked files.');if(item.isDirectory())await walk(f);else if(item.name.endsWith('.json')&&item.name!=='project-manifest.json'){const j=JSON.parse(await fs.readFile(f,'utf8'));if(j.projectId!==project.id||!j.image?.relativePath)continue;const pngPath=path.resolve(dir,j.image.relativePath);if(!pngPath.startsWith(source+path.sep))throw fail('PATH_REJECTED','Legacy image escapes its book.');await store.rejectLinkedFile(pngPath);const realPng=await fs.realpath(pngPath);if(!realPng.startsWith(source+path.sep))throw fail('PATH_REJECTED','Legacy image link escapes its book.');const bytes=await fs.readFile(realPng);if(sha(bytes)!==j.image.sha256)throw fail('EXPORTED_PAGE_CHANGED','Legacy image hash differs.');pairs.push({jsonPath:f,pngPath,pageId:j.pageId,attemptId:j.attemptId,exportedAt:j.exportedAt||(await fs.stat(f)).mtime.toISOString(),metadata:j.metadata,sha256:j.image.sha256});}}}
  await walk(source);pairs.sort((a,b)=>a.exportedAt.localeCompare(b.exportedAt));if(dryRun)return {dryRun:true,sourceDirectory:source,pairs};const results=[];for(const p of pairs){const page=project.pages.find(x=>x.id===p.pageId);if(!page)throw fail('PAGE_NOT_FOUND','Legacy page does not belong to project.');results.push(await exportCompletedPage(store,project,page,{dataUrl:'data:image/png;base64,'+(await fs.readFile(p.pngPath)).toString('base64'),metadata:p.metadata},{downloadsDirectory,attemptId:p.attemptId,now:p.exportedAt,deferManifest:true}));}const manifest=results.length?await writeProjectManifest(store,project,{downloadsDirectory}):{};return {dryRun:false,sourceDirectory:source,results,...manifest,originalsPreserved:true};
 }
+async function readPortableAsset(store,root,reference){
+ if(!reference.relativePath)throw fail('MANIFEST_INVALID','Portable image has no relative path.');
+ const file=path.resolve(root,reference.relativePath);
+ if(!file.startsWith(root+path.sep))throw fail('PATH_REJECTED','Portable asset escapes its book.');
+ await store.rejectLinkedFile(file);
+ const real=await fs.realpath(file);
+ if(!real.startsWith(root+path.sep))throw fail('PATH_REJECTED','Portable asset link escapes its book.');
+ const bytes=await fs.readFile(real);
+ if(sha(bytes)!==reference.sha256)throw fail('ASSET_CORRUPTED','Portable asset hash differs.');
+ return store.assets.putDataUrl(`data:${reference.mimeType};base64,${bytes.toString('base64')}`);
+}
 export async function readPortableProject(store,manifestPath){
  await store.rejectLinkedFile(manifestPath);const root=await fs.realpath(path.dirname(manifestPath)),manifest=JSON.parse(await fs.readFile(manifestPath,'utf8'));assertNoSecrets(manifest);if(manifest.format!==2||!manifest.project)throw fail('MANIFEST_INVALID','Use a format-2 whole-book JSON.');
- async function hydrate(v){if(v?.__mangaAsset===true){if(!v.relativePath)throw fail('MANIFEST_INVALID','Portable image has no relative path.');const f=path.resolve(root,v.relativePath);if(!f.startsWith(root+path.sep))throw fail('PATH_REJECTED','Portable asset escapes its book.');await store.rejectLinkedFile(f);const real=await fs.realpath(f);if(!real.startsWith(root+path.sep))throw fail('PATH_REJECTED','Portable asset link escapes its book.');const bytes=await fs.readFile(real);if(sha(bytes)!==v.sha256)throw fail('ASSET_CORRUPTED','Portable asset hash differs.');return store.assets.putDataUrl(`data:${v.mimeType};base64,${bytes.toString('base64')}`);}if(Array.isArray(v))return Promise.all(v.map(hydrate));if(v&&typeof v==='object')return Object.fromEntries(await Promise.all(Object.entries(v).map(async([k,c])=>[k,await hydrate(c)])));return v;}
+ async function hydrate(v){if(v?.__mangaAsset===true)return readPortableAsset(store,root,v);if(Array.isArray(v))return Promise.all(v.map(hydrate));if(v&&typeof v==='object')return Object.fromEntries(await Promise.all(Object.entries(v).map(async([k,c])=>[k,await hydrate(c)])));return v;}
  const project=await hydrate(manifest.project);project.requests={};return project;
 }
 

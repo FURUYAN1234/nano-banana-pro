@@ -164,8 +164,12 @@ export function normalizeGeneratedPageComposition(scenario) {
   if(composition.layout==='free'&&Array.isArray(composition.frames)) {
     for(const frame of composition.frames) {
       const local=pageSpaceCornersToLocal(frame);
-      if(!local)continue;
-      frame.corners=local;
+      if(local) frame.corners=local;
+      else {
+        const tightFrame=tightenGeneratedFrameBounds(frame);
+        if(!tightFrame)continue;
+        Object.assign(frame,tightFrame);
+      }
       changed=true;
     }
   }
@@ -198,10 +202,33 @@ function pageSpaceCornersToLocal(frame) {
   return validCorners(local,0)?local:null;
 }
 
+// Some drafts supply a loose box around a local polygon. Tightening that box
+// changes its representation only: the four points in page coordinates stay put.
+function tightenGeneratedFrameBounds(frame) {
+  if(!frame)return null;
+  const {x,y,w,h,corners}=frame;
+  if(![x,y,w,h].every(Number.isFinite)||x<0||y<0||w<.06||h<.06||x+w>1.001||y+h>1.001
+    ||validCorners(corners,0)||!Array.isArray(corners)||corners.length!==4
+    ||corners.some(point=>!Array.isArray(point)||point.length!==2
+      ||point.some(value=>!Number.isFinite(value)||value<0||value>1)))return null;
+  const xs=corners.map(([a])=>a),ys=corners.map(([,b])=>b);
+  const left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys);
+  // Require a full local axis, and leave coordinates that might instead be
+  // absolute positions in this box to the ordinary validation/retry path.
+  if(!(left===0&&right===1)&&!(top===0&&bottom===1))return null;
+  if(left>=x&&right<=x+w&&top>=y&&bottom<=y+h)return null;
+  const width=right-left,height=bottom-top;
+  if(w*width<.06||h*height<.06)return null;
+  const local=corners.map(([a,b])=>[(a-left)/width,(b-top)/height]);
+  if(!validCorners(local,0))return null;
+  return {x:x+w*left,y:y+h*top,w:w*width,h:h*height,corners:local};
+}
+
 export const GENERATED_LAYOUT_CANDIDATE_INSTRUCTION = [
   '【格子を避ける候補比較】単一ページの自由配置では格子状を既定で禁止する。幅や高さに差をつけ、全幅コマを混ぜても、全体を水平な段に区切るだけでは格子状。斜め枠・段をまたぐ大コマ・差し込み・開放辺から場面に合う形を使う。利用者が枠を明示した場合はその指定を保持する。',
   '主案が格子状で、同じ台本を安全に描ける別案がある場合は、同じPageCompositionのJSONに layoutCandidates を最大2案添える。各案は {frames:[{x,y,w,h},…],reason:"山場・読順に合う理由"}。主案と同数・同順で全コマを記す。斜めの辺はcorners、差し込みはinsetOfで実際の枠を記述。見せ場の演技と吹き出しに必要な空間を取る。',
   '理由は枠の配置と強調の根拠だけを書く。ページ大の前景人物や別コマの物に触れる演出があるときは、その配置と動作を優先し、候補を添えない。',
+  '斜め枠でcornersを使うとき、x・y・w・hは四頂点をぴったり囲む外接矩形にする。外接矩形内の頂点座標は、横と縦それぞれで最小値0・最大値1を含む。枠の外側の白い溝はこの矩形に含めない。',
   '候補のためにCamera・動作・画風・台詞・コマ数を変えない。広角・望遠・ダッチアングルや動きの軌道に必要な余白、台詞の余白、枠越えの送り側と受け側の辺と通り道を保つ。安全な別案がなければlayoutCandidatesは省略する。',
 ].join('\n');
 

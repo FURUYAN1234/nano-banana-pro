@@ -12,6 +12,9 @@ const hash = value => createHash('sha256').update(JSON.stringify(value)).digest(
 const requireRevision = (project, expected) => {
   if (project.revision !== expected) throw new MangaControlError('REVISION_CONFLICT', `Expected revision ${expected}; current revision is ${project.revision}. Read the project again.`);
 };
+// Reviewer selection can change API costs and is included in approvalHash,
+// but it does not change existing page content or invalidate saved PNGs.
+const contentSettings = ({ repairDecisionModelId: _reviewer, ...settings } = {}) => settings;
 const semanticPlan = project => ({
   brief: project.brief, assetMode: project.assetMode, settings: project.settings, userEditRevision: project.userEditRevision ?? 0,
   castBible: project.castBible, assetSpecs: project.assetSpecs, assetAssignments: project.assetAssignments ?? {},
@@ -36,7 +39,7 @@ export function pageContentHash(snapshot,verifiedExportSha){
  for(const key of ['scenario','originalScenario','finalPrompt','castList','manualTopic','lockedLocation','lockedOutfit','mangaTitle','explanation'])content[key]=state[key]??'';
  for(const key of ['images','referenceAssets'])content[key]=state[key]??[];
  for(const key of ['generatedImage','styleJson','bg360Image','bg360Analysis','bg360ImageParts','bg360CameraWork','bg360CroppedPanels'])content[key]=state[key]??null;
- content.bg360Enabled=state.bg360Enabled??false;content.settings=state.settings??{};
+ content.bg360Enabled=state.bg360Enabled??false;content.settings=contentSettings(state.settings??{});
  if(verifiedExportSha)content.generatedImage={verifiedExportSha};
  content.generationMetadata=pageGenerationMetadata(state);
  return hash(canonical(content));
@@ -164,7 +167,7 @@ export class ProjectStore {
     return this.mutate(projectId, expectedRevision, idempotencyKey, { operation: 'page_update', pageId, settings, panelCount, kind, presentation }, p => {
       const page = p.pages.find(item => item.id === pageId); if (!page) throw new MangaControlError('PAGE_NOT_FOUND', 'Read the project to obtain its page identifier.');
       const previousCount=page.panelCount, previousKind=page.kind;
-      const before=JSON.stringify([page.settings,page.panelCount,page.panelCountMode,page.kind,page.presentation]);
+      const before=JSON.stringify([contentSettings(page.settings),page.panelCount,page.panelCountMode,page.kind,page.presentation]);
       Object.assign(page.settings, settings);
       if (kind !== undefined) page.kind = kind;
       if (panelCount === 'auto') {
@@ -179,7 +182,7 @@ export class ProjectStore {
       if (presentation !== undefined) page.presentation = clone(presentation);
       if(page.kind==='illustration'&&page.panelCount!==1)throw new MangaControlError('ILLUSTRATION_PANEL_COUNT','An illustration cover has one scene; set panelCount=1 explicitly.');
       if(page.presentation.coverLayout==='illustration'&&page.kind!=='illustration'||page.presentation.coverLayout==='hero_top'&&page.kind!=='comic')throw new MangaControlError('PRESENTATION_KIND_MISMATCH','Use illustration presentation for an illustration cover, or hero_top for a comic page.');
-      if(before!==JSON.stringify([page.settings,page.panelCount,page.panelCountMode,page.kind,page.presentation])){
+      if(before!==JSON.stringify([contentSettings(page.settings),page.panelCount,page.panelCountMode,page.kind,page.presentation])){
         for(const affected of p.pages)if(affected.index>=page.index&&affected.snapshot){affected.snapshot.accepted=false;affected.snapshot.finalPrompt='';affected.snapshot.assembly={};}
         if(previousCount!==page.panelCount||previousKind!==page.kind){
           delete page.suppliedScript;
@@ -193,12 +196,12 @@ export class ProjectStore {
     validatePageSettings(settings);
     if (assetMode !== undefined && !['user_supplied', 'ai_generated'].includes(assetMode)) throw new MangaControlError('INVALID_ASSET_MODE', 'Choose user_supplied or ai_generated.');
     return this.mutate(projectId, expectedRevision, idempotencyKey, { operation: 'project_update', name, brief, assetMode, settings }, p => {
-      const previous=JSON.stringify({brief:p.brief,assetMode:p.assetMode,settings:p.settings});
+      const previous=JSON.stringify({brief:p.brief,assetMode:p.assetMode,settings:contentSettings(p.settings)});
       if (name !== undefined) p.name = name;
       if (brief !== undefined) p.brief = brief;
       if (assetMode !== undefined) p.assetMode = assetMode;
       Object.assign(p.settings, settings);
-      if(previous!==JSON.stringify({brief:p.brief,assetMode:p.assetMode,settings:p.settings}))for(const page of p.pages)if(page.snapshot){page.snapshot.accepted=false;page.snapshot.finalPrompt='';page.snapshot.assembly={};}
+      if(previous!==JSON.stringify({brief:p.brief,assetMode:p.assetMode,settings:contentSettings(p.settings)}))for(const page of p.pages)if(page.snapshot){page.snapshot.accepted=false;page.snapshot.finalPrompt='';page.snapshot.assembly={};}
     });
   }
   setPlan({ projectId, expectedRevision, idempotencyKey, outline, detail, castBible, assetSpecs }, {generated=false, engine} = {}) {

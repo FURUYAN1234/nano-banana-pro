@@ -82,7 +82,8 @@ import {
 import { formatImageQualityStopReason, GEMINI_IMAGE_REPAIR_PROMPT_MAX_CHARS, inferImageQualityMode, isMaterialImageQualityIssue, runPageImageQuality } from '../lib/image-quality-failsafe';
 import { getEffectiveEngine } from '../lib/engine-state';
 import { DEFAULT_OPENAI_IMAGE_QUALITY, DEFAULT_OPENAI_IMAGE_SIZE, normalizeOpenAIImageSize, normalizeOpenAIImageQuality, resolveOpenAIImageOption, formatOpenAIImageEngineName, applyOpenAIImageEngineWatermark, selectInitialOpenAIImageQuality, isOpenAIImageVerificationError, OPENAI_IMAGE_VERIFICATION_MESSAGE } from '../lib/openai-image-settings.js';
-import { DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_SCENARIO_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID, OPENAI_SCENARIO_MODEL_OPTIONS, OPENAI_SCENARIO_TEXT_MODEL_IDS, OPENAI_VISION_MODEL_IDS } from '../lib/openai-model-routes.js';
+import { DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_SCENARIO_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID, DEFAULT_OPENAI_STEP4_MODEL_ID, OPENAI_SCENARIO_MODEL_OPTIONS, OPENAI_SCENARIO_TEXT_MODEL_IDS, OPENAI_VISION_MODEL_IDS } from '../lib/openai-model-routes.js';
+import { publicRepairDecision, requestImageRepairDecision } from '../lib/image-repair-decision.js';
 
 import { prepareExperimentalManga, buildExperimentalReviewPrompt, buildScriptRedrawPrompt, reviewExperimentalImage, validateExperimentalReview, experimentalRepairIssues, summarizeExperimentalLayouts } from '../lib/experimental-manga.js';
 import { resolveFinalPromptReviewContract } from '../lib/final-prompt-review-contract.js';
@@ -105,6 +106,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const setPromptModelId = modelId => setPromptModelIdState(
     OPENAI_SCENARIO_TEXT_MODEL_IDS.includes(modelId) ? modelId : DEFAULT_OPENAI_STEP3_MODEL_ID
   );
+  const [repairDecisionModelId, setRepairDecisionModelIdState] = useState(DEFAULT_OPENAI_STEP4_MODEL_ID);
+  const setRepairDecisionModelId = modelId => setRepairDecisionModelIdState(
+    OPENAI_VISION_MODEL_IDS.includes(modelId) ? modelId : DEFAULT_OPENAI_STEP4_MODEL_ID
+  );
   const [openAIImageQuality, setOpenAIImageQualityState] = useState(DEFAULT_OPENAI_IMAGE_QUALITY);
   const [openAIImageSize, setOpenAIImageSizeState] = useState(DEFAULT_OPENAI_IMAGE_SIZE);
   const openAIImageQualityChosen = useRef(false);
@@ -113,6 +118,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const [allowImageQualityRepair, setAllowImageQualityRepair] = useState(true);
   const [imageQualityNeedsRepair, setImageQualityNeedsRepair] = useState(false);
   const qualityRetryAbortRef = useRef(false);
+  const qualitySubmissionRef = useRef(false);
   const stopQualityRetries = () => { qualityRetryAbortRef.current = true; };
   const setOpenAIImageQuality = (value) => {
     openAIImageQualityChosen.current = true;
@@ -433,6 +439,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     analysisModel: isOpenAIEngine ? analysisModelId : undefined,
     scenarioModel: isOpenAIEngine ? scenarioModelId : undefined,
     promptModel: isOpenAIEngine ? promptModelId : undefined,
+    repairDecisionModel: isOpenAIEngine ? repairDecisionModelId : undefined,
     inputMode, colorMode, fullAuto: isFullAutoMode, endless: isEndlessMode, experimental: isExperimentalPage(),
     imageCount: images.length, scenarioLength: scenario.length, promptLength: finalPrompt.length,
   });
@@ -1955,6 +1962,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setShowBubblePeriodsState(DEFAULT_SHOW_BUBBLE_PERIODS);
     resetScenarioModelId();
     setAnalysisModelId(DEFAULT_OPENAI_STEP1_MODEL_ID);
+    setRepairDecisionModelId(DEFAULT_OPENAI_STEP4_MODEL_ID);
     setPromptModelId(DEFAULT_OPENAI_STEP3_MODEL_ID);
     setCastList("");
     setScenario("");
@@ -2646,7 +2654,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       const additionalGeminiReferences = Array.isArray(generationOptions.referenceImages) ? generationOptions.referenceImages : [];
       const currentGeminiImageOptions = {...geminiImageOptions, ...generationOptions.imageOptions};
 
-      const generateImageCandidate = async (prompt, {repair = false, repairSource = null} = {}) => {
+      const generateImageCandidate = async (prompt, {repair = false, repairSource = null,onRequestStart} = {}) => {
         progressPhase = repair ? '修正画像生成' : '画像生成';
         let response;
         let metadataPrompt;
@@ -2687,6 +2695,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
             quality: openAIImageQuality,
             size: openAIImageSize,
             imageInputs: referencePlan.imageInputs,
+            onRequestStart,
           });
         } else {
           const referencePlan = getGeminiPageReferences(generationScenario, {
@@ -2701,7 +2710,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
             dataUrl, ...(referencePlan.referenceProvenance?.[index] || {}),
           }));
           statCallback(`[REF] Gemini入力: ${metadataInputImages.length}枚`);
-          response = await generateImageWithImagen(apiPrompt, statCallback, referencePlan.referenceImages, currentGeminiImageOptions);
+          response = await generateImageWithImagen(apiPrompt, statCallback, referencePlan.referenceImages, {...currentGeminiImageOptions,onRequestStart});
           const dimensions = await inspectImageDimensions(`data:${response.mimeType};base64,${response.base64Img}`);
           response.imageRequest = {...response.imageRequest, ...dimensions};
         }
@@ -2931,7 +2940,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       const repairEnabled = allowImageQualityRepair && !generationOptions.reviewOnly;
       statCallback(generationOptions.reviewOnly
         ? '[QUALITY QA] 表示中の画像を検査します。' : repairEnabled
-        ? '[QUALITY QA] 総合検査1回で問題を確認し、必要な修正をまとめて1回だけ反映します。'
+        ? '[QUALITY QA] 初回の総合検査1回と修正要否判断を分け、確認した修正は1回にまとめます。'
         : '[QUALITY QA] 自動修正OFF：品質検査を行わず、生成画像を表示・保存します。');
 
       const previousExperimental=experimentalPrepared&&generationHistory.find(item=>item.experimentalGroupId===experimentalPrepared.groupId&&item.selected);
@@ -2958,8 +2967,27 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         reviewOnly:Boolean(generationOptions.reviewOnly),
         reviewCandidate: (candidate,prompt,options)=>qualityBudget.run(signal=>
           reviewImageCandidate(candidate,prompt,{...options,signal}),getApiWorkSignal()),
-        generateRepairCandidate: (repairPrompt, sourceCandidate = originalCandidate) => generateImageCandidate(repairPrompt, {
-          repair:true,repairSource:sourceCandidate,
+        decideRepair: allowImageQualityRepair || generationOptions.reviewConcerns?.length ? (candidate, issues) => qualityBudget.run(signal => {
+          progressPhase='修正要否の判断';
+          const bookReferences=(bookPageContextRef.current?.assets || []).filter(asset=>['character_sheet','prop'].includes(asset.role))
+            .map(asset=>({...asset,label:asset.label||asset.slotId}));
+          return requestImageRepairDecision({
+            candidate, scenario:generationScenario, castList, panelCount:pageContract.count,
+            issues, concerns:generationOptions.reviewConcerns, observedFrames:candidate.experimentalReview?.observedFrames,
+            panelEvidence:candidate.experimentalReview?.evidence, fourPanel:qualityMode==='four-panel',
+            provider:isOpenAIEngine?'openai':'gemini', modelId:repairDecisionModelId, signal,
+            references:[...bookReferences, ...(bookPageContextRef.current?.continuityReferences || []).map(reference=>({
+              label:'approved previous page',dataUrl:reference.imageUrl,
+            })), ...images.map((dataUrl,index) => ({label:`character reference ${index+1}`,dataUrl}))],
+            request:(prompt,parts,system,options)=>callAI(prompt,parts,system,
+              message=>statCallback(`[STEP4 修正判断] ${message}`),options),
+          }).then(decision=>{
+            if(decision) statCallback(`[STEP4 修正判断] ${decision.status} / 要求 ${decision.requestedModel} / 応答 ${decision.responseModel||'未報告'}`);
+            return decision;
+          });
+        }, getApiWorkSignal()) : undefined,
+        generateRepairCandidate: (repairPrompt, sourceCandidate = originalCandidate,onRequestStart) => generateImageCandidate(repairPrompt, {
+          repair:true,repairSource:sourceCandidate,onRequestStart,
         }),
         repairSourceMode: 'source-image',
         repairPromptMaxChars: isOpenAIEngine ? getOpenAIPromptBodyBudget(repairReferencePlan) : GEMINI_IMAGE_REPAIR_PROMPT_MAX_CHARS,
@@ -2980,6 +3008,9 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       void recordImageQualityReview(qualityOutcome,{finalPrompt:currentPrompt,
         observations:experimentalPrepared?originalCandidate.experimentalReview?.unboundObservations||originalCandidate.experimentalReview?.evidence||[]
           :qualityOutcome.originalReview.bubbleInventory||qualityOutcome.originalReview.observations||[]});
+      for(const decision of [qualityOutcome.repairDecision,qualityOutcome.repairVerification]) {
+        if(decision) void recordDiagnostic('image.repair_decision',publicRepairDecision(decision));
+      }
       const qualityResult = qualityOutcome.finalReview;
       if(qualityOutcome.stopReason==='non_comic_output'){
         rejectNonComicOutput(finalImageStr,qualityResult);
@@ -3059,8 +3090,14 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       const acceptedImageStr = `data:${generatedMimeType};base64,${qualityOutcome.candidate.base64Img}`;
       setGeneratedImage(acceptedImageStr);
       const timestamp = Date.now();
+      const qualityRecord = (decision, verification) => ({
+        ...(decision ? {repairDecision:publicRepairDecision(decision)} : {}),
+        ...(verification ? {repairVerification:publicRepairDecision(verification)} : {}),
+      });
+      const qualityReview=qualityRecord(qualityOutcome.repairDecision,qualityOutcome.repairVerification);
       const acceptedHistoryItem = {
         id: timestamp, img: acceptedImageStr,
+        qualityReview,
         ...(experimentalPrepared?{experimentalPlan:experimentalPrepared.plan,experimentalGroupId:experimentalPrepared.groupId,
           experimentalReview:qualityOutcome.candidate.experimentalReview,qualityIssues:qualityResult.issues}:{}),
         modelId: qualityOutcome.candidate.modelId,
@@ -3068,7 +3105,11 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         generatedAt: qualityOutcome.candidate.generatedAt || new Date(timestamp).toISOString(),
         originalImage: qualityOutcome.candidate.originalImage,
         pageLayout: qualityOutcome.candidate.pageLayout,
-        metadataContext: qualityOutcome.candidate.metadataContext,
+        metadataContext: {...qualityOutcome.candidate.metadataContext,
+          settings:{...qualityOutcome.candidate.metadataContext?.settings,...(qualityOutcome.repairDecision?{
+            repair_decision:qualityReview.repairDecision,
+            ...(qualityReview.repairVerification?{repair_verification:qualityReview.repairVerification}:{}),
+          }:{})}},
         workflowSource: qualityOutcome.candidate.workflowSource,
         ...(!isOpenAIEngine && qualityResult?.requestFailed ? {reviewRequestFailed:true} : {}),
         fallbackOccurred: Boolean(qualityOutcome.candidate.modelId
@@ -3077,6 +3118,15 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         qualityPass: qualityResult?.pass === true, selected: true,
       };
       setGenerationHistory(prev => {
+        const rejectedRepair=qualityOutcome.candidates?.find(item=>item.attempt>1&&item.candidate!==qualityOutcome.candidate);
+        if(rejectedRepair) {
+          const {candidate}=rejectedRepair;
+          const rejectedImage=`data:${candidate.mimeType || 'image/png'};base64,${candidate.base64Img}`;
+          if(rejectedImage!==acceptedImageStr) prev=addGenerationHistoryItem(prev,{
+            id:timestamp-2,img:rejectedImage,modelId:candidate.modelId,mimeType:candidate.mimeType,generatedAt:candidate.generatedAt,
+            selected:false,qualityPass:false,qualityReview,metadataContext:candidate.metadataContext,
+          },{removeImages:new Set([rejectedImage])});
+        }
         if(experimentalPrepared) {
           let retained=prev.filter(item=>item.img!==finalImageStr).map(item=>item.experimentalGroupId===experimentalPrepared.groupId?{...item,selected:false,
             ...(item.img===previousExperimental?.img?{experimentalReview:originalExperimental.review,qualityPass:originalExperimental.review?.status==='pass'}:{})}:item);
@@ -3377,11 +3427,17 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   };
 
   const regenerateImage = async (skipGuard = false, overridePrompt = null, generationOptions = {}) => {
+    if(qualitySubmissionRef.current) return false;
+    qualitySubmissionRef.current=true;
     setPolicyPromptHistory([]);
-    return generateImageOnce(skipGuard, overridePrompt, {
-      ...generationOptions,
-      suppressPolicyChoice: false,
-    });
+    try {
+      return await generateImageOnce(skipGuard, overridePrompt, {
+        ...generationOptions,
+        suppressPolicyChoice: false,
+      });
+    } finally {
+      qualitySubmissionRef.current=false;
+    }
   };
 
   // --- [v2.44] コンテンツポリシー救済: 2段階置換方式 + 進捗表示 ---
@@ -3896,6 +3952,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     if (settings.analysisModelId) setAnalysisModelId(settings.analysisModelId);
     if (settings.scenarioModelId) setScenarioModelId(settings.scenarioModelId);
     if (settings.promptModelId) setPromptModelId(settings.promptModelId);
+    setRepairDecisionModelId(restoreNormal ? snapshot?.settings?.repairDecisionModelId ?? settings.repairDecisionModelId : settings.repairDecisionModelId);
     if (settings.openAIImageQuality) setOpenAIImageQuality(settings.openAIImageQuality);
     if (settings.openAIImageSize) setOpenAIImageSize(settings.openAIImageSize);
     setCustomLocation(settings.customLocation || ''); setCustomOutfit(settings.customOutfit || '');
@@ -3946,7 +4003,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       settings: { colorMode, showTitle, showWatermarks, showBubblePeriods, mosaicCopyrightedCharacters, allowImageQualityRepair,
         ...(watermarkOverrides.left === undefined ? {} : { watermarkLeft: watermarkOverrides.left }),
         ...(watermarkOverrides.right === undefined ? {} : { watermarkRight: watermarkOverrides.right }),
-        analysisModelId, scenarioModelId, promptModelId, openAIImageQuality, openAIImageSize, punchlineType,
+        analysisModelId, scenarioModelId, promptModelId, repairDecisionModelId, openAIImageQuality, openAIImageSize, punchlineType,
         geminiImageSize:geminiImageOptions.imageSize,
         enhanceExpressions, enhanceBodyLang, enhanceEffects, enhanceBackgrounds, enhanceCameraWork, enhanceDialogue, enhanceGag,
         engine:effectiveEngine,useBackground360:bg360Enabled,backgroundSimplification:hasMangaBackgroundSimplification(finalPrompt),
@@ -4035,9 +4092,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     promptAssemblyRunRef.completedScenario=scenario;
     return prompt;
   };
-  const reviewMcpBookPage = async ({ project, page, snapshot, expectedScenario, assets, continuityReferences }, previousPage) => {
+  const reviewMcpBookPage = async ({ project, page, snapshot, expectedScenario, assets, continuityReferences, reviewConcerns }, previousPage) => {
     if (!apiKey) throw Object.assign(new Error('Connect an API in the normal application UI first.'), { code: 'API_CONNECTION_REQUIRED' });
-    if (project.settings.engine && project.settings.engine !== effectiveEngine) {
+    const settings=validatePageSettings({...project.settings,...page.settings});
+    if (settings.engine && settings.engine !== effectiveEngine) {
       throw Object.assign(new Error('Connect the requested provider first.'), { code: 'ENGINE_CONNECTION_REQUIRED' });
     }
     const image = snapshot.generatedImage.match(/^data:(image\/[^;]+);base64,([\s\S]+)$/);
@@ -4079,7 +4137,34 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           comparisons.push({ ...confirmed, model: response.model ?? null,
             ...(batches.length > 1 ? { previousPageIncluded: Boolean(batch.previous), referenceCount: batch.references.length } : {}) });
         }
-        return { ...combineSavedReviews(comparisons), imageSha256:await getImageContentHash(snapshot.generatedImage), model:comparisons[0].model,
+        let combined = combineSavedReviews(comparisons);
+        const attachedConcerns=reviewConcerns || [];
+        if(settings.allowImageQualityRepair || attachedConcerns.length) {
+          const defects=combined.findings.filter(finding=>finding.status==='defect').map(finding=>({
+            type:'saved_page_finding',panel:finding.panel,subject:finding.expected,reason:finding.evidence,
+          })).filter((item,index,all)=>all.findIndex(other=>other.panel===item.panel&&other.reason===item.reason)===index);
+          const decision=await requestImageRepairDecision({
+            candidate:{mimeType:image[1],base64Img:image[2]},scenario:expectedScenario,castList:project.castBible,
+            panelCount:page.panelCount ?? 1, issues:defects, concerns:attachedConcerns,
+            observedFrames:comparisons[0].panelEvidence, panelEvidence:comparisons[0].panelEvidence,
+            references:[...references.map(asset=>({...asset,label:asset.asset?.label ?? asset.asset?.name ?? asset.slotId})),
+              ...(previousImage?[{label:'approved previous page',dataUrl:previousImage}]:[])],
+            fourPanel:page.panelCount===4&&page.kind!=='experimental-manga',provider:gemini?'gemini':'openai',
+            modelId:settings.repairDecisionModelId ?? DEFAULT_OPENAI_STEP4_MODEL_ID,signal,
+            request:(prompt,parts,system,options)=>callAI(prompt,parts,system,setAssembleThought,options),
+          });
+          if(decision) {
+            const findings=[...combined.findings.filter(finding=>finding.status!=='defect'),...decision.decisions
+              .filter(item=>item.decision!=='keep')
+              .map(item=>({status:item.decision==='repair'?'defect':'unverified',panel:item.panel,
+                evidence:item.evidence||item.reason,expected:item.subject}))];
+            const status=findings.some(item=>item.status==='defect')?'defect'
+              :findings.length||decision.status==='unverified'?'unverified':'pass';
+            combined={...combined,findings,status,repairDecision:publicRepairDecision(decision)};
+            void recordDiagnostic('image.repair_decision',publicRepairDecision(decision));
+          }
+        }
+        return { ...combined, imageSha256:await getImageContentHash(snapshot.generatedImage), model:comparisons[0].model,
           ...(frameEvidence.length ? {frameEvidence:frameEvidence.map(({direction,rules,interrupted,crop})=>({direction,rules,interrupted,crop}))} : {})};
       }, getApiWorkSignal());
     } finally {
@@ -4168,11 +4253,30 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     && generationHistory.find(item => item.img === generatedImage && item.selected
       && item.workflowSource?.finalPrompt === finalPrompt
       && item.workflowSource?.promptAssemblyRun === promptAssemblyRunRef.completedRun
-      && (item.reviewRequestFailed || item.qualityIssues?.some(issue => issue.subject === 'image quality review')
+      && (item.reviewRequestFailed || item.qualityReview?.repairDecision?.status === 'unverified'
+        || item.qualityReview?.repairVerification?.status === 'unverified'
+        || item.qualityIssues?.some(issue => issue.subject === 'image quality review')
         || ['fail', 'unverified', 'warning'].includes(item.experimentalReview?.status)));
   const retryImageReview = failedImageReview
     ? () => regenerateImage(false, null, {reviewExisting:true, reviewOnly:true})
     : undefined;
+  const reviewImageConcern = ({panel,subject,reason}) => {
+    if(isApiProcessing || !generatedImage || !finalPrompt || !Number.isInteger(panel) || panel<0 || panel>8
+      || typeof reason!=='string' || !reason.trim()) return false;
+    const current=generationHistory.find(item=>item.img===generatedImage&&item.selected);
+    if(!current || current.workflowSource?.finalPrompt!==finalPrompt
+      || current.workflowSource?.promptAssemblyRun!==promptAssemblyRunRef.completedRun) {
+      showStatus('表示中の原稿に対応する台本と描画指示を復元してから査読してください。');
+      return false;
+    }
+    const count=current.metadataContext?.settings?.panel_count ?? (isExperimentalPage()?promptAssemblyRunRef.experimentalPrepared?.plan?.count:4);
+    if(Number.isInteger(count)&&panel>count) {
+      showStatus(`コマ番号は0（ページ全体）から${count}までを指定してください。`);
+      return false;
+    }
+    return regenerateImage(false,null,{reviewExisting:true,reviewOnly:true,
+      reviewConcerns:[{panel,subject,reason:reason.trim()}]});
+  };
 
   // --- Return all 113 variables needed by JSX ---
   return {
@@ -4285,6 +4389,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     geminiImageOptions,
     changeGeminiImageOption,
     retryImageReview,
+    reviewImageConcern,
     getGeminiReferenceItems: () => {
       const plan = getGeminiPageReferences(scenario, {prepared:promptAssemblyRunRef.experimentalPrepared});
       return plan.referenceImages.map((dataUrl,index) => ({
@@ -4341,6 +4446,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     analysisModelId,
     scenarioModelId,
     promptModelId,
+    repairDecisionModelId,
     selectedEngine,
     setBg360Enabled,
     setCastList,
@@ -4382,6 +4488,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setAnalysisModelId,
     setScenarioModelId,
     setPromptModelId,
+    setRepairDecisionModelId,
     setShowModal,
     setShowOpenAIKeyModal,
     setStyleJson,

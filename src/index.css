@@ -829,7 +829,7 @@ body {
 @media (max-width:420px) { .workflow-progress-tools { gap:12px; width:100%; } .diagnostic-header, .diagnostic-content { padding:10px; } }
 .model-selection-panel { padding:16px; border:1px solid #334155; border-radius:12px; background:#0f1115; }
 .model-selection-panel h2 { margin:0 0 12px; color:#e0f2fe; font-size:14px; font-weight:700; }
-.model-selection-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.model-selection-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .model-selection-card { min-width:0; }
 .model-selection-card label { display:block; margin-bottom:6px; color:#bae6fd; font-size:12px; font-weight:700; }
 .model-selection-card select { width:100%; }

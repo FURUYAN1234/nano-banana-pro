@@ -58,6 +58,9 @@ export const getEngineDisplayName = () => {
 export const callAI = async (prompt, images = null, systemInstruction = null, onThinkingUpdate, options = {}) => {
     let result;
     const effectiveEngine = getActiveEngine();
+    if (options.expectedProvider && options.expectedProvider !== effectiveEngine) {
+        throw Object.assign(new Error('選択中のAPI接続が変わりました。'), {code:'ENGINE_CONNECTION_REQUIRED'});
+    }
     if (effectiveEngine === 'openai') {
         result = await callOpenAIText(prompt, images, systemInstruction, onThinkingUpdate, options);
     } else {

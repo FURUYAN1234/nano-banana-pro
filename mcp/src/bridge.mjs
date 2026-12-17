@@ -5,6 +5,7 @@ import path from 'node:path';
 import { MangaControlError, assertNoSecrets } from '../../src/lib/mcp/contract.js';
 import { readRuntimeBuild } from './runtime-build.mjs';
 import {ASSET_REFS_FEATURE} from './asset-transfer.mjs';
+import {REPAIR_DECISION_REVIEW_FEATURE} from './jobs.mjs';
 import {createManualLayeredExports} from './manual-layered-export.mjs';
 
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.pdf': 'application/pdf' };
@@ -71,7 +72,8 @@ export async function startBridge({ store, jobs, appRoot, distDirectory, port = 
         if (pairingRequest && req.method === 'POST') {
           if (!(await readRuntimeBuild(appRoot, distDirectory)).current) throw new MangaControlError('APP_BUILD_STALE', 'Rebuild the current source with npm run mcp:build; stale UI runtimes are not accepted.');
           if (body.contractVersion !== 1 || typeof body.clientId !== 'string' || !Array.isArray(body.operations) || body.operations.some(x => typeof x !== 'string')) throw new MangaControlError('CONTRACT_MISMATCH', 'The connected application has an incompatible bridge contract.');
-          const features=Array.isArray(body.features)&&body.features.includes(ASSET_REFS_FEATURE)?[ASSET_REFS_FEATURE]:[];
+          const features = [ASSET_REFS_FEATURE, REPAIR_DECISION_REVIEW_FEATURE]
+            .filter(feature => Array.isArray(body.features) && body.features.includes(feature));
           if (offeredPairing !== pairing || offeredPairing.expiresAt < Date.now()) throw new MangaControlError('PAIRING_REQUIRED', 'Obtain a fresh connection URL through manga_connection.');
           await jobs.connect(body.clientId, body.operations,features, {replaceIdleClientId:offeredPairing.replaceIdleClientId});
           session = { token: secret(), clientId: body.clientId,features, expiresAt: Date.now() + 8 * 60 * 60 * 1000 };

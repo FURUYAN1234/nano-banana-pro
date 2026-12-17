@@ -33,6 +33,7 @@ export function buildBookFinalReviewPrompt({ page, displayPageNumber, scenario, 
     SCRIPTED_CAMERA_AND_MOTION_QA,
     'For an explicitly requested camera or motion effect, report a visible mismatch as defect and a missing observation as unverified in findings. State which panel and compare visible cues to that panel’s requirement. Leave unspecified effects out of findings.',
     'Report material defects, or uncertainty that prevents checking a required story detail. Normal occlusion, stylization and decorative variation need no finding. A defect must identify the current panel (0 for a page-wide element or illustration), a specific visible cue and the expected condition. An uncertainty must identify what could not be checked. Use concise Japanese evidence, and return just JSON: {"checked":true,"findings":[{"status":"defect|unverified","panel":0,"evidence":"visible cue or uncertainty","expected":"applicable requirement"}]}. Use an empty findings array if the page passes.',
+    'Separately report panelEvidence, even when findings is empty. For each physical manga panel list {panel, bounds:[left,top,width,height] in full-page fractions or null, bodyCount, story, anatomy}. Use actual frame bounds in physical reading order. In story name independently visible real-world items, types or small reappearances. In anatomy describe overlapping bodies or contact with handheld objects, or say that there is no overlap if clear. Leave unidentified visual details uncertain.',
     'Read visual storytelling in a static panel using its visible cues. Overlaid silhouettes, motion lines and successive positions can communicate time, movement or a reflection. If the required effect is legible, do not demand direct proof of elapsed time or an exact decorative silhouette. A missing cue that changes the story remains a finding.',
     gemini ? GEMINI_SAVED_BOOK_EVIDENCE : '',
     frameDetails,
@@ -55,6 +56,13 @@ export function parseBookFinalReview(text, panelCount, roomReveals = []) {
   const issues = findings.findings.map(({ status, panel, evidence, expected }) => ({
       status, panel, evidence: evidence.trim().slice(0, 600), expected: expected.trim().slice(0, 600),
   }));
+  const panelEvidence = Array.isArray(findings.panelEvidence) ? findings.panelEvidence.filter(entry=>
+    Number.isInteger(entry?.panel) && entry.panel>=1 && entry.panel<=panelCount).map(({panel,bounds,bodyCount,story,anatomy})=>({
+    panel,bodyCount:Number.isInteger(bodyCount)&&bodyCount>=0?bodyCount:0,
+    ...(typeof story==='string'?{story:story.slice(0,400)}:{}),...(typeof anatomy==='string'?{anatomy:anatomy.slice(0,400)}:{}),
+    ...(Array.isArray(bounds)&&bounds.length===4&&bounds.every(value=>typeof value==='number'&&value>=0&&value<=1)
+      && bounds[2]>0 && bounds[3]>0 && bounds[0]+bounds[2]<=1.001 && bounds[1]+bounds[3]<=1.001 ? {bounds} : {}),
+  })) : [];
   const roomObservations = [];
   if (roomReveals.length) {
     if (!Array.isArray(findings.roomObservations) || findings.roomObservations.length !== roomReveals.length) {
@@ -74,6 +82,7 @@ export function parseBookFinalReview(text, panelCount, roomReveals = []) {
   return {
     status: issues.some(entry => entry.status === 'defect') ? 'defect' : issues.length ? 'unverified' : 'pass',
     findings: issues,
+    ...(panelEvidence.length?{panelEvidence}:{}),
     ...(roomObservations.length ? {roomObservations} : {}),
   };
 }

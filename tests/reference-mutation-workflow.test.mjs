@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {reconcileReferenceCast, remapReferenceNumbers, mergeReferenceAnalysis, buildRecognitionEditorText, buildWebReferencePlan, editReferenceAsset, parseCharacterEditorText, getReferenceCharacterRequirement} from '../src/lib/reference-assets.js';
-import {DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID} from '../src/lib/openai-model-routes.js';
+import {DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID, DEFAULT_OPENAI_STEP4_MODEL_ID} from '../src/lib/openai-model-routes.js';
 import {DEFAULT_SHOW_BUBBLE_PERIODS} from '../src/lib/bubble-text.js';
 import {DEFAULT_GEMINI_IMAGE_OPTIONS} from '../src/lib/gemini-image-settings.js';
 import {getWorkflowStep} from '../src/lib/generation-history.js';
@@ -15,7 +15,7 @@ function workflow() {
   const b = {image:'b',analysisCompleted:true,items:[{kind:'prop',name:'box',description:'User box'}]};
   const state = {castList:'## A\nFront view',images:['a','b'],scenario:'old scenario',finalPrompt:'old prompt',manualTopic:'画像2を使う。画像3を舞台にする。',bg360Image:'panorama',isAnalyzing:true,is360Analyzing:true};
   const ctx = { DEFAULT_SHOW_BUBBLE_PERIODS, DEFAULT_GEMINI_IMAGE_OPTIONS, geminiPageModeRef:{current:false},
-    promptAssemblyRunRef:{current:0}, DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID,
+    promptAssemblyRunRef:{current:0}, DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID, DEFAULT_OPENAI_STEP4_MODEL_ID,
     DEFAULT_CATEGORIES:[], reconcileReferenceCast,remapReferenceNumbers,editReferenceAsset,parseCharacterEditorText,castNameBaselineRef:{current:state.castList},finishScenarioTiming:()=>{},cancelApiWork:()=>{state.cancelled=true;},
     invalidatePromptAssembly:()=>{},showStatus:()=>{},resetScenarioModelId:()=>{},readWatermarkPreference:()=>false,
     readWatermarkTextPreference:()=>({}),setWatermarkOverrides(){},
@@ -145,10 +145,12 @@ test('actual name edit handlers keep drafts out of prose and leave completed out
 
 for(const action of ['partialReset','step1Reset','hardReset']) test(`${action} releases recognition state and synchronous guard, rejecting obsolete completion`,()=>{
   const {state,ctx}=workflow(); const oldEpoch=ctx.scenarioRunEpochRef.current;
+  state.repairDecisionModelId='gpt-6-luna';
   ctx[action]();
   assert.equal(state.isAnalyzing,false); assert.equal(state.is360Analyzing,false); assert.equal(ctx.isAnalyzingRef.current,false);
   assert.ok(ctx.scenarioRunEpochRef.current>oldEpoch); assert.equal(state.cancelled,true);
   assert.equal(ctx.isFullAutoModeRef.current,false); assert.equal(ctx.isEndlessModeRef.current,false);
+  assert.equal(state.repairDecisionModelId,action==='hardReset'?DEFAULT_OPENAI_STEP4_MODEL_ID:'gpt-6-luna');
   if(action==='partialReset') {assert.equal(state.bg360Image,'panorama'); assert.equal(ctx.bg360EnabledRef.current,true); assert.equal(ctx.imagesRef.current.length,2);}
   else {assert.equal(ctx.imagesRef.current.length,0); assert.equal(ctx.bg360ImageRef.current,null);}
 });

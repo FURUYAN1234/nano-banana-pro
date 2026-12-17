@@ -8,7 +8,7 @@ import { verifyProductionRuntime } from './runtime-build.mjs';
 import { createHash } from 'node:crypto';
 import { ProjectStore, approvalHash } from './store.mjs';
 import { acquireWorkspaceLease } from './workspace-lease.mjs';
-import { JobQueue } from './jobs.mjs';
+import { JobQueue, REPAIR_DECISION_REVIEW_FEATURE } from './jobs.mjs';
 import { startBridge } from './bridge.mjs';
 import { MCP_CONTRACT_VERSION, MCP_OPERATION_COVERAGE, MCP_STATE_EDIT_ACTIONS, PAGE_SETTING_TYPES, assertNoSecrets, MangaControlError } from '../../src/lib/mcp/contract.js';
 import { readMcpSaveStatus } from './save-status.mjs';
@@ -53,10 +53,11 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
       operations: MCP_OPERATION_COVERAGE, settings: PAGE_SETTING_TYPES, settingChoices: getMcpSettingCatalog(),
       stateEditActions:MCP_STATE_EDIT_ACTIONS, diagnostics:{read:'manga_run(read_state, input:{includeDiagnostics:true})',failedJob:'manga_job_get.error.failureContext',scope:'this-browser-origin',bounded:true},
       historyAccess:{read:'manga_snapshot',select:'manga_edit(history_select)',clear:'manga_edit(history_clear, confirm:true)'},
+      jobHistory:{list:'manga_job_list',detail:'manga_job_get',maxPageSize:100,pagination:'Pass nextCursor as cursor to read older jobs with the same project filter.'},
       advancedEdits:{inspect:'panel_inspect',inspectMethods:['local','manual','vision'],generate:'panel_generate',adopt:'panel_adopt',discard:'panel_discard',modes:['style','free'],regions:'Start with local inspection. For needsOutline, use manual native page outline/exclusions or request a paid vision inspection. Send the selected panelIndex and its x/y/width/height to panel_generate; the application retains the inspected shape and inset mask.'},
       exports:{statusTool:'manga_save_status',automatic:Boolean(jobs),method:'mcp_server_filesystem',browserDownloadPermission:'unknown_and_independent',finishedPages:'PNG + same-stem JSON + portable asset folder and project manifest',text:'manga_snapshot provides the editable final prompt, scenario and explanation for copy/TXT equivalents; image metadata is retained on generation history items'},
       manualBoundaries:{providerCredentials:'normal application UI only',microphone:'AI client transcript -> typed topic edit; no remote microphone control',legacyNormalization:'retained four-panel artifacts only; never reshape a native page'},
-      connection: { status: client ? 'connected' : 'not_connected', browserBridge: bridge ? 'enabled' : 'start_server_with_--bridge', operations: client?.operations ?? [], availableFeatures:['asset-refs-v1'], negotiatedFeatures:client?.features??[] },
+      connection: { status: client ? 'connected' : 'not_connected', browserBridge: bridge ? 'enabled' : 'start_server_with_--bridge', operations: client?.operations ?? [], availableFeatures:['asset-refs-v1', REPAIR_DECISION_REVIEW_FEATURE], negotiatedFeatures:client?.features??[] },
       approval: 'request does not approve; record_user_response requires an explicit decision and exact current plan hash/revision',
       credentials: 'Only the normal application accepts session-only provider keys. Never pass keys through MCP.',
     };
@@ -175,9 +176,9 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
       const job=await jobs.submit({projectId:project.id,expectedRevision:a.expectedRevision??project.revision,idempotencyKey:`start-${key}`,operation:a.phase==='render'?'render_book':'plan_story',input:a.phase==='render'?{}:{phase:a.phase}});
       return {projectId:project.id,job};
     },false,{openWorld:true});
-    register('manga_run', 'Queue an application operation and return its job ID. The paired application must advertise the operation. review_saved_pages takes input.pageIds and reviews saved images without generating.', z.object({ ...mutation, pageId: id.optional(), operation: z.enum(['read_state', 'apply_page', 'plan_story', 'recognition', 'scenario', 'enhance', 'prompt', 'image', 'image_edit', 'generate_assets', 'render_book', 'review_saved_pages']), input: z.record(z.string(), z.unknown()).optional() }).strict(), a => jobs.submit(a),false,{openWorld:true});
+    register('manga_run', 'Queue an application operation and return its job ID. The paired application must advertise the operation. review_saved_pages reviews the saved images in input.pageIds without generating. It accepts optional input.reviewConcerns entries with pageId, panel (1–8), subject and reason for supported browsers.', z.object({ ...mutation, pageId: id.optional(), operation: z.enum(['read_state', 'apply_page', 'plan_story', 'recognition', 'scenario', 'enhance', 'prompt', 'image', 'image_edit', 'generate_assets', 'render_book', 'review_saved_pages']), input: z.record(z.string(), z.unknown()).optional() }).strict(), a => jobs.submit(a),false,{openWorld:true});
     register('manga_job_get', 'Read asynchronous job status. Failed, cancelled or unknown completion is never success.', z.object({ jobId: id }).strict(), a => jobs.summary(jobs.get(a.jobId)), true);
-    register('manga_job_list', 'List recent jobs with bounded status summaries.', z.object({ projectId: id.optional(), limit: z.number().int().min(1).max(100).default(20) }).strict(), a => ({ items: [...jobs.jobs.values()].filter(j => !a.projectId || j.projectId === a.projectId).slice(-a.limit).map(j => jobs.summary(j)) }), true);
+    register('manga_job_list', 'List job statuses, oldest to newest within the latest page. Pass nextCursor as cursor with the same project filter to read older pages; null means the beginning of the history. Use manga_job_get for results and diagnostic details.', z.object({ projectId: id.optional(), limit: z.number().int().min(1).max(100).default(20), cursor: id.optional() }).strict(), a => jobs.list(a), true);
     register('manga_job_cancel', 'Cancel queued work or request the existing application stop boundary for active work, retaining partial state.', z.object({ jobId: id }).strict(), a => jobs.cancel(a.jobId));
     register('manga_job_resume', 'Resolve a stopped job. use_retained_result verifies a successful read_state recovery; abandon preserves partial data and submits nothing. retry creates a new job; retryUnknown must be explicit after inspecting an unknown paid outcome.', z.object({
       jobId: id, resolution: z.enum(['retry', 'use_retained_result', 'abandon']), recoveryJobId: id.optional(),

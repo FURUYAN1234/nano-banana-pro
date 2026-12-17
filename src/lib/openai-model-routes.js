@@ -9,6 +9,7 @@ export const OPENAI_TEXT_MODEL_IDS = OPENAI_VISION_MODEL_IDS.filter(id => !manua
 
 export const DEFAULT_OPENAI_STEP1_MODEL_ID = 'gpt-6-luna';
 export const DEFAULT_OPENAI_STEP3_MODEL_ID = 'gpt-6-luna';
+export const DEFAULT_OPENAI_STEP4_MODEL_ID = 'gpt-6.3-astra';
 export const resolveDefaultOpenAIScenarioModelId = () => 'gpt-6-luna';
 
 export const DEFAULT_OPENAI_SCENARIO_MODEL_ID = resolveDefaultOpenAIScenarioModelId();

@@ -368,6 +368,14 @@ export async function generateScenario({
   onProgress,
   onCameraProgress
 }) {
+  const workSignal = getApiWorkSignal();
+  throwIfApiWorkCancelled(workSignal);
+  const request = async (prompt, images, system, progress, options = {}) => {
+    throwIfApiWorkCancelled(workSignal);
+    const result=await callAI(prompt,images,system,progress,{...options,signal:workSignal});
+    throwIfApiWorkCancelled(workSignal);
+    return result;
+  };
   if (fixedPanelCount != null && (!autoSelectPanelCount || ![4, 5, 6, 7, 8].includes(fixedPanelCount))) {
     throw new RangeError('全自動の指定コマ数は4〜8の整数を選んでください。');
   }
@@ -403,7 +411,6 @@ export async function generateScenario({
     const urls = manualTopic.match(urlRegex);
     if (urls && urls.length > 0) {
       onProgress(`手動入力内にURLを検出: ${urls[0]}\n> プロキシ経由でコンテンツを取得中...`);
-      const workSignal = getApiWorkSignal();
       try {
         const response = await fetch(`https://api.codetabs.com/v1/proxy/?quest=${encodeURIComponent(urls[0])}`, { signal: workSignal });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
@@ -532,7 +539,7 @@ export async function generateScenario({
           contentPrompt += '\n\n出力は次のスキーマに合うJSONオブジェクト一つ。台詞・Camera・BalloonLayoutは各欄の原稿内に入れる。\n'
             + JSON.stringify(geminiFixedSchema);
         }
-        const response = await callAI(contentPrompt, [], scenarioCastContext, onProgress, {
+        const response = await request(contentPrompt, [], scenarioCastContext, onProgress, {
           timeoutMs: STEP2_TEXT_TIMEOUT_MS,
           modelRoute: 'scenario',
           scenarioModelId,
@@ -612,6 +619,7 @@ export async function generateScenario({
         : ''
     ].filter(Boolean).join('\n\n'),
     onRetry: (retry) => onProgress(formatScenarioRetryProgress(retry)),
+    signal: workSignal,
     fatalValidationCodes: ['AUTO_PANEL_CHOICE', 'PANEL_STRUCTURE_CONTRACT', 'PAGE_COMPOSITION_CONTRACT', 'CAMERA_CONTRACT', 'STYLE_CONTRACT', ...(isDocumentaryEnding(activePunchlineType)
       ? ['DOCUMENTARY_SOURCE_FIDELITY'] : [])],
     maxAttempts: 3
@@ -654,13 +662,13 @@ export async function generateScenario({
     mosaicCopyrightedCharacters,
     punchlineType: resolvedEndingType,
     userTopic: inputMode === 'manual' ? manualTopic : '',
-    requestReview: (prompt) => callAI(prompt, [], scenarioCastContext, onProgress, {
+    requestReview: (prompt) => request(prompt, [], scenarioCastContext, onProgress, {
       timeoutMs: STEP2_TEXT_TIMEOUT_MS,
       modelRoute: 'scenario',
       scenarioModelId,
       useWebSearch: false
     }),
-    requestRepair: (prompt) => callAI(prompt, [], scenarioCastContext, onProgress, {
+    requestRepair: (prompt) => request(prompt, [], scenarioCastContext, onProgress, {
       timeoutMs: STEP2_TEXT_TIMEOUT_MS,
       modelRoute: 'scenario',
       scenarioModelId,
@@ -715,6 +723,7 @@ export async function generateScenario({
     },
     onProgress
   });
+  throwIfApiWorkCancelled(workSignal);
   parsedData = { ...parsedData, scenario: payoffGate.scenario };
   assertScenarioPanelStructure(parsedData.scenario, { scenarioMode });
   if (panelCountDecision && getScenarioPanelBlocks(parsedData.scenario).length !== panelCountDecision.panelCount) {
@@ -758,7 +767,7 @@ ${parsedData.scenario}
 **必ず以下のJSON形式のみで出力してください。それ以外のテキストは一切不要です。**
 ${JSON.stringify({ panels: Array.from({ length: panelCount }, (_, index) => ({ panel: index + 1, camera: 'ショットタイプ', yaw: 0, pitch: 0, fov: 90, reasoning: 'この方角を選んだ理由' })) })}`;
 
-      const cameraWorkResult = await callAI(cameraWorkPrompt, [bg360ImageParts], null, onCameraProgress);
+      const cameraWorkResult = await request(cameraWorkPrompt, [bg360ImageParts], null, onCameraProgress);
       const cwJsonStr = cameraWorkResult.text.match(/\{[\s\S]*\}/)?.[0];
       if (cwJsonStr) {
         const candidateCameraWork = JSON.parse(cwJsonStr);
@@ -778,11 +787,13 @@ ${JSON.stringify({ panels: Array.from({ length: panelCount }, (_, index) => ({ p
         }
       }
     } catch (cwErr) {
+      throwIfApiWorkCancelled(workSignal);
       console.warn('[360° Camera AI] Camera work design failed:', cwErr);
       onCameraProgress(`⚠️ [Camera AI] カメラワーク設計に失敗しました: ${cwErr.message}`);
     }
   }
 
+  throwIfApiWorkCancelled(workSignal);
   return {
     topic: parsedData.topic,
     logline: parsedData.logline,

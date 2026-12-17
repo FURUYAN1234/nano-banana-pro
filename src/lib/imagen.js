@@ -45,6 +45,7 @@ export async function generateImageWithImagen(prompt, onStatusUpdate, referenceI
   const timer = setTimeout(() => controller.abort(), GEMINI_IMAGE_TIMEOUT_MS);
   if (imageInputs.length) onStatusUpdate?.(`[REF] ${imageInputs.length}枚の参照画像を添付してマルチモーダル生成を実行`);
   try {
+    imageOptions.onRequestStart?.();
     const response = await fetch(`${GEMINI_BASE_URL}/v1beta/interactions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },

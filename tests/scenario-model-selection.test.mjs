@@ -122,7 +122,7 @@ test('local Luna validation cannot silently fall back while production and other
   }
 });
 
-test('Vite development and production render the three independent initial models', async () => {
+test('Vite development and production render the four independent initial models', async () => {
   const [{ createServer }, { default: React }, { renderToStaticMarkup }] = await Promise.all([
     import('vite'), import('react'), import('react-dom/server'),
   ]);
@@ -144,15 +144,20 @@ test('Vite development and production render the three independent initial model
           analysisModelId: routes.DEFAULT_OPENAI_STEP1_MODEL_ID,
           scenarioModelId: routes.DEFAULT_OPENAI_SCENARIO_MODEL_ID,
           promptModelId: routes.DEFAULT_OPENAI_STEP3_MODEL_ID,
+          repairDecisionModelId: routes.DEFAULT_OPENAI_STEP4_MODEL_ID,
         }));
-        assert.match(html, /STEP1 · 素材の画像解析[\s\S]*?STEP2 · シナリオ生成・強化[\s\S]*?STEP3 · 描画指示の構築・確認/);
+        assert.match(html, /STEP1 · 素材の画像解析[\s\S]*?STEP2 · シナリオ生成・強化[\s\S]*?STEP3 · 描画指示の構築・確認[\s\S]*?STEP4 · 生成後の修正要否の判断/);
         assert.equal((html.match(/value="gpt-6-luna" selected=""/g) || []).length, 3);
         const menus = [...html.matchAll(/<select\b[^>]*>([\s\S]*?)<\/select>/g)];
-        assert.equal(menus.length, 3);
+        assert.equal(menus.length, 4);
+        assert.match(menus[3][1], /value="gpt-6\.3-astra" selected=""/);
+        assert.doesNotMatch(menus[3][1], /value="gpt-6-astra"/);
         for (const [, options] of menus) {
-          assert.match(options, /value="gpt-6\.2-sol">GPT-6\.2 Sol · 入力 \$2 \/ キャッシュ読取 \$0\.1 \/ 出力 \$10<\/option>/);
-          assert.match(options, /value="gpt-6\.2-astra">GPT-6\.2 Astra · 入力 \$8 \/ キャッシュ読取 \$0\.4 \/ 出力 \$40<\/option>/);
+          assert.match(options, /value="gpt-6\.2-sol">GPT-6\.2 Sol<\/option>/);
+          assert.match(options, /value="gpt-6\.2-astra">GPT-6\.2 Astra<\/option>/);
         }
+        assert.match(html, /id="model-step1-price"[^>]*>入力 \$0\.1 \/ キャッシュ読取 \$0\.01 \/ 出力 \$0\.5/);
+        assert.match(html, /id="model-step4-price"[^>]*>入力 \$8 \/ キャッシュ読取 \$0\.4 \/ 出力 \$40/);
       } finally {
         await server.close();
       }
@@ -216,11 +221,12 @@ test('missing or invalid usage never becomes a zero-cost actual result', () => {
     { inputTokens: 1000, outputTokens: 2000, estimatedUsd: 0.026 });
 });
 
-test('all three model choices appear before STEP1 with a clear price unit', () => {
-  assert.match(modelPanelSource, /STEP1[\s\S]*STEP2[\s\S]*STEP3/);
+test('four independent model choices appear before STEP1 with a clear price unit', () => {
+  assert.match(modelPanelSource, /STEP1[\s\S]*STEP2[\s\S]*STEP3[\s\S]*STEP4/);
+  assert.match(modelPanelSource, /step: 'STEP4'[^\n]*repairDecisionModelId[^\n]*vision: true/);
   assert.match(modelPanelSource, /OPENAI_SCENARIO_MODEL_OPTIONS\.filter/);
   assert.match(modelPanelSource, /OPENAI_VISION_MODEL_IDS\.includes/);
-  assert.match(modelPanelSource, /inputPriceUsdPerM, outputPriceUsdPerM/);
+  assert.match(modelPanelSource, /selected\.inputPriceUsdPerM[^\n]*selected\.outputPriceUsdPerM/);
   assert.match(modelPanelSource, /USD\/100万トークン/);
   assert.doesNotMatch(step2PanelSource, /scenario-model-select-card/);
 });
@@ -230,8 +236,8 @@ test('the scenario model dropdown has explicit readable closed and option colors
   assert.match(cssSource, /\.scenario-model-select-input option\s*\{[\s\S]*background-color:\s*#0f172a;[\s\S]*color:\s*#f8fafc;/);
 });
 
-test('the three model controls fit one row or stack at narrow widths', () => {
-  assert.match(cssSource, /\.model-selection-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\)/);
+test('the four model controls fit two columns or stack at narrow widths', () => {
+  assert.match(cssSource, /\.model-selection-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(cssSource, /@media \(max-width:700px\)\s*\{\s*\.model-selection-grid\s*\{\s*grid-template-columns:1fr;/);
 });
 

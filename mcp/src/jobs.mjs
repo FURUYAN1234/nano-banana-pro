@@ -12,6 +12,8 @@ import {pageContentHash,pageGenerationMetadata,generationMetadataHash} from './s
 const semanticEdits = new Set(['topic','scenario','prompt','cast','recognition','reference_item','background','style_json','enhance_revert','history_select','panel_adopt']);
 const BROWSER_HEARTBEAT_MAX_AGE_MS = 180_000;
 const terminal = new Set(['completed', 'failed', 'cancelled', 'interrupted']);
+const compareJobCreation = (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
+export const REPAIR_DECISION_REVIEW_FEATURE = 'repair-decision-review-v1';
 export class JobQueue {
   constructor(store,{downloadsDirectory}={}) { this.store = store; this.downloadsDirectory=downloadsDirectory;this.jobs = new Map(); this.tail = Promise.resolve(); this.client = null; }
   get connectedClient() {
@@ -26,6 +28,7 @@ export class JobQueue {
       const file = path.join(this.directory, name); await this.store.rejectLinkedFile(file);
       const job = JSON.parse(await fs.readFile(file, 'utf8'));
       assertNoSecrets(job);
+      job.cancelRequested = Boolean(job.cancelRequested);
       if (['running', 'cancelling'].includes(job.state)) {
         job.state = job.executionStarted===false?'cancelled':'interrupted'; job.error = { code: job.executionStarted===false?'NOT_STARTED':'COMPLETION_UNKNOWN', message: 'The prior server ended while this dispatch was active. Unacknowledged work was not started; acknowledged unknown work is never automatically repeated.' }; await this.save(job);
       }
@@ -33,7 +36,24 @@ export class JobQueue {
     }
     return this;
   }
-  async save(job) { await this.store.atomic(path.join(this.directory, `${assertSafeIdentifier(job.id)}.json`), job); }
+  async save(job) { await this.store.atomic(path.join(this.directory, `${assertSafeIdentifier(job.id)}.json`), { ...job, cancelRequested: Boolean(job.cancelRequested) }); }
+  list({ projectId, cursor, limit }) {
+    const anchor = cursor ? this.jobs.get(assertSafeIdentifier(cursor)) : null;
+    if (cursor && (!anchor || (projectId && anchor.projectId !== projectId))) {
+      throw new MangaControlError('INVALID_JOB_CURSOR', 'Use nextCursor from manga_job_list with the same project filter.');
+    }
+    const eligible = [...this.jobs.values()].filter(job => (!projectId || job.projectId === projectId)
+      && (!anchor || compareJobCreation(job, anchor) < 0)).sort(compareJobCreation);
+    const page = eligible.slice(-limit);
+    const items = page.map(job => ({
+      id: job.id, projectId: job.projectId, pageId: job.pageId, operation: job.operation, state: job.state,
+      createdAt: job.createdAt, updatedAt: job.updatedAt, cancelRequested: Boolean(job.cancelRequested),
+      progress: typeof job.progress?.completedAsset === 'string' ? { completedAsset: job.progress.completedAsset.slice(0, 128) } : null,
+      error: job.error ? { code: typeof job.error.code === 'string' ? job.error.code.slice(0, 128) : 'OPERATION_FAILED' } : null,
+      hasResult: job.result != null,
+    }));
+    return { items, nextCursor: eligible.length > page.length ? page[0].id : null };
+  }
   summary(job) {
     return { id: job.id, projectId: job.projectId, pageId: job.pageId, operation: job.operation, state: job.state,
       createdAt: job.createdAt, updatedAt: job.updatedAt, progress: job.progress ?? null, error: job.error ?? null,
@@ -57,6 +77,14 @@ export class JobQueue {
         const ids = input.pageIds, known = new Set(project.pages.map(page => page.id));
         if (pageId || !Array.isArray(ids) || !ids.length || ids.length !== new Set(ids).size || ids.some(id => !known.has(id))) {
           throw new MangaControlError('INVALID_REVIEW_PAGE_SELECTION','Set input.pageIds to unique saved pages belonging to the book.');
+        }
+        const concerns = input.reviewConcerns;
+        if (concerns !== undefined && (!Array.isArray(concerns) || concerns.length > 32 || concerns.some(concern =>
+          !concern || !ids.includes(concern.pageId) || !Number.isInteger(concern.panel) || concern.panel < 1 || concern.panel > 8
+          || typeof concern.subject !== 'string' || !concern.subject.trim() || concern.subject.length > 160
+          || typeof concern.reason !== 'string' || !concern.reason.trim() || concern.reason.length > 1000
+          || Object.keys(concern).some(key => !['pageId', 'panel', 'subject', 'reason'].includes(key))))) {
+          throw new MangaControlError('INVALID_REVIEW_CONCERNS', 'Provide up to 32 review concerns with a selected pageId, panel 1–8, subject and reason.');
         }
       }
       const now = new Date().toISOString(), job = { id: randomUUID(), projectId, pageId, operation, input,
@@ -99,6 +127,9 @@ export class JobQueue {
       }
       if (!this.client.operations.includes(job.operation)) {
         job.state = 'failed'; job.error = { code: 'OPERATION_UNAVAILABLE', message: 'This connected application does not implement the requested operation. Update the current application; no API was called.' }; await this.save(job); return { job: null };
+      }
+      if (job.operation === 'review_saved_pages' && job.input.reviewConcerns?.length && !this.client.features.includes(REPAIR_DECISION_REVIEW_FEATURE)) {
+        job.state = 'failed'; job.error = { code: 'OPERATION_UNAVAILABLE', message: 'The paired application does not support targeted review of saved pages. No API was called.' }; await this.save(job); return { job: null };
       }
       const project = await this.store.get(job.projectId);
       if (project.revision !== job.expectedRevision) {
@@ -294,8 +325,11 @@ export class JobQueue {
       const transfer=this.client.features?.includes(ASSET_REFS_FEATURE)?new AssetTransfer(job.id,job.attemptId):null;
       const hydrate=value=>transfer?transfer.encode(value):this.store.assets.hydrate(value);
       if(!transfer)assertPageTransportBudget({snapshot:compact.snapshot,recognition:compact.recognition,assets:bindings.map(([,binding])=>binding.asset),previous:previous?.snapshot?.generatedImage});
+      const reviewConcerns = (job.operation === 'review_saved_pages' ? job.input.reviewConcerns ?? [] : []).filter(concern => concern.pageId === pageId)
+        .map(({ panel, subject, reason }) => ({ panel, subject, reason }));
       return {projectId:project.id,pageId,project:{...project,pages:project.pages.map(({snapshot:_snapshot,...meta})=>meta),requests:undefined,
           recognition:await hydrate(compact.recognition)},page:{...page,snapshot:undefined},snapshot:await hydrate(compact.snapshot),
+        ...(reviewConcerns.length ? { reviewConcerns } : {}),
         expectedScenario:page.snapshot?.scenario??project.plan.detail.pages.find(item=>item.pageId===pageId)?.scenario??project.plan.detail.pages.find(item=>item.pageId===pageId)?.direction,
         assets:await Promise.all(bindings.map(async([slotId,binding])=>({slotId,...binding,dataUrl:await hydrate(binding.asset)}))),
         continuityReferences:previous?[{sourcePageId:previous.id,assetId:previous.snapshot.generatedImage.id,sha256:previous.snapshot.generatedImage.sha256,role:'previous_page_continuity',imageUrl:await hydrate(previous.snapshot.generatedImage)}]:[],...(transfer?{assetTransfer:transfer.descriptor()}: {})};

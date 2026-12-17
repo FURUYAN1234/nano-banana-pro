@@ -12,7 +12,7 @@ import { assertRenderOptions, buildRenderOptionsContract } from '../src/lib/rend
 import { assertPrintableDialogue, DEFAULT_SHOW_BUBBLE_PERIODS } from '../src/lib/bubble-text.js';
 import { assertPromptEndingModeConsistency } from '../src/lib/ending-mode-policy.js';
 import { buildReferenceAssetContext } from '../src/lib/reference-assets.js';
-import { DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID } from '../src/lib/openai-model-routes.js';
+import { DEFAULT_OPENAI_STEP1_MODEL_ID, DEFAULT_OPENAI_STEP3_MODEL_ID, DEFAULT_OPENAI_STEP4_MODEL_ID } from '../src/lib/openai-model-routes.js';
 import { createManualTopicInput } from '../src/lib/manual-topic-input.js';
 import { DEFAULT_GEMINI_IMAGE_OPTIONS } from '../src/lib/gemini-image-settings.js';
 
@@ -52,6 +52,7 @@ function deferred() {
 
 function harness(overrides = {}) {
   const state = {
+    DEFAULT_OPENAI_STEP4_MODEL_ID, qualitySubmissionRef: { current: false },
     displayableHistoryImage: scenarioHistory.displayableHistoryImage,
     mcpAcceptedImageRef: { current: '' },
     hasCharacterReferenceImages,
@@ -675,10 +676,12 @@ test('obsolete image generation cannot initiate a paid policy retry for the new 
     runPolicyAutoRetries: () => assert.fail('obsolete generation must not start another retry'),
   });
   const pending = bind('regenerateImage')();
+  assert.equal(state.qualitySubmissionRef.current,true);
   state.setScenarioFromUser('replacement');
   state.lastPolicyErrorRef.current = 'An unrelated current error';
   request.resolve(false);
   assert.equal(await pending, false);
+  assert.equal(state.qualitySubmissionRef.current,false);
 });
 
 for (const mode of ['disabled', 'review-only', 'experimental']) {

@@ -191,6 +191,7 @@ function App() {
     analysisModelId,
     scenarioModelId,
     promptModelId,
+    repairDecisionModelId,
     selectedEngine,
     setBg360Enabled,
     setCastList,
@@ -225,6 +226,7 @@ function App() {
     setAnalysisModelId,
     setScenarioModelId,
     setPromptModelId,
+    setRepairDecisionModelId,
     setShowModal,
     setShowOpenAIKeyModal,
     setTargetDate,
@@ -569,6 +571,7 @@ function App() {
               analysisModelId={analysisModelId} setAnalysisModelId={setAnalysisModelId}
               scenarioModelId={scenarioModelId} setScenarioModelId={setScenarioModelId}
               promptModelId={promptModelId} setPromptModelId={setPromptModelId}
+              repairDecisionModelId={repairDecisionModelId} setRepairDecisionModelId={setRepairDecisionModelId}
               disabled={isApiProcessing}
             />
           )}
@@ -740,6 +743,7 @@ function App() {
           {/* 出力結果 */}
           {!enhancementFocusActive && Boolean(finalPrompt?.trim() || generatedImage) && (<div>
           {!isAnalyzing && !isSearching && !isAssembling && Boolean(finalPrompt?.trim() || generatedImage) && (<Step4Panel
+              reviewImageConcern={workflow.reviewImageConcern}
               savingFormat={savingFormat}
               embedProduction={embedProduction}
               setEmbedProduction={setEmbedProduction}

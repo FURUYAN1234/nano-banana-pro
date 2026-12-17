@@ -8,6 +8,7 @@ export function getMcpSettingCatalog() {
     analysisModelId: OPENAI_VISION_MODEL_IDS,
     scenarioModelId: OPENAI_SCENARIO_MODEL_OPTIONS.map(x => x.id),
     promptModelId: OPENAI_SCENARIO_MODEL_OPTIONS.map(x => x.id),
+    repairDecisionModelId: OPENAI_VISION_MODEL_IDS,
     openAIImageQuality: OPENAI_IMAGE_OPTIONS.map(x => x.value),
     openAIImageSize: OPENAI_IMAGE_SIZE_OPTIONS.map(x => x.value),
     geminiImageSize: GEMINI_IMAGE_SIZE_OPTIONS,

@@ -124,7 +124,11 @@ export const callThinkingGemini = async (prompt, images = null, systemInstructio
     const imageParts = Array.isArray(images) ? images.map(buildGeminiImagePart) : [];
 
     // 画像の有無に応じてモデルリストを動的に選択
-    const MODEL_IDS = (images && images.length > 0) ? GEMINI_VISION_MODEL_IDS : GEMINI_TEXT_MODEL_IDS;
+    if (options.fixedVisionModel && (!images?.length || !GEMINI_VISION_MODEL_IDS.includes(options.fixedVisionModel))) {
+        throw createApiError('選択した画像査読モデルは利用できません。', {provider:'gemini',code:'INVALID_REVIEW_MODEL'});
+    }
+    const MODEL_IDS = options.fixedVisionModel ? [options.fixedVisionModel]
+        : images?.length ? GEMINI_VISION_MODEL_IDS : GEMINI_TEXT_MODEL_IDS;
 
     const failures = [];
     let attemptIndex = 0;
@@ -200,6 +204,7 @@ export const callThinkingGemini = async (prompt, images = null, systemInstructio
                 sources,
                 thought: thought || "通常処理が完了しました。",
                 model: modelId, // [v1.7.0] Return the successful model ID for UI display
+                ...(options.fixedVisionModel ? {responseModel:response.modelVersion ?? null} : {}),
                 ...(options.responseFormat === 'json_object' ? {
                     finishReason: candidate.finishReason,
                     usage: {
@@ -216,7 +221,7 @@ export const callThinkingGemini = async (prompt, images = null, systemInstructio
             failures.push(failure);
             console.warn(formatApiErrorDetails(failure));
             if (onThinkingUpdate) onThinkingUpdate(`> [API] 試行失敗: ${formatApiErrorDetails(failure)}`);
-            if (shouldStopApiFallback(failure) || (options.responseJsonSchema && failure.status === 400)) throw failure;
+            if (options.fixedVisionModel || shouldStopApiFallback(failure) || (options.responseJsonSchema && failure.status === 400)) throw failure;
         }
     }
 

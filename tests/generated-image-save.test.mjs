@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { prepareGeneratedImageSave, saveImageToChosenLocation, createFinalImageSaver } from '../src/lib/generated-image-save.js';
 import { extractGeneratedImageMetadata } from '../src/lib/generated-image-metadata.js';
+import { publicRepairDecision } from '../src/lib/image-repair-decision.js';
 import { readFile } from 'node:fs/promises';
 import {directoryFixture} from './fixtures/generated-image-directory.mjs';
 import { promises as fs } from 'node:fs';
@@ -97,16 +98,28 @@ test('production final-selection block saves accepted snapshot before continuing
     const save = createFinalImageSaver({ prepare: () => new Promise(resolve => { release = resolve; }), download: (...args) => downloaded.push(args) });
     const candidate = { base64Img: png.split(',')[1], mimeType: 'image/png', modelId: 'gpt-test', generatedAt: item.generatedAt, metadataContext: item.metadataContext };
     const repaired = mode.endsWith('repaired');
+    const decision = repaired ? {
+      status:'repair',requestedModel:'gpt-6.3-astra',responseModel:'gpt-6.3-astra',
+      decisions:[{panel:2,subject:'吹き出し',decision:'repair',evidence:'右の吹き出しが返答を先に表示',reason:'話者の順が逆'}],
+      repairSent:true,
+    } : null;
+    const verification = repaired ? {
+      status:'keep',requestedModel:decision.requestedModel,responseModel:decision.responseModel,
+      decisions:[{panel:2,subject:'吹き出し',decision:'keep',evidence:'右の発話に左の吹き出しが応答',reason:'読順を確認'}],
+      repairSent:false,
+    } : null;
     const originalCandidate = repaired ? { ...candidate, base64Img: 'b3JpZ2luYWw=', modelId: 'gpt-original' } : candidate;
     const finalImageStr = `data:image/png;base64,${originalCandidate.base64Img}`;
     let autoMode = true, endlessMode = true;
     const ctx = { originalCandidate, finalImageStr, previousExperimental: null, originalExperimental: { review: null },
       isOpenAIEngine: true,
+      publicRepairDecision,
       lettering:{report:{applied:false}},preLetteringCandidate:candidate,
       experimentalPrepared: mode === 'experimental-repaired' ? { plan: { panelCount: 6 }, groupId: 'test-group' } : null, qualityBudget:{exhausted:mode === 'review-timeout'},
       setIsFullAutoMode: value => {autoMode=value;}, setIsEndlessMode: value => {endlessMode=value;},
       generatedMimeType: 'image/png', generatedModelId: 'gpt-test',
-      qualityOutcome: { candidate, originalReview: { pass: false }, candidates: [{ candidate }], canContinue: mode !== 'stopped', validationWarning: false, attempts: 1 },
+      qualityOutcome: { candidate, originalReview: { pass: false }, candidates: [{ candidate }], canContinue: mode !== 'stopped', validationWarning: false, attempts: 1,
+        repairDecision:decision, repairVerification:verification },
       qualityResult: { pass: true, issues: [] }, generationOptions: { reviewExisting: mode === 'review' },
       generatedImage: repaired ? finalImageStr : png, GEMINI_IMAGE_MODEL: 'gemini-test',
       addGenerationHistoryItem, setGenerationHistory: fn => history.push(...fn([])),
@@ -131,7 +144,12 @@ test('production final-selection block saves accepted snapshot before continuing
     const result = await pending;
     assert.equal(downloaded.length, ['manual', 'full-auto', 'endless', 'review-timeout', 'repaired', 'experimental-repaired'].includes(mode) ? 1 : 0, mode);
     assert.equal(result, !['stopped', 'stale', 'save-failed', 'review-timeout'].includes(mode), mode);
-    assert.equal(history[0].metadataContext, item.metadataContext);
+    const accepted=history.find(entry=>entry.img===png);
+    assert.deepEqual(accepted.metadataContext, {
+      ...item.metadataContext,
+      settings:{...item.metadataContext.settings,...(repaired?{repair_decision:decision,repair_verification:verification}:{})},
+    });
+    assert.deepEqual(item.metadataContext.settings,{quality:'high'},'adding a decision must not mutate the original API request snapshot');
     assert.equal(history[0].generatedAt, item.generatedAt, 'review must preserve the time recorded when the image was generated');
     assert.equal(history.length, repaired ? 2 : 1, mode);
     if (repaired) {
@@ -140,7 +158,13 @@ test('production final-selection block saves accepted snapshot before continuing
       assert.equal(retained.modelId, 'gpt-original');
       assert.equal(retained.selected, false);
       assert.equal(retained.qualityPass, false);
-      assert.equal(history.find(entry => entry.img === png)?.selected, true);
+      assert.equal(accepted.selected, true);
+      const saved=await prepareGeneratedImageSave(accepted,'test');
+      const embedded=await extractGeneratedImageMetadata(saved.dataUrl);
+      assert.deepEqual(embedded.settings.repair_decision,decision);
+      assert.deepEqual(embedded.settings.repair_verification,verification);
+      assert.equal(embedded.prompt.final_sent_prompt,item.metadataContext.finalPrompt);
+      assert.equal(embedded.generated_at,item.generatedAt);
     }
     if(mode === 'review-timeout') {
       assert.equal(ctx.fullAutoAbortRef.current,true);

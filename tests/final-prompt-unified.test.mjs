@@ -68,7 +68,7 @@ for (const isOpenAIEngine of [true, false]) {
     const finalText = setMangaBackgroundSimplification(edited, simplified);
     const characterSheet = 'data:image/png;base64,YQ==';
     const scope = {bookPageContextRef:{current:null},
-      prompt:finalText, repair:false, repairSource:null, progressPhase:'', isOpenAIEngine,
+      prompt:finalText, repair:false, repairSource:null, onRequestStart:undefined, progressPhase:'', isOpenAIEngine,
       firstPassContactAttachment, experimentalPrepared:null, showTitle:true,
       ...openaiReferences, ...geminiReferences, applyOpenAIImageEngineWatermark, assertImagePromptBudget,
       images:[characterSheet], referenceAssetsRef:{current:[]}, bg360Image:null, bg360Enabled:false, colorMode:'monochrome',
@@ -77,8 +77,14 @@ for (const isOpenAIEngine of [true, false]) {
       additionalGeminiReferences:[], currentGeminiImageOptions:{}, generationOptions:{},
       getGeminiPageReferences:()=>geminiReferences.buildGeminiPageReferences({characterImages:[characterSheet],frameCount:4}),
       inspectImageDimensions:async()=>({width:1024,height:1365}),
-      generateImageWithOpenAI:async (text, _progress, options) => { sent=text; sentReferences=options.imageInputs.map(item=>item.image_url); return {}; },
-      generateImageWithImagen:async (text, _progress, references) => { sent=text; sentReferences=references; return {}; },
+      generateImageWithOpenAI:async (text, _progress, options) => {
+        assert.equal(options.onRequestStart,undefined,'ordinary generation is not a repair submission');
+        sent=text; sentReferences=options.imageInputs.map(item=>item.image_url); return {};
+      },
+      generateImageWithImagen:async (text, _progress, references, options) => {
+        assert.equal(options.onRequestStart,undefined,'ordinary generation is not a repair submission');
+        sent=text; sentReferences=references; return {};
+      },
     };
     const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
     const metadataPrompt=await new AsyncFunction(...Object.keys(scope), source.slice(start,end)+'return metadataPrompt;')(...Object.values(scope));

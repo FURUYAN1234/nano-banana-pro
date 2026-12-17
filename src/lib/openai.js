@@ -42,7 +42,7 @@ export function buildOpenAIImageRequest(prompt, {quality, size, stream = true, i
   };
 }
 
-async function generateOpenAIImageEdit(request, selectedOption, apiKey, statCallback, workSignal, editMask) {
+async function generateOpenAIImageEdit(request, selectedOption, apiKey, statCallback, workSignal, editMask, onRequestStart) {
   if (editMask && (!(editMask instanceof Blob) || editMask.type !== 'image/png' || !editMask.size || request.body.images.length !== 1)) {
     throw new Error('領域を指定する画像編集には同寸のPNGマスクと元画像1枚が必要です。');
   }
@@ -70,6 +70,7 @@ async function generateOpenAIImageEdit(request, selectedOption, apiKey, statCall
       statCallback('[OpenAI] 高解像度の元画像を、縮小・再圧縮せずファイル形式で送信します。');
     } else body = JSON.stringify(request.body);
     throwIfApiWorkCancelled(workSignal);
+    onRequestStart?.();
     const response = await fetch(request.url, {
       method: 'POST',
       headers: {...(!multipart ? {'Content-Type': 'application/json'} : {}), 'Authorization': `Bearer ${apiKey}`},
@@ -224,8 +225,9 @@ export const generateImageWithOpenAI = async (prompt, statCallback, options = {}
   if (request.isEdit) {
     // For an imported canvas outside the manga size presets, keep the input aspect.
     if (options.editMask && options.size === 'auto') request.body.size = 'auto';
-    return generateOpenAIImageEdit(request, selectedOption, apiKey, statCallback, workSignal, options.editMask);
+    return generateOpenAIImageEdit(request, selectedOption, apiKey, statCallback, workSignal, options.editMask, options.onRequestStart);
   }
+  if (options.onRequestStart) throw new Error('自動修正に必要な元画像を送信できません。');
 
   const controller = new AbortController();
   const timeoutMs = options.timeoutMs ?? OPENAI_IMAGE_TIMEOUT_MS;

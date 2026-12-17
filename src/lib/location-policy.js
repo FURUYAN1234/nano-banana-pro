@@ -1,4 +1,5 @@
 import { repairGeneratedScenarioLayout } from './step2-layout-repair.js';
+import { throwIfApiWorkCancelled } from './api-work-cancellation.js';
 
 const UNSAFE_LOCATION_PATTERNS = [
   /(?:ホラー|グロテスク|グロ描写|猟奇)/i,
@@ -91,7 +92,8 @@ export const requestSafeScenario = async ({
   retryInstruction = '',
   onRetry = () => {},
   fatalValidationCodes = [],
-  maxAttempts = 2
+  maxAttempts = 2,
+  signal,
 }) => {
   let lastSafetyError = null;
   let retryContext = null;
@@ -116,6 +118,7 @@ export const requestSafeScenario = async ({
 
   let parsed;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    throwIfApiWorkCancelled(signal);
     const retryText = typeof retryInstruction === 'function'
       ? retryInstruction(retryContext || {}, retryContext?.kind === 'quality' ? parsed : undefined)
       : retryInstruction;
@@ -127,8 +130,10 @@ export const requestSafeScenario = async ({
     let response;
     try {
       response = await requestScenario(prompt);
+      throwIfApiWorkCancelled(signal);
       parsed = parseScenario(response);
     } catch (error) {
+      throwIfApiWorkCancelled(signal);
       if (bestQualityCandidate) return retainQualityCandidate(attempt + 1, error);
       throw error;
     }

@@ -209,7 +209,7 @@ test('API image history snapshots the actual request and export reads that snaps
   const step4 = await readFile(new URL('../src/components/Step4Panel.jsx', import.meta.url), 'utf8');
   assert.match(workflow, /metadataPrompt = apiPrompt/);
   assert.match(workflow, /metadataContext: \{[\s\S]*finalPrompt: metadataPrompt, inputImages: metadataInputImages/);
-  assert.match(workflow, /metadataContext: qualityOutcome\.candidate\.metadataContext/);
+  assert.match(workflow, /metadataContext: \{\.\.\.qualityOutcome\.candidate\.metadataContext,\s*settings:\{\.\.\.qualityOutcome\.candidate\.metadataContext\?\.settings,/);
   assert.match(step4, /const item = \{ \.\.\.displayedHistory, img: generatedImage \}/);
   assert.match(step4, /prepareGeneratedImageSave\(item, SYSTEM_VERSION, names, session\.signal, \{embedProduction\}\)/);
   assert.match(workflow, /const referenceContext = await buildReferenceRecognitionMetadata\(/);

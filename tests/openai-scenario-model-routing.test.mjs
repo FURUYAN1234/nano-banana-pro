@@ -17,15 +17,16 @@ test('only STEP2 generation and enhancement request the dedicated scenario route
 
   assert.match(
     source,
-    /callAI\(contentPrompt, \[\], scenarioCastContext, onProgress, \{[\s\S]*?timeoutMs: STEP2_TEXT_TIMEOUT_MS,[\s\S]*?modelRoute: 'scenario',[\s\S]*?scenarioModelId,[\s\S]*?useWebSearch: inputMode === 'news'[\s\S]*?\}\)/
+    /request\(contentPrompt, \[\], scenarioCastContext, onProgress, \{[\s\S]*?timeoutMs: STEP2_TEXT_TIMEOUT_MS,[\s\S]*?modelRoute: 'scenario',[\s\S]*?scenarioModelId,[\s\S]*?useWebSearch: inputMode === 'news'[\s\S]*?\}\)/
   );
+  assert.match(source, /callAI\(prompt,images,system,progress,\{\.\.\.options,signal:workSignal\}\)/);
   assert.match(
     source,
     /const options = \{ timeoutMs: STEP2_TEXT_TIMEOUT_MS, modelRoute: 'scenario', scenarioModelId, signal \}/
   );
   assert.match(source, /callAI\(prompt, \[\], context, onProgress, options\)/);
   assert.match(source, /callAI\(buildEnhancementReviewPrompt\(comparison\), \[\], context, onProgress, options\)/);
-  assert.doesNotMatch(source, /callAI\(cameraWorkPrompt, \[bg360ImageParts\], null, onCameraProgress, \{[^}]*modelRoute: 'scenario'/);
+  assert.match(source, /request\(cameraWorkPrompt, \[bg360ImageParts\], null, onCameraProgress\)/);
 });
 
 test('news-category scenarios request web search only through the active OpenAI provider route', async () => {

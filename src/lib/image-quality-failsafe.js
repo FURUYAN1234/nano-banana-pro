@@ -489,8 +489,8 @@ Verify coherent object/body occlusion and text alignment to the actual printed f
 };
 
 // Dispatch by an explicit page contract, never by a mutable UI toggle or prompt inference.
-// OFF spends no review request. ON reviews once and performs at most one edit.
-// No analysis, comparison or reinspection callback is reachable from this path.
+// OFF spends no review request. An edit authorized by the separate decision
+// must pass reinspection before replacing the original.
 export async function runPageImageQuality(contract, options) {
   const invalid = () => { throw new Error('ページ種別と品質検査の契約が一致しません。'); };
   if (!contract || Object.keys(contract).some(key => !['kind', 'count'].includes(key))) invalid();
@@ -501,14 +501,14 @@ export async function runPageImageQuality(contract, options) {
     if (!Number.isInteger(contract.count) || contract.count < 1 || contract.count > 8
       || options?.mode !== contract.kind) invalid();
   } else invalid();
-  const {originalCandidate,originalPrompt,repairPromptSource=originalPrompt,reviewCandidate,generateRepairCandidate,
+  const {originalCandidate,originalPrompt,repairPromptSource=originalPrompt,reviewCandidate,decideRepair,generateRepairCandidate,
     allowRepair=false,reviewOnly=false,shouldStop=()=>false,isReviewBudgetExhausted=()=>false,
     onProgress=()=>{},repairSourceMode='source-image',repairPromptMaxChars=IMAGE_REPAIR_PROMPT_MAX_CHARS,
     measureRepairPrompt=prompt=>prompt.length}=options;
   let candidate=originalCandidate,originalReview={pass:false,skipped:true,issues:[]},finalReview=originalReview;
-  let attempts=1,stopReason='',repairError=null;
+  let attempts=1,stopReason='',repairError=null,repairReview=null,repairDecision=null,repairVerification=null;
   const candidates=[{candidate:originalCandidate,attempt:1}],history=[];
-  const outcome=()=>({candidate,originalReview,finalReview,repairReview:null,attempts,
+  const outcome=()=>({candidate,originalReview,finalReview,repairReview,repairDecision,repairVerification,attempts,
     validationWarning:!finalReview.skipped&&!finalReview.notRechecked&&!finalReview.pass,
     fallbackToOriginal:candidate===originalCandidate,repairError,history,candidates,
     canContinue:!['cancelled','non_comic_output'].includes(stopReason)&&Boolean(candidate?.base64Img),stopReason});
@@ -518,15 +518,41 @@ export async function runPageImageQuality(contract, options) {
     return outcome();
   }
   try {originalReview=await reviewCandidate(originalCandidate,originalPrompt);}
-  catch(error) {originalReview=createUnverifiedReview(error);}
-  originalReview=originalReview||createUnverifiedReview('Empty quality response');
+  catch(error) {originalReview={...createUnverifiedReview(error),requestFailed:true};}
+  originalReview=originalReview||{...createUnverifiedReview('Empty quality response'),requestFailed:true};
   finalReview=originalReview;candidates[0].review=originalReview;
   onProgress(formatReviewProgress('総合検査結果',originalReview,originalPrompt));
   if(originalReview.nonComicOutput===true){stopReason='non_comic_output';return outcome();}
   if(shouldStop()) {stopReason='cancelled';return outcome();}
   if(isReviewBudgetExhausted()) {stopReason='review_timeout';return outcome();}
-  if(originalReview.requestFailed||originalReview.pass||!allowRepair||reviewOnly)return outcome();
-  const issues=getRepairableIssues(originalReview,originalPrompt);
+  if(originalReview.requestFailed)return outcome();
+  const inspectTargets=async (image, findings, firstReview, verification=false) => {
+    try { return await decideRepair(image,findings,firstReview,{verification}); }
+    catch { return {status:'unverified',decisions:[],repairs:[],repairSent:false,errorCode:'DECISION_NOT_COMPLETED'}; }
+  };
+  let issues=getRepairableIssues(originalReview,originalPrompt);
+  if(decideRepair && (allowRepair || reviewOnly) && originalCandidate?.base64Img) {
+    repairDecision=await inspectTargets(originalCandidate,issues,originalReview);
+    if(shouldStop()) {stopReason='cancelled';return outcome();}
+    if(isReviewBudgetExhausted()) {stopReason='review_timeout';return outcome();}
+    if(repairDecision) {
+      const remaining=(originalReview.issues||[]).filter(issue=>!issues.includes(issue)&&!issues.some(item=>sameIssue(item,issue)));
+      issues=repairDecision.repairs||[];
+      const unresolved=repairDecision.decisions.filter(item=>item.decision==='unverified')
+        .map(({panel,subject,reason})=>({type:'unverified',panel:panel||null,subject,reason}));
+      if(repairDecision.status==='unverified'&&!unresolved.length) unresolved.push({
+        type:'unverified',panel:null,subject:'repair decision',reason:'修正要否を確認できませんでした。',
+      });
+      const merged=[...remaining,...issues,...unresolved];
+      finalReview={...originalReview,pass:merged.length===0&&(originalReview.pass||Boolean(originalReview.issues?.length)),issues:merged};
+      candidates[0].review=finalReview;
+      if(repairDecision.status==='unverified') {stopReason='unverified';return outcome();}
+    } else if (issues.length) {
+      finalReview={...originalReview,pass:false,issues:[...originalReview.issues,...createUnverifiedReview('修正要否を確認できませんでした。').issues]};
+      stopReason='unverified';return outcome();
+    }
+    if(reviewOnly || !allowRepair || finalReview.pass)return outcome();
+  } else if(originalReview.pass||!allowRepair||reviewOnly)return outcome();
   if(!issues.length) {stopReason=originalReview.issues?.some(issue=>issue.type==='unverified')?'unverified':'non_material';return outcome();}
   try {
     let repairPrompt=buildImageQualityRepairPrompt({originalPrompt:repairPromptSource,issues,mode:contract.kind,
@@ -542,11 +568,39 @@ export async function runPageImageQuality(contract, options) {
     const repairPromptLength = measureRepairPrompt(repairPrompt);
     if(repairPromptLength>repairPromptMaxChars)throw Object.assign(new Error('修正指示が画像APIの上限を超えます。指摘を切り捨てず元画像を保持します。'),
       {code:'IMAGE_PROMPT_BUDGET',promptLength:repairPromptLength,promptMaxChars:repairPromptMaxChars});
-    onProgress('総合検査の指摘をまとめて1回修正します。修正後の再検査・自動再修正は行いません。');
-    const repaired=await generateRepairCandidate(repairPrompt,originalCandidate);
+    onProgress(decideRepair ? '修正が必要な箇所をまとめて1回修正し、修正版を再査読します。'
+      : '総合検査の指摘をまとめて1回修正します。修正後の再検査・自動再修正は行いません。');
+    const repaired=await generateRepairCandidate(repairPrompt,originalCandidate,()=>{
+      if(repairDecision) repairDecision={...repairDecision,repairSent:true};
+    });
     if(!repaired?.base64Img)throw Error('修正画像を取得できませんでした。元画像を保持します。');
     candidates.push({candidate:repaired,attempt:2});attempts=2;
     if(shouldStop()) {stopReason='cancelled';return outcome();}
+    if(decideRepair) {
+      try { repairReview=await reviewCandidate(repaired,originalPrompt); }
+      catch(error) { repairReview={...createUnverifiedReview(error),requestFailed:true}; }
+      repairReview=repairReview||{...createUnverifiedReview('修正版の再査読応答がありません。'),requestFailed:true};
+      if(shouldStop()) {stopReason='cancelled';return outcome();}
+      if(!repairReview.requestFailed&&!isReviewBudgetExhausted()&&!repairReview.nonComicOutput) {
+        // Verify all original edit targets and their neighbors against the approved script.
+        const verificationTargets=[...getRepairableIssues(repairReview,originalPrompt),...issues]
+          .filter((issue,index,all)=>all.findIndex(other=>sameIssue(other,issue))===index);
+        repairVerification=await inspectTargets(repaired,verificationTargets,repairReview,true);
+      }
+      if(shouldStop()) {stopReason='cancelled';return outcome();}
+      const accepted=!isReviewBudgetExhausted()&&repairReview.pass===true&&repairVerification?.status==='keep';
+      candidates[1].review=repairReview;
+      history.push({attempt:2,issues,outcome:{status:accepted?'accepted':'original_retained',rechecked:true}});
+      if(accepted) {
+        candidate=repaired;
+        finalReview=repairReview;
+        stopReason='repair_verified';
+      } else {
+        stopReason=isReviewBudgetExhausted()?'review_timeout':'repair_not_verified';
+        onProgress('修正版の改善を確認できなかったため、元画像を保持しました。');
+      }
+      return outcome();
+    }
     candidate=repaired;
     // Completion of an edit is not evidence that the edited pixels passed QA.
     finalReview={pass:false,notRechecked:true,issues:[]};

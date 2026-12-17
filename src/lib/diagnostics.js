@@ -1,7 +1,7 @@
 import { sanitizeFailureContext } from './diagnostic-failure-context.js';
 // Metadata stays structured. Explicit invocation inputs and repair evidence are saved only on failure.
 export const DIAGNOSTIC_LIMITS = Object.freeze({maxAgeMs: 7 * 86400000, maxBytes: 2 * 1024 * 1024, maxEvents: 2000});
-const EVENTS = new Set(['session.start', 'workflow.start', 'workflow.end', 'workflow.error', 'workflow.warning', 'workflow.review', 'workflow.cancel', 'workflow.settings', 'workflow.input', 'ui.action', 'api.request', 'api.response', 'api.payload', 'api.error', 'runtime.error', 'react.error', 'image.lettering', 'image.review', 'panel.frames', 'mcp.image_references']);
+const EVENTS = new Set(['session.start', 'workflow.start', 'workflow.end', 'workflow.error', 'workflow.warning', 'workflow.review', 'workflow.cancel', 'workflow.settings', 'workflow.input', 'ui.action', 'api.request', 'api.response', 'api.payload', 'api.error', 'runtime.error', 'react.error', 'image.lettering', 'image.review', 'image.repair_decision', 'panel.frames', 'mcp.image_references']);
 const sessionId = globalThis.crypto?.randomUUID?.() || `session-${Date.now()}`;
 const responseRequests = new WeakMap();
 const observedRuns = new Map();
@@ -141,7 +141,7 @@ export function makeDiagnosticEvent(event, details = {}, {now = Date.now(), sess
       if (Number.isSafeInteger(details[key]) && details[key] > 0) row[key] = details[key];
     }
   }
-  for (const key of ['requestedModel', 'responseModel', 'analysisModel', 'scenarioModel', 'promptModel']) {
+  for (const key of ['requestedModel', 'responseModel', 'analysisModel', 'scenarioModel', 'promptModel', 'repairDecisionModel']) {
     const value = safeModel(details[key]);
     if (value !== undefined) row[key] = value;
   }
@@ -178,6 +178,18 @@ export function makeDiagnosticEvent(event, details = {}, {now = Date.now(), sess
     if(Number.isInteger(details.version)&&details.version>=0)row.letteringVersion=details.version;
     if(Number.isInteger(details.balloonCount)&&details.balloonCount>=0)row.balloonCount=details.balloonCount;
     row.skippedPanels=Array.isArray(details.skippedPanels)?[...new Set(details.skippedPanels.filter(n=>Number.isInteger(n)&&n>=1&&n<=8))]:[];
+  }
+  if (event==='image.repair_decision') {
+    row.outcome = safeToken(details.status);
+    row.errorCode = safeToken(details.errorCode);
+    row.repairSent = details.repairSent === true;
+    row.decisions = (Array.isArray(details.decisions) ? details.decisions : []).map(item => ({
+      panel:Number.isInteger(item.panel) ? item.panel : null,
+      decision:safeToken(item.decision),
+      subject:sanitizeFailureContext({stage:item.subject})?.stage,
+      reason:sanitizeFailureContext({validationError:item.reason})?.validationError,
+      evidence:sanitizeFailureContext({validationError:item.evidence})?.validationError,
+    }));
   }
   if (['workflow.error','workflow.warning','runtime.error','react.error','api.error'].includes(event)
     || (['api.response','api.payload'].includes(event) && details.ok === false)

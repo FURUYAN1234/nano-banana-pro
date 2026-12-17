@@ -309,7 +309,9 @@ python scripts/make_numbered_reader.py 作品全体.json targets.json 読者用P
 - `manga_snapshot`とプロジェクト／ジョブの状態を利用し、会話が切れた場合も完了したページと未完了のページを区別する。
 - 実行結果が不明な通信断は、成功・失敗のどちらとも決めつけない。ジョブと履歴を調べ、結果を回収する前に同じ有料生成を繰り返さない。
 - 描き直しを採用すると作品フォルダー直下はそのページの新しいPNG・同名JSONの一組になり、旧組は「履歴」に残る。対応版では `manga_save_status.pageVersions` の対象ページ・日時・attemptIdを照合する。保存した旧版へ戻す指示があれば、対象ページを適用し、`manga_edit(action="history_select", value="saved_export", historyId=attemptId)` でその組を採用し直す。画像生成は発生しない。元の履歴も保持する。
-- `manga_project_get`、`manga_job_list`、`manga_snapshot`で保存済みの生成物を確認する。接続画面の履歴は`manga_run`の`read_state`、選択は能力表に対応がある`manga_edit`の`history_select`を使う。修正前の成立した候補も保持し、無関係な作品や利用者の未保存作業を上書きしない。
+- `manga_job_list`の状態と実行IDから対象を特定し、結果・所見・診断は`manga_job_get`で読む。1回の一覧は最大100件。さらに古い履歴は同じ作品指定で`nextCursor`を`cursor`に渡し、`null`までたどる。旧台帳に`cancelRequested`がない完了ジョブは公式応答と同じ`false`として照合する。正常終了・査読範囲・対象PNGのハッシュ・採用版の一致はそれぞれ確かめる。
+- `manga_project_get`と`manga_snapshot`で保存済みの生成物を確認する。接続画面の履歴は`manga_run`の`read_state`、選択は能力表に対応がある`manga_edit`の`history_select`を使う。修正前の成立した候補も保持し、無関係な作品や利用者の未保存作業を上書きしない。
+- 保存ページの査読に利用者の指摘を加える場合は、`manga_capabilities.connection.negotiatedFeatures`の`repair-decision-review-v1`を確認する。`review_saved_pages`の`input.reviewConcerns`に対象の`pageId`、`panel`、`subject`、`reason`を渡す。査読結果を実行IDと採用済みPNGに照合し、再接続時は同じジョブの結果を先に確認する。
 - 完成時は採用した扉・全本文を読順で渡し、作品の通し番号と本文のノンブルを区別する。長編や端末の表示制限があるときも、利用者が最終ページまで読み返せる形式にする。
 - 完了時は作品フォルダーと`作品全体.json`、PNG／JSONの保存場所、検証できた事項も短く示す。相対パスの資料を保つため、受け渡しには作品フォルダー全体を使う。質問に答えただけで制作を終了しない。続行できないときは実際の必須入力・外部障害と、保持したproject/job ID、次の操作を示す。
 - 採用原稿の確定後は、本人の指摘、実画像に採用した修正、保存・提示で発生した問題を現行の汎用ルールに照合する。追加・修正候補と、重複・旧手順を短く報告する。作品固有の文字や指示はその作品の記録に残し、採用された汎用の改善を正本と導入版に反映する。

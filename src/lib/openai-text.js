@@ -250,8 +250,13 @@ export const callOpenAIText = async (prompt, images = null, systemInstruction = 
     const timeoutMs = options.timeoutMs ?? OPENAI_TEXT_TIMEOUT_MS;
 
     // Vision、STEP2専用のシナリオ、その他テキストを明確に分離する。
-    const MODEL_IDS = (images && images.length > 0)
-        ? getOpenAIVisionModelRoute(options.visionModelId)
+    const vision = Boolean(images?.length);
+    const visionRoute = vision ? getOpenAIVisionModelRoute(options.visionModelId) : [];
+    if (options.fixedVisionModel && (!vision || getOpenAIVisionModelRoute(options.fixedVisionModel)[0] !== options.fixedVisionModel)) {
+        throw createApiError('選択した画像査読モデルは利用できません。', {provider:'openai',code:'INVALID_REVIEW_MODEL'});
+    }
+    const MODEL_IDS = options.fixedVisionModel ? [options.fixedVisionModel] : vision
+        ? visionRoute
         : options.modelRoute === 'scenario'
             ? getOpenAIScenarioModelRoute(options.scenarioModelId)
             : OPENAI_TEXT_MODEL_IDS;
@@ -387,6 +392,7 @@ export const callOpenAIText = async (prompt, images = null, systemInstruction = 
                 text: finalOutput,
                 thought: `OpenAI ${modelId} による処理が完了しました。`,
                 model: modelId,
+                ...(options.fixedVisionModel ? {responseModel:data.model ?? null} : {}),
                 usage: data.usage,
                 finishReason: choice.finish_reason,
                 costEstimate
@@ -397,7 +403,7 @@ export const callOpenAIText = async (prompt, images = null, systemInstruction = 
             failures.push(failure);
             console.warn(formatApiErrorDetails(failure));
             if (onThinkingUpdate) onThinkingUpdate(`> [API] 試行失敗: ${formatApiErrorDetails(failure)}`);
-            if (shouldStopApiFallback(failure)
+            if (options.fixedVisionModel || shouldStopApiFallback(failure)
                 || (options.responseFormat?.type === 'json_schema' && failure.code === 'INCOMPLETE_RESPONSE')) throw failure;
         }
     }
