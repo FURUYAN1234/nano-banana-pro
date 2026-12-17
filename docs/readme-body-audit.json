@@ -1,32 +1,32 @@
 {
-  "manualVersion": "8.7.7",
-  "manualSourceSha256": "bdb43bb7abdd5233bcd0e5564ca40d93c2587f9aa9fff70c84d587c263f5a638",
+  "manualVersion": "8.7.8",
+  "manualSourceSha256": "f7d88d88c3c0950bc7255b80ccacddda4913089a99ea0957adf69cbb15955e2e",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "a771468b5b624e3529c49a837f89bd24cee18dea32d01dd92109b01aafd87bb7"
+      "sha256": "dfba0c8ad7a20471de3c0294c4a9b6302bc3fdf9e68c6d822b8e3ff855cd612d"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "006f6f6be252eaf241c47da8b55c4d9c1025358ff89db6440b7bb82783edd48d"
+      "sha256": "27fa51732e3eb841a22f178f66735f5f99b3ecb8d3adad00961a1e28287f5eac"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "9d75583700c0e1652e26a0adb0759f9289b7a19525406c1d303b5912a97b0648"
+      "sha256": "59c65ac02dd32163c838ac48a70a84bfa327bc72982b420768fb10f8b2643c40"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "82b3b2b22ce6b77d14893b0e5001927ae1d3f4a5b398106d8f843fc80e4dd0e7"
+      "sha256": "265b71843fb841244657afa22bbc9e761165ecb6712f31bd41c453febf99df20"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "4c269d9ee2e6f05c97d0c242ead5b07e11632228510c9525e95f8e4d70a98bc7"
+      "sha256": "ea137427d075fedd326c999f1004655807dae777986c40634fde6f8baeb9fde4"
     }
   ],
-  "readmeSha256": "e8a021e70122b917de81a51477645167af8366ed3edae5691c686a4652ab1a23",
-  "sourceTree": "2ab3adba70c524a264b76427fa2b2069caaf3f13",
-  "publicTree": "904d1d9a4ff4ce91dbc80982d9be97fcfa8e11e9",
-  "packageSha256": "0c62f55b3d89123717a795da36e4bb2dc623299f9c181a0486f02db4df913ca5",
+  "readmeSha256": "ed0ce6bbe9cc63339da54fae6ece66dedd368929e15c9318adbe7913fcc8e768",
+  "sourceTree": "33daed7306c96e6b65374c8be21af5f532201f18",
+  "publicTree": "878a652d2f5aa5e4a8ec859edbd77de135ea50b8",
+  "packageSha256": "1c40f332e31d4399b2abab44c8f706a1bf43cc4f990318dc26337a399752336b",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,12 +51,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-17T09:26:17.563Z",
-  "findings": "Reviewed the rendered 8.7.7 candidate and compared all 21 sections, 185 links and 25 images in order. The model settings, frame normalization, saved-page review, history pagination and retry guidance match the candidate. The pinned workflow archive is unchanged. The release build uses Vite 7.3.8. The dependency change leaves the documented user controls and workflows unchanged.",
-  "manualFindings": "Compared the guide pages with the previous set and inspected the changed operation pages and API guide covers. The 60-page operations guide describes the four selectors and reinspection. The three revised PDFs retained their links and matched the local HTTP readback. Two skill PDFs are unchanged.",
+  "reviewedAt": "2026-12-17T22:57:55.633Z",
+  "findings": "Reviewed the v8.7.7 README against the v8.7.8 app diff and the unchanged API and distribution routes. The current version and the STEP2/STEP3 narrative explain preserving page metadata, keeping readable printed text in the scene and preserving speech. Existing images and link targets were retained.",
+  "manualFindings": "Checked all five PDF cover versions and rendered the revised full manual page 10. The paragraph on layout settings and scene lettering fits on the page. Existing API setup paths and skill workflow remain applicable.",
   "pricingReview": {
-    "version": "8.7.7",
-    "checkedAt": "2026-12-17T09:01:04.000Z",
+    "version": "8.7.8",
+    "checkedAt": "2026-12-17T22:57:55.633Z",
     "sourceSha256": "2242599980badde69dbabbe457ffc2a543211f49926dc92e46ef536cab66da49",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
