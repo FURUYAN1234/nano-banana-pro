@@ -1,3 +1,7 @@
+# v8.7.8 candidate
+
+STEP2 restores unchanged page settings omitted by a text revision and checks the approved geometry. STEP3 keeps readable inscriptions on clothing, signs and objects in the scene description and preserves the balloon count. / STEP2の構成修正で省略されたページ設定は採用済みの台本から補い、元のコマ配置と一致するかを検査します。STEP3では衣装や看板、小道具の読める文字を絵の指示に残し、吹き出しの台詞と分けます。
+
 # v8.7.7 candidate
 
 With OpenAI connected, STEP4 uses GPT-6.3 Astra by default to decide whether to redraw a detail. STEP1 still runs the first inspection. A separate image model draws the page. Keep the original if the improvement cannot be confirmed. MCP history returns up to 100 summaries at a time and provides details by job ID.

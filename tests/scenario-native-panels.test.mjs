@@ -1,7 +1,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
-let server, validation, provider, prompts, enhancement, staging, documentary, payoff, setFixtureResponse;
+let server, validation, provider, prompts, enhancement, staging, documentary, payoff, composition, layoutRepair, setFixtureResponse;
 const mode = { scenarioMode: 'experimental-manga' };
 const stackedPage = count => ({
   layout:'free',
@@ -25,9 +25,26 @@ before(async () => {
  staging = await server.ssrLoadModule('/src/lib/manual-staging.js');
  documentary = await server.ssrLoadModule('/src/lib/documentary-source-fidelity.js');
  payoff = await server.ssrLoadModule('/src/lib/scenario-payoff-quality.js');
+ composition = await server.ssrLoadModule('/src/lib/manga-page-composition.js');
+ layoutRepair = await server.ssrLoadModule('/src/lib/step2-layout-repair.js');
  ({ setFixtureResponse } = await server.ssrLoadModule('virtual:native-scenario-fixture'));
 });
 after(async () => server?.close());
+
+test('STEP2 carries omitted page metadata from the accepted script and exposes explicit changes to validation', () => {
+ const original = panels(5).replace('"bleed":[]', '"bleed":[{"panel":1,"edges":["right"]}]');
+ const omission = original.replace(/,"bleed":\[\{[^}]+\}\]/u, '').replace('Aが札を動かす。','Aが札を掲げる。');
+ const repaired = layoutRepair.inheritOmittedPageCompositionFields(original, omission);
+ const originalLayout = composition.readPageComposition(original, 5);
+ assert.ok(composition.samePageComposition(originalLayout, composition.readPageComposition(repaired, 5)));
+ assert.equal(repaired.slice(repaired.indexOf('\n')), omission.slice(omission.indexOf('\n')));
+ const changed = original.replace(/"bleed":\[\{[^}]+\}\]/u, '"bleed":[]');
+ const changedLayout = composition.readPageComposition(layoutRepair.inheritOmittedPageCompositionFields(original, changed), 5);
+ assert.equal(composition.samePageComposition(originalLayout, changedLayout), false);
+ const invalid = omission.replace('"heroPanels":[]', '"heroPanels":null');
+ assert.throws(() => composition.readPageComposition(layoutRepair.inheritOmittedPageCompositionFields(original, invalid), 5),
+  { code: 'PAGE_COMPOSITION_CONTRACT' });
+});
 
 test('adaptive story design reaches generation, audit and repair with genre and panel boundaries intact', () => {
  for (const scenarioMode of ['four-panel', 'experimental-manga']) {

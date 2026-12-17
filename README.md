@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.7.7** / 現在のソース版: **v8.7.7**
+> Current source version: **v8.7.8** / 現在のソース版: **v8.7.8**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -426,6 +426,8 @@ STEP3 reserves room for reference-image instructions. On monochrome overflow, co
 Quality review separates people inside screens or pictures from live actors, while still checking their presence and speech. Composition differences need visible material impact before an automatic edit; harmless border overlap remains advisory. Long source-image repairs share repeated instructions without clipping the approved content or individual fixes. / 品質検査は画面や絵の中の人物を現場の人物と分け、描像の有無と台詞の対応を確認します。構図の差で自動修正するには、絵や物語への具体的な実害を必要とし、無害なはみ出しは参考指摘として残します。長い画像修正では共通指示を一度だけ記載し、承認済み全文と個別の修正指示を保持します。
 
 Free page composition uses the standard STEP4, saving, history, automatic workflow and Web-copy controls. After only a color/monochrome change, STEP3 reuses the approved layout and updates color and medium instructions without another layout request. Changes to the script or references require reconstruction. Camera instructions use high and low angles and avoid looking at the camera. Inspect expression, dialogue and reading order in the actual image. / 自由配置の制作もSTEP4・保存・履歴・全自動・Webコピーの共通操作を使います。カラー／白黒だけを変更した後のSTEP3は決定済みのコマ割りを保ち、配置APIを再実行せず色と画材の指示を更新します。台本や参照資料なども変わった場合は再構築します。俯瞰・アオリを使い、カメラ目線を避ける指示です。表現や台詞・読む順番が意図どおりかは実画像で確認してください。
+
+STEP2 restores unchanged page settings omitted by a text revision and checks the approved geometry. STEP3 keeps readable inscriptions on clothing, signs and objects in the scene description and preserves the balloon count. / STEP2の構成修正で省略されたページ設定は採用済みの台本から補い、元のコマ配置と一致するかを検査します。STEP3では衣装や看板、小道具の読める文字を絵の指示に残し、吹き出しの台詞と分けます。
 
 OpenAI STEP2 writes and reviews a complete 4–8-panel scenario. Each panel needs a distinct story contribution or necessary timing; genuine silent beats remain allowed without a silence or dialogue quota. STEP3 normally makes one text-model layout request and retains the exact panel count, order, dialogue, styles and camera directions. Inconsistent balloon counts, speakers or reading routes first receive one separate layout-only text-API repair using the ordinary four-panel safeguards; dialogue, situations, cameras and styles stay unchanged. Failure retains the original script and stops without repeated paid repairs. A repaired script also passes to subsequent full-auto stages. STEP3 does not stretch four panels or add dialogue, and rejects additions, omissions or reordered panels before image generation. Text-API charges apply; this validation cannot guarantee artistic direction. / 4～8コマ生成はSTEP2で4〜8コマの台本を作り、各コマの展開や必要な間を点検します。必要な無言コマは許容し、無言・台詞の数にノルマを設けません。STEP3では通常、文章AIを1回呼び、台本のコマ数・順番・台詞・画風・カメラを保った配置と描画指示に変換します。吹き出し配置と台詞の件数・話者・読順などに不一致がある場合は、先に配置だけを修復する文章APIを1回呼びます。通常4コマと同じ保護処理を使い、台詞・状況・カメラ・画風は変更しません。修復失敗時は元の台本を保持して停止し、有料の修復を繰り返しません。修復できた台本は全自動の後続処理にも引き継ぎます。4コマからの引き延ばしや台詞追加は行わず、コマの増減・入れ替えを画像生成前に拒否します。文章APIの利用料金がかかり、演出の良し悪しを完全に保証する検査ではありません。
 
@@ -1303,6 +1305,10 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.7.8 (2026-12-18)
+
+STEP2 restores unchanged page settings omitted by a text revision and checks the approved geometry. STEP3 keeps readable inscriptions on clothing, signs and objects in the scene description and preserves the balloon count. / STEP2の構成修正で省略されたページ設定は採用済みの台本から補い、元のコマ配置と一致するかを検査します。STEP3では衣装や看板、小道具の読める文字を絵の指示に残し、吹き出しの台詞と分けます。
 
 ### v8.7.7 (2026-12-17)
 - **[STEP4]** Added a separate repair decision step, with GPT-6.3 Astra as the OpenAI default. The page shows the evidence and reasons for repair, retention or further review. / STEP4に修正要否の判断を独立して追加し、OpenAI接続時はGPT-6.3 Astraを初期値にしました。修正・維持・要確認の根拠と理由を原稿に表示します。

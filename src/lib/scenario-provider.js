@@ -1,6 +1,7 @@
 import { isNativePageMode, readBookPageMode } from './page-production-contract.js';
 import { callAI } from './ai-provider';
 import {readPageComposition, samePageComposition, normalizeGeneratedPageComposition, selectGeneratedPageLayout, assertGeneratedPageComposition, scenarioPageCompositionInstruction, SCENARIO_PAGE_COMPOSITION, buildRecentPageCompositionContext, GENERATED_LAYOUT_CANDIDATE_INSTRUCTION} from './manga-page-composition.js';
+import { inheritOmittedPageCompositionFields } from './step2-layout-repair.js';
 import { getApiWorkSignal, throwIfApiWorkCancelled } from './api-work-cancellation.js';
 import {
   splitSnsExplanation,
@@ -676,7 +677,7 @@ export async function generateScenario({
     }),
     validateRepair: (candidate) => {
       let normalizedCandidate = isNativePageMode(parsedData.panelCountDecision?.scenarioMode || scenarioMode)
-        ? normalizeGeneratedPageComposition(candidate) : candidate;
+        ? normalizeGeneratedPageComposition(inheritOmittedPageCompositionFields(parsedData.scenario, candidate)) : candidate;
       if ((parsedData.panelCountDecision?.scenarioMode || scenarioMode) === 'experimental-manga') {
         normalizedCandidate = selectGeneratedPageLayout(normalizedCandidate, [], {allowSelection:false});
       }

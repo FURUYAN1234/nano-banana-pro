@@ -7,6 +7,25 @@ import {
 } from './manga-page-composition.js';
 import { getScenarioPanelBlocks } from './scenario-validation.js';
 
+// A text-only review can omit unchanged layout settings when it rewrites the
+// script. Copy only absent metadata from the already accepted source. Explicit
+// changes, ambiguous directives and invalid layouts still go to validation.
+export function inheritOmittedPageCompositionFields(original, candidate) {
+  const prior = readPageComposition(original, getScenarioPanelBlocks(original).length);
+  if (!prior) return candidate;
+  const lines = [...candidate.matchAll(/^([ \t]*PageComposition[ \t]*[:：][ \t]*)([^\r\n]+)$/gm)];
+  if (lines.length !== 1) return candidate;
+  const { 0: line, 1: prefix, 2: json, index } = lines[0];
+  let composition;
+  try { composition = JSON.parse(json); } catch { return candidate; }
+  if (!composition || typeof composition !== 'object' || Array.isArray(composition)) return candidate;
+  const omitted = ['heroPanels', 'breakouts', 'bleed', 'foregrounds', 'restraintReason']
+    .filter(field => Object.hasOwn(prior, field) && !Object.hasOwn(composition, field));
+  if (!omitted.length) return candidate;
+  for (const field of omitted) composition[field] = prior[field];
+  return candidate.slice(0, index) + prefix + JSON.stringify(composition) + candidate.slice(index + line.length);
+}
+
 const GENERATED_INSET_GAP = .001;
 const GENERATED_BLEED_MARGIN = .02;
 

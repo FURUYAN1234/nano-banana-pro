@@ -43,6 +43,19 @@ test('dialogue appended to situation lines reaches assembly without a false repa
   assert.deepEqual(extractBubbleContracts(result.artifact.prompt).map(panel => panel.bubbles.map(({speaker,text}) => ({speaker,text}))), expected);
 });
 
+test('legible printed labels in action remain visible without becoming a speaker', async () => {
+  const scenarioWithPrint = scenario.replace(/^状況: .*$/m,
+    '$& 胸の「受付係」は読める。腕章の「案内係」が読み取れる。');
+  assert.notEqual(scenarioWithPrint, scenario);
+  const result = await assemble({...options, scenario:scenarioWithPrint}, async () => {
+    assert.fail('surface text must not trigger a request to repair speech');
+  });
+  assert.equal(result.scenario, scenarioWithPrint);
+  assert.match(result.artifact.prompt, /「受付係」は読める/u);
+  assert.match(result.artifact.prompt, /「案内係」が読み取れる/u);
+  assert.deepEqual(extractBubbleContracts(result.artifact.prompt).map(panel => panel.bubbles.map(({speaker,text}) => ({speaker,text}))), expected);
+});
+
 test('all layout failure classes self-repair once and continue with exact dialogue and staging', async () => {
   const broken = ['{', '{}', '[]', JSON.stringify(plans[0].slice().reverse()),
     ...['speaker', 'x', 'anchor', 'route'].map(key => JSON.stringify(plans[0].map((item,i) => i ? item : {...item,[key]:key === 'x' ? 1 : ''}))),
