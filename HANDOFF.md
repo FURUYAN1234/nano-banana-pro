@@ -1,3 +1,13 @@
+# v8.7.7 candidate
+
+With OpenAI connected, STEP4 uses GPT-6.3 Astra by default to decide whether to redraw a detail. STEP1 still runs the first inspection. A separate image model draws the page. Keep the original if the improvement cannot be confirmed. MCP history returns up to 100 summaries at a time and provides details by job ID.
+
+OpenAI接続時、STEP4の修正要否の判断には初期設定でGPT-6.3 Astraを使います。STEP1で一次検査を行い、作画には別に選んだ画像モデルを使います。改善を確認できない場合は元原稿を残します。MCPの履歴は一度に最大100件の概要を取得し、詳細は実行IDで確認できます。
+
+STEP2 preserves page coordinates when adjusting the bounding box of a slanted frame. Cancelling an API operation stops follow-up requests. The clean installation passed 2,886 app tests and 141 MCP tests. The Windows launcher and the 390 px and 1,340 px layouts were verified.
+
+STEP2で斜め枠の外接矩形を整えるときはページ上の四頂点を保ちます。API処理を取り消すと、後続のリクエストも止まります。新規導入で本体2,886件とMCP 141件が合格し、Windows版の起動と幅390px・1,340pxの表示を確認しました。
+
 # v8.7.6 candidate
 
 The Windows CLIP exporter fits brush width and opacity along each editable stroke and compensates for the ink already drawn over the underlay. In the 1,122 × 1,402 px clockmaker fixture, moving one hair 3 px left in Clip Studio Paint EX 4.1.4 changed only its 59 points. The remaining 9,702 strokes and the embedded production record survived the save.
