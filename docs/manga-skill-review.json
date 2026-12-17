@@ -1,25 +1,54 @@
 {
   "format": 1,
-  "version": "8.7.6",
-  "skillSha256": "dd609de151a943bd1de680ffdafaed6baa5694d48ccadb27039e91bb6c2aa3a2",
-  "reviewedSince": "2026-12-16T00:53:13.709Z",
-  "reviewedAt": "2026-12-16T12:19:42.678Z",
+  "version": "8.7.7",
+  "skillSha256": "bdf502986f03c2e255d8db4a07a905049b283cd3ae5d0791b1abaa864f57c40d",
+  "reviewedSince": "2026-12-16T12:19:42.678Z",
+  "reviewedAt": "2026-12-17T09:22:00.765Z",
   "sources": [
-    "Windows layered export from a shared monochrome page and a colour illustration, a CLIP STUDIO PAINT EX 4.1.4 save and reopen check, and the current single-page and multipage instructions."
+    "Production feedback and saved-page review records for overlapping bodies, identifying features of a documented object, and recurrence at small scale.",
+    "Official MCP SDK job history and reconnection checks, a retained review with an omitted cancellation field, and saved-page verification after a portable copy."
   ],
   "findings": [
     {
-      "observation": "An editable CLIP must preserve original materials and balloon data while allowing a selected line to move independently.",
+      "observation": "Initial application review did not surface all visual continuity issues in the saved panels.",
+      "disposition": "updated",
+      "rule": "Independently establish what each panel should show from the approved script and references. Examine the saved PNG for body ownership, documented objects and recurring entities. Keep observations and conclusions with the page, panel and image revision.",
+      "reason": "A completed application review and an independent review of the matching saved PNG provide separate evidence. Small appearances and overlapping subjects require explicit coverage."
+    },
+    {
+      "observation": "A book-wide review or a rendering success could be mistaken for a page-specific review, and interruption could obscure which operation remained.",
+      "disposition": "updated",
+      "rule": "Save, review and show each page before advancing. Record the matching application job and hash and resume at the first unfinished step. Finish with a review of the whole book in reading order.",
+      "reason": "Recorded page and job identity lets the same saved image be reviewed after reconnecting without repeating a paid generation."
+    },
+    {
+      "observation": "Naturally hidden joints and strong perspective can look different at full-page and detail scale.",
       "disposition": "already_covered",
-      "rule": "Preserve the approved manuscript and verify the saved output before distribution.",
-      "reason": "Only the local brush fitting and editing underlay changed. The production skill uses the same manuscript, output options and approval flow. The example stroke counts do not define a universal threshold."
+      "rule": "Retain the existing lettering, artwork and final-delivery passes and assess the art in context before requesting changes.",
+      "reason": "The new independent checks complement the existing acceptance rules for deliberate staging, natural occlusion and readable artwork."
+    },
+    {
+      "observation": "Production feedback includes choices tied to a particular title, design and reference set.",
+      "disposition": "not_generalized",
+      "rule": "Use the approved references and requested presentation for each production.",
+      "reason": "Project-specific content and publisher or user settings are inappropriate as shared defaults."
     }
   ],
   "checks": [
     {
-      "name": "CLIP geometry and layer regression",
+      "name": "Bundled artwork receipt regression",
       "result": "passed",
-      "evidence": "13 Python tests and 22 service and layered export tests passed. One of 9,703 strokes moved in PAINT, all 59 of its points moved three pixels left, and the embedded record survived."
+      "evidence": "All four Python tests passed, covering complete and missing observations, layout and lettering, and documented omissions."
+    },
+    {
+      "name": "Production skill review validation",
+      "result": "passed",
+      "evidence": "The release review test passed. Local verification also matched the current v8.7.7 skill tree to this record within the allowed review period."
+    },
+    {
+      "name": "Bundled skill scope and reference audit",
+      "result": "passed",
+      "evidence": "All 17 bundled source files and 37 relative references were inspected. The SDK tool contract supports saved-page review by page ID. The source inventory matched Git checkout bytes, and the private-information and credential pattern scan found no matches."
     }
   ]
 }
