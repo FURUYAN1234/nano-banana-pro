@@ -1,10 +1,10 @@
 {
-  "manualVersion": "8.7.6",
-  "manualSourceSha256": "81e18f1dbd272966890d51f213e335591bee071c48e4ae1470bc60eef58c3ba9",
+  "manualVersion": "8.7.7",
+  "manualSourceSha256": "bdb43bb7abdd5233bcd0e5564ca40d93c2587f9aa9fff70c84d587c263f5a638",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "548d2876fb1fd86d54c1b5520a36ecea0b660142f0da98cc27835fe7818dd6a3"
+      "sha256": "a771468b5b624e3529c49a837f89bd24cee18dea32d01dd92109b01aafd87bb7"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
@@ -16,17 +16,17 @@
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "f19a42935feb600c72ec31ed5410c8240bf63c0a60f2719b8be1f3b42e5b7418"
+      "sha256": "82b3b2b22ce6b77d14893b0e5001927ae1d3f4a5b398106d8f843fc80e4dd0e7"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "d5d884b8f1d9357adab9373e676ac047c1b80d4e2638d4eb16873e47c967cb7f"
+      "sha256": "4c269d9ee2e6f05c97d0c242ead5b07e11632228510c9525e95f8e4d70a98bc7"
     }
   ],
-  "readmeSha256": "d0eaf0ae86c40efb5607931b6c08bb059984276c2b525792954bae001726d9e7",
-  "sourceTree": "a6c2e2fb55d9c3df4b25de33868d121aca3175cd",
-  "publicTree": "eac577eecdf8725cc55181897e9316b2b598df3c",
-  "packageSha256": "3a8b8bf52ff43a064fdb9227c27e2915ae7d7cbd91d53270b5a38fab514991df",
+  "readmeSha256": "e8a021e70122b917de81a51477645167af8366ed3edae5691c686a4652ab1a23",
+  "sourceTree": "2ab3adba70c524a264b76427fa2b2069caaf3f13",
+  "publicTree": "904d1d9a4ff4ce91dbc80982d9be97fcfa8e11e9",
+  "packageSha256": "7f51b1ea86de79c70b6dd2bcd52c6a334fb03d89babd5fa93dfaaa209bc68181",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,18 +51,19 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-16T12:19:42.678Z",
-  "findings": "Reviewed the section list and the Windows CLIP instructions against the layer reader and local converter. Corrected the processing location, documented source and editing layer visibility, the transparent and legacy paths, two equations, the sample file size and the verified single stroke edit. All previous links and media remain in sequence.",
-  "manualFindings": "Compared the text of all 103 pages across five guides and reviewed rendered contact sheets. The only substantive text change is the editing procedure and scope of refinement on page 43, also checked at full size.",
+  "reviewedAt": "2026-12-17T09:06:58.747Z",
+  "findings": "Reviewed the rendered 8.7.7 candidate and compared all 21 sections, 185 links and 25 images in order. The model settings, frame normalization, saved-page review, history pagination and retry guidance match the candidate. The pinned workflow archive is unchanged.",
+  "manualFindings": "Compared the guide pages with the previous set and inspected the changed operation pages and API guide covers. The 60-page operations guide describes the four selectors and reinspection. The three revised PDFs retained their links and matched the local HTTP readback. Two skill PDFs are unchanged.",
   "pricingReview": {
-    "version": "8.7.6",
-    "checkedAt": "2026-12-16T11:46:15.000Z",
+    "version": "8.7.7",
+    "checkedAt": "2026-12-17T09:01:04.000Z",
     "sourceSha256": "2242599980badde69dbabbe457ffc2a543211f49926dc92e46ef536cab66da49",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
+      "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Checked current Standard prices separately from Batch. GPT-6 Luna, GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT Image 2.6 Sunburst, Gemini 3.8 Flash and Gemini Nano Banana 3 match the displayed rates. No change. Gemini 3.8 Flash prices are scheduled to change on January 1, 2027.",
+    "findings": "Standard with Batch distinguished — Astra 6.3 short $8/$0.40/$40, long $16/$0.80/$60. Sol 6.2 $2/$0.10/$10. Terra 6.1 $1/$0.05/$5. Luna $0.10/$0.01/$0.50. GPT Image 2.6 Sunburst $8/$2/$30 image and $5/$1.25 text. Gemini 3.8 Flash $0.75/$3.75 through Dec 31. Gemini Nano Banana 3 $1.50/$7.50/$30 per million, $0.0336/$0.0504/$0.113/$0.3402 per image. The displayed dates identify the original price snapshots.",
     "displayedDates": {
       "geminiImage": "2026-12-16",
       "geminiScenario": "2026-12-16",
