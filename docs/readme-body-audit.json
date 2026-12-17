@@ -26,7 +26,7 @@
   "readmeSha256": "e8a021e70122b917de81a51477645167af8366ed3edae5691c686a4652ab1a23",
   "sourceTree": "2ab3adba70c524a264b76427fa2b2069caaf3f13",
   "publicTree": "904d1d9a4ff4ce91dbc80982d9be97fcfa8e11e9",
-  "packageSha256": "7f51b1ea86de79c70b6dd2bcd52c6a334fb03d89babd5fa93dfaaa209bc68181",
+  "packageSha256": "0c62f55b3d89123717a795da36e4bb2dc623299f9c181a0486f02db4df913ca5",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,8 +51,8 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-17T09:06:58.747Z",
-  "findings": "Reviewed the rendered 8.7.7 candidate and compared all 21 sections, 185 links and 25 images in order. The model settings, frame normalization, saved-page review, history pagination and retry guidance match the candidate. The pinned workflow archive is unchanged.",
+  "reviewedAt": "2026-12-17T09:26:17.563Z",
+  "findings": "Reviewed the rendered 8.7.7 candidate and compared all 21 sections, 185 links and 25 images in order. The model settings, frame normalization, saved-page review, history pagination and retry guidance match the candidate. The pinned workflow archive is unchanged. The release build uses Vite 7.3.8. The dependency change leaves the documented user controls and workflows unchanged.",
   "manualFindings": "Compared the guide pages with the previous set and inspected the changed operation pages and API guide covers. The 60-page operations guide describes the four selectors and reinspection. The three revised PDFs retained their links and matched the local HTTP readback. Two skill PDFs are unchanged.",
   "pricingReview": {
     "version": "8.7.7",
