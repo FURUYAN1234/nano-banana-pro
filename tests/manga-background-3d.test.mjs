@@ -252,3 +252,45 @@ test('a low view across furniture sees the rear landmark through table legs and 
     room.anchors.pop();
   }
 });
+
+test('a clipped wall with one diagonal edge supplies no 3D reference for that panel',()=>{
+  const room={id:'gallery',anchors:[
+    {name:'cabinet',center:[-1.2,1,-3],size:[1.1,2,1]},
+    {name:'partition',kind:'wall',center:[-3,1,-.1],size:[6,11,.2]},
+  ]};
+  const wide={room:room.id,from:[.3,1.45,-1],at:[-1.2,1,-3],hfov:68};
+  const diagonal={room:room.id,from:[0,1,4],at:[0,1,0],hfov:55,rollDeg:-26,projection:'orthographic'};
+  const shots=[shot(1,wide),shot(2,diagonal),shot(3,{...wide,from:[-.6,2.4,-1],rollDeg:17})];
+  const sheet=render([room],shots);
+  assert.ok(sheet,'other panels still share a useful room view');
+  assert.deepEqual(sheet.panels,[1,3],'the lone straight boundary does not stand in for the room');
+});
+
+test('a foreground proxy concealing the room is retried at the same camera, while a close-up keeps its subject',()=>{
+  const room={id:'studio',anchors:[
+    {name:'floor',kind:'floor',center:[0,-.1,0],size:[12,.2,12]},
+    {name:'cabinet',center:[-.5,1,-3],size:[2.1,2,.7]},
+    {name:'poster',center:[.9,1.6,-4],size:[.6,.6,.15]},
+  ]};
+  const proxy={name:'crate',center:[-.54,1.1,3.15],size:[1.5,1.15,.35]};
+  const view={room:room.id,from:[0,1.28,4],at:[-.5,1,-3],hfov:69,rollDeg:26};
+  const high={...view,from:[1.7,3.6,1.2],hfov:61,rollDeg:-14};
+  const close={...view,at:[-.54,1.1,3.15],hfov:93,rollDeg:-22};
+  const shots=[shot(1,view),shot(2,high),shot(3,close)];
+  const untouched=structuredClone(shots);
+  const clear=render([room],shots);
+  const withProxy=render([{...room,anchors:[...room.anchors,proxy]}],shots);
+  assert.deepEqual(shots,untouched);
+  assert.deepEqual(withProxy?.panels,[1,2,3]);
+  const pixels=(sheet,index)=>{
+    const {data,width}=imageData(sheet);
+    const {y,height}=sheet.frames[index];
+    return data.subarray(y*width*4,(y+height)*width*4);
+  };
+  assert.deepEqual(pixels(withProxy,0),pixels(clear,0),'retry exposes the intended view with the original lens and roll');
+  assert.deepEqual(pixels(withProxy,1),pixels(clear,1),'the other shot was already clear');
+  assert.ok(withProxy.panels.includes(3),'a deliberate close-up of the foreground object still supplies a reference');
+  if (clear.panels.includes(3)) {
+    assert.notDeepEqual(pixels(withProxy,2),pixels(clear,2),'the object of the close-up must remain visible');
+  }
+});

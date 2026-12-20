@@ -92,7 +92,10 @@ function fillTriangle(a,b,c,shade,rgba,depth,orthographic,budget,surface) {
     const pixel = y*FRAME_WIDTH + x;
     if (!(reciprocal > depth[pixel])) continue;
     depth[pixel] = reciprocal;
-    if (surface) surface.ids[pixel] = surface.id;
+    if (surface) {
+      surface.ids[pixel] = surface.id;
+      surface.faces[pixel] = surface.face;
+    }
     const haze = Math.min(.33,.013 / reciprocal);
     const offset = 4*pixel;
     rgba[offset] = Math.round(red + (224 - red)*haze);
@@ -258,7 +261,6 @@ export function hasMangaBackgroundDepth(rgba,width,height) {
 }
 
 function balanceStageSurfaces(rgba,depth,ids) {
-  let visibleGeometry = 0;
   for (let pixel=0; pixel<depth.length; pixel++) {
     const id = ids[pixel];
     if (!id) continue;
@@ -272,23 +274,100 @@ function balanceStageSurfaces(rgba,depth,ids) {
         shade = Math.max(shade,Math.min(20,6+Math.round(28*(1-depth[pixel]/depth[next]))));
       }
     }
-    if (id>1) visibleGeometry++;
     const offset = pixel*4;
     const tone = Math.max(0,rgba[offset]-shade);
     rgba[offset] = rgba[offset+1] = rgba[offset+2] = tone;
   }
-  return visibleGeometry>=Math.ceil(depth.length*.006) && hasMangaBackgroundDepth(rgba,FRAME_WIDTH,FRAME_HEIGHT);
+}
+
+// A single face cropped by the image can have a strong contrast edge, but a
+// lone straight boundary against the floor or matte gives no readable shape.
+function hasStageSilhouette(faces) {
+  const border = [];
+  for (let y=1; y<FRAME_HEIGHT-1; y++) {
+    for (let x=1; x<FRAME_WIDTH-1; x++) {
+      const pixel = y*FRAME_WIDTH+x;
+      if (faces[pixel] && !(faces[pixel-1] && faces[pixel+1] &&
+        faces[pixel-FRAME_WIDTH] && faces[pixel+FRAME_WIDTH])) border.push(pixel);
+    }
+  }
+  if (border.length<24) return false;
+  const farthestFrom = origin => {
+    const x = origin%FRAME_WIDTH, y = Math.floor(origin/FRAME_WIDTH);
+    let farthest = origin, span = 0;
+    for (const pixel of border) {
+      const distance = (pixel%FRAME_WIDTH-x)**2 + (Math.floor(pixel/FRAME_WIDTH)-y)**2;
+      if (distance>span) { farthest=pixel; span=distance; }
+    }
+    return farthest;
+  };
+  const start = farthestFrom(border[0]), end = farthestFrom(start);
+  const x = start%FRAME_WIDTH, y = Math.floor(start/FRAME_WIDTH);
+  const dx = end%FRAME_WIDTH-x, dy = Math.floor(end/FRAME_WIDTH)-y;
+  const tolerance = 3*Math.hypot(dx,dy);
+  let offLine = 0;
+  for (const pixel of border) {
+    if (Math.abs(dx*(Math.floor(pixel/FRAME_WIDTH)-y)-dy*(pixel%FRAME_WIDTH-x))>tolerance &&
+      ++offLine>=24) return true;
+  }
+  return false;
+}
+
+function inspectStageSurfaces(rgba,depth,faces,geometry,view) {
+  const axes = [0,0,0];
+  const faceCounts = new Uint32Array(geometry.length*BOX_FACES.length);
+  const coverage = new Uint32Array(geometry.length);
+  let visibleGeometry = 0;
+  for (const face of faces) {
+    if (!face) continue;
+    const index = face-1;
+    faceCounts[index]++;
+    coverage[Math.floor(index/BOX_FACES.length)]++;
+    axes[Math.floor((index%BOX_FACES.length)/2)]++;
+    visibleGeometry++;
+  }
+  const substantialArea = Math.ceil(faces.length*.006);
+  const targetDistance = Math.hypot(...view.at.map((coordinate,axis)=>coordinate-view.from[axis]));
+  const distinctAxes = axes.filter(count=>count>=substantialArea).length;
+  const lowestPlane = [Infinity,Infinity,Infinity];
+  const highestPlane = [-Infinity,-Infinity,-Infinity];
+  for (const [index,count] of faceCounts.entries()) {
+    if (count<substantialArea) continue;
+    const {solid} = geometry[Math.floor(index/BOX_FACES.length)];
+    const face = index%BOX_FACES.length;
+    const axis = Math.floor(face/2);
+    const plane = solid.center[axis] + (face%2 ? 1 : -1)*solid.size[axis]/2;
+    lowestPlane[axis] = Math.min(lowestPlane[axis],plane);
+    highestPlane[axis] = Math.max(highestPlane[axis],plane);
+  }
+  // An overhead shot can show just parallel surfaces at different heights.
+  const layered = distinctAxes>=2 || lowestPlane.some((plane,axis)=>highestPlane[axis]-plane>targetDistance*.015);
+  const accepted = visibleGeometry>=substantialArea &&
+    hasMangaBackgroundDepth(rgba,FRAME_WIDTH,FRAME_HEIGHT) &&
+    (layered || hasStageSilhouette(faces));
+
+  const center = (FRAME_HEIGHT/2)*FRAME_WIDTH + FRAME_WIDTH/2;
+  const index = Math.floor((faces[center]-1)/BOX_FACES.length);
+  const foreground = geometry[index];
+  // A dominant proxy close to the eye can conceal the intended point of focus.
+  // Explicit walls and a close-up aimed at the furniture keep their geometry.
+  const blocker = foreground && foreground.anchor.kind!=='wall' &&
+    !pointInAnchor(view.at,foreground.anchor,true) && depth[center]*targetDistance>2 &&
+    coverage[index]>=faces.length*.4 && coverage[index]>=visibleGeometry*.9 ? index : -1;
+  return {accepted,blocker};
 }
 
 const landmarkTone = name => [...String(name)].reduce((hash,char)=>((hash*31)+char.codePointAt(0))|0,0);
 
-const eyeInsideAnchor = (eye,anchor) => eye.every((coordinate,axis)=>
-  Math.abs(coordinate-anchor.center[axis]) < anchor.size[axis]/2);
+const pointInAnchor = (point,anchor,inclusive=false) => point.every((coordinate,axis)=>{
+  const distance = Math.abs(coordinate-anchor.center[axis]);
+  const halfSize = anchor.size[axis]/2;
+  return inclusive ? distance<=halfSize : distance<halfSize;
+});
 
-function drawView(view,geometry,floor,rgba) {
-  const camera = cameraFor(view);
+function drawStage(view,camera,geometry,floor,rgba,skipIndex=-1) {
   const depth = new Float32Array(FRAME_WIDTH*FRAME_HEIGHT);
-  const surface = {ids:new Uint8Array(depth.length),id:1};
+  const surface = {ids:new Uint32Array(depth.length),id:1,faces:new Uint32Array(depth.length),face:0};
   matteBackdrop(rgba);
   const floorCorners = [
     new Vector3(floor.left,floor.y,floor.near), new Vector3(floor.right,floor.y,floor.near),
@@ -296,32 +375,47 @@ function drawView(view,geometry,floor,rgba) {
   ];
   drawFace(floorCorners,210,camera,rgba,depth,undefined,surface);
   const cutaway = Array.isArray(view.cutaway) ? view.cutaway : [];
-  for (const [index,{anchor,parts,tone}] of geometry.entries()) {
+  for (const [index,{anchor,anchorId,solid,points,tone}] of geometry.entries()) {
     const wall = anchor.kind === 'wall';
-    if (wall && cutaway.includes(anchor.name)) continue;
-    for (const {solid,points} of parts) {
-      // An eye embedded in a proxy sees from the same position without that solid or its shadow.
-      if (!wall && eyeInsideAnchor(view.from,solid)) continue;
-      if (!wall) {
-        const shadow = points.map(point=>{
-          const distance = Math.max(0,point.y-floor.y) / LIGHT.y;
-          const x = Math.min(floor.right,Math.max(floor.left,point.x-LIGHT.x*distance));
-          const z = Math.min(floor.near,Math.max(floor.far,point.z-LIGHT.z*distance));
-          return new Vector3(x,floor.y+.002,z);
-        });
-        surface.id = 1;
-        for (const face of BOX_FACES) drawFace(face.points.map(index=>shadow[index]),168,camera,rgba,depth,undefined,surface);
-      }
-      surface.id = index+2;
-      for (const face of BOX_FACES) {
-        const [x,y,z] = face.normal;
-        const lit = Math.max(0,LIGHT.x*x + LIGHT.y*y + LIGHT.z*z);
-        const shade = (wall ? 144 : 100) + tone + Math.round(105*lit);
-        drawFace(face.points.map(index=>points[index]),shade,camera,rgba,depth,undefined,surface);
-      }
+    if (index===skipIndex || (wall && cutaway.includes(anchor.name))) continue;
+    // An eye embedded in a proxy sees from the same position without that solid or its shadow.
+    if (!wall && pointInAnchor(view.from,solid)) continue;
+    if (!wall) {
+      const shadow = points.map(point=>{
+        const distance = Math.max(0,point.y-floor.y) / LIGHT.y;
+        const x = Math.min(floor.right,Math.max(floor.left,point.x-LIGHT.x*distance));
+        const z = Math.min(floor.near,Math.max(floor.far,point.z-LIGHT.z*distance));
+        return new Vector3(x,floor.y+.002,z);
+      });
+      surface.id = 1;
+      surface.face = 0;
+      for (const face of BOX_FACES) drawFace(face.points.map(index=>shadow[index]),168,camera,rgba,depth,undefined,surface);
+    }
+    surface.id = anchorId;
+    for (const [faceIndex,face] of BOX_FACES.entries()) {
+      const [x,y,z] = face.normal;
+      const lit = Math.max(0,LIGHT.x*x + LIGHT.y*y + LIGHT.z*z);
+      const shade = (wall ? 144 : 100) + tone + Math.round(105*lit);
+      surface.face = index*BOX_FACES.length+faceIndex+1;
+      drawFace(face.points.map(index=>points[index]),shade,camera,rgba,depth,undefined,surface);
     }
   }
-  return balanceStageSurfaces(rgba,depth,surface.ids);
+  balanceStageSurfaces(rgba,depth,surface.ids);
+  return inspectStageSurfaces(rgba,depth,surface.faces,geometry,view);
+}
+
+function drawView(view,geometry,floor,rgba) {
+  const camera = cameraFor(view);
+  const {accepted,blocker} = drawStage(view,camera,geometry,floor,rgba);
+  if (blocker>=0) {
+    const recovered = new Uint8ClampedArray(rgba.length);
+    const retry = drawStage(view,camera,geometry,floor,recovered,blocker);
+    if (retry.accepted && retry.blocker<0) {
+      rgba.set(recovered);
+      return true;
+    }
+  }
+  return accepted;
 }
 
 // A single sheet contains exactly one place. If several places recur, use the
@@ -339,9 +433,10 @@ function* drawMangaBackground3D(plan,createCanvas) {
     if (best && best.drawn.length > shots.length) break;
     const anchors = room.anchors.filter(anchorWithVolume);
     const tones = [-21,-11,0,11,21];
-    const geometry = anchors.filter(anchor=>anchor.kind !== 'floor').map(anchor=>({anchor,
-      parts:anchorParts(anchor).map(solid=>({solid,points:boxPoints(solid)})),
-      tone:tones[(landmarkTone(anchor.name) >>> 0) % tones.length]}));
+    const geometry = anchors.filter(anchor=>anchor.kind !== 'floor').flatMap((anchor,index)=>{
+      const tone = tones[(landmarkTone(anchor.name) >>> 0) % tones.length];
+      return anchorParts(anchor).map(solid=>({anchor,anchorId:index+2,solid,points:boxPoints(solid),tone}));
+    });
     const floor = roomFloor(anchors,shots);
     const drawn = [];
     for (const {num,view} of shots) {
