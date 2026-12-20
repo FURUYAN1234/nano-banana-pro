@@ -142,3 +142,40 @@ test('an ordinary step, a figure of speech, and a declined step gain no action a
  const prompt=compiled(actions,{native:true});
  assert.equal(applyMangaActionBalance(prompt,scenario(actions)),prompt);
 });
+
+
+test('the matching beat can keep visual balance when the drawn step paraphrases its forceful contact',()=>{
+ const staged='手前へと踏み出された右脚の作業靴は、床の金属格子を軋ませるほどの重みがある。';
+ const drawn='力強い対角線のパースを伴って全身で踏み出す。踏み出された右脚の靴底が手前に迫る。輪郭はP4右側背景の手前に重なる。';
+ const receiver='足場を踏みしめる。画面右の余白はそのまま残す。';
+ const original=scenario([quiet,quiet,staged,receiver,quiet]);
+ const prompt=compiled([quiet,quiet,drawn,receiver,quiet],{native:true});
+ const adjusted=applyMangaActionBalance(prompt,original);
+ assert.match(adjusted,/^ACTION BALANCE（非印字）: 描き文字可=なし; 絵のみ=P3。/m);
+ assert.equal(adjusted.replace(actionLabels,''),prompt);
+ assert.deepEqual(readMangaActionBalanceSfxPanels(adjusted),[]);
+ const incidentalSound=prompt.replace(drawn,drawn+'手元の装置が音を立てる。');
+ assert.match(applyMangaActionBalance(incidentalSound,original),/描き文字可=なし; 絵のみ=P3。/);
+ const directStep=prompt.replace(drawn,'右足を力強く踏み出す。手元の装置が音を立てる。');
+ assert.match(applyMangaActionBalance(directStep,original),/描き文字可=なし; 絵のみ=P3。/);
+ const otherBeat=prompt.replace('source beat=3;','source beat=2;');
+ assert.equal(applyMangaActionBalance(otherBeat,original),otherBeat);
+});
+
+test('force from the source beat cannot replace missing, figurative, or explicitly quiet action in the frame',()=>{
+ const staged='勢いよく右足を踏み出し、硬い床を踏みしめる。';
+ const original=scenario([quiet,staged,staged,staged,staged,staged,staged]);
+ const frames=[quiet,
+  '測定器を構えて、相手を見つめる。',
+  '靴の影を眺め、未来へ向けて力強く踏み出す。',
+  'そっと右足を踏み出す。',
+  '右足を踏み出さずに待つ。',
+  '全身で踏み出す。踏み出された右脚が見える。静かな間。',
+  '右足を踏み出す直前に止まる。',
+ ];
+ const compiledPrompt=compiled(frames,{native:true});
+ assert.equal(applyMangaActionBalance(compiledPrompt,original),compiledPrompt);
+ const ordinary='右足を踏み出す。';
+ const withOrdinary=compiled([quiet,ordinary],{native:true});
+ assert.equal(applyMangaActionBalance(withOrdinary,scenario([quiet,ordinary])),withOrdinary);
+});
