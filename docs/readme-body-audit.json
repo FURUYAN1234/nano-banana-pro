@@ -1,6 +1,6 @@
 {
   "manualVersion": "8.7.9",
-  "manualSourceSha256": "b466d68e3207a6f5a2f3c223ab84c8d040093dde24b427dfc955401365685dfe",
+  "manualSourceSha256": "db88e301ac0699ba63c0e6d76bb9f6583215aba0f2d5486192379e410a3ec9d9",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -20,12 +20,12 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "663aa21959c2906564ec2c7ebe7f990f4a21ee6b7aca71ec1f9c7a716212b29a"
+      "sha256": "ebc2cbc003f9bd3d3127391ed01f78824218aab0ad1b50d8df30e3a9741c0634"
     }
   ],
-  "readmeSha256": "13f27ea1431c269965a0bc1c8c961d267ce8899cfa7416e364976534b1fba8f6",
-  "sourceTree": "6d10e70eca8e0655e962ebfc0b9a522ffacba0af",
-  "publicTree": "64dd5041967035a5c510884c063c9bbf9d74fd4c",
+  "readmeSha256": "2da1f891112e885ad4ff4d01de58a2bf8539f3e4148efd0ac8338251532db56c",
+  "sourceTree": "74804c834247d57a0a31244cdca9f33862677692",
+  "publicTree": "a0a144d01fa5797e2889d3a6726e40f7390fa6a3",
   "packageSha256": "dbc97be601c3f1503bce1d8415fd89216b5d5ab96c8f87228d99d19ae8643d59",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
@@ -51,9 +51,9 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-20T06:45:38.117Z",
-  "findings": "Reviewed the v8.7.9 source version, camera height relative to a surface, provider settings, the monochrome draw and print paths, background choices and action-panel adjustment, automatic and GLB previs, the progress pane and actual reference export. The operational description was changed in place, with a bilingual release entry added. The preceding README heading order, links, embedded visuals and prior release entries were retained. No result of a new public deployment is recorded here. Confirmed the relative-height comparison and open frames and furniture in four saved views. The camera and layout remain unchanged. Rechecked the STEP4 settings and action-panel guidance after the occlusion and footfall changes. Previs can skip an empty view or clear an unintended obstruction at the same angle. A grounded step can motivate a sound effect. Silence, existing effects and reserved space still take priority. The two saved action variants confirm that a footfall retained in the staging but no longer audible in the corresponding action can receive visual support without lettering.",
-  "manualFindings": "Regenerated all five v8.7.9 PDFs (104 pages). Checked each cover and rendered body changes: the full manual pages 14, 20, 24 and 36, the Gemini guide cover, the standalone skill guide page 5 and the five-app guide page 2. Verified all existing link targets, page outlines and dimensions against the preceding copies, version on all pages, and final PDF hashes after copying to public/downloads. Previous visual checks of the v8.7.9 content at full-manual pages 40, 41 and 57 were retained by the pixel comparison outside the updated footer.",
+  "reviewedAt": "2026-12-20T09:32:03.283Z",
+  "findings": "Reviewed the v8.7.9 source version, camera height relative to a surface, provider settings, the monochrome draw and print paths, background choices and action-panel adjustment, automatic and GLB previs, the progress pane and actual reference export. The operational description was changed in place, with a bilingual release entry added. The preceding README heading order, links, embedded visuals and prior release entries were retained. No result of a new public deployment is recorded here. Confirmed the relative-height comparison and open frames and furniture in four saved views. The camera and layout remain unchanged. Rechecked the STEP4 settings and action-panel guidance after the occlusion and footfall changes. Previs can skip an empty view or clear an unintended obstruction at the same angle. A grounded step can motivate a sound effect. Silence, existing effects and reserved space still take priority. The two saved action variants confirm that a footfall retained in the staging but no longer audible in the corresponding action can receive visual support without lettering. Compared the manual ZIP action with both metadata options and with the separate MCP work-folder save. Checked both labels in English and Japanese and the independent layout export.",
+  "manualFindings": "Regenerated all five v8.7.9 PDFs (104 pages). Checked each cover and rendered body changes: the full manual pages 14, 20, 24 and 36, the Gemini guide cover, the standalone skill guide page 5 and the five-app guide page 2. Verified all existing link targets, page outlines and dimensions against the preceding copies, version on all pages, and final PDF hashes after copying to public/downloads. Previous visual checks of the v8.7.9 content at full-manual pages 40, 41 and 57 were retained by the pixel comparison outside the updated footer. Checked page 41 of the rebuilt 60-page system manual. Both combined labels and the two separate reference files are present. All other rendered pages matched the previous edition.",
   "pricingReview": {
     "version": "8.7.9",
     "checkedAt": "2026-12-20T05:42:51.071Z",
