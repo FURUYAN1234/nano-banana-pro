@@ -6,6 +6,12 @@ const balanceLabel = 'ACTION BALANCE（非印字）:';
 const heavyFootfall = /踏みしめ|(?:床|地面|足場|格子|板|階段)を(?:きし|軋)ま[せす]/iu;
 const actionMotion = /踏み込[むみん]|踏み切[るりっ]|駆け(?:出|込|寄|抜|上|下|る|っ)|走(?:り|る|っ)|跳(?:び|ね|ぶ)|飛び(?:込|降|上|かか)|身を投げ出|突進|飛散|飛び散|衝突|ぶつか[るりっ]|叩き(?:つけ|付け|込)|蹴[るりっ]|振り(?:下ろ|抜|回)|\b(?:runs?|running|sprints?|leaps?|jumps?|lunges?|slams?|crashes?|kicks?)\b/iu;
 const soundContact = /踏み込[むみん]|踏み切[るりっ]|足音|着地|床を蹴|蹴[るりっ]|衝突|ぶつか[るりっ]|叩き(?:つけ|付け|込)|音を(?:立て|鳴ら|響か)|\b(?:footsteps?|lands?|slams?|crashes?|kicks?|thuds?)\b/iu;
+const stepOut = /踏み出[すしさ]/u;
+const physicalStep = /(?:足|脚|靴|つま先|かかと|踵)(?:を|で|から)[^、。！？；;\r\n]{0,12}踏み出[すしさ]|踏み出(?:す|した|された|させた)\s*(?:[左右両片]?(?:足|脚)|靴|ブーツ)/u;
+const forcefulStep = /(?:力強く|勢いよく|強く|激しく|荒々しく|重く)\s*(?:[左右両]?(?:足|脚)を\s*|一歩を?\s*)?踏み出[すしさ]|(?:力強い|勢いのある|激しい|重い)踏み出し/u;
+const floorSound = /(?:床|地面|路面|足場|格子|板|石畳|階段)(?:の[^、。！？；;を\r\n]{1,20})?(?:を(?:きし|軋)ま[せす]|が(?:きし|軋)[むみん])/u;
+const audibleStep = /足音|音を(?:立て|たて|鳴ら|響か)/u;
+const mutedStep = /足音(?:は|も|を)?(?:なし|無し|なく|立て(?:ない|ず)|聞こえ(?:ない|ず))|音を(?:立て|たて)(?:ない|ず)|音を殺し|(?:きし|軋)ま[せさ](?:ない|ず)/u;
 const silentBeat = /無音|静寂|静かな間|余韻を残す|\b(?:soundless|in silence|quiet pause)\b/iu;
 const noNewEffects = /(?:演出|効果|描写|小物)(?:は|を)?\s*(?:追加しない|足さない|増やさない)|(?:静止|静けさ)(?:を|は)(?:崩さない|優先|保つ)|\b(?:no additional effects|no embellishments|keep the pause)\b/iu;
 const noNewLettering = /(?:擬音|効果音|描き文字|文字)(?:[・、/／やと](?:擬音|効果音|描き文字|文字))*(?:は|を|も)?\s*(?:なし|無し|禁止|不要|入れない|描かない|加えない|足さない)|(?:印字|文字は|書く文字は)[^。\r\n]{0,32}(?:台詞|題字|指定|原文|既存|クレジット)[^。\r\n]{0,16}(?:のみ|だけ|限る)|\b(?:no|without) (?:sfx|sound effects|lettering|additional text)\b/iu;
@@ -20,9 +26,19 @@ function proseClauses(prose) {
   return prose.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\r\n]*"/gu,'').split(/[。！？!?\r\n]+/u);
 }
 
-function describesMotion(prose,pattern) {
-  return proseClauses(prose).some(clause=>(pattern.test(clause)||heavyFootfall.test(clause))
-    && !/ふりを(?:する|した)|動くまね|(?:走る|跳ぶ|蹴る|踏み込む)(?:こと|動作)?を?(?:しない|やめる|禁止)|(?:踏み込ま|踏みしめ|飛び込ま|飛び出さ|跳ば|走ら|駆け出さ|蹴ら|ぶつから|軋ませ)(?:ない|ず)|\b(?:does not|did not|no) (?:run|jump|lunge|kick)\b/iu.test(clause));
+const inactiveMotion = /ふりを(?:する|した)|動くまね|(?:走る|跳ぶ|蹴る|踏み込む|踏み出す)(?:こと|動作)?を?(?:しない|やめる|禁止)|踏み出す(?:ふり|まね|真似|直前|寸前)|踏み出[させ](?:な(?:い|かった)|ず|ぬ)|(?:踏み込ま|踏みしめ|飛び込ま|飛び出さ|跳ば|走ら|駆け出さ|蹴ら|ぶつから|軋ませ)(?:ない|ず)|\b(?:does not|did not|no) (?:run|jump|lunge|kick)\b/iu;
+
+function describesMotion(prose,{requireSound=false}={}) {
+  const pattern = requireSound?soundContact:actionMotion;
+  return proseClauses(prose).some(clause=>{
+    if(inactiveMotion.test(clause)) return false;
+    const floorContact = floorSound.test(clause);
+    const step = stepOut.test(clause)&&(floorContact||physicalStep.test(clause)||clause.includes('足音'));
+    const silentStep = step&&mutedStep.test(clause);
+    if(requireSound&&silentStep) return false;
+    return pattern.test(clause)||heavyFootfall.test(clause)
+      ||(step&&((!silentStep&&(floorContact||audibleStep.test(clause)))||(!requireSound&&forcefulStep.test(clause))));
+  });
 }
 
 function reservesSpace(prose) {
@@ -49,13 +65,13 @@ function getActionBalanceScope(prompt,scenario) {
     const action=readFrameAction(frame);
     const sourceNumber=Number(frame.match(/^rect=[^\r\n]*; source beat=(\d+);/m)?.[1]??index+1);
     const source=blocks.find(block=>block.num===sourceNumber)?.text;
-    if(!source||!describesMotion(action,actionMotion)) continue;
+    if(!source||!describesMotion(action)) continue;
     const staging=[...source.matchAll(stageLine)].map(result=>result[0]).join('\n');
-    if(!describesMotion(staging,actionMotion)) continue;
+    if(!describesMotion(staging)) continue;
     const independent=[...`${source}\n${frame}`.matchAll(standaloneDirection)].map(result=>result[0]).join('\n');
     const intent=`${staging}\n${action}\n${independent}`;
     if(silentBeat.test(intent)||noNewEffects.test(intent)||reservesSpace(intent)||hasScriptedSfx(intent)||establishedEffect.test(intent)) continue;
-    const letterAllowed=!noPageLettering&&!noNewLettering.test(intent)&&describesMotion(staging,soundContact)&&describesMotion(action,soundContact);
+    const letterAllowed=!noPageLettering&&!noNewLettering.test(intent)&&describesMotion(staging,{requireSound:true})&&describesMotion(action,{requireSound:true});
     (letterAllowed?audible:visual).push(`P${index+1}`);
   }
   return audible.length||visual.length?{audible,visual,firstFrame:frames[0].index}:null;

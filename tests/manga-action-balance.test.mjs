@@ -102,3 +102,43 @@ test('independent no-lettering, silence and fixed foreground lines are scoped to
  const edited=applyMangaActionBalance(prompt.replace('## Panel 3','## Panel 3\n無音'),original);
  assert.match(edited,/描き文字可=P2; 絵のみ=なし/);
 });
+
+test('a physical step that strains the floor qualifies in both the source and the compiled frame',()=>{
+ const sourceStep='手前へと踏み出された右脚の作業靴は、床の金属格子を軋ませるほどの重みがある。靴の輪郭が斜めの左辺を越える。';
+ const frameStep='【合致焦点：低位置から踏み出す右脚】床の金属スリットを軋ませて力強く踏み出された右脚の安全靴が手前に迫る。P4右側背景の余白手前へ重なる。';
+ const receiver='足場を踏みしめる。画面右の余白はそのまま残す。';
+ const original=scenario([quiet,quiet,sourceStep,receiver,quiet]);
+ const prompt=compiled([quiet,quiet,frameStep,receiver,quiet],{native:true});
+ const result=applyMangaActionBalance(prompt,original);
+ assert.match(result,/^ACTION BALANCE（非印字）: 描き文字可=P3; 絵のみ=なし。/m);
+ assert.deepEqual(readMangaActionBalanceSfxPanels(result),[3]);
+ assert.equal(result.replace(actionLabels,''),prompt);
+ const letteringOff=original.replace('[3コマ目]','[3コマ目]\n擬音なし。');
+ assert.match(applyMangaActionBalance(prompt,letteringOff),/描き文字可=なし; 絵のみ=P3。/);
+ const authored=original.replace('[3コマ目]','[3コマ目]\n演出: 足元に描き文字「ギッ」を一度。');
+ assert.equal(applyMangaActionBalance(prompt,authored),prompt);
+ const silence=original.replace('[3コマ目]','[3コマ目]\n無音。');
+ assert.equal(applyMangaActionBalance(prompt,silence),prompt);
+});
+
+test('a forceful step without audible contact permits visual balance only',()=>{
+ const action='勢いよく右足を踏み出し、身を屈める。';
+ const original=scenario([quiet,action,quiet,quiet]);
+ const prompt=compiled([quiet,action,quiet,quiet],{native:true});
+ assert.match(applyMangaActionBalance(prompt,original),/描き文字可=なし; 絵のみ=P2。/);
+ const silentShoe='音を立てず、力強く左足を踏み出す。';
+ const noImpact=compiled([quiet,silentShoe,quiet,quiet],{native:true});
+ assert.match(applyMangaActionBalance(noImpact,scenario([quiet,silentShoe,quiet,quiet])),/描き文字可=なし; 絵のみ=P2。/);
+});
+
+test('an ordinary step, a figure of speech, and a declined step gain no action allowance',()=>{
+ const actions=[
+  '右足を一歩踏み出して立ち止まる。',
+  '新しい暮らしへ向けて力強く一歩を踏み出す。',
+  '床に映る靴の影を見て、変革へ向けて力強く踏み出す。',
+  '床の格子を軋ませてまで右足を踏み出さず、立ったまま考える。',
+  '右足で力強く踏み出すふりだけをする。',
+ ];
+ const prompt=compiled(actions,{native:true});
+ assert.equal(applyMangaActionBalance(prompt,scenario(actions)),prompt);
+});
