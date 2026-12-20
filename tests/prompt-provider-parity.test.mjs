@@ -5,7 +5,7 @@ import test from 'node:test';
 const workflowSource = readFileSync(new URL('../src/hooks/useMangaWorkflow.js', import.meta.url), 'utf8');
 const assemblerSource = readFileSync(new URL('../src/lib/prompt-assembler.js', import.meta.url), 'utf8');
 
-test('web copy and API generation preserve the same prompt body and OpenAI reference roles', () => {
+test('Web and API start from the same approved prompt and preserve reference roles', () => {
   assert.match(
     workflowSource,
     /copiedPrompt = prepareWebCopyPrompt\(finalPrompt\);[\s\S]*?navigator\.clipboard\.writeText\(copiedPrompt\)/,
@@ -18,18 +18,18 @@ test('web copy and API generation preserve the same prompt body and OpenAI refer
   );
   assert.match(
     workflowSource,
-    /generateImageCandidate\(\s*currentPrompt\s*\)/,
+    /generateImageCandidate\(\s*currentPrompt,\s*\{\s*readBackgroundStage: previzEnabled \? \(\) => getMangaStageForPrompt\(promptAssemblyRunRef\.stage, generationScenario, editablePrompt\) : null,[\s\S]*?\}\)/,
     'initial API generation must send the edited final prompt'
   );
   assert.match(
     workflowSource,
-    /const apiPrompt = repair\s*\? appendOpenAIReferencePrompt\(stripImageReferenceManifest\(prompt\), referencePlan\)\s*: assertImagePromptBudget\(prompt\);[\s\S]*?generateImageWithOpenAI\(apiPrompt,/,
-    'ordinary OpenAI generation preserves the complete final prompt'
+    /const transportSource = repair\s*\? appendOpenAIReferencePrompt\(stripImageReferenceManifest\(prompt\), referencePlan\)\s*: prompt;\s*const compactPrompt = prepareOpenAIMangaImagePrompt\(transportSource, referencePlan\.imageInputs\);\s*const baseApiPrompt = !repair && qualityMode !== 'single-image' \? applyMonochromeMangaPrintFinish\(compactPrompt\) : compactPrompt;\s*const inkPrompt = finishReferencedColorManga\(baseApiPrompt,images\);[\s\S]*?metadataPrompt = apiPrompt;[\s\S]*?generateImageWithOpenAI\(apiPrompt,/,
+    'OpenAI starts with the complete approved text, compacts only at transport, and stores the submitted text'
   );
   assert.match(
     workflowSource,
-    /const apiPrompt = repair \|\| additionalGeminiReferences\.length\s*\? buildGeminiImageApiPrompt\(stripImageReferenceManifest\(prompt\), referencePlan\) : prompt;[\s\S]*?generateImageWithImagen\(apiPrompt,/,
-    'ordinary Gemini generation preserves the complete final prompt'
+    /const transportSource = repair \|\| additionalGeminiReferences\.length\s*\? buildGeminiImageApiPrompt\(stripImageReferenceManifest\(prompt\), referencePlan\) : prompt;\s*const baseApiPrompt = !repair && qualityMode !== 'single-image' \? applyMonochromeMangaPrintFinish\(transportSource\) : transportSource;[\s\S]*?metadataPrompt = apiPrompt;[\s\S]*?generateImageWithImagen\(apiPrompt,/,
+    'Gemini starts with the complete approved text, applies the same print guidance, and stores the submitted text'
   );
 });
 

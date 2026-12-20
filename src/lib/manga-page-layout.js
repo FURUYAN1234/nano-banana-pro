@@ -1,4 +1,5 @@
 import { MANGA_MANUSCRIPT_STANDARD } from './manga-manuscript-format.js';
+import { isMonochromePrompt } from './manga-render-mode.js';
 import { readRenderOptions } from './render-options.js';
 
 // Normalize three page regions. The four-panel artwork is ONE region: never
@@ -694,7 +695,9 @@ export function planGeminiA4Page({width,height,data},renderOptions={}) {
   const horizontal=blankGutterExpansions(columnBands,source.x,source.width,pageWidth-source.width-2*margin);
   const vertical=footerCut?{added:0,cuts:[footerCut]}
     :blankGutterExpansions(rowBands,source.y,source.height,pageHeight-contentHeight-2*margin,renderOptions);
-  const compactRows=compactPanelGutters(rowBands,vertical.cuts,source,pageHeight,margin);
+  // Compacting the gutters can stretch or compress artwork rows. Preserve
+  // monochrome screentone dots by moving artwork segments at native scale.
+  const compactRows=renderOptions.colorMode==='monochrome'?null:compactPanelGutters(rowBands,vertical.cuts,source,pageHeight,margin);
   const artWidth=source.width+horizontal.added;
   const artHeight=compactRows?pageHeight-2*margin:contentHeight+vertical.added;
   const destination={x:Math.floor((pageWidth-artWidth)/2),y:Math.floor((pageHeight-artHeight)/2),width:artWidth,height:artHeight};
@@ -735,7 +738,7 @@ export function planGeminiTitleSize(pixels, {showTitle=true,coverBleed=false}={}
 
 export const GEMINI_A4_LAYOUT_VERSION=2;
 
-export async function normalizeGeminiMangaPageCandidate(candidate) {
+export async function normalizeGeminiMangaPageCandidate(candidate, {colorMode} = {}) {
   if(candidate.pageLayout?.layout?.version===GEMINI_A4_LAYOUT_VERSION) return candidate;
   const originalImage=`data:${candidate.mimeType || 'image/png'};base64,${candidate.base64Img}`;
   const image=new Image();
@@ -749,10 +752,12 @@ export async function normalizeGeminiMangaPageCandidate(candidate) {
   sourceContext.drawImage(image,0,0);
   const prompt=candidate.metadataContext?.finalPrompt??'';
   const renderOptions=candidate.renderOptions??readRenderOptions(prompt);
+  const pageColorMode=colorMode??candidate.metadataContext?.settings?.color_mode
+    ??(candidate.monochromeNormalization||isMonochromePrompt(prompt)?'monochrome':'color');
   const presentation=String(prompt).match(/^\[BOOK PRESENTATION\]\r?\n([\s\S]*?)^\[END BOOK PRESENTATION\]/m)?.[1]??'';
   const showPageNumber=renderOptions.showPageNumber??/^Print the independent page number \d+ discreetly at bottom center,/m.test(presentation);
   const sourcePixels=sourceContext.getImageData(0,0,source.width,source.height);
-  const plan=planGeminiA4Page(sourcePixels,{...renderOptions,showPageNumber});
+  const plan=planGeminiA4Page(sourcePixels,{...renderOptions,showPageNumber,colorMode:pageColorMode});
   const sizeTitle=!plan.trim && renderOptions.showTitle!==false && /^Top title EXACTLY /m.test(prompt);
   const {source:art,destination,width,height,margins}=plan;
   const layout={width,height,version:GEMINI_A4_LAYOUT_VERSION,

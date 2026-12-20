@@ -27,6 +27,23 @@ export const SCRIPTED_CAMERA_AND_MOTION_QA = [
   'Accept a subtle, readable effect when the image is coherent. Small differences in strength, angle or extent need no correction. A clearly missing or reversed requested effect can be material; an ambiguous or too-small observation stays uncertain.',
 ].join(' ');
 
+export const SHARED_PROJECTION_QA = 'SHARED CAMERA PROJECTION: When people and a fixed setting are both clearly visible, compare the person and room as viewed from one camera. Check head and shoulder tops or planted feet against horizontal floor and shelf planes at their actual heights, the common horizon and vanishing directions, visible foot-to-floor contact, and whether background and upright world geometry share the scripted roll. A moving or leaning actor’s body axis is not the horizon. A lifted sole and a distant shelf top can legitimately be visible together. A missing or simplified background, an authored frame crossing, coherent foreshortening or deliberate motion exaggeration is not a defect. A crossing foreground follows its source panel’s camera. Report a material contradiction only if separate, localized person and setting cues visibly cannot share that camera and the mismatch breaks contact, depth or the intended view. State the observed consequence. Otherwise return aligned, uncertain or not_applicable. For a defect, return both visible observations with distinct panel-normalized points [x,y], the affected axis and the material impact.';
+
+export const SHARED_PROJECTION_SUBJECT = 'camera_geometry.shared_projection';
+
+export function groundSharedProjection(observation,panel) {
+  if (observation?.status !== 'defect' || observation.material_impact !== 'material'
+    || !['elevation','perspective','ground_contact','roll'].includes(observation.axis)) return null;
+  const {actor,setting,impact_reason:impactReason} = observation;
+  const visible = cue => typeof cue?.observed === 'string' && cue.observed.trim().length >= 6
+    && Array.isArray(cue.point) && cue.point.length === 2 && cue.point.every(value=>Number.isFinite(value)&&value>=0&&value<=1);
+  if (!visible(actor) || !visible(setting) || actor.observed.trim()===setting.observed.trim()
+    || actor.point.every((value,index)=>value===setting.point[index])
+    || typeof impactReason !== 'string' || impactReason.trim().length < 6) return null;
+  return {type:'camera_geometry',panel,subject:SHARED_PROJECTION_SUBJECT,materialImpact:'material',impactReason,
+    reason:`Shared projection (${observation.axis}): person at [${actor.point}] — ${actor.observed}; setting at [${setting.point}] — ${setting.observed}.`};
+}
+
 const MOTION_EFFECTS = [
   {
     name: 'LOCAL MOTION', japaneseName: '局所の動き',

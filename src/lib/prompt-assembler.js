@@ -96,7 +96,7 @@ import {
   replaceCinematicSlotWithinBudget,
   selectPageCinematicTechniques
 } from './cinematic-techniques';
-import { TEXT_ONLY_NORMAL_COLOR_INK, MONOCHROME_FOCAL_READABILITY, MONOCHROME_SKIN_LIGHTING, normalizeMangaColorMode, isMonochromePrompt, sanitizeMonochromeSourceDescription, resolveMonochromeRenderIntent, MONOCHROME_RENDERING_LOCK, MONOCHROME_RENDERING_LOCK_COMPACT, MONOCHROME_BACKGROUND_LOCK, MONOCHROME_BACKGROUND_LOCK_COMPACT, MONOCHROME_FINAL_CHROMA_AUDIT, MONOCHROME_FINAL_CHROMA_AUDIT_COMPACT } from './manga-render-mode.js';
+import { MONOCHROME_FOCAL_READABILITY, MONOCHROME_SKIN_LIGHTING, normalizeMangaColorMode, isMonochromePrompt, sanitizeMonochromeSourceDescription, resolveMonochromeRenderIntent, MONOCHROME_RENDERING_LOCK, MONOCHROME_RENDERING_LOCK_COMPACT, MONOCHROME_BACKGROUND_LOCK, MONOCHROME_BACKGROUND_LOCK_COMPACT, MONOCHROME_FINAL_CHROMA_AUDIT, MONOCHROME_FINAL_CHROMA_AUDIT_COMPACT } from './manga-render-mode.js';
 import { buildReferenceSheetArtStyleLock, getEndingModePolicy, isDocumentaryEnding, resolveScenarioEndingType } from './ending-mode-policy.js';
 
 /**
@@ -375,7 +375,6 @@ const compactChatGPTConversationRules = (prompt, monochrome = isMonochromePrompt
     .replace(/^COMPOSITION STAGING: SCENE-DRIVEN AZIMUTH[^\n]*/gm, 'COMPOSITION STAGING: SCENE-DRIVEN AZIMUTH; Camera/Action wins.')
     .replace(/^COMPOSITION STAGING: (LEFT-FRONT OBLIQUE|RIGHT-FRONT OBLIQUE|REAR THREE-QUARTER|DIAGONAL LEFT-FRONT)[^\n]*/gm, 'COMPOSITION STAGING: $1.')
     .replace(/^BODY ACTING \/ GESTURE VARIETY LOCK:[^\n]*/gm, MANGA_GESTURE_VARIETY_LOCK_COMPACT)
-    .replace(/^- Draw in a high-budget, chic and cinematic full-color TV anime style\.[^\n]*/gm, '- Chic cinematic full-color TV anime style; polished Japanese animation finish.')
     .replace(/; pose, expression, saturation, glow, or speed lines alone are insufficient; reject/g, '; reject')
     .replace(/RICH PANEL COMPOSITION \/ CHARACTER CLARITY LOCK:[^\n]*/g, RICH_PANEL_COMPOSITION_LOCK_COMPACT)
     // Story beats already remain verbatim in each Action; retain a short exact reference.
@@ -819,8 +818,7 @@ export const buildMangaPromptArtifact = ({
       providerFamily: isChatGPTFamily ? 'chatgpt' : '',
       resetChibiProportions: !seriousTone && panels.slice(0, index).some(previous => extractEmotionStyle(previous) === 'CHIBI_GAG'),
     });
-    const textOnlyNormal = !isMonochrome && !hasCharacterReferences && !preserveReferenceStyle && extractEmotionStyle(panel) === 'NORMAL';
-    return source(textOnlyNormal ? rendering + '\n' + TEXT_ONLY_NORMAL_COLOR_INK : rendering);
+    return source(rendering);
   };
   let panelSections = "";
 

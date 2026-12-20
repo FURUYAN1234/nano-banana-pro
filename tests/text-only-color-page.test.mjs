@@ -4,7 +4,7 @@ import {createServer} from 'vite';
 
 const server = await createServer({configFile:false, envFile:false, appType:'custom', logLevel:'silent', server:{middlewareMode:true, watch:null}});
 try {
-  const {buildExperimentalImagePrompt, readExperimentalSource} = await server.ssrLoadModule('/src/lib/experimental-manga.js');
+  const {buildExperimentalImagePrompt, buildScriptRedrawPrompt, readExperimentalSource} = await server.ssrLoadModule('/src/lib/experimental-manga.js');
   const {resolveFinalPromptReviewContract} = await server.ssrLoadModule('/src/lib/final-prompt-review-contract.js');
   const {buildOpenAIReferencePlan} = await server.ssrLoadModule('/src/lib/openai-image-references.js');
   const {assertRenderOptions} = await server.ssrLoadModule('/src/lib/render-options.js');
@@ -65,7 +65,10 @@ try {
     const watercolor={...source,panels:source.panels.map(panel=>({...panel,style:'WATERCOLOR'}))};
     assert.doesNotMatch(buildExperimentalImagePrompt(plan,watercolor,input),ink);
     assert.match(buildExperimentalImagePrompt(plan,watercolor,input),/画風 WATERCOLOR:/);
-    assert.doesNotMatch(buildExperimentalImagePrompt(plan,source,{...input,imageReferenceCount:1,hasCharacterReferences:true}),ink);
+    const referenced=buildExperimentalImagePrompt(plan,source,{...input,imageReferenceCount:1,hasCharacterReferences:true});
+    assert.match(referenced,ink);
+    assert.doesNotMatch(referenced,/Use the established source\/reference character drawing style/);
+    assert.match(buildScriptRedrawPrompt({scenario,castList,colorMode:'color',finalPrompt:referenced}),ink);
   });
 
   test('a one-page personal footer uses both configured labels while a new distributed project omits them',()=>{

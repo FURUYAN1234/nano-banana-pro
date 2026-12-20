@@ -27,6 +27,29 @@ import {
   applyBubbleInventory,
 } from '../src/lib/image-quality-qa.js';
 
+test('shared character/background camera mismatch requires two visible cues and material impact',()=>{
+  const subject='camera_geometry.shared_projection';
+  const defect={status:'defect',axis:'ground_contact',material_impact:'material',
+    actor:{observed:'Both planted shoes visibly float above the expected floor plane',point:[0.45,0.83]},
+    setting:{observed:'Two floorboard seams run beneath the intended point of contact',point:[0.68,0.88]},
+    impact_reason:'The stance visibly floats and the supporting step cannot be read.'};
+  const parse=projection=>parseImageQualityQaResponse(JSON.stringify({
+    pass:false,issues:[{type:'camera_geometry',panel:1,subject,reason:'Different viewpoint',material_impact:'material',impact_reason:'Wrong.'}],
+    spatial_checks:[{panel:1,camera_geometry:{status:'ok',evidence:'Actor and floor are separate observed regions.',shared_projection:projection}}],
+  }));
+  const real=parse(defect).issues.filter(issue=>issue.subject===subject);
+  assert.equal(real.length,1);
+  assert.ok(isMaterialImageQualityIssue(real[0]));
+  for(const projection of [{...defect,setting:null},{...defect,material_impact:'minor_variation'},
+    {...defect,status:'not_applicable'},{...defect,setting:{...defect.setting,point:defect.actor.point}}]) {
+    assert.ok(!parse(projection).issues.some(issue=>issue.subject===subject&&isMaterialImageQualityIssue(issue)));
+  }
+  const prompt=buildImageQualityQaPrompt({finalPrompt:'Camera: overhead',mode:'four-panel'});
+  assert.match(prompt,/vanishing directions/);
+  assert.match(prompt,/crossing foreground follows its source panel/);
+  assert.match(prompt,/camera_geometry\.shared_projection/);
+});
+
 const geminiDialoguePrompt = () => buildGeminiImageApiPrompt([
   '## Panel 1',
   'Dialogue (ONLY inside bubbles): TEXT (PRINT VALUES ONLY): B1="出発する？"; B2="もう少し待って。". TAIL TIP LOCK: B1=>[ナオ] mouth/head; B2=>[レン] mouth/head.',

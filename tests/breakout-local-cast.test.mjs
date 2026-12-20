@@ -107,7 +107,8 @@ try {
       assert(m.buildExperimentalReviewPrompt(result.plan,result.source,input).includes(recipe));
       assert.doesNotMatch(result.prompt,/Use the established source\/reference character drawing style/);
       const refs=m.buildExperimentalImagePrompt(result.plan,result.source,{...input,hasCharacterReferences:true});
-      assert.match(refs,/Use the established source\/reference character drawing style/);
+      if(colorMode==='color') assert.ok(refs.includes(recipe));
+      else assert.match(refs,/Use the established source\/reference character drawing style/);
     }
   });
   test('a breakout fragment requires grounded continuity and cannot exempt the separate local actor',async()=>{

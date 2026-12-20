@@ -33,6 +33,7 @@ test('three-tone shading reserves lit light skin and uses screentone for middle 
     const prompt = build(family, 'monochrome', {promptMaxChars});
     assert.match(prompt, /TONE PLACEMENT: lit light skin\/light materials=paper white; middle shadows=screentone; deepest shadows=solid black/);
     assert.match(prompt, /Never substitute flat-gray paint for screentone/);
+    assert.match(prompt, /網点仕上げ: 雑誌原稿。単層網の点径・間隔・角度を揃え、輪郭で切る。点間は白。/);
     assert.match(prompt, /SCREENED-SKIN \[葵\]:.*keep base in light/);
     assert.match(prompt, /WHITE-SKIN\[凛\]:lit=unprinted/);
     assert.match(prompt, /hatching|交差/);
@@ -60,6 +61,7 @@ test('white light planes and restricted tone regions survive provider, style and
       if (providerFamily === 'chatgpt' && punchlineType === 'Auto') assert.ok(prompt.length <= 32000, `shared Web/API budget: ${prompt.length}`);
       const review = buildImageQualityQaPrompt({ finalPrompt: prompt, referenceImageCount: 2 });
       assert.match(review, /screened.*lit.*(?:walls|background)/);
+      assert.match(review, /Check tone at native scale inside each assigned mask/);
     }
   }
 });

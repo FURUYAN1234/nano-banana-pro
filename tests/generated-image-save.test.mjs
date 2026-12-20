@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareGeneratedImageSave, saveImageToChosenLocation, createFinalImageSaver } from '../src/lib/generated-image-save.js';
-import { extractGeneratedImageMetadata } from '../src/lib/generated-image-metadata.js';
+import { prepareGeneratedImageSave, saveImageToChosenLocation, createFinalImageSaver, shouldPreparePrintHalftone } from '../src/lib/generated-image-save.js';
+import { extractGeneratedImageMetadata, getImageContentHash } from '../src/lib/generated-image-metadata.js';
+import { encodePrintHalftonePng } from '../src/lib/manga-print-halftone.js';
+import { isPrintHalftonePng, preparePrintHalftone } from '../src/lib/save-print-halftone.js';
 import { publicRepairDecision } from '../src/lib/image-repair-decision.js';
 import { readFile } from 'node:fs/promises';
 import {directoryFixture} from './fixtures/generated-image-directory.mjs';
@@ -36,6 +38,41 @@ test('both page modes embed their original prompt and panel count in the saved P
     assert.equal(metadata.generated_at, item.generatedAt);
     assert.equal(metadata.privacy.api_key_included, false);
   }
+});
+
+test('monochrome manga uses one shared print image for preview, manual PNG, automatic PNG and production data', async t => {
+  const realWorker=globalThis.Worker;
+  let conversions=0;
+  const printBytes=encodePrintHalftonePng(Uint8Array.from([255,160,10,255]),2,2);
+  globalThis.Worker=class {
+    postMessage(source){assert.equal(source,png);conversions++;queueMicrotask(()=>this.onmessage({data:{bytes:printBytes}}));}
+    terminate(){}
+  };
+  t.after(()=>{if(realWorker)globalThis.Worker=realWorker;else delete globalThis.Worker;});
+  const manga={...item,metadataContext:{...item.metadataContext,settings:{page_kind:'four-panel',color_mode:'monochrome',panel_count:4}}};
+  assert.equal(shouldPreparePrintHalftone(manga),true);
+  const preview=preparePrintHalftone(manga.img);
+  const received=[];
+  const auto=createFinalImageSaver({localOutput:null,download:data=>received.push(data)});
+  const manual=saveImageToChosenLocation({picker:null,embedProduction:false,
+    prepare:()=>prepareGeneratedImageSave(manga,'test',undefined,undefined,{embedProduction:false}),download:data=>received.push(data)});
+  await Promise.all([auto(manga,'test',()=>true),manual]);
+  const displayed=await preview;
+  assert.equal(received.length,2);
+  assert.equal(conversions,1);
+  assert.equal(manga.img,png);
+  assert.ok(received.every(isPrintHalftonePng));
+  assert.ok(received.includes(displayed));
+  const saved=await prepareGeneratedImageSave(manga,'test');
+  assert.equal(saved.savedPngSha256,await getImageContentHash(saved.dataUrl));
+  assert.equal((await extractGeneratedImageMetadata(saved.dataUrl)).output.content_sha256,await getImageContentHash(displayed));
+  assert.equal(await extractGeneratedImageMetadata(displayed),null);
+  for(const settings of [{page_kind:'single-image',color_mode:'monochrome'},{page_kind:'four-panel',color_mode:'color'}]){
+    const other={...manga,metadataContext:{...manga.metadataContext,settings}};
+    assert.equal(shouldPreparePrintHalftone(other),false);
+    assert.equal((await prepareGeneratedImageSave(other,'test',undefined,undefined,{embedProduction:false})).dataUrl,png);
+  }
+  assert.equal(conversions,1);
 });
 
 test('final save waits for preparation, rejects stale completion and deduplicates concurrent calls', async () => {

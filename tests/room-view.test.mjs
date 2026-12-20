@@ -60,16 +60,15 @@ test('signed screen roll rotates landmarks even with an elevated or vertical cam
   assert.throws(()=>projectRoomView(map,{...shot,rollDeg:'90'}),/ロール/);
 });
 
-test('unspecified lens or screen roll gives sightline evidence without interpreting the authored staging', () => {
+test('contradictory camera instructions omit optional staging and leave the source directions intact', () => {
   const direction = '[Camera: 高い後方から望遠で圧縮、次は床から超広角。ダッチアングルで見上げる。]\n状況: 手が枠を越え、強パースとモーションブラー。';
   const scenario = shot => 'RoomLayout: '+JSON.stringify(layout)+'\n[1コマ目: 工房]\n'+direction+'\nRoomView: '+JSON.stringify(shot);
   const {hfov,...noLens} = view;
   for (const shot of [view, noLens, {...noLens,rollDeg:-25}]) {
     const notes=buildRoomViewNotes(scenario(shot));
-    assert.match(notes,/clock.*cabinet/);
-    assert.doesNotMatch(notes,/"window" (?:right|left|center|outside)/);
+    assert.equal(notes,'');
   }
-  assert.match(buildRoomViewNotes(scenario({...view,rollDeg:0})),/"window" right/);
+  assert.equal(buildRoomViewNotes(scenario({...view,rollDeg:0})),'');
   const script=scenario(view);
   assert.match(getScenarioPanelBlocks(script)[0].text,/モーションブラー/);
   assert.doesNotMatch(getScenarioPanelBlocks(script)[0].text,/RoomView:/);
@@ -81,7 +80,7 @@ test('unspecified lens or screen roll gives sightline evidence without interpret
   assert.equal(appendRoomViewNotes(normal,script),normal);
 });
 
-test('a scripted long-lens reverse faces the opposite side and uses its tight field; unmeasured Dutch shots keep the free tilt', () => {
+test('a scripted long-lens reverse faces the opposite side and uses its tight field; unmeasured Dutch shots omit unverifiable staging', () => {
   const first={room:'workshop',from:[0,1,4],at:[0,1,0],hfov:90};
   const reverse={room:'workshop',from:[0,3,-4],at:[0,1,0],hfov:24};
   const page=['RoomLayout: '+JSON.stringify(layout),'[1コマ目: 入口]','[Camera: 入口から広角で見る。]','RoomView: '+JSON.stringify(first),
@@ -90,7 +89,8 @@ test('a scripted long-lens reverse faces the opposite side and uses its tight fi
   assert.match(notes,/P2[^\n]*reverse/i);
   assert.match(notes,/P2[^\n]*"window" outside/);
   const free=buildRoomViewNotes(page.replace('高所から入口に望遠','高所からダッチアングルの望遠'));
-  assert.match(free,/P2[^\n]*"window" ahead/);
+  assert.match(free,/P1[^\n]*"window" right/);
+  assert.doesNotMatch(free,/^P2:/m);
 });
 
 test('optical pitch follows the target, independently of camera height, field of view and signed image roll', () => {
@@ -113,15 +113,15 @@ test('optical pitch follows the target, independently of camera height, field of
 });
 
 test('a background estimate cannot flatten or reverse an authored low, high or eye-level shot', () => {
-  const shots = [['床からアオリで見上げる。', 1], ['俯瞰で机を見下ろす。', 2], ['アイレベル。', 0]];
-  for (const [camera, targetY] of shots) {
+  const shots = [['床からアオリで見上げる。', 1, /looking up 14°/], ['俯瞰で机を見下ろす。', 2, /looking down 25°/], ['アイレベル。', 0, /level sightline/]];
+  for (const [camera, targetY, pitch] of shots) {
     const ray = {...view, at:[0,targetY,0]};
     const page = ['RoomLayout: '+JSON.stringify(layout), '[1コマ目: 机]',
       '[Camera: '+camera+']', 'RoomView: '+JSON.stringify(ray)].join('\n');
     const prompt = appendRoomViewNotes(camera, page);
     assert.ok(prompt.startsWith(camera));
     assert.match(prompt,/horizontal field 80°/);
-    assert.doesNotMatch(prompt,/looking (?:up|down) \d+°|level sightline/);
+    assert.match(prompt,pitch);
   }
 });
 

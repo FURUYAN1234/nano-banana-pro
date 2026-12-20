@@ -17,10 +17,10 @@ function finish(name, overrides = {}) {
     promptAssemblyAbortRef: { current: {} }, assemblyStartedAt: 1000, generationStartedAt: 1000,
     assembleThought: '診断ログ\n> ⏳ AI応答を待機中... (120秒経過)\n> 処理結果',
     genLog: ['診断ログ', '[WAIT] ⏳ 画像生成中… 合計120秒経過', '処理結果'],
-    isAssembling: true, isGeneratingImage: true, ...overrides,
+    isAssembling: true, isGeneratingImage: true, mangaPrevizProgress: { state: 'attached' }, ...overrides,
   };
   const scope = { ...state };
-  for (const key of ['assembleThought', 'genLog', 'isAssembling', 'isGeneratingImage']) {
+  for (const key of ['assembleThought', 'genLog', 'isAssembling', 'isGeneratingImage', 'mangaPrevizProgress']) {
     scope[`set${key[0].toUpperCase()}${key.slice(1)}`] = value => {
       state[key] = typeof value === 'function' ? value(state[key]) : value;
     };
@@ -45,6 +45,7 @@ for (const result of ['完了', 'エラー: upstream failure']) {
     assert.equal(state.genLog[0], result);
     assert.equal(state.genLog.filter(line => line.startsWith('[WAIT]')).length, 1);
     assert.equal(state.isGeneratingImage, false);
+    assert.equal(state.mangaPrevizProgress, null);
   });
 }
 
@@ -57,9 +58,11 @@ test('stale finalizers cannot append time to the newer run', () => {
   const step3 = finish('assemblePrompt', { assemblyRun: 2 });
   assert.doesNotMatch(step3.assembleThought, /STEP3 TIME/);
   assert.equal(step3.isAssembling, true);
-  const step4 = finish('generateImageOnce', { qualityRunEpoch: 2 });
+  const activePreviz = { state: 'preparing' };
+  const step4 = finish('generateImageOnce', { qualityRunEpoch: 2, mangaPrevizProgress: activePreviz });
   assert.equal(step4.genLog.at(-1), '処理結果');
   assert.equal(step4.isGeneratingImage, true);
+  assert.equal(step4.mangaPrevizProgress, activePreviz);
 });
 
 test('STEP4 waiting text distinguishes cumulative inspection time from generation-inclusive total', () => {

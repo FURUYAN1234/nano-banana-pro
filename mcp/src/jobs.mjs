@@ -5,9 +5,12 @@ import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 import { assertNoSecrets, assertSafeIdentifier, resolvePageAssetBindings, MangaControlError } from '../../src/lib/mcp/contract.js';
 import { exportCompletedPage, readSavedPageVersion, writeProjectManifest } from './exports.mjs';
+import { priorPrevizInputs } from './previz-files.mjs';
 import {compactPageTransport,assertPageTransportBudget} from './page-transport.mjs';
 import {AssetTransfer,ASSET_REFS_FEATURE} from './asset-transfer.mjs';
 import {pageContentHash,pageGenerationMetadata,generationMetadataHash} from './store.mjs';
+import {isPrintHalftonePng} from '../../src/lib/save-print-halftone.js';
+import {shouldPreparePrintHalftone} from '../../src/lib/generated-image-save.js';
 
 const semanticEdits = new Set(['topic','scenario','prompt','cast','recognition','reference_item','background','style_json','enhance_revert','history_select','panel_adopt']);
 const BROWSER_HEARTBEAT_MAX_AGE_MS = 180_000;
@@ -144,7 +147,7 @@ export class JobQueue {
       const page = project.pages.find(item => item.id === job.pageId);
       if(job.operation==='edit_state'&&semanticEdits.has(job.input.action)){
         if(['history_select','panel_adopt'].includes(job.input.action))job.contentBeforeExportSha=page?.export?.imageSha256;
-        job.contentBefore=pageContentHash(page?.snapshot,job.contentBeforeExportSha);
+        job.contentBefore=pageContentHash(page?.snapshot,job.contentBeforeExportSha,page?.export?.printHalftone);
       }
       job.state = 'running';job.executionStarted=false; job.clientId = clientId; job.attemptId = randomUUID(); job.updatedAt = new Date().toISOString(); await this.save(job);
       try {
@@ -209,11 +212,11 @@ export class JobQueue {
             throw new MangaControlError('DISPLAYED_PAGE_CHANGED','The displayed image changed after saving. The saved version is retained. Select the intended version from history.');
           }
           const checkpoint = storedPage.snapshot;
-          snapshot = {...snapshot,generatedImage:shown ? snapshot.generatedImage : checkpoint.generatedImage,accepted:checkpoint.accepted};
+          snapshot = {...snapshot,generatedImage:saved.printHalftone||!shown ? checkpoint.generatedImage : snapshot.generatedImage,accepted:checkpoint.accepted};
         }
         const adoptedExport=['history_select','panel_adopt'].includes(job.input?.action)?job.result?.exports?.find(item=>item.pageId===job.pageId):undefined;
         const semanticEdit=Boolean(success&&job.operation==='edit_state'&&semanticEdits.has(job.input.action)
-          &&job.contentBefore!==pageContentHash(snapshot,job.contentBeforeExportSha?adoptedExport?.image?.sha256:undefined));
+          &&job.contentBefore!==pageContentHash(snapshot,job.contentBeforeExportSha?adoptedExport?.image?.sha256:undefined,adoptedExport?.printHalftone));
         const checkpoint = await this.store.mutate(job.projectId, checkpointRevision, `checkpoint-${job.id}`, { jobId: job.id }, p => {
           const page = p.pages.find(x => x.id === job.pageId); page.snapshot = snapshot; page.revision += 1;
           if(semanticEdit){
@@ -277,20 +280,31 @@ export class JobQueue {
       if(!page)throw new MangaControlError('PAGE_NOT_FOUND','Page is not part of this project.');
       dataUrl=await this.store.assets.hydrate(dataUrl);
       const safeMetadata=await this.store.assets.dehydrate(metadata);
-      const generationContext=pageGenerationMetadata(snapshot)?.context;
-      if(generationContext&&generationMetadataHash(await this.store.assets.dehydrate(generationContext))!==generationMetadataHash(safeMetadata))throw new MangaControlError('GENERATION_METADATA_MISMATCH','The page export metadata differs from its retained generation snapshot.');
-      const exported=await exportCompletedPage(this.store,project,page,{dataUrl,metadata:safeMetadata},{attemptId,jobId,downloadsDirectory:this.downloadsDirectory,deferManifest:true,requireAdoption:true});
-      // Export metadata may change the PNG bytes. Retain both identities to prevent a late UI
-      // snapshot from replacing a saved selection with a different generation.
-      const displayed = await this.store.assets.dehydrate(snapshot?.generatedImage ?? dataUrl);
-      const completedSnapshot=await this.store.assets.dehydrate({...snapshot,generatedImage:exported.image,accepted:true});
-      const contentChanged=pageContentHash(page.snapshot,page.export?.imageSha256)!==pageContentHash(completedSnapshot,page.export?.imageSha256?exported.image.sha256:undefined);
+      const retainedSnapshot=await this.store.assets.dehydrate(snapshot);
+      const generationContext=pageGenerationMetadata(retainedSnapshot)?.context;
+      if(generationContext&&generationMetadataHash(generationContext)!==generationMetadataHash(safeMetadata))throw new MangaControlError('GENERATION_METADATA_MISMATCH','The page export metadata differs from its retained generation snapshot.');
+      const displayed=retainedSnapshot?.generatedImage??await this.store.assets.dehydrate(dataUrl);
+      const printHalftone=isPrintHalftonePng(dataUrl);
+      if(!printHalftone&&shouldPreparePrintHalftone({metadataContext:safeMetadata})){
+        throw new MangaControlError('PRINT_HALFTONE_REQUIRED','白黒漫画の保存には600dpi・1bit網点PNGが必要です。原画を保持して保存を停止しました。');
+      }
+      const restorePrevizAttemptId=job.operation==='edit_state'&&job.input.action==='history_select'&&job.input.value==='saved_export'
+        ?job.input.historyId:undefined;
+      const exported=await exportCompletedPage(this.store,project,page,{dataUrl,metadata:safeMetadata,sourceImage:printHalftone?displayed:undefined},{
+        attemptId,jobId,downloadsDirectory:this.downloadsDirectory,deferManifest:true,requireAdoption:true,restorePrevizAttemptId,
+        priorPrevizInputs:priorPrevizInputs(safeMetadata?.inputImages,retainedSnapshot?.generationHistory),
+      });
+      // The save checksum covers the deliverable. The original remains the editable image.
+      const completedSnapshot={...retainedSnapshot,generatedImage:printHalftone?displayed:exported.image,accepted:true};
+      const contentChanged=pageContentHash(page.snapshot,page.export?.imageSha256,page.export?.printHalftone)!==pageContentHash(completedSnapshot,page.export?.imageSha256?exported.image.sha256:undefined,printHalftone);
       job.result={...job.result,exports:[...(job.result?.exports||[]).filter(item=>item.pageId!==pageId),{pageId,...exported}]};await this.save(job);
       const saved=await this.store.mutate(job.projectId,job.expectedRevision,`page-${job.id}-${pageId}`,{operation:'completed_page',pageId,imageId:exported.image.id},p=>{
         const target=p.pages.find(item=>item.id===pageId);target.snapshot=completedSnapshot;target.revision+=1;
         if(contentChanged)for(const following of p.pages)if(following.index>target.index&&following.snapshot){following.snapshot.accepted=false;following.snapshot.finalPrompt='';following.snapshot.assembly={};}
         target.export={relativeDirectory:exported.relativeDirectory??`pages/${path.basename(exported.directory)}`,
           ...(exported.pngRelativePath?{pngRelativePath:exported.pngRelativePath}:{}),...(exported.jsonRelativePath?{jsonRelativePath:exported.jsonRelativePath}:{}),
+          ...(exported.previz?{previz:exported.previz}:{}),
+          ...(printHalftone?{printHalftone:true}:{}),
           imageSha256:exported.image.sha256,displaySha256:displayed.sha256,attemptId,jobId};
       },{affectsPlan:false});
       job.expectedRevision=Math.max(job.expectedRevision,saved.revision);await this.save(job);
@@ -318,7 +332,10 @@ export class JobQueue {
         if (page.export.displaySha256 && displayed !== page.export.displaySha256 && displayed !== version.image.sha256) {
           throw new MangaControlError('EXPORTED_PAGE_CHANGED','The accepted image differs from the saved selection. Select the intended version from history.');
         }
-        compact={snapshot:{accepted:true,generatedImage:version.image}};
+        if(page.export.printHalftone && version.sourceImage?.sha256!==page.export.displaySha256){
+          throw new MangaControlError('EXPORTED_PAGE_CHANGED','The retained original differs from the accepted print export.');
+        }
+        compact={snapshot:{accepted:true,generatedImage:version.sourceImage??version.image}};
       } else {
         compact=compactPageTransport(project,page,bindings.map(([slotId,binding])=>`${slotId}:${binding.asset.id}:${binding.role}`).sort());
       }

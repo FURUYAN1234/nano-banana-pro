@@ -112,8 +112,10 @@ const CAMERA_AZIMUTH = '(?:斜め)?(?:(?:左|右)(?:前(?:方)?|後(?:ろ|方)?|
 const CAMERA_AZIMUTH_ORIGIN = `${CAMERA_AZIMUTH}(?:から|より)`;
 // Tie the verb to the camera origin. 仰ぐ by itself can describe a character's gaze.
 const NEAR_FLOOR_UPWARD_RE = new RegExp(`(?:床|地面)に近い(?:撮影)?(?:位置|視点)(?:から|より)\\s*(?:${CAMERA_AZIMUTH}(?:へ|に)\\s*)?仰(?:ぐ|ぎ|いで)(?=[、,。．.!！?？\\s]|$)`);
-const RELATIVE_CAMERA_ORIGIN = `より(?:も)?(高|低)い${CAMERA_AZIMUTH_ORIGIN}`;
+const RELATIVE_HEIGHT_DEGREE = '(?:ほんの少し|少し(?:だけ)?|やや|わずかに)?';
+const RELATIVE_CAMERA_ORIGIN = `より(?:も)?${RELATIVE_HEIGHT_DEGREE}(高|低)い${CAMERA_AZIMUTH_ORIGIN}`;
 const RELATIVE_CAMERA_ORIGIN_RE = new RegExp(RELATIVE_CAMERA_ORIGIN);
+const RELATIVE_CAMERA_ORIGINS_RE = new RegExp(RELATIVE_CAMERA_ORIGIN, 'g');
 const RELATIVE_CAMERA_CLOSE_CROP = '寄り(?!の(?:位置|地点|視点|カメラ|撮影位置))';
 
 // Strip only named camera terms under a prohibition, including Japanese lists;
@@ -138,16 +140,20 @@ const NEGATED_ENGLISH_CAMERA_TERMS_RE = new RegExp([
 ].join('|'), 'gi');
 const CONTRASTED_CAMERA_CLAUSE_RE = /(^|[。;；\n、,])([^。;；\n、,]+?)(?:ではなく|でなく)(?=\s*[、,])/g;
 const CAMERA_CLAUSE_END_RE = /(?:俯瞰(?:する)?|アオリ|見下ろす|見上げる|撮る|撮影する)(?:\s*(?:Dominant Low|Innocent High|Epic Wide|Over The Shoulder|Hyper Perspective|Aesthetic Thirds|Cinematic Slant))?(?:\s*の)?\s*$/i;
-const CAMERA_ORIGIN_SUFFIX = `(?:の(?:${CAMERA_TERM}|${ENGLISH_CAMERA_TERM}|${RELATIVE_CAMERA_CLOSE_CROP}|撮影|カメラ|視点|位置|構図|画角|ショット|映像|画面)|撮|捉|カメラ|視点)`;
-const CAMERA_ORIGIN_SUFFIX_RE = new RegExp(`^${CAMERA_ORIGIN_SUFFIX}`, 'i');
-const COMMA_SEPARATED_CAMERA_ORIGIN_RE = new RegExp(`より(?:も)?(?:少し|やや|わずかに)?([上下])(?:の位置)?[、,]\\s*(${CAMERA_AZIMUTH_ORIGIN})(?=\\s*${CAMERA_ORIGIN_SUFFIX})`, 'gi');
+const CAMERA_FOCAL_NOUN = '[\\p{Script=Han}\\p{Script=Katakana}A-Za-z\\p{N}]+';
+const CAMERA_CAPTURE_OBJECT = `(?:(?:${CAMERA_FOCAL_NOUN}の)*${CAMERA_FOCAL_NOUN}を)?`;
+const CAMERA_ORIGIN_SUFFIX = `(?:の(?:${CAMERA_TERM}|${ENGLISH_CAMERA_TERM}|${RELATIVE_CAMERA_CLOSE_CROP}|中景|引き|撮影|カメラ|視点|位置|構図|画角|ショット|映像|画面)|${CAMERA_TERM}|${ENGLISH_CAMERA_TERM}|${CAMERA_CAPTURE_OBJECT}(?:撮|写|捉|収め)|カメラ|視点)`;
+const CAMERA_ORIGIN_SUFFIX_RE = new RegExp(`^(?:${CAMERA_ORIGIN_SUFFIX}|[、,。．.!！?？;；]|$)`, 'iu');
+const COMMA_SEPARATED_CAMERA_ORIGIN_RE = new RegExp(`より(?:も)?${RELATIVE_HEIGHT_DEGREE}([上下])(?:の位置)?[、,]\\s*(${CAMERA_AZIMUTH_ORIGIN})(?=\\s*${CAMERA_ORIGIN_SUFFIX})`, 'giu');
+const retainCameraOrigin = (origin, _height, index, text) =>
+  CAMERA_ORIGIN_SUFFIX_RE.test(text.slice(index + origin.length).trimStart()) ? origin : '';
 const REFERENCED_JA_SHOT='(?:前|直前|先ほど|先行|次|後続|別|他)(?:の)?(?:コマ|カット|ショット|場面|ページ|頁)';
 const REFERENCED_EN_SHOT='(?:(?:the\\s+)?(?:previous|preceding|prior|earlier|next|following|other)\\s+(?:[a-z-]+\\s+){0,3}?(?:panel|frame|shot|cut|view|camera)\\b)';
 const currentShotText=camera=>String(camera)
   // Explicit inheritance is a current instruction, whereas the camera of a
   // contrasted prior/next shot is not. Retain any current relative height.
   .replace(new RegExp(`${REFERENCED_JA_SHOT}(?:の)?([^。;；\\n、,]*?)(?:と同じ|を(?:維持|踏襲|継続|保つ))`,'g'),'$1')
-  .replace(new RegExp(`${REFERENCED_JA_SHOT}[^。;；\\n、,]*?(?=と(?:は)?(?:対比|異な|対照|視点を切り替)|に対して|より(?:も)?(?:高|低)|から(?:切り替|転じ)|を避け|ではなく|[。;；\\n、,]|$)`,'g'),'')
+  .replace(new RegExp(`${REFERENCED_JA_SHOT}[^。;；\\n、,]*?(?=と(?:は)?(?:対比|異な|対照|視点を切り替)|に対して|より(?:も)?${RELATIVE_HEIGHT_DEGREE}(?:高|低)|から(?:切り替|転じ)|を避け|ではなく|[。;；\\n、,]|$)`,'g'),'')
   .replace(new RegExp(`${REFERENCED_EN_SHOT}(?:'s)?\\s+([^.;,\\n]+?)\\s+(?:is\\s+)?(?:repeated|retained|maintained|continued)(?:\\s+here)?`,'gi'),'$1')
   .replace(new RegExp(`${REFERENCED_EN_SHOT}[^.;,\\n]*?(?=\\b(?:whereas|while|but|now|this\\s+(?:shot|panel))\\b|[.;,\\n]|$)`,'gi'),'');
 const affirmativeCameraText = (camera) => currentShotText(camera)
@@ -188,13 +194,12 @@ export const classifyCameraElevation = (camera = '') => {
       // Mask the subject's described height, retaining a camera origin written
       // before that subject: 「低い位置から人物が…」 is still a low shot.
       return (clause.slice(0, clause.length - description.length)
-        + description.replace(/(?:高(?:い|めの?)|低(?:い|めの?))(?:撮影)?位置/g, '')
-          .replace(new RegExp(RELATIVE_CAMERA_ORIGIN, 'g'), (origin, _height, offset, clause) => {
-            const suffix = clause.slice(offset + origin.length).trim();
-            return !suffix || CAMERA_ORIGIN_SUFFIX_RE.test(suffix) ? origin : '';
-          }))
+        + description.replace(/(?:高(?:い|めの?)|低(?:い|めの?))(?:撮影)?位置/g, ''))
         .replace(/見上げ|見下ろ[すし]|仰(?:ぐ|ぎ|いで)/g, '');
-    });
+    })
+    // Confirm a relative origin before generic high/low expressions inspect
+    // its adjective. A person can peek from that position without the camera moving.
+    .replace(RELATIVE_CAMERA_ORIGINS_RE, retainCameraOrigin);
   const eyeLevelText = text.replace(/(?:above|below)\s+(?:the\s+)?eye[ -]?level/gi, '');
   // A comparison can include an adverb or a distance before the direction.
   // The benchmark itself says nothing about an equal-height camera.

@@ -174,12 +174,20 @@ RoomView: {"room":"studio","from":[0,0.8,3],"at":[0,1,-1],"hfov":80,"rollDeg":0}
 
 日本語のCamera欄だけでも構図を指定できます。既知の見取り図を使うときは、ページ冒頭に固定物の中心と必要な寸法、対象コマに撮影地点と注視点を書きます。水平画角があり、画面の傾きを指定していない撮影では、標準の水平軸で左右と画角外を求めます。ダッチアングルを数値で指定したコマはその傾きを使い、角度を言葉だけで指定したコマは左右を固定しません。上限は目印24個です。撮影地点と注視点の高低差から、レンズが見上げる仰角と見下ろす俯角も求めます。近似した見取り図が台本のアオリ・俯瞰・アイレベルと食い違うとき、その数値の仰俯角は作画指示から外します。上下端の切れ方、隠れた面の模様、実際の部屋の寸法は画像から復元しません。枠越えや遠近の誇張、残像などはCameraと状況の指定を引き継ぎます。単独設定画の生成にはその素材の仕様と、対応が一意な人物の情報を渡します。複数人が必要な資料では同じ仕様に対象を明記してください。 ある固定物の前の遮蔽が解けたページでは、全巻査読で実画像の特徴を記録します。ほかの査読項目を通過し、物語で見せる物を確認できたとした場合に、そのページにつき1回だけ言語モデルが特徴と物の種類を照合します。別物や判別不能なら画像を保持して要確認とします。
 
+Consecutive panels at a confirmed fixed location can receive a simple 3D scene as a spare image reference for OpenAI or Gemini. That preparation uses the authored room views or the normal free-layout STEP3 response. It uses the regular STEP3 text request. Conventional four-panel pages without room coordinates use the normal references. The script controls camera, visible details, cast, action and dialogue. / 同じ場所が続くコマでは、参照枠に空きがあればOpenAIまたはGeminiへ簡易3D背景を渡します。台本の見取り図または自由コマ割りの通常STEP3応答を使います。文章APIは通常のSTEP3リクエストを使います。従来4コマで見取り図がない場合は通常の資料を使い、カメラ・見える物・人物・動き・台詞は台本の指示を優先します。
+
+When MCP saves the work, it writes any 3D background reference actually used for an exported page under `プレビズ/` in the project folder. The reference PNG and placement JSON use the manuscript page’s basename. The JSON records fixed landmarks, camera views and the image fingerprint. A page that used no such reference has no previs files. / MCPは作品の保存時に、採用原稿の作画で実際に使った簡易3D背景の参照PNGと配置JSONを作品フォルダーの「プレビズ」に保存します。両ファイルのベース名は原稿ページと同じです。JSONには固定物・各コマのカメラ・参照PNGの指紋を記録します。該当する参照を使っていないページのプレビズは出力されません。
+
+In project or page drawing settings, `previzEnabled` is a boolean and defaults to `true`, including projects saved before the setting existed. Use `false` to skip preparing and attaching automatic background and GLB previs on subsequent drawing requests. Previously used references remain available to save, and imported GLB stills remain ordinary image references. / 作品・ページの描画設定 `previzEnabled` は真偽値で、未設定の旧作品も含め既定は `true` です。`false` では以後の作画で自動の背景プレビズとGLBプレビズの作成・添付を省きます。過去に使った参照は保存でき、取り込んだGLBの静止画は通常の画像資料として使えます。
+
 ## Pages and references / ページと資料
 
 | Option / 項目 | Behavior / 扱い |
 |---|---|
 | Panels / コマ数 | OpenAI and Gemini book pages support 1–8 panels, including a full-page panel and free layouts with two or three panels. An automatic count is decided during the book outline. / OpenAIとGeminiの複数ページ制作は1～8コマ。A4縦の1コマ大ゴマや、2～3コマの自由配置も使えます。「自動」は全体の構成を立てる段階で各ページのコマ数を決めます。 |
 | Color / カラー／白黒 | Common settings with explicit per-page overrides. / 作品共通の設定とページごとの上書きを使います。 |
+| Background detail / 背景の描き込み | New projects use `backgroundMode: "auto"`. Use `"detailed"` for a finished setting or `"simplified"` for stronger reduction. Existing `backgroundSimplification: false` and `true` resolve to `"detailed"` and `"simplified"` respectively. The page setting takes precedence over the project setting, including legacy overrides. / 新規作品の `backgroundMode` は `"auto"`（AIおまかせ）です。背景を描き込む場合は `"detailed"`、省略を強める場合は `"simplified"` を使います。旧設定の `backgroundSimplification: false` と `true` はそれぞれ `"detailed"` と `"simplified"` になります。旧設定を含め、ページ側の指定を作品共通設定より優先します。 |
+| Ink finish / 白黒の仕上げ | `inkFinish` values are `"standard"`, `"airy"`, `"relief"` and `"bold"`. The three additional finishes require `colorMode: "monochrome"`. / `inkFinish` で `"standard"`（標準）、`"airy"`（光の余白）、`"relief"`（彫りの陰影）、`"bold"`（墨の重心）を指定します。追加の3種は `colorMode: "monochrome"` のページで使います。 |
 | Cover / 表紙 | A full illustration, or a large opening panel with a pop title logo. / 1枚絵、または最初のページの上半分大コマとポップな題字。 |
 | Author credit / 作者名 | The skill asks for a name or no credit. Set `presentation.authorName` and optionally `presentation.authorPosition` for the requested position on a credited page. The cover default is clear space at bottom right. / スキルが作者名または表記なしを確認し、扉ページの`presentation.authorName`へ保存します。位置指定は `presentation.authorPosition` に保存します。省略時は扉の右下の余白を使い、人物や題字を避けます。 |
 | Presentation / 表示 | Title, watermark and page numbers are independent. / タイトル、ウォーターマーク、ページ番号は独立した指定です。 |
@@ -195,6 +203,8 @@ New projects start with `showWatermarks: false`. Set it to `true` at project or 
 Unnumbered pages are excluded from the sequence. Body pages after an unnumbered cover start at 1 by default. `presentation.pageNumberStart` starts or restarts numbering at that page. / ページ番号を表示しないページは数えません。番号なしの表紙に続く本文は、初期値で1・2・3と進みます。`presentation.pageNumberStart`を指定すると、そのページから指定した番号で再開します。
 
 PNG and JSON share a basename such as `作品タイトル_001ページ_20261116_164025`; a cover uses `表紙`. The timestamp is the saving computer's local date and time, down to seconds. A pair is committed only when both files are saved. A suffix distinguishes separate attempts in the same second without overwriting earlier files. Author credits are independent of application watermarks and do not repeat on body pages. / PNGとJSONは`作品タイトル_001ページ_20261116_164025`のように同名で保存し、表紙は`表紙`とします。日時は保存したパソコンの年月日時分秒です。両ファイルを揃えて保存を確定し、同じ秒の別生成は連番で区別して以前のファイルを残します。作者名はアプリのウォーターマークと独立し、本文へ繰り返しません。
+
+Monochrome comic pages use the same A4 600 dpi, 1-bit screentone PNG for display and saving, including MCP exports. The workspace retains the original for editing, review, history and continuity. The export checksum verifies the saved print PNG. / 白黒漫画ページはアプリ表示とPNG保存でA4・600dpi・1bit網点の同じ画像を使います。MCP保存もこの形式です。ワークスペースには編集・査読・履歴・次ページ参照用の原画を保持し、保存時は網点PNGのハッシュを照合します。
 
 ## Discover operations / 操作の調べ方
 

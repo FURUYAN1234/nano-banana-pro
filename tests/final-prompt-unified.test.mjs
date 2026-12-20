@@ -14,13 +14,16 @@ import { buildWebGenerationMetadata } from '../src/lib/generated-image-metadata.
 import { resolveFinalPromptReviewContract } from '../src/lib/final-prompt-review-contract.js';
 import { extractDialogueOnly } from '../src/lib/panel-utils.js';
 import { setMangaBackgroundSimplification } from '../src/lib/render-options.js';
+import { applyMonochromeMangaPrintFinish } from '../src/lib/manga-render-mode.js';
+import { applyMangaActionBalance } from '../src/lib/manga-action-balance.js';
 
 const source = readFileSync(new URL('../src/hooks/useMangaWorkflow.js', import.meta.url), 'utf8');
-let server, Step4Panel, experimental;
+let server, Step4Panel, experimental, prepareOpenAIMangaImagePrompt;
 before(async () => {
   server = await createServer({ appType: 'custom', logLevel: 'silent', server: { middlewareMode: true, hmr: false } });
   ({ default: Step4Panel } = await server.ssrLoadModule('/src/components/Step4Panel.jsx'));
   experimental = await server.ssrLoadModule('/src/lib/experimental-manga.js');
+  ({ prepareOpenAIMangaImagePrompt } = await server.ssrLoadModule('/src/lib/openai-manga-prompt-transport.js'));
 });
 after(async () => { await server?.close(); });
 const edited = '編集した全文。\n[API IMAGE REFERENCE ROLES]\nImage 1: 手で変更した参照指示。\n\n';
@@ -68,11 +71,11 @@ for (const isOpenAIEngine of [true, false]) {
     const finalText = setMangaBackgroundSimplification(edited, simplified);
     const characterSheet = 'data:image/png;base64,YQ==';
     const scope = {bookPageContextRef:{current:null},
-      prompt:finalText, repair:false, repairSource:null, onRequestStart:undefined, progressPhase:'', isOpenAIEngine,
+      prompt:finalText, repair:false, repairSource:null, onRequestStart:undefined, readBackgroundStage:undefined, backgroundSignal:undefined, onBackgroundProgress:undefined, progressPhase:'', isOpenAIEngine,
       firstPassContactAttachment, experimentalPrepared:null, showTitle:true,
-      ...openaiReferences, ...geminiReferences, applyOpenAIImageEngineWatermark, assertImagePromptBudget,
-      images:[characterSheet], referenceAssetsRef:{current:[]}, bg360Image:null, bg360Enabled:false, colorMode:'monochrome',
-      generationScenario:'', styleJson:null, punchlineType:'Auto', getBuiltinPanelMediumReference:()=>null,
+      ...openaiReferences, ...geminiReferences, applyOpenAIImageEngineWatermark, assertImagePromptBudget, prepareOpenAIMangaImagePrompt, applyMonochromeMangaPrintFinish, applyMangaActionBalance,
+      images:[characterSheet], imagesRef:{current:[characterSheet]}, referenceAssetsRef:{current:[]}, bg360Image:null, bg360Enabled:false, colorMode:'monochrome', generationColorMode:'monochrome',
+      generationScenario:'', qualityMode:'four-panel', styleJson:null, punchlineType:'Auto', getBuiltinPanelMediumReference:()=>null,
       statCallback:()=>{}, resolveOpenAIImageOption:()=>({label:'test'}), openAIImageQuality:'max', openAIImageSize:'auto',
       additionalGeminiReferences:[], currentGeminiImageOptions:{}, generationOptions:{},
       getGeminiPageReferences:()=>geminiReferences.buildGeminiPageReferences({characterImages:[characterSheet],frameCount:4}),
@@ -83,6 +86,7 @@ for (const isOpenAIEngine of [true, false]) {
       },
       generateImageWithImagen:async (text, _progress, references, options) => {
         assert.equal(options.onRequestStart,undefined,'ordinary generation is not a repair submission');
+        assert.equal(options.colorMode,'monochrome');
         sent=text; sentReferences=references; return {};
       },
     };
@@ -162,5 +166,6 @@ test('the normal STEP4 review contract reads the monologue container from the ac
   assert.equal(newContract.plan.expectedDialogue[0].letteringKind,undefined);
   assert.equal(newContract.plan.panels[0].separateNarration,undefined);
   const redraw=experimental.buildScriptRedrawPrompt({scenario,castList:input.castList,finalPrompt:prepared.prompt,colorMode:'monochrome'});
+  assert.match(redraw,/網点仕上げ: 雑誌原稿。単層網の点径・間隔・角度を揃え/);
   assert.equal(resolveFinalPromptReviewContract(prepared,redraw).plan.expectedDialogue[0].letteringKind,'caption');
 });

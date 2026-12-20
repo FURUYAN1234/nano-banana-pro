@@ -213,7 +213,7 @@ test('best available fallback continues with a warning while explicit cancellati
 
 test('internal retained-image review remains available without a user-facing recheck action', () => {
   assert.match(workflowSource, /generationOptions\.reviewExisting[\s\S]*?generatedImage/);
-  assert.match(workflowSource, /: await generateImageCandidate\(currentPrompt\)/);
+  assert.match(workflowSource, /: await generateImageCandidate\(currentPrompt, \{\s*readBackgroundStage:/);
   assert.doesNotMatch(step4Source, /reviewExisting:\s*true|AIで画像を再検査/);
   assert.match(workflowSource, /const repairEnabled = allowImageQualityRepair && !generationOptions\.reviewOnly/);
   assert.match(workflowSource, /allowRepair: repairEnabled/);
@@ -229,8 +229,9 @@ test('OpenAI generation binds initial references and the actual repair source', 
   assert.match(workflowSource, /backgroundImage:\s*bg360Image/);
   assert.match(workflowSource, /backgroundEnabled:\s*bg360Enabled/);
   assert.match(workflowSource, /originalCandidate:\s*repairSource/);
-  assert.match(workflowSource, /repair\s*\? appendOpenAIReferencePrompt\(stripImageReferenceManifest\(prompt\), referencePlan\)\s*: assertImagePromptBudget\(prompt\)/);
-  assert.match(workflowSource, /imageInputs:\s*referencePlan\.imageInputs/);
+  assert.match(workflowSource, /const transportSource = repair\s*\? appendOpenAIReferencePrompt\(stripImageReferenceManifest\(prompt\), referencePlan\)\s*: prompt;\s*const compactPrompt = prepareOpenAIMangaImagePrompt\(transportSource, referencePlan\.imageInputs\);/);
+  assert.match(workflowSource, /const readStage = !repair && qualityMode !== 'single-image' \? readBackgroundStage : null;/);
+  assert.match(workflowSource, /let imageInputs = referencePlan\.imageInputs;[\s\S]*?generateImageWithOpenAI\(apiPrompt, statCallback, \{[\s\S]*?imageInputs,/);
   assert.match(workflowSource, /sourceCandidate = originalCandidate/);
   assert.match(workflowSource, /repair:true,\s*repairSource:\s*sourceCandidate/);
 

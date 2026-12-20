@@ -1,0 +1,53 @@
+.manga-drawing-controls {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  max-width: 880px;
+  margin-block: 16px;
+  padding: 12px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #0f1723;
+  color: #e2e8f0;
+  color-scheme: dark;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.manga-drawing-field { min-width: 0; }
+.manga-drawing-field label { display: block; font-weight: 700; }
+.manga-drawing-field select {
+  box-sizing: border-box;
+  max-width: 100%;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #182437;
+  color: #f1f5f9;
+  font: inherit;
+  cursor: pointer;
+}
+
+.manga-drawing-field select {
+  display: block;
+  width: min(100%, 240px);
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 4px 10px;
+}
+
+.manga-drawing-controls select:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.manga-drawing-controls select:disabled { opacity: .64; cursor: not-allowed; }
+.manga-drawing-help,
+.manga-drawing-warning { margin: 4px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.manga-drawing-help { color: #b9c5d5; }
+.manga-drawing-warning { grid-column: 1 / -1; color: #fcd68a; }
+
+@media (max-width: 600px) {
+  .manga-drawing-controls { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .manga-drawing-field select { width: 100%; }
+}

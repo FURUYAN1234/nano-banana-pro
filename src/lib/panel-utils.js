@@ -1,5 +1,5 @@
 import { EMOTION_STYLES, GEKIGA_FACE_CONSTRUCTION, OPAQUE_COLOR_RENDERING, STYLE_DRAWING_CONTRACTS } from './constants.js';
-import { resolveMonochromeRenderIntent } from './manga-render-mode.js';
+import { NORMAL_COLOR_G_PEN, resolveMonochromeRenderIntent } from './manga-render-mode.js';
 import { stripReferenceWardrobe } from './seasonal-outfit.js';
 import { stripSourceMetadata } from './sns-explanation.js';
 import { assertDialogueQuoteBalance, formatBubblePeriods } from './bubble-text.js';
@@ -2609,10 +2609,10 @@ const GAG_INTENT_OVERLAY = `\nGAG INTENT OVERLAY: the source emotion is comedic 
 export const OPENAI_COLOR_GEKIGA_STYLE = `THIS PANEL ONLY: high-intensity GEKIGA faces, not anime faces with gritty backgrounds. ${GEKIGA_FACE_CONSTRUCTION} Fine dense directional crosshatching ON faces/hands is primary; solid black is a local secondary accent, with fine white gaps between strokes. FULL COLOR. ${OPAQUE_COLOR_RENDERING} Keep identity/age and scripted emotion/gaze/pose/Camera; no added anger, age or wrinkles. Same face means same identity, not retained anime proportions.`;
 
 const OPENAI_MONOCHROME_GEKIGA_STYLE = `THIS PANEL ONLY: redraw GEKIGA faces. ${GEKIGA_FACE_CONSTRUCTION} Fine dense directional crosshatching ON faces/hands is primary; solid black is a local secondary accent, with fine white gaps between strokes. Same identity, not anime proportions. Keep identity/age, scripted emotion/gaze/pose/Camera; no added anger, age or wrinkles. 白紙に墨一色。白肌の明部は墨線の間を無地白とし、灰色・網点の下地なし。光源に沿う局所影、褐色肌、衣服のトーンは残す。`;
-const NORMAL_COLOR_RENDERING = `\nNORMAL PANEL RENDERING: Chic cinematic full-color TV anime style; polished Japanese animation finish. ${OPAQUE_COLOR_RENDERING}`;
+const NORMAL_COLOR_RENDERING = `${NORMAL_COLOR_G_PEN} ${OPAQUE_COLOR_RENDERING}`;
 export const buildNormalPanelRendering = (colorMode='color') => colorMode==='monochrome'
   ? resolveMonochromeRenderIntent({style:'NORMAL'}).lineRule
-  : NORMAL_COLOR_RENDERING.trim();
+  : NORMAL_COLOR_RENDERING;
 
 // The same actor construction travels through ordinary/native and API/Web
 // paths. It changes the drawing medium, never the camera or visible cast.
@@ -2634,11 +2634,11 @@ export const buildEmotionBlock = (panelText, colorMode = 'color', { preserveRefe
     return `\nREFERENCE-SHEET PANEL ACTING ONLY: interpret [EMOTION: ${emo}] as expression, gaze, posture and timing only. Keep the same reference-sheet linework, rendering, facial construction and body proportions; no panel-specific art-style or proportion change.`;
   }
   if (seriousTone && (emo === 'CHIBI_GAG' || /CHIBI(?:_GAG)?|COMEDY/i.test(rawEmotionTag))) {
-    return `${colorMode === 'monochrome' ? '' : NORMAL_COLOR_RENDERING}\nSERIOUS PANEL ACTING ONLY: interpret the emotion cue through expression, gaze, posture, timing, camera and lighting. Keep normal anatomy and the selected serious visual style; no chibi form, comic deformation, gag overlay or proportion change.`;
+    return `${colorMode === 'monochrome' ? '' : '\nNORMAL PANEL RENDERING: ' + NORMAL_COLOR_RENDERING}\nSERIOUS PANEL ACTING ONLY: interpret the emotion cue through expression, gaze, posture, timing, camera and lighting. Keep normal anatomy and the selected serious visual style; no chibi form, comic deformation, gag overlay or proportion change.`;
   }
   const anatomyReset = resetChibiProportions && ['NORMAL', 'GEKIGA', 'WATERCOLOR', 'POP_ART', 'SKETCH'].includes(emo)
     ? '\nPANEL ANATOMY RESET: ordinary body/head ratio, no inherited chibi; facial anatomy follows THIS medium. Explicit scripted proportions win.' : '';
-  if (emo === 'NORMAL') return (colorMode === 'monochrome' ? '' : NORMAL_COLOR_RENDERING) + anatomyReset;
+  if (emo === 'NORMAL') return (colorMode === 'monochrome' ? '' : '\nNORMAL PANEL RENDERING: ' + NORMAL_COLOR_RENDERING) + anatomyReset;
   const actorInstruction = buildActorMediumInstruction(emo, colorMode);
   const actorBlock = actorInstruction ? '\n' + actorInstruction : '';
   if (colorMode === 'monochrome') {

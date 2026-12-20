@@ -1,32 +1,32 @@
 {
-  "manualVersion": "8.7.8",
-  "manualSourceSha256": "f7d88d88c3c0950bc7255b80ccacddda4913089a99ea0957adf69cbb15955e2e",
+  "manualVersion": "8.7.9",
+  "manualSourceSha256": "b466d68e3207a6f5a2f3c223ab84c8d040093dde24b427dfc955401365685dfe",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "dfba0c8ad7a20471de3c0294c4a9b6302bc3fdf9e68c6d822b8e3ff855cd612d"
+      "sha256": "08c81440d4719e58afbd526a049ed21c4ac8ef1d24f0cda61a5202301a5a3858"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "27fa51732e3eb841a22f178f66735f5f99b3ecb8d3adad00961a1e28287f5eac"
+      "sha256": "21d745141dce6a999012b930527f23cd6555194ebfb2a5352d3c0ce2d772401a"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "59c65ac02dd32163c838ac48a70a84bfa327bc72982b420768fb10f8b2643c40"
+      "sha256": "5d19b6bb8d4045f090f3ff0cc278210c8109dcd404efd05429f4ef6df3ef0ee6"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "265b71843fb841244657afa22bbc9e761165ecb6712f31bd41c453febf99df20"
+      "sha256": "58b363ae0d344ece988394f234744ac855180b5e968a95a1fe8c626c0b5ee4a9"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "ea137427d075fedd326c999f1004655807dae777986c40634fde6f8baeb9fde4"
+      "sha256": "663aa21959c2906564ec2c7ebe7f990f4a21ee6b7aca71ec1f9c7a716212b29a"
     }
   ],
-  "readmeSha256": "ed0ce6bbe9cc63339da54fae6ece66dedd368929e15c9318adbe7913fcc8e768",
+  "readmeSha256": "8240838a7ba621ebfb318f0874da35c6df1a07b605ba9a6863bc781e3a05296a",
   "sourceTree": "33daed7306c96e6b65374c8be21af5f532201f18",
   "publicTree": "878a652d2f5aa5e4a8ec859edbd77de135ea50b8",
-  "packageSha256": "1c40f332e31d4399b2abab44c8f706a1bf43cc4f990318dc26337a399752336b",
+  "packageSha256": "dbc97be601c3f1503bce1d8415fd89216b5d5ab96c8f87228d99d19ae8643d59",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,19 +51,23 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-17T22:57:55.633Z",
-  "findings": "Reviewed the v8.7.7 README against the v8.7.8 app diff and the unchanged API and distribution routes. The current version and the STEP2/STEP3 narrative explain preserving page metadata, keeping readable printed text in the scene and preserving speech. Existing images and link targets were retained.",
-  "manualFindings": "Checked all five PDF cover versions and rendered the revised full manual page 10. The paragraph on layout settings and scene lettering fits on the page. Existing API setup paths and skill workflow remain applicable.",
+  "reviewedAt": "2026-12-20T05:42:51.071Z",
+  "findings": "Reviewed the v8.7.9 source version, camera height relative to a surface, provider settings, the monochrome draw and print paths, background choices and action-panel adjustment, automatic and GLB previs, the progress pane and actual reference export. The operational description was changed in place, with a bilingual release entry added. The preceding README heading order, links, embedded visuals and prior release entries were retained. No result of a new public deployment is recorded here.",
+  "manualFindings": "Regenerated all five v8.7.9 PDFs (104 pages). Checked each cover and rendered body changes: the full manual pages 14, 20, 24 and 36, the Gemini guide cover, the standalone skill guide page 5 and the five-app guide page 2. Verified all existing link targets, page outlines and dimensions against the preceding copies, version on all pages, and final PDF hashes after copying to public/downloads. Previous visual checks of the v8.7.9 content at full-manual pages 40, 41 and 57 were retained by the pixel comparison outside the updated footer.",
   "pricingReview": {
-    "version": "8.7.8",
-    "checkedAt": "2026-12-17T22:57:55.633Z",
+    "version": "8.7.9",
+    "checkedAt": "2026-12-20T05:42:51.071Z",
     "sourceSha256": "2242599980badde69dbabbe457ffc2a543211f49926dc92e46ef536cab66da49",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+      "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+      "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
+      "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
+      "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Standard with Batch distinguished — Astra 6.3 short $8/$0.40/$40, long $16/$0.80/$60. Sol 6.2 $2/$0.10/$10. Terra 6.1 $1/$0.05/$5. Luna $0.10/$0.01/$0.50. GPT Image 2.6 Sunburst $8/$2/$30 image and $5/$1.25 text. Gemini 3.8 Flash $0.75/$3.75 through Dec 31. Gemini Nano Banana 3 $1.50/$7.50/$30 per million, $0.0336/$0.0504/$0.113/$0.3402 per image. The displayed dates identify the original price snapshots.",
+    "findings": "Official Standard and Batch tables were read separately on 2026-12-20. The unchanged displayed Standard values include Astra 6.3 and 6.2 short 8/0.40/40 USD per million input/cached/output tokens, Sol 6.2 2/0.10/10, Terra 6.1 1/0.05/5, GPT-6 Luna 0.10/0.01/0.50 and GPT-5.6 Sol 5/0.50/30. GPT Image Sunburst 2.6, Sunburst 2.5 and Flare 2.5 remain at 8/2/30 image and 5/1.25 text. Gemini 3.8 Flash Standard remains 0.75/3.75 through December 31 and becomes 1.50/7.50 on January 1, 2027. Gemini Nano Banana 3 Standard remains 1.50/7.50/30 per million input/text or thinking output/image output and 0.0336/0.0504/0.113/0.3402 per image by size. Its Batch image output is 15 per million image tokens. The app pricing dates identify the original display snapshots.",
     "displayedDates": {
       "geminiImage": "2026-12-16",
       "geminiScenario": "2026-12-16",

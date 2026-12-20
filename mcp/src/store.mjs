@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { assertSafeIdentifier, assertNoSecrets, validatePageSettings, validateBookPresentation, DEFAULT_PAGE_SETTINGS, MangaControlError } from '../../src/lib/mcp/contract.js';
+import { assertSafeIdentifier, assertNoSecrets, normalizePageSettingPatch, resolvePageSettings, validateBookPresentation, DEFAULT_PAGE_SETTINGS, MangaControlError } from '../../src/lib/mcp/contract.js';
 import { AssetStore } from './assets.mjs';
 import { isBookPanelCount, outlinePanelCount, validateOutlinePanelCount } from '../../src/lib/mcp/book-panel-count.js';
 import { getScenarioPanelBlocks } from '../../src/lib/scenario-validation.js';
@@ -15,6 +15,10 @@ const requireRevision = (project, expected) => {
 // Reviewer selection can change API costs and is included in approvalHash,
 // but it does not change existing page content or invalidate saved PNGs.
 const contentSettings = ({ repairDecisionModelId: _reviewer, ...settings } = {}) => settings;
+const applySettingPatch = (target, patch) => {
+  if (patch.backgroundMode !== undefined) delete target.backgroundSimplification;
+  Object.assign(target, patch);
+};
 const semanticPlan = project => ({
   brief: project.brief, assetMode: project.assetMode, settings: project.settings, userEditRevision: project.userEditRevision ?? 0,
   castBible: project.castBible, assetSpecs: project.assetSpecs, assetAssignments: project.assetAssignments ?? {},
@@ -34,13 +38,13 @@ export function pageGenerationMetadata(snapshot){
  return selected?{context:selected.metadataContext??null,modelId:selected.modelId??null,generatedAt:selected.generatedAt??null}:null;
 }
 export function generationMetadataHash(metadata){return hash(canonical(metadata??null));}
-export function pageContentHash(snapshot,verifiedExportSha){
+export function pageContentHash(snapshot,verifiedExportSha,retainOriginal=false){
  const state=snapshot??{},content={};
  for(const key of ['scenario','originalScenario','finalPrompt','castList','manualTopic','lockedLocation','lockedOutfit','mangaTitle','explanation'])content[key]=state[key]??'';
  for(const key of ['images','referenceAssets'])content[key]=state[key]??[];
  for(const key of ['generatedImage','styleJson','bg360Image','bg360Analysis','bg360ImageParts','bg360CameraWork','bg360CroppedPanels'])content[key]=state[key]??null;
  content.bg360Enabled=state.bg360Enabled??false;content.settings=contentSettings(state.settings??{});
- if(verifiedExportSha)content.generatedImage={verifiedExportSha};
+ if(verifiedExportSha)content.generatedImage={verifiedExportSha,...(retainOriginal?{originalImageSha:state.generatedImage?.sha256??null}:{})};
  content.generationMetadata=pageGenerationMetadata(state);
  return hash(canonical(content));
 }
@@ -89,7 +93,25 @@ export class ProjectStore {
       }
     }
   }
-  async get(id) { const project = JSON.parse(await fs.readFile(await this.projectPath(id), 'utf8')); assertNoSecrets(project); return project; }
+  async get(id) {
+    const project = JSON.parse(await fs.readFile(await this.projectPath(id), 'utf8'));
+    assertNoSecrets(project);
+    // Local prototypes stored this UI toggle. Remove it from the read model so
+    // saved work can still be loaded under the current settings contract.
+    let removed = false;
+    const removeStageToggle = settings => {
+      if (!settings || !Object.hasOwn(settings,'stage3D')) return;
+      delete settings.stage3D;
+      removed = true;
+    };
+    removeStageToggle(project.settings);
+    for (const page of project.pages ?? []) {
+      removeStageToggle(page.settings);
+      removeStageToggle(page.snapshot?.settings);
+    }
+    if (removed && project.approval && project.approval.hash !== approvalHash(project)) project.approval = null;
+    return project;
+  }
   async list() {
     const rows = [];
     for (const item of await fs.readdir(path.join(this.root, 'projects'), { withFileTypes: true })) {
@@ -100,7 +122,8 @@ export class ProjectStore {
     return rows;
   }
   async create(input, idempotencyKey) {
-    assertNoSecrets(input); assertSafeIdentifier(idempotencyKey); validatePageSettings(input.settings);
+    assertNoSecrets(input); assertSafeIdentifier(idempotencyKey);
+    const settings = resolvePageSettings(DEFAULT_PAGE_SETTINGS, input.settings);
     return this.exclusive(async () => {
       const registryFile = path.join(this.root, 'requests.json');
       await this.rejectLinkedFile(registryFile);
@@ -115,7 +138,7 @@ export class ProjectStore {
       const panelDefaults = total > 1
         ? {panelCountMode:'auto',panelCount:null} : {panelCount:4};
       const project = { format: 1, id, name: input.name, brief: input.brief ?? '', revision: 1, createdAt: now, updatedAt: now,
-        assetMode: input.assetMode ?? null, settings: { ...DEFAULT_PAGE_SETTINGS, ...input.settings },
+        assetMode: input.assetMode ?? null, settings,
         castBible: '', assetSpecs: [], assetAssignments: {}, assetBindings: {}, plan: null, approval: null, requests: {},
         pages: Array.from({ length: total }, (_, i) => ({ id: randomUUID(), index: i + 1, revision: 1, kind: 'comic', ...panelDefaults, settings: {}, presentation: {}, assetOverrides: {}, snapshot: null })) };
       await this.atomic(await this.projectPath(id), project);
@@ -160,7 +183,7 @@ export class ProjectStore {
     },{affectsPlan:false});
   }
   updatePage({ projectId, pageId, expectedRevision, idempotencyKey, settings = {}, panelCount, kind, presentation }) {
-    validatePageSettings(settings);
+    const patch = normalizePageSettingPatch(settings);
     if(presentation!==undefined)validateBookPresentation(presentation);
     if (panelCount !== undefined && panelCount !== 'auto' && !isBookPanelCount(panelCount)) throw new MangaControlError('INVALID_PANEL_COUNT', 'Choose auto or a fixed count from 1 to 8.');
     if (kind !== undefined && !['comic', 'illustration'].includes(kind)) throw new MangaControlError('INVALID_PAGE_KIND', 'Choose comic or illustration.');
@@ -168,7 +191,8 @@ export class ProjectStore {
       const page = p.pages.find(item => item.id === pageId); if (!page) throw new MangaControlError('PAGE_NOT_FOUND', 'Read the project to obtain its page identifier.');
       const previousCount=page.panelCount, previousKind=page.kind;
       const before=JSON.stringify([contentSettings(page.settings),page.panelCount,page.panelCountMode,page.kind,page.presentation]);
-      Object.assign(page.settings, settings);
+      applySettingPatch(page.settings, patch);
+      resolvePageSettings(p.settings,page.settings);
       if (kind !== undefined) page.kind = kind;
       if (panelCount === 'auto') {
         if (p.pages.length < 2 || page.kind !== 'comic')
@@ -193,14 +217,15 @@ export class ProjectStore {
     });
   }
   updateProject({ projectId, expectedRevision, idempotencyKey, name, brief, assetMode, settings = {} }) {
-    validatePageSettings(settings);
+    const patch = normalizePageSettingPatch(settings);
     if (assetMode !== undefined && !['user_supplied', 'ai_generated'].includes(assetMode)) throw new MangaControlError('INVALID_ASSET_MODE', 'Choose user_supplied or ai_generated.');
     return this.mutate(projectId, expectedRevision, idempotencyKey, { operation: 'project_update', name, brief, assetMode, settings }, p => {
       const previous=JSON.stringify({brief:p.brief,assetMode:p.assetMode,settings:contentSettings(p.settings)});
       if (name !== undefined) p.name = name;
       if (brief !== undefined) p.brief = brief;
       if (assetMode !== undefined) p.assetMode = assetMode;
-      Object.assign(p.settings, settings);
+      applySettingPatch(p.settings, patch);
+      for (const page of p.pages) resolvePageSettings(p.settings,page.settings);
       if(previous!==JSON.stringify({brief:p.brief,assetMode:p.assetMode,settings:contentSettings(p.settings)}))for(const page of p.pages)if(page.snapshot){page.snapshot.accepted=false;page.snapshot.finalPrompt='';page.snapshot.assembly={};}
     });
   }

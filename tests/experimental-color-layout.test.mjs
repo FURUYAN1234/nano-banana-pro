@@ -1,3 +1,4 @@
+import { createMangaStageRecord } from '../src/lib/manga-stage.js';
 import { hasCharacterReferenceImages } from '../src/lib/reference-assets.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -121,7 +122,7 @@ try {
   const inputCallback=hook.slice(inputStart+'const experimentalInput = '.length,hook.indexOf('\n  const changePageMode',inputStart)).trim().replace(/;$/,'');
   function workflowState() {
     const input={...fixture(),showBubblePeriods:true};
-    const state={bookPageContextRef:{current:null},hasCharacterReferenceImages,...input,isColorModeLocked:false,isOpenAIEngine:true,experimentalEnabled:true,scenarioModelId:'test-model',promptModelId:'test-model',
+    const state={bookPageContextRef:{current:null},createMangaStageRecord,hasCharacterReferenceImages,...input,isColorModeLocked:false,isOpenAIEngine:true,experimentalEnabled:true,scenarioModelId:'test-model',promptModelId:'test-model',
       get inputMode() { return this.inputModeRef.current; },
       watermarkOverrides:{},customFooterTextFor:()=>undefined,readWatermarkTextPreference:()=>({}),setWatermarkOverrides(){},
       castListRef:{current:input.castList},imagesRef:{current:input.referenceImages},referenceAssetsRef:{current:[]},bg360Image:null,bg360Enabled:false,bg360Analysis:null,bg360EnabledRef:{current:false},

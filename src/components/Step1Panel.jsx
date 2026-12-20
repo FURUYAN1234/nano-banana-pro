@@ -120,7 +120,7 @@ export default function Step1Panel({
         setIsDragging(false);
         if (isAnalyzing) return;
         if (!apiKey) setShowModal(true);
-        else processFiles(e.dataTransfer.files);
+        else processFiles(Array.from(e.dataTransfer.files));
       }}
       aria-label="STEP1 キャラクターシート読み込み・画像ドロップ範囲"
       className={'reference-step-panel group p-8 rounded-xl flex flex-col relative min-h-[300px]' + (isDragging ? ' is-dragging' : '')}
@@ -136,12 +136,13 @@ export default function Step1Panel({
       <div className="reference-upload-primary">
         <strong>{isDragging ? (isAnalyzing ? '画像を解析中です。完了後に追加できます' : 'この枠内で放して画像を読み込む') : 'キャラクターシートをここへドロップ'}</strong>
         <p>この青い枠の内側すべてが画像のドロップ範囲です。下の白い人物情報欄の上でも受け付けます。</p>
+        <p>背景・小物のGLBはドロップとファイル選択の両方で使えます。人物設定と併用してください。自己完結のGLB 2.0を1枚の参照画像に変換します。20 MiB、頂点9万、三角形5万まで。静的な材質色に対応し、テクスチャやアニメーションは現在扱えません。</p>
         <span>または、ファイルから選択</span>
         <div className="reference-file-selection">
         <button type="button" onClick={() => materialInputRef.current?.click()} disabled={isAnalyzing}>
           素材画像を選択 (STEP 1)
         </button>
-        <input ref={materialInputRef} type="file" multiple accept="image/*,.json" onChange={handleFileChange} disabled={isAnalyzing} hidden />
+        <input ref={materialInputRef} type="file" multiple accept="image/*,.json,.glb" onChange={handleFileChange} disabled={isAnalyzing} hidden />
         </div>
       </div>
 

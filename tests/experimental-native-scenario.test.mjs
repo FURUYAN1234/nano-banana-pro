@@ -373,6 +373,7 @@ try {
     if(colorMode==='color') assert.equal(api.includes(' ALL ACTORS.'),compact,'exercise the requested full or compact renderer'); else assert.match(api,/SHARED FRAME MEDIUM RECIPE/);
     assert.equal(web,api+'\n','Web paste retains the entire API prompt');
     for(const [transport,prompt] of [['API',api],['Web',web],['Gemini',gemini]]) {
+      if(colorMode==='monochrome') assert.match(prompt,/網点仕上げ: 雑誌原稿。単層網の点径・間隔・角度を揃え、輪郭で切る。/);
       const rendered=frames(prompt);assert.equal(rendered.length,styles.length);
       for(const [i,frame] of rendered.entries()) {
         const style=styles[i],prefix=`FRAME MEDIUM P${i+1} — ${style}: `;
@@ -381,7 +382,7 @@ try {
         assert.ok(medium[0].startsWith(prefix));
         assert.equal(medium[0],original[i].split('\n').find(line=>line.startsWith(prefix)),`${transport} retains the exact medium recipe`);
         const selectedRecipe=colorMode==='color'?medium[0]:prompt.match(new RegExp('^SHARED FRAME MEDIUM RECIPE '+style+': (.*)$','m'))?.[1]; assert.ok(selectedRecipe);
-        if(style==='NORMAL') assert.match(selectedRecipe,/established source\/reference character drawing style/);
+        if(style==='NORMAL') assert.match(selectedRecipe,colorMode==='color'?/強いGペンタッチ/:/established source\/reference character drawing style/);
         else if(style==='GEKIGA') {
           assert.ok(selectedRecipe.includes(GEKIGA_FACE_CONSTRUCTION));
           assert.match(selectedRecipe,/Primary facial shading is dense fine pen hatching and crossing strokes/);

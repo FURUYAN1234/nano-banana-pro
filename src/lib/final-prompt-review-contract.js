@@ -12,7 +12,7 @@ export const REDRAW_SCRIPT_END = '[END SOURCE SCRIPT]';
 
 function readRedrawFrames(prompt, prepared) {
   const start=prompt.indexOf(REDRAW_SCRIPT_START);
-  if (start<0 || !prompt.startsWith('A4縦の日本漫画の完成原稿を1ページ描く。')) return [];
+  if (start<0 || !/^A4縦の日本漫画の完成原稿を1ページ描く。/m.test(prompt.slice(0,start))) return [];
   const startOfScript=start+REDRAW_SCRIPT_START.length;
   const tail=prompt.slice(startOfScript);
   // The first released short form used the following production section as its delimiter.

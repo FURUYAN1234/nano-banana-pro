@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assessMonochromeEvidence, parseImageQualityQaResponse } from '../src/lib/image-quality-qa.js';
-import { isMaterialImageQualityIssue } from '../src/lib/image-quality-failsafe.js';
+import { buildImageQualityRepairPrompt, isMaterialImageQualityIssue } from '../src/lib/image-quality-failsafe.js';
 
 const context = { sourceViews: [{ hash: 'source-png', stage: 'original', width: 1000, height: 1400,
   region: { x: 0, y: 0, width: 1000, height: 1400 }, scale: 1 }] };
@@ -27,6 +27,11 @@ test('only localized material mismatches from supplied native image evidence per
   const roi = { sourceViews: [{ ...context.sourceViews[0], region: { x: 50, y: 150, width: 200, height: 200 } }] };
   assert.equal(isMaterialImageQualityIssue(issue({ detailScale: 'fine' }), roi), true);
   assert.equal(isMaterialImageQualityIssue(issue({ detailScale: 'fine' }), { sourceViews: [{ ...roi.sourceViews[0], scale: 2 }] }), false);
+  const printedScreen=issue({expectedRole:'assigned-material',observedPattern:'irregular-screen',observation:'The dress screen has overlapping dot grids forming visible bands.'});
+  assert.equal(isMaterialImageQualityIssue(printedScreen,context),false);
+  assert.equal(isMaterialImageQualityIssue(printedScreen,roi),true);
+  const repair=buildImageQualityRepairPrompt({sourceMode:'image-edit',issues:[printedScreen]});
+  assert.match(repair,/指摘箇所の網点だけを単層の規則的な点に整え/);
 });
 
 test('QA ignores model provenance and downgrades unsupported monochrome claims', () => {

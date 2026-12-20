@@ -2,6 +2,7 @@ import {promises as fs,createReadStream} from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {resolveDownloadsDirectory} from './exports.mjs';
+import {matchesPreviz,readVerifiedPreviz} from './previz-files.mjs';
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const safeName=name=>typeof name==='string'&&name!=='.'&&name!=='..'&&path.basename(name)===name&&!name.includes('/')&&!name.includes('\\');
 async function inspectFile(store,file,expectedSha256){
@@ -91,7 +92,22 @@ export async function readMcpSaveStatus(store,project,{jobs,downloadsDirectory}=
  if(references.issues.length)result.materials.referenceIssues=[...new Set(references.issues)];
  failed ||= references.issues.length>0||materials.some(file=>['missing','hash_mismatch','invalid_file'].includes(file.status));
  uncertain ||= materials.some(file=>file.status!=='verified');
- result.verification={status:failed?'failed':uncertain?'unconfirmed':latest||materials.length?'verified':'not_saved',checked:'latest recorded PNG/JSON pair, portable manifest/latest-sidecar referenced material hashes, canonical binding coverage and manifest identity',historicalIndexIssues:historical.filter(file=>file.status!=='verified').length,historicalPairs:Object.keys(journal.pages||{}).length,allHistoricalPairsChecked:false};
+ const verifiedPreviz=[];
+ for(const entry of entries.filter(item=>item.status==='committed')){
+  const manifestEntry=portable?.productionHistory?.pages?.find(item=>item.pageId===entry.pageId&&item.attemptId===entry.attemptId);
+  const hasReceipt=entry.previz||manifestEntry?.previz||entry===latest&&latestSidecar?.previz;
+  if(!hasReceipt)continue;
+  let status='verified';
+  try {
+   if(!safeName(entry.jsonName)||!safeName(entry.pngName))throw new Error('Unexpected saved filename.');
+   const sidecar=entry===latest&&latestSidecar?latestSidecar:await readJson(store,path.join(book,entry.jsonName));
+   if(!matchesPreviz(entry.previz,sidecar.previz)||manifest.projectIdentity==='verified'&&!matchesPreviz(entry.previz,manifestEntry?.previz))throw new Error('The 3D background reference receipt changed.');
+   await readVerifiedPreviz(store,book,entry.pngName,entry.previz);
+  }catch{status='mismatch';failed=true;}
+  verifiedPreviz.push({pageId:entry.pageId,attemptId:entry.attemptId,status,...(status==='verified'?entry.previz:{})});
+ }
+ result.previz={count:verifiedPreviz.length,pages:verifiedPreviz};
+ result.verification={status:failed?'failed':uncertain?'unconfirmed':latest||materials.length?'verified':'not_saved',checked:'latest recorded PNG/JSON pair, current 3D background reference files, portable material hashes, canonical binding coverage and manifest identity',historicalIndexIssues:historical.filter(file=>file.status!=='verified').length,historicalPairs:Object.keys(journal.pages||{}).length,allHistoricalPairsChecked:false};
  if(exportFailure&&(!latest||exportFailure.updatedAt>=latest.exportedAt))result.verification.status='failed';
  if(latestJob?.error&&(!latest||latestJob.updatedAt>latest.exportedAt)&&!exportFailure&&result.verification.status==='verified')result.verification.status='unconfirmed';
  return result;

@@ -1,5 +1,5 @@
 import test from'node:test';import assert from'node:assert/strict';import fs from'node:fs/promises';import vm from'node:vm';
-import{assertAppliedMcpPage,validatePageSettings}from'../src/lib/mcp/contract.js';
+import{assertAppliedMcpPage,resolvePageSettings}from'../src/lib/mcp/contract.js';
 const app=await fs.readFile(new URL('../src/App.jsx',import.meta.url),'utf8'),a=app.indexOf('  const executeMcpOperation = '),b=app.indexOf('\n  const nativePageModeEnabled',a),dispatchBody=app.slice(a+'  const executeMcpOperation = '.length,b).trim().replace(/;$/,'');
 const hook=await fs.readFile(new URL('../src/hooks/useMangaWorkflow.js',import.meta.url),'utf8'),h=hook.indexOf('  const generateScenarioFromNews = '),boundary=hook.indexOf('\n      if (scenarioRunEpoch !== scenarioRunEpochRef.current) {',hook.indexOf('      const result = await generateScenario({',h));
 // Execute the real entry/guards/reset/provider-input boundary; provider settlement/UI formatting is outside this routing regression.
@@ -11,7 +11,7 @@ async function run({mode,topic='',checked=true,stale=false,saving=false}){
  for(const name of new Set([...hookBody.matchAll(/\b(set[A-Z]\w*)\(/g)].map(m=>m[1])))env[name]=value=>{if(name==='setScenario')resets.push(value);};
  env.inputModeRef = { current: mode };
  const generateScenarioFromNews=vm.runInNewContext('('+hookBody.trim().replace(/;$/,'')+')',env);
- const settings=validatePageSettings({inputMode:mode,newsCategories:checked?['science']:[],targetDate:env.targetDate,engine:'openai'});const page={id:'page',kind:'comic',panelCount:4,presentation:{},settings:{}};const project={id:'project',pages:[page],settings,assetBindings:{}};
+ const settings=resolvePageSettings({inputMode:mode,newsCategories:checked?['science']:[],targetDate:env.targetDate,engine:'openai'});const page={id:'page',kind:'comic',panelCount:4,presentation:{},settings:{}};const project={id:'project',pages:[page],settings,assetBindings:{}};
  const state={scenario:'APPROVED ORIGINAL SCRIPT',images:[],settings,bookPageContext:{projectId:'project',pageId:'page',panelCount:4,kind:'comic',presentation:{},appliedSettings:settings,appliedEngine:'openai',assetSignature:[],appliedImages:[]}};
  const workflow={captureMcpState:()=>structuredClone(state),waitForMcpCommit:async()=>{},markMcpCompletion(){}};
  const dispatch=vm.runInNewContext('('+dispatchBody+')',{Date,isApiProcessing:false,imageSaveRef:{current:saving?new AbortController():null},workflow,generateScenarioFromNews,assertAppliedMcpPage,assertMcpRecognitionReady(){},readMcpDiagnostics:async()=>({events:[]}),readDiagnostics(){}});

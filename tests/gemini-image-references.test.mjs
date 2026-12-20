@@ -187,6 +187,59 @@ test('Gemini transport accepts large final image data without growing the regex 
   }
 });
 
+test('monochrome generation and repair request opaque PNG at the selected size and preserve reference bytes', async t => {
+  const calls = [];
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4XmP4DwABAQEAJwnd2gAAAABJRU5ErkJggg==';
+  const repairSource = 'data:image/jpeg;base64,/9j/2Q==';
+  const images = [
+    {mime_type:'image/png', data:png},
+    {mime_type:'image/png', data:png},
+    {mime_type:'image/jpeg', data:'/9j/2Q=='},
+    {mime_type:'image/png', data:'/9j/2Q=='},
+    {mime_type:'image/jpeg', data:'/9j/2Q=='},
+  ];
+  t.after(() => setApiKey(''));
+  setApiKey('test-only-gemini-key');
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push({url, method:options.method, body:JSON.parse(options.body)});
+    return new Response(JSON.stringify({
+      status: 'completed', modelVersion:'models/gemini-nano-banana-3',
+      steps: [{type:'model_output', content:[{type:'image', ...images[calls.length - 1]}]}],
+    }));
+  });
+  const options = {colorMode:'monochrome', aspectRatio:'3:4', imageSize:'8K', thinkingLevel:'high'};
+  const first = await generateImageWithImagen('approved story', undefined, [], options);
+  assert.equal(first.base64Img, png);
+  assert.equal(first.mimeType, 'image/png');
+  assert.equal(first.imageRequest.requestedMimeType, 'image/png');
+  assert.equal(first.imageRequest.responseMimeType, 'image/png');
+  assert.equal(first.imageRequest.imageSize, '8K');
+  assert.ok(calls[0].url.endsWith('/v1beta/interactions'));
+  assert.equal(calls[0].method, 'POST');
+  assert.deepEqual(calls[0].body, {
+    model:'gemini-nano-banana-3', input:[{type:'text', text:'approved story'}],
+    response_format:{type:'image', mime_type:'image/png', aspect_ratio:'3:4', image_size:'8K', background:'opaque'},
+    generation_config:{thinking_level:'high'},
+  });
+
+  const repair = await generateImageWithImagen('ink repair', undefined, [repairSource], {...options, imageSize:'2K'});
+  assert.equal(repair.imageRequest.imageSize, '2K');
+  assert.equal(calls[1].body.response_format.background, 'opaque');
+  assert.deepEqual(calls[1].body.input, [
+    {type:'text', text:'ink repair'}, {type:'image', mime_type:'image/jpeg', data:'/9j/2Q=='},
+  ]);
+  await assert.rejects(generateImageWithImagen('approved story', undefined, [], options), {
+    code:'INVALID_IMAGE_OUTPUT', status:200, message:/PNG.*JPEG/,
+  });
+  await assert.rejects(generateImageWithImagen('approved story', undefined, [], options), {
+    code:'INVALID_IMAGE_OUTPUT', status:200, message:/読み取れません/,
+  });
+
+  const color = await generateImageWithImagen('color story', undefined, [], {...options, colorMode:'color'});
+  assert.equal(color.mimeType, 'image/jpeg');
+  assert.deepEqual(calls[4].body.response_format, {type:'image', mime_type:'image/jpeg', aspect_ratio:'3:4', image_size:'8K'});
+});
+
 test('Gemini transport keeps ordinary and partial visible speakers on their physical tail endpoints', () => {
   const cast = '## 甲\n## 乙';
   for (const visibility of [

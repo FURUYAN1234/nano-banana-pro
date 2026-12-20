@@ -14,6 +14,7 @@ function setup(overrides = {}) {
   let displayed = source, history = [{ id: 1, img: source, metadataContext: { settings: { panel_count: 6 } } }], busy = false;
   const context = {
     applyManualPanel,
+    stagePlanningRef: { current: false },
     isOpenAIEngine: true, generatedImage: source, generationHistory: history, colorMode: 'color', recordDiagnostic:()=>{},
     isGeneratingImage: false, isSearching: false, isAssembling: false, isEnhancing: false,
     isAnalyzing: false, is360CameraWorking: false, isFixingPolicy: false, isFullAutoMode: false,

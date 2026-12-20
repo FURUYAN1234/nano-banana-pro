@@ -401,3 +401,123 @@ test('image info survives edits without borrowing unverified layout measurements
   assert.equal(format({ width: 1120, height: 1584 }, layout), '1120×1584');
   assert.equal(format(null), '画像サイズを確認中…');
 });
+
+test('STEP4 uses one PNG button and waits for halftone only on monochrome comic history', () => {
+  const generatedImage='data:image/png;base64,YQ==';
+  for (const [kind,color_mode,waits] of [
+    ['four-panel','monochrome',true],['experimental-manga','monochrome',true],
+    ['four-panel','color',false],['single-image','monochrome',false],
+  ]) {
+    const result=renderImageResult({generatedImage,isGeneratingImage:false,embedProduction:true,
+      generationHistory:[{id:1,img:generatedImage,metadataContext:{settings:{color_mode,page_kind:kind}}}]});
+    assert.equal(result.includes('高画質網点に仕上げています'),waits);
+    assert.equal(result.includes('alt="Generated Result"'),!waits);
+    const options=result.match(/<button[^>]*class="[^"]*manga-png-save[^"]*"[^>]*>/g);
+    assert.equal(options?.length,1);
+    assert.equal(options[0].includes('disabled=""'),waits);
+    assert.match(result,/制作情報を画像ファイルに埋め込む/);
+    assert.doesNotMatch(result,/高画質網点PNGとして保存|AIで3D舞台|見取り図から3D舞台/);
+  }
+});
+
+test('switching history discards pending halftone results and an explicit retry can recover', async () => {
+  const panel=readFileSync(new URL('../src/components/Step4Panel.jsx',import.meta.url),'utf8');
+  const hookStart=panel.indexOf('function usePrintHalftonePreview(');
+  const hookEnd=panel.indexOf('\n}',hookStart);
+  assert.ok(hookStart>=0 && hookEnd>hookStart);
+  const hook=panel.slice(hookStart,hookEnd+2);
+  const operations=[];
+  let rerun,previousDeps,cleanup,result,attempt=0;
+  const api={
+    useState:()=>[result,value=>{result=value;}],
+    useReducer:()=>[attempt,()=>{attempt++;}],
+    useEffect:(callback,deps)=>{
+      if (!previousDeps || deps.some((value,index)=>value!==previousDeps[index])) {
+        rerun=()=>{
+          cleanup?.();
+          cleanup=callback();
+          previousDeps=deps;
+        };
+      }
+    },
+  };
+  const usePreview=new Function('React','preparePrintHalftone','inspectImageDimensions','fitPrintHalftone',
+    'PRINT_HALFTONE_WIDTH','PRINT_HALFTONE_HEIGHT',hook+'return usePrintHalftonePreview;')(
+    api,source=>new Promise((resolve,reject)=>operations.push({source,resolve,reject})),
+    async()=>({width:200,height:150}),()=>({width:400,height:300}),400,600);
+  const renderPreview=source=>{
+    const value=usePreview(source);
+    rerun?.();
+    rerun=null;
+    return value;
+  };
+  assert.equal(renderPreview('source-a').preview,null);
+  assert.equal(renderPreview('source-b').preview,null);
+  assert.deepEqual(operations.map(item=>item.source),['source-a','source-b']);
+  operations[0].resolve('halftone-a');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(renderPreview('source-b').preview,null);
+  operations[1].reject(new Error('fixture failure'));
+  await new Promise(resolve=>setImmediate(resolve));
+  const failure=renderPreview('source-b');
+  assert.equal(failure.preview.error,'fixture failure');
+  failure.retry();
+  assert.equal(renderPreview('source-b').preview,null);
+  operations[2].resolve('halftone-b');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(renderPreview('source-b').preview,{source:'source-b',dataUrl:'halftone-b',
+    overlay:{position:'absolute',width:'100%',height:'50%',left:'0%',top:'25%'}});
+  assert.equal(renderPreview('').preview,null);
+});
+
+test('the previz checkbox is offered only for the displayed candidate with a replayable attachment', async t => {
+  const {encode}=await import('fast-png');
+  const {createMangaPrevizRecord}=await import('../src/lib/manga-previz-export.js');
+  const room={id:'工房',anchors:[{name:'机',center:[0,1,0],size:[1,1,1]}]};
+  const stage={rooms:[room],shots:[
+    {num:1,view:{room:room.id,from:[2,2,4],at:[0,1,0],hfov:65}},
+    {num:2,view:{room:room.id,from:[-2,2,4],at:[0,1,0],hfov:65}},
+  ]};
+  const image=encode({width:2,height:2,data:new Uint8Array(16).fill(255)});
+  const sheet={dataUrl:`data:image/png;base64,${Buffer.from(image).toString('base64')}`,room:room.id,
+    width:2,height:2,panels:[1,2],frames:[{num:1,x:0,y:0,width:2,height:1},{num:2,x:0,y:1,width:2,height:1}]};
+  const record=createMangaPrevizRecord(stage,sheet);
+  assert.ok(record);
+  const original={id:1,img:'data:image/png;base64,YQ==',metadataContext:{inputImages:[
+    {role:'background_3d_reference',dataUrl:sheet.dataUrl,previz:record},
+  ]}};
+  const missing={id:2,img:'data:image/png;base64,Yg==',metadataContext:{inputImages:[
+    {role:'background_3d_reference',dataUrl:sheet.dataUrl},
+  ]}};
+  const states=[];
+  let index=0;
+  t.mock.method(React,'useState',initial=>{
+    const slot=index++;
+    if(!(slot in states)) states[slot]=initial;
+    return [states[slot],value=>{states[slot]=value;}];
+  });
+  t.mock.method(React,'useReducer',()=>[0,()=>{}]);
+  t.mock.method(React,'useEffect',()=>{});
+  const descend=node=>Array.isArray(node)?node.flatMap(descend)
+    :node&&typeof node==='object'?[node,...descend(node.props?.children)]:[];
+  const read=item=>{
+    index=0;
+    const nodes=descend(Step4Panel({currentStep:4,genLog:[],generatedImage:item.img,selectedEngine:'openai',
+      finalPrompt:'fixture',policyPromptHistory:[],webCopyPartLengths:[],generationHistory:[original,missing]}));
+    return {
+      checkbox:nodes.find(node=>node.type==='label'&&node.props.children.includes('プレビズも保存'))?.props.children[0],
+      download:nodes.find(node=>node.type==='button'&&node.props.className?.includes('manga-png-save')),
+      zipNote:nodes.find(node=>node.props?.id==='previz-save-help'),
+    };
+  };
+  assert.equal(read(missing).checkbox,undefined);
+  const available=read(original);
+  assert.equal(available.checkbox.props.checked,false);
+  assert.match(JSON.stringify(available.download.props.children),/PNGを保存/);
+  available.checkbox.props.onChange({target:{checked:true}});
+  const chosen=read(original);
+  assert.equal(chosen.checkbox.props.checked,true);
+  assert.match(JSON.stringify(chosen.download.props.children),/原稿とプレビズを保存/);
+  assert.match(chosen.zipNote.props.children,/1つのZIP/);
+  assert.match(JSON.stringify(read(missing).download.props.children),/PNGを保存/);
+});

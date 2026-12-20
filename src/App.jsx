@@ -99,6 +99,9 @@ function App() {
     fullAutoStep,
     genLog,
     genLogRef,
+    mangaPrevizProgress,
+    previzEnabled,
+    setPrevizEnabled,
     generateScenarioFromNews,
     generatedImage,
     normalizeDisplayedPage,
@@ -821,6 +824,9 @@ function App() {
               policyPromptHistory={policyPromptHistory}
               genLogRef={genLogRef}
               genLog={genLog}
+              mangaPrevizProgress={mangaPrevizProgress}
+              previzEnabled={previzEnabled}
+              setPrevizEnabled={setPrevizEnabled}
               imageResultRef={imageResultRef}
               generatedImage={generatedImage}
               images={images}

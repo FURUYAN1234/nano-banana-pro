@@ -2,6 +2,8 @@ import { downloadImageDataUrl, selectGenerationMetadataContext } from './generat
 import { buildGeneratedImageMetadata, embedGeneratedImageMetadata, serializeGeneratedImageMetadata, getImageContentHash, stripGeneratedPngMetadata } from './generated-image-metadata.js';
 import { extractScenarioTitle } from './scenario-title.js';
 import { getLocalLayeredOutput } from './local-layered-output.js';
+import { isMonochromePrompt } from './manga-render-mode.js';
+import { preparePrintHalftone } from './save-print-halftone.js';
 
 export const downloadGeneratedImageJson = (text,filename,documentObject=document) => {
   const url=URL.createObjectURL(new Blob([text],{type:'application/json;charset=utf-8'}));
@@ -39,7 +41,17 @@ export function createGeneratedImageNames(item) {
   return { title, folderName: `${title}_${suffix}`, filename: `${title}_001ページ_${suffix}.png` };
 }
 
-async function prepareImageAndProductionRecord(item, appVersion, signal) {
+export function shouldPreparePrintHalftone(item) {
+  const {settings,finalPrompt}=selectGenerationMetadataContext(item);
+  const kind=settings?.page_kind;
+  if(kind && kind!=='four-panel' && kind!=='experimental-manga') return false;
+  const isManga=Boolean(kind) || Number.isInteger(settings?.panel_count) && settings.panel_count>1
+    || /^(?:\[PAGE FRAME P\d+ \||## Panel \d+\s*$)/m.test(finalPrompt??'');
+  const color=settings?.color_mode??settings?.colorMode;
+  return isManga && (color==='monochrome' || color==null && isMonochromePrompt(finalPrompt));
+}
+
+async function prepareImageAndProductionRecord(item, appVersion, signal, preparePng = convertImageDataUrlToPng) {
   signal?.throwIfAborted();
   if (!item?.img) throw new Error('保存する生成画像がありません。');
   const original=selectGenerationMetadataContext(item);
@@ -48,7 +60,7 @@ async function prepareImageAndProductionRecord(item, appVersion, signal) {
   const context={...original,settings:structuredClone(original.settings??{}),referenceContext:structuredClone(original.referenceContext??null),
     inputImages:(original.inputImages??[]).map(({role,dataUrl,sourcePageId,assetId})=>({role,dataUrl,sourcePageId,assetId}))};
   const generation={img:item.img,id:item.id,generatedAt:item.generatedAt,modelId:item.modelId,fallbackOccurred:item.fallbackOccurred===true};
-  const png = await convertImageDataUrlToPng(generation.img);
+  const png = await preparePng(generation.img);
   signal?.throwIfAborted();
   const historyDate = new Date(generation.id ?? NaN);
   const metadata = await buildGeneratedImageMetadata({
@@ -68,7 +80,11 @@ export async function prepareGeneratedImageProductionMetadata(item, appVersion, 
 }
 
 export const prepareGeneratedImageSave = async (item, appVersion, names = createGeneratedImageNames(item), signal, {embedProduction = true} = {}) => {
-  const {png, metadata} = await prepareImageAndProductionRecord(item, appVersion, signal);
+  const preparePng=shouldPreparePrintHalftone(item)?async source=>{
+    try{return await preparePrintHalftone(source);}
+    catch(cause){throw new Error('白黒漫画の600dpi・1bit網点PNGを作成できませんでした。'+(cause?.message||''),{cause});}
+  }:convertImageDataUrlToPng;
+  const {png, metadata} = await prepareImageAndProductionRecord(item, appVersion, signal, preparePng);
   const { title, folderName, filename } = names;
   signal?.throwIfAborted();
   const dataUrl=embedProduction ? embedGeneratedImageMetadata(png,metadata) : stripGeneratedPngMetadata(png);
@@ -92,15 +108,21 @@ const pairEntries=saved=>{
  if(saved.filename.replace(/\.png$/i,'')!==saved.jsonFilename.replace(/\.json$/i,''))throw new Error('PNGとJSONのファイル名が一致しません。');
  return [[saved.filename,bytesOf(saved.dataUrl)],[saved.jsonFilename,new TextEncoder().encode(saved.jsonText)]];
 };
-// ZIP STORE: exactly two UTF-8 named files, no dependencies or re-encoding.
-export const buildGeneratedImageArchive=saved=>{
- const entries=pairEntries(saved),folder=safeSaveName(saved.folderName||saved.filename.replace(/\.png$/i,''),140),chunks=[],central=[];let offset=0;
+const saveFolderName = saved => safeSaveName(saved.folderName || saved.filename.replace(/\.png$/i,''),140);
+// ZIP STORE keeps the output PNGs byte-identical.
+function buildStoredArchive(entries, basename) {
+ const chunks=[],central=[];let offset=0;
  const crc=bytes=>{let c=0xffffffff;for(const byte of bytes){c^=byte;for(let bit=0;bit<8;bit++)c=(c>>>1)^((c&1)?0xedb88320:0);}return(c^0xffffffff)>>>0;};
- for(const [file,bytes] of entries){const name=new TextEncoder().encode(`${folder}/${file}`),header=new Uint8Array(30+name.length),view=new DataView(header.buffer),sum=crc(bytes);view.setUint32(0,0x04034b50,true);view.setUint16(4,20,true);view.setUint16(6,0x800,true);view.setUint32(14,sum,true);view.setUint32(18,bytes.length,true);view.setUint32(22,bytes.length,true);view.setUint16(26,name.length,true);header.set(name,30);chunks.push(header,bytes);
+ for(const [file,bytes] of entries){const name=new TextEncoder().encode(file),header=new Uint8Array(30+name.length),view=new DataView(header.buffer),sum=crc(bytes);view.setUint32(0,0x04034b50,true);view.setUint16(4,20,true);view.setUint16(6,0x800,true);view.setUint32(14,sum,true);view.setUint32(18,bytes.length,true);view.setUint32(22,bytes.length,true);view.setUint16(26,name.length,true);header.set(name,30);chunks.push(header,bytes);
   const record=new Uint8Array(46+name.length),r=new DataView(record.buffer);r.setUint32(0,0x02014b50,true);r.setUint16(4,20,true);r.setUint16(6,20,true);r.setUint16(8,0x800,true);r.setUint32(16,sum,true);r.setUint32(20,bytes.length,true);r.setUint32(24,bytes.length,true);r.setUint16(28,name.length,true);r.setUint32(42,offset,true);record.set(name,46);central.push(record);offset+=header.length+bytes.length;
  }
- const end=new Uint8Array(22),v=new DataView(end.buffer),size=central.reduce((n,c)=>n+c.length,0);v.setUint32(0,0x06054b50,true);v.setUint16(8,entries.length,true);v.setUint16(10,entries.length,true);v.setUint32(12,size,true);v.setUint32(16,offset,true);return {blob:new Blob([...chunks,...central,end],{type:'application/zip'}),filename:folder+'.zip'};
-};
+ const end=new Uint8Array(22),v=new DataView(end.buffer),size=central.reduce((n,c)=>n+c.length,0);v.setUint32(0,0x06054b50,true);v.setUint16(8,entries.length,true);v.setUint16(10,entries.length,true);v.setUint32(12,size,true);v.setUint32(16,offset,true);return {blob:new Blob([...chunks,...central,end],{type:'application/zip'}),filename:basename+'.zip'};
+}
+export function buildGeneratedImageArchive(saved) {
+  const folder=saveFolderName(saved);
+  const entries=pairEntries(saved).map(([name,bytes])=>[`${folder}/${name}`,bytes]);
+  return buildStoredArchive(entries,folder);
+}
 export const downloadGeneratedImageArchive=(blob,filename,documentObject=document)=>{
  const url=URL.createObjectURL(blob),anchor=documentObject.createElement('a');anchor.href=url;anchor.download=filename;
  try{documentObject.body.appendChild(anchor);anchor.click();}finally{anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),60_000);}
@@ -111,26 +133,113 @@ const failedSnapshots=new Map();
 const retainFailed=(source,saved)=>{if(source===undefined)return;failedSnapshots.set(source,saved);if(failedSnapshots.size>20)failedSnapshots.delete(failedSnapshots.keys().next().value);};
 const granted=async handle=>{try{return handle&&await handle.queryPermission({mode:'readwrite'})==='granted';}catch{return false;}};
 const notFound=error=>error?.name==='NotFoundError';
-const savePair=async(saved,{directoryHandle=configuredDirectory,download=downloadGeneratedImageArchive,isCurrent=()=>true}={})=>{
- if(!isCurrent())return 'stale';const entries=pairEntries(saved);
- if(!await granted(directoryHandle)){const archive=buildGeneratedImageArchive(saved);if(!isCurrent())return 'stale';await requestDownload(download,archive.blob,archive.filename);return 'requested';}
+const saveEntries = async (saved, entries, archiveForEntries, {
+ directoryHandle=configuredDirectory,download=downloadGeneratedImageArchive,isCurrent=()=>true,
+}={}) => {
+ if(!isCurrent())return 'stale';
+ if(!await granted(directoryHandle)){
+  const archive=archiveForEntries();
+  if(!isCurrent())return 'stale';
+  await requestDownload(download,archive.blob,archive.filename);
+  return 'requested';
+ }
  let location=locations.get(saved);
  const sameParent=location&&(location.parent===directoryHandle||await location.parent.isSameEntry?.(directoryHandle));
- if(!sameParent){const base=safeSaveName(saved.folderName||saved.filename.replace(/\.png$/i,''),140);for(let i=1;;i++){const name=base+(i===1?'':`_${String(i).padStart(2,'0')}`);try{await directoryHandle.getDirectoryHandle(name);continue;}catch(error){if(!notFound(error))throw error;}if(!isCurrent())return 'stale';const handle=await directoryHandle.getDirectoryHandle(name,{create:true});location={parent:directoryHandle,handle,owned:new Set(),written:new Set()};locations.set(saved,location);break;}}
- if(!isCurrent())return 'stale';
- for(const [name,bytes] of entries){let file;
-  try{file=await location.handle.getFileHandle(name);if(!location.owned.has(name))throw new Error('同名ファイルが存在します。既存のファイルは上書きしません。');}catch(error){if(!notFound(error))throw error;file=await location.handle.getFileHandle(name,{create:true});location.owned.add(name);}
-  if(location.written.has(name)){if(!equalBytes(new Uint8Array(await(await file.getFile()).arrayBuffer()),bytes))throw new Error('保存済みファイルが変更されています。上書きせず停止しました。');continue;}
-  const stream=await file.createWritable();try{await stream.write(new Blob([bytes]));await stream.close();}catch(error){await stream.abort().catch(()=>{});throw error;}
-  if(!equalBytes(new Uint8Array(await(await file.getFile()).arrayBuffer()),bytes))throw new Error('保存したファイルの内容を確認できませんでした。');location.written.add(name);
+ if(!sameParent){
+  const base=saveFolderName(saved);
+  for(let i=1;;i++){
+   const name=base+(i===1?'':`_${String(i).padStart(2,'0')}`);
+   try{await directoryHandle.getDirectoryHandle(name);continue;}catch(error){if(!notFound(error))throw error;}
+   if(!isCurrent())return 'stale';
+   const handle=await directoryHandle.getDirectoryHandle(name,{create:true});
+   location={parent:directoryHandle,handle,owned:new Set(),written:new Set()};
+   locations.set(saved,location);
+   break;
+  }
+ }
+ for(const [relative,bytes] of entries){
+  if(!isCurrent())return 'stale';
+  const path=relative.split('/');
+  const name=path.pop();
+  let directory=location.handle;
+  for(const component of path)directory=await directory.getDirectoryHandle(component,{create:true});
+  let file;
+  try{
+   file=await directory.getFileHandle(name);
+   if(!location.owned.has(relative))throw new Error('同名ファイルが存在します。既存のファイルは上書きしません。');
+  }catch(error){
+   if(!notFound(error))throw error;
+   if(!isCurrent())return 'stale';
+   file=await directory.getFileHandle(name,{create:true});
+   location.owned.add(relative);
+  }
+  if(location.written.has(relative)){
+   if(!equalBytes(new Uint8Array(await(await file.getFile()).arrayBuffer()),bytes))
+    throw new Error('保存済みファイルが変更されています。上書きせず停止しました。');
+   continue;
+  }
+  if(!isCurrent())return 'stale';
+  const stream=await file.createWritable();
+  try{
+   await stream.write(new Blob([bytes]));
+   if(!isCurrent()){await stream.abort();return 'stale';}
+   await stream.close();
+  }catch(error){await stream.abort().catch(()=>{});throw error;}
+  if(!equalBytes(new Uint8Array(await(await file.getFile()).arrayBuffer()),bytes))
+   throw new Error('保存したファイルの内容を確認できませんでした。');
+  location.written.add(relative);
  }
  return 'saved';
 };
-export const saveGeneratedImagePair=async(saved,options={})=>{
- const handle=options.directoryHandle===undefined?configuredDirectory:options.directoryHandle;
- if(!handle)return savePair(saved,options);
- const work=(directoryQueues.get(handle)||Promise.resolve()).catch(()=>{}).then(()=>savePair(saved,{...options,directoryHandle:handle}));directoryQueues.set(handle,work);try{return await work;}finally{if(directoryQueues.get(handle)===work)directoryQueues.delete(handle);}
+const saveEntriesInOrder=async(saved,entries,archive,options={})=>{
+ const directoryHandle=options.directoryHandle===undefined?configuredDirectory:options.directoryHandle;
+ const run=()=>saveEntries(saved,entries,archive,{...options,directoryHandle});
+ if(!directoryHandle)return run();
+ const work=(directoryQueues.get(directoryHandle)||Promise.resolve()).catch(()=>{}).then(run);
+ directoryQueues.set(directoryHandle,work);
+ try{return await work;}finally{if(directoryQueues.get(directoryHandle)===work)directoryQueues.delete(directoryHandle);}
 };
+export const saveGeneratedImagePair=(saved,options={})=>
+ saveEntriesInOrder(saved,pairEntries(saved),()=>buildGeneratedImageArchive(saved),options);
+
+const failedPrevizSnapshots = new Map();
+export const hasConfiguredPrevizDirectory = () => Boolean(configuredDirectory);
+export async function saveImageWithPreviz({
+ prepare,previz,source,signal,embedProduction=true,directoryHandle=configuredDirectory,download,
+}) {
+ signal?.throwIfAborted();
+ if(!previz?.dataUrl?.startsWith('data:image/png;base64,') || !previz.record)
+  throw new Error('作画に使用したプレビズの保存データがありません。');
+ const retained=failedPrevizSnapshots.get(source);
+ let saved=retained?.previz.dataUrl===previz.dataUrl && retained.embedProduction===embedProduction ? retained.saved : null;
+ saved ||= await waitForPngPreparation(prepare,signal);
+ if(!saved.filename||/[\\/:*?"<>|\x00-\x1f]/.test(saved.filename)||!/\.png$/i.test(saved.filename))
+  throw new Error('原稿の保存ファイル名が不正です。');
+ const sha256=await getImageContentHash(previz.dataUrl);
+ if(previz.record.image?.sha256 && previz.record.image.sha256!==sha256)
+  throw new Error('保存するプレビズの画像と配置データが一致しません。');
+ const record={...previz.record,image:{...previz.record.image,sha256}};
+ const entries=[
+  [saved.filename,bytesOf(saved.dataUrl)],
+  ['プレビズ/参照.png',bytesOf(previz.dataUrl)],
+  ['プレビズ/配置.json',new TextEncoder().encode(JSON.stringify(record,null,2)+'\n')],
+ ];
+ try{
+  const status=await saveEntriesInOrder(saved,entries,()=>buildStoredArchive(entries,saveFolderName(saved)),{
+   directoryHandle,download,isCurrent:()=>!signal?.aborted,
+  });
+  signal?.throwIfAborted();
+  failedPrevizSnapshots.delete(source);
+  return status;
+ }catch(error){
+  if(source!==undefined){
+   failedPrevizSnapshots.set(source,{saved,previz,embedProduction});
+   if(failedPrevizSnapshots.size>20)failedPrevizSnapshots.delete(failedPrevizSnapshots.keys().next().value);
+  }
+  throw error;
+ }
+}
+
 export async function requestGeneratedPng(saved, {
   download = downloadImageDataUrl, isCurrent = () => true, localOutput = getLocalLayeredOutput(), signal, onSaved,
 } = {}) {

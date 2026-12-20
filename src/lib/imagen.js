@@ -15,8 +15,16 @@ const isBase64Image = data => typeof data === 'string' && data.length % 4 === 0 
 export function buildGeminiImageGenerationConfig({
   aspectRatio = DEFAULT_GEMINI_IMAGE_OPTIONS.aspectRatio,
   imageSize = DEFAULT_GEMINI_IMAGE_OPTIONS.imageSize,
+  colorMode,
 } = {}) {
-  return { type: 'image', mime_type: 'image/jpeg', aspect_ratio: aspectRatio, image_size: imageSize };
+  const monochrome = colorMode === 'monochrome';
+  return {
+    type: 'image',
+    mime_type: monochrome ? 'image/png' : 'image/jpeg',
+    aspect_ratio: aspectRatio,
+    image_size: imageSize,
+    ...(monochrome ? { background: 'opaque' } : {}),
+  };
 }
 
 function makeImageInput(image) {
@@ -39,6 +47,7 @@ export async function generateImageWithImagen(prompt, onStatusUpdate, referenceI
   if (!key) throw new Error('API Key is not set.');
 
   const options = normalizeGeminiImageOptions(imageOptions);
+  const responseFormat = buildGeminiImageGenerationConfig({ ...options, colorMode: imageOptions.colorMode });
   const details = {provider: 'Gemini', model: GEMINI_IMAGE_MODEL};
   const imageInputs = referenceImages.map(makeImageInput);
   const controller = new AbortController();
@@ -52,7 +61,7 @@ export async function generateImageWithImagen(prompt, onStatusUpdate, referenceI
       body: JSON.stringify({
         model: GEMINI_IMAGE_MODEL,
         input: [{type: 'text', text: prompt}, ...imageInputs],
-        response_format: buildGeminiImageGenerationConfig(options),
+        response_format: responseFormat,
         generation_config: {thinking_level: options.thinkingLevel},
       }),
       signal: AbortSignal.any([controller.signal, workSignal]),
@@ -73,6 +82,9 @@ export async function generateImageWithImagen(prompt, onStatusUpdate, referenceI
     if (!IMAGE_SIGNATURES[mimeType] || !isBase64Image(base64Img) || !base64Img.startsWith(IMAGE_SIGNATURES[mimeType])) {
       throw createApiError('Geminiの完成画像を読み取れませんでした。', {...details, status: response.status, code: 'INVALID_IMAGE_OUTPUT'});
     }
+    if (responseFormat.mime_type === 'image/png' && mimeType !== 'image/png') {
+      throw createApiError('白黒漫画のPNGを要求しましたが、GeminiからJPEGが返りました。', {...details, status: response.status, code: 'INVALID_IMAGE_OUTPUT'});
+    }
     const responseModel = data.modelVersion ?? data.model;
     if (responseModel && (typeof responseModel !== 'string' || responseModel.replace(/^models\//, '') !== GEMINI_IMAGE_MODEL)) {
       throw createApiError('Geminiの応答モデルが指定したモデルと一致しません。', {...details, code: 'IMAGE_MODEL_MISMATCH'});
@@ -80,7 +92,10 @@ export async function generateImageWithImagen(prompt, onStatusUpdate, referenceI
     onStatusUpdate?.(`[INFO] Geminiの完成画像を受信 (${mimeType})`);
     return {
       base64Img, mimeType, usedModel: GEMINI_IMAGE_MODEL,
-      imageRequest: { interactionId: data.id || undefined, requestedModel: GEMINI_IMAGE_MODEL, responseModel, ...options },
+      imageRequest: {
+        interactionId: data.id || undefined, requestedModel: GEMINI_IMAGE_MODEL, responseModel, ...options,
+        requestedMimeType: responseFormat.mime_type, responseMimeType: mimeType,
+      },
     };
   } catch (error) {
     throwIfApiWorkCancelled(workSignal);

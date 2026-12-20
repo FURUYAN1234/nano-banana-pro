@@ -1,7 +1,10 @@
-import test from 'node:test';
+import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { createServer } from 'vite';
+import { encode } from 'fast-png';
+import { getImageContentHash } from '../src/lib/generated-image-metadata.js';
 import { parse } from '@babel/parser';
 import * as references from '../src/lib/openai-image-references.js';
 import * as geminiReferences from '../src/lib/gemini-image-references.js';
@@ -9,9 +12,24 @@ import { firstPassContactAttachment } from '../src/lib/contact-layout-reference.
 import { applyOpenAIImageEngineWatermark, resolveOpenAIImageOption } from '../src/lib/openai-image-settings.js';
 import { ensureWebPromptTrailingNewline } from '../src/lib/web-prompt-chunks.js';
 import { selectPanelMediumStyles } from '../src/lib/panel-medium-reference.js';
-import { assertImagePromptBudget } from '../src/lib/image-prompt-budget.js';
+import { assertImagePromptBudget, normalizeImagePromptForMultipart, OPENAI_IMAGE_PROMPT_MAX_CHARS } from '../src/lib/image-prompt-budget.js';
+import { GEMINI_IMAGE_INPUT_LIMIT, OPENAI_IMAGE_INPUT_LIMIT } from '../src/lib/image-input-budget.js';
+import { prepareMangaBackgroundReferenceAsync } from '../src/lib/manga-background-reference.js';
+import { readMangaBackgroundMode, setMangaBackgroundMode } from '../src/lib/render-options.js';
+import { readInkFinish, setInkFinish } from '../src/lib/ink-finish.js';
+import { applyMonochromeMangaPrintFinish, applyReferencedColorMangaInk, NORMAL_COLOR_G_PEN } from '../src/lib/manga-render-mode.js';
+import { hasCharacterReferenceImages } from '../src/lib/reference-assets.js';
+import { buildImageQualityRepairPrompt } from '../src/lib/image-quality-failsafe.js';
+import { applyMangaActionBalance } from '../src/lib/manga-action-balance.js';
 import { appendRoomViewNotes } from '../src/lib/room-view.js';
 import * as bookPlan from '../src/lib/mcp/book-plan.js';
+
+let server, prepareOpenAIMangaImagePrompt;
+before(async()=>{
+  server=await createServer({configFile:false,envFile:false,appType:'custom',logLevel:'silent',server:{middlewareMode:true,watch:null}});
+  ({prepareOpenAIMangaImagePrompt}=await server.ssrLoadModule('/src/lib/openai-manga-prompt-transport.js'));
+});
+after(async()=>{await server?.close();});
 
 const workflow = readFileSync(new URL('../src/hooks/useMangaWorkflow.js', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -63,6 +81,9 @@ function setup(overrides = {}) {
   const plans = [];
   const images = [image('first character'), image('second character')];
   const context = {bookPageContextRef:{current:null},project:{settings:{colorMode:'color'}},
+    finalPrompt:'', readMangaBackgroundMode, setMangaBackgroundMode, readInkFinish, setInkFinish, normalizeImagePromptForMultipart,
+    prepareOpenAIMangaImagePrompt, applyMonochromeMangaPrintFinish, applyReferencedColorMangaInk, applyMangaActionBalance, hasCharacterReferenceImages,
+    OPENAI_IMAGE_PROMPT_MAX_CHARS, qualityMode:'four-panel', TextEncoder, recordDiagnostic:()=>{},
     firstPassContactAttachment, experimentalPrepared:null, showTitle:true,
     ...references, applyOpenAIImageEngineWatermark, resolveOpenAIImageOption, ensureWebPromptTrailingNewline, assertImagePromptBudget, appendRoomViewNotes,
     isExperimentalPage:()=>false, inferImageQualityMode:()=> 'single-image',
@@ -75,7 +96,7 @@ function setup(overrides = {}) {
       const plan = references.buildOpenAIReferencePlan(options); plans.push(plan); return plan;
     },
     scenario: mixed, sourceScenario: mixed, currentScenario: mixed, generationScenario: mixed,
-    colorMode: 'color', styleJson: null, punchlineType: 'Auto', activePunchlineType: 'Auto',
+    colorMode: 'color', generationColorMode:'color', styleJson: null, punchlineType: 'Auto', activePunchlineType: 'Auto',
     resolvedPunchlineTypeRef: { current: 'Auto' }, isOpenAIEngine: true,
     images, imagesRef: { current: images }, referenceAssets: [], referenceAssetsRef: { current: [] },
     bg360Image: null, bg360Enabled: false, originalCandidate: null, repairSource: null,
@@ -131,11 +152,263 @@ test('Gemini first-image requests preserve the character sheet without a contact
   await assert.rejects(callback('generateImageCandidate',context)('approved'),error=>error===halt);
 });
 
+test('both production API callbacks append a local stage only in a free numbered slot on the initial manga request',async()=>{
+  const width=20, height=44;
+  const bytes=encode({width,height,channels:1,data:new Uint8Array(width*height).fill(190)});
+  const guide=`data:image/png;base64,${Buffer.from(bytes).toString('base64')}`;
+  const stage={rooms:[{id:'studio',anchors:[{name:'bench',center:[0,.5,0],size:[1,1,1]}]}],
+    shots:[2,3].map(num=>({num,view:{room:'studio',from:[num-2,2,4],at:[0,1,0],hfov:35,rollDeg:25}}))};
+  const stageSheet={dataUrl:guide,room:'studio',panels:[2,3],width,height,
+    frames:[{num:2,x:0,y:0,width:20,height:20},{num:3,x:0,y:24,width:20,height:20}]};
+  const sheet=image('character sheet');
+  const prompt='Camera: 左上から望遠、ダッチ25度。\nAction: 片腕が隣の枠を越え、袖だけブラー。\nDialogue: 「あぶない！」';
+  for (const isOpenAIEngine of [false,true]) {
+    const capacity=isOpenAIEngine?OPENAI_IMAGE_INPUT_LIMIT:GEMINI_IMAGE_INPUT_LIMIT;
+    for (const mode of ['stage','full','near-limit','stale','single-image','repair']) {
+      if (mode==='near-limit'&&!isOpenAIEngine) continue;
+      const submitted=mode==='near-limit'?prompt.padEnd(OPENAI_IMAGE_PROMPT_MAX_CHARS,'X'):prompt;
+      const images=mode==='full'?Array.from({length:capacity},(_,index)=>image(`approved material ${index}`)):[sheet];
+      const repairSource=mode==='repair'?{base64Img:'cmVwYWly',mimeType:'image/png'}:null;
+      const expectedStage=mode==='stage';
+      let rendered=0, actualPrompt, actualImages;
+      const progress=[],logs=[];
+      let transportPreviz;
+      const capture=async(text,inputs)=>{
+        transportPreviz=progress.at(-1);
+        actualPrompt=text;
+        actualImages=Array.from(inputs);
+        return {base64Img:'YWJj',mimeType:'image/png'};
+      };
+      const {context}=setup({
+        isOpenAIEngine,images,getBuiltinPanelMediumReference:()=>null,statCallback:line=>logs.push(line),
+        qualityMode:mode==='single-image'?'single-image':'experimental-manga',
+        OPENAI_IMAGE_PROMPT_MAX_CHARS,OPENAI_IMAGE_INPUT_LIMIT,GEMINI_IMAGE_INPUT_LIMIT,getImageContentHash,
+        prepareMangaBackgroundReferenceAsync:(read,count,limit,options)=>prepareMangaBackgroundReferenceAsync(read,count,limit,{
+          ...options,render:async(plan,{onProgress})=>{
+            assert.equal(plan,stage);rendered++;
+            onProgress({completed:1,total:2});
+            return stageSheet;
+          },
+        }),
+        buildGeminiImageApiPrompt:geminiReferences.buildGeminiImageApiPrompt,
+        getGeminiPageReferences:(_text,{repairSource:source})=>geminiReferences.buildGeminiPageReferences({
+          characterImages:images,repairSource:source?`data:${source.mimeType};base64,${source.base64Img}`:null,
+        }),
+        additionalGeminiReferences:[],currentGeminiImageOptions:{},
+        generationWorkTitle:null,workflowSource:{},metadataSettings:{},referenceContext:{},
+        inspectImageDimensions:async()=>({width:2,height:3}),readRenderOptions:()=>({}),geminiCoverBleed:null,
+        normalizeGeminiMangaPageCandidate:async candidate=>({...candidate,pageLayout:{}}),formatPageLayoutStatus:()=>'',
+        generateImageWithOpenAI:(text,_log,options)=>capture(text,options.imageInputs.map(input=>input.image_url)),
+        generateImageWithImagen:(text,_log,inputs)=>capture(text,inputs),
+      });
+      const candidate=await callback('generateImageCandidate',context)(submitted,{
+        repair:mode==='repair',repairSource,readBackgroundStage:()=>mode==='stale'?null:stage,
+        onBackgroundProgress:value=>progress.push(value),
+      });
+      assert.ok(actualPrompt.includes(submitted));
+      assert.equal(progress.at(-1),null,'remote result clears current progress');
+      assert.ok(!progress.filter(entry=>entry?.state==='preparing').some(entry=>entry.dataUrl));
+      assert.deepEqual(actualImages.filter(value=>images.includes(value)),images);
+      assert.equal(candidate.metadataContext.finalPrompt,actualPrompt);
+      assert.deepEqual(Array.from(candidate.metadataContext.inputImages,entry=>entry.dataUrl),actualImages);
+      if (expectedStage) {
+        assert.equal(actualImages.at(-1),guide);
+        assert.equal(transportPreviz.state,'attached');
+        assert.equal(transportPreviz.dataUrl,actualImages.at(-1));
+        assert.deepEqual(transportPreviz.panels.map(panel=>panel.num),[2,3]);
+        assert.ok(progress.some(value=>value?.state==='preparing' && value.completed===1));
+        assert.deepEqual(logs.filter(line=>line.startsWith('[プレビズ]')), [
+          '[プレビズ] 背景プレビズの作成を開始しました。','[プレビズ] 2コマを作成。使用コマ 2・3',
+        ]);
+        const {role,previz}=candidate.metadataContext.inputImages.at(-1);
+        assert.equal(role,'background_3d_reference');
+        assert.equal(previz.image.sha256,await getImageContentHash(guide));
+        assert.deepEqual(previz.panels.map(panel=>panel.num),[2,3]);
+        assert.match(actualPrompt,/same camera, horizon and vanishing points for characters and setting; match perspective and ground contact/);
+        assert.match(actualPrompt,/Image 2: 3D background positions\/depth only; top to bottom P2, P3.*Script camera, composition, action, blur and frame crossings prevail/);
+      } else {
+        assert.equal(transportPreviz,null);
+        assert.ok(!progress.some(value=>value?.state==='attached'));
+        if (mode==='near-limit') assert.deepEqual(logs.filter(line=>line.startsWith('[プレビズ]')), [
+          '[プレビズ] 背景プレビズの作成を開始しました。','[プレビズ] 2コマを作成。今回は添付しません。',
+        ]);
+        else {
+          assert.ok(!progress.some(value=>value?.state==='preparing'));
+          assert.ok(!logs.some(line=>line.startsWith('[プレビズ]')));
+        }
+        assert.ok(!actualImages.includes(guide));
+        assert.doesNotMatch(actualPrompt,/3D background positions/);
+      }
+      assert.equal(rendered,expectedStage||mode==='near-limit'?1:0,`${isOpenAIEngine} ${mode}`);
+    }
+  }
+});
+
+test('actual API callbacks preserve the approved monochrome page and add one shared print finish', async()=>{
+  const prompt='[ MONOCHROME THREE-TONE MANUSCRIPT LOCK ]\nCamera: 左後方の高所から望遠、ダッチ18度。\nAction: 左脚は枠越え。動く上着の輪郭だけをブラー。\nDialogue: 「いくよ！」';
+  const approved=applyMonochromeMangaPrintFinish(prompt);
+  assert.notEqual(approved,prompt);
+  for(const isOpenAIEngine of [false,true]) for(const qualityMode of ['four-panel','experimental-manga','single-image']){
+    const halt=new Error('captured image transport');
+    const capture=async actual=>{assert.equal(actual,qualityMode==='single-image'?prompt:approved);throw halt;};
+    const {context}=setup({isOpenAIEngine,qualityMode,colorMode:'monochrome',generationColorMode:'monochrome',
+      getGeminiPageReferences:()=>({referenceImages:[]}),additionalGeminiReferences:[],currentGeminiImageOptions:{},
+      generateImageWithOpenAI:capture,generateImageWithImagen:capture});
+    await assert.rejects(callback('generateImageCandidate',context)(prompt),error=>error===halt);
+  }
+});
+
+test('both real send callbacks keep action balance after the provider-specific preparation without changing Web copy',async()=>{
+  const action='一歩踏み込み、先へ駆け出す。';
+  const actions=['札を置く。',action,'静かな会話。','室内で待つ。'];
+  const generationScenario=actions.map((text,i)=>`[${i+1}コマ目]\n状況: ${text}\nナギ「大丈夫！」`).join('\n');
+  const halt=new Error('captured drawing transport');
+  for(const isOpenAIEngine of [true,false])for(const qualityMode of ['four-panel','experimental-manga']){
+    const native=qualityMode==='experimental-manga';
+    const frames=actions.map((text,i)=>native
+      ? `[PAGE FRAME P${i+1} | FULL WIDTH]\nCamera: アオリ; Style: NORMAL; Action: ${text}\nDialogue: 「発話${i+1}」\n[END PAGE FRAME P${i+1}]`
+      : `## Panel ${i+1}\nCamera: アオリ\nAction (visual only): ${text}\nDialogue: 「発話${i+1}」`);
+    const prompt=`[MANGA BACKGROUND: AUTO] Optional scenery.\n${'色や配置を固定。'.repeat(950)}\n${frames.join('\n')}`;
+    const capture=async text=>{
+      assert.match(text,/^ACTION BALANCE（非印字）: 描き文字可=P2; 絵のみ=なし。/m);
+      for(const frame of frames)assert.ok(text.includes(frame));
+      throw halt;
+    };
+    const {context}=setup({isOpenAIEngine,qualityMode,generationScenario,
+      additionalGeminiReferences:[],currentGeminiImageOptions:{},getGeminiPageReferences:()=>({referenceImages:[]}),
+      generateImageWithOpenAI:capture,generateImageWithImagen:capture});
+    assert.equal(callback('prepareWebCopyPrompt',context)(prompt),prompt);
+    await assert.rejects(callback('generateImageCandidate',context)(prompt),error=>error===halt);
+  }
+});
+
+test('actual API callbacks reinforce pressure ink only for the compiled Normal color recipe with character sheets',async()=>{
+  const normal=`FRAME MEDIUM P1 — NORMAL: ${NORMAL_COLOR_G_PEN} 固有色を保つ。`;
+  const watercolor='FRAME MEDIUM P2 — WATERCOLOR: 透明水彩を優先。';
+  const action='Camera: 左後方からアオリ、広角。\nAction: 袖だけにブラー。手を枠越え。\nDialogue: 「いくよ！」';
+  const authored=`Dialogue: 「${NORMAL_COLOR_G_PEN}」`;
+  const prompt=`[PAGE FRAME P1 | x=0]\n${normal}\n${action}\n${authored}\n[END PAGE FRAME P1]\n${watercolor}`;
+  const sheet=image('character sheet');
+  const halt=new Error('captured drawing transport');
+  for(const isOpenAIEngine of [true,false]){
+    for(const variant of ['character','four-panel','prop','text-only','monochrome','single-image','repair','manual']){
+      const ordinary=variant==='four-panel';
+      const requested=variant==='manual'?action:ordinary?prompt.replace(normal,`NORMAL PANEL RENDERING: ${NORMAL_COLOR_G_PEN}`):prompt;
+      const marks=variant==='character'||ordinary;
+      const colorMode=variant==='monochrome'?'monochrome':'color';
+      const images=variant==='text-only'?[]:[sheet];
+      const referenceAssets=variant==='prop'?[{image:sheet,items:[{kind:'prop',name:'時計'}]}]:[];
+      const capture=async text=>{
+        assert.equal(text.startsWith('COLOR G-PEN（通常カラーコマのみ'),marks,variant);
+        assert.ok(text.includes(action));
+        if(variant!=='manual'){
+          assert.ok(text.includes(watercolor));
+          assert.ok(text.includes(authored));
+        }
+        if(marks) {
+          assert.match(text,/設定画の顔立ち・固有色・衣装は保ち、細い主線は継承しない/);
+          if(isOpenAIEngine)assert.match(text,/明るい袖・手にも短く太く入り極細へ抜く墨線。袖口・膝裏・接触側に小さな楔形の黒/);
+          else assert.match(text,/袖口・重なりの裏・上まぶた・髪の根元に墨溜まりと楔形の黒ベタ/);
+          assert.match(text,/明示画風・参照描法固定、Camera・演技・枠越え優先/);
+          assert.ok(!text.includes(`NORMAL: ${NORMAL_COLOR_G_PEN}`));
+          assert.ok(!text.includes(`NORMAL PANEL RENDERING: ${NORMAL_COLOR_G_PEN}`));
+        }
+        throw halt;
+      };
+      const {context}=setup({isOpenAIEngine,images,imagesRef:{current:images},referenceAssetsRef:{current:referenceAssets},
+        colorMode,generationColorMode:colorMode,qualityMode:variant==='single-image'?'single-image':ordinary?'four-panel':'experimental-manga',
+        getBuiltinPanelMediumReference:()=>null,additionalGeminiReferences:[],currentGeminiImageOptions:{},
+        buildGeminiImageApiPrompt:geminiReferences.buildGeminiImageApiPrompt,
+        getGeminiPageReferences:()=>geminiReferences.buildGeminiPageReferences({characterImages:images,referenceAssets}),
+        generateImageWithOpenAI:capture,generateImageWithImagen:capture});
+      assert.equal(callback('prepareWebCopyPrompt',context)(requested),requested);
+      await assert.rejects(callback('generateImageCandidate',context)(requested,{repair:variant==='repair'}),error=>error===halt);
+    }
+  }
+});
+
+test('OpenAI referenced color states the approved visual slope after compaction without moving the action or the seam',()=>{
+  const frame=(panel,rect,style='NORMAL')=>[
+    `[PAGE FRAME P${panel} | RIGHT]`,`rect=${JSON.stringify(rect)}; source beat=${panel}; kind=anchor;`,
+    `Camera: ダッチアングル。; Style: ${style}; Action: 左脚を越境し袖の輪郭をブラー。`,
+    `FRAME MEDIUM P${panel} — ${style}: ${style==='NORMAL'?NORMAL_COLOR_G_PEN:'透明水彩。'}`,
+    `Dialogue: 「${panel}コマの台詞」`,`[END PAGE FRAME P${panel}]`,
+  ].join('\n');
+  const prompt=[
+    'AUTHORED PAGE COMPOSITION: layout=free; hero scenes=P3. Story emphasis: 境界。 非印字。大小の場面でページを構成し、主役を縮めず、境界と輪郭を自然に調整。',
+    'PAGE PLAN layout=free: rectは漫画領域内の正規化座標。台詞・演技・主役の大きさを保つ自然な境界調整を許容。数値差のために人物を縮めない。',
+    'PAGE FOREGROUND F1: 左脚, owned by P3, extends into P4 across P3.bottom.',
+    frame(2,{x:0,y:0,w:1,h:.2},'WATERCOLOR'),
+    frame(3,{x:0,y:.2,w:1,h:.4,corners:[[0,0],[1,0],[1,.5],[0,1]]}),
+    frame(4,{x:0,y:.4,w:1,h:.6,corners:[[0,1/3],[1,0],[1,1],[0,1]]}),
+  ].join('\n');
+  const sent=applyReferencedColorMangaInk(prompt);
+  assert.match(sent,/^指定コマ境界（非印字）: P3下辺・P4上辺は右上がり。その白溝もcornersどおり。該当辺を水平化しない。絵のダッチ角とは別。/);
+  assert.doesNotMatch(sent,/自然な境界調整を許容/);
+  assert.match(sent,/主役を縮めず、指定斜辺を保持/);
+  const protectedLines=/^(?:rect=|Camera:|Dialogue:|PAGE FOREGROUND|FRAME MEDIUM P2 — WATERCOLOR:)[^\r\n]+/gm;
+  assert.deepEqual(sent.match(protectedLines),prompt.match(protectedLines));
+  assert.equal(applyReferencedColorMangaInk(sent),sent);
+  const gemini=applyReferencedColorMangaInk(prompt,{gemini:true});
+  assert.doesNotMatch(gemini,/指定コマ境界（非印字）|明るい袖・手にも短く太く入り/);
+  assert.match(gemini,/自然な境界調整を許容/);
+  assert.doesNotMatch(applyReferencedColorMangaInk(frame(1,{x:0,y:0,w:1,h:1})),/指定コマ境界（非印字）/);
+});
+
+test('Gemini prioritizes authored shared edges and localized effects without rewriting the manga or the OpenAI path',()=>{
+  const corners='SLANTED FRAME P3: follow the four comic-area vertices: [[0.46,0.24],[1,0.24],[1,0.68],[0.5248,0.68]].';
+  const crossing='指定枠越え P3.left → P4.right: 踏み出した靴を共有辺の奥へ通す。';
+  const motion='MOTION TRAIL: use directional streaks and, only for a moving prop, transparent trails.';
+  const diagonal='DIAGONAL FRAME: use a mildly slanted frame edge inside its allocated rectangle, preserving the reading slot.';
+  const header=`AUTHORED PAGE COMPOSITION: layout=free; hero scenes=P3. Story emphasis: 昼休みの一瞬。\n${corners}\n${crossing}\nPAGE PLAN layout=free: 台詞・演技・主役の大きさを保つ自然な境界調整を許容。\n`;
+  const frame=(n,style,action,ink,crossingRule='')=>`[PAGE FRAME P${n} | RIGHT]\nrect={"x":0.46,"y":0.24,"w":0.54,"h":0.44}; source beat=${n}; kind=anchor;\nCamera: 床からのアオリ; Style: ${style}; Action: ${action}\nFRAME MEDIUM P${n} — ${style}: ${ink}\nDialogue: 「変えない ${n}」\n${crossingRule}[END PAGE FRAME P${n}]`;
+  const prompt=header+[
+    frame(3,'NORMAL','右脚を踏み出し、コマ枠を越えて右側へ。モーションブラーなし。',NORMAL_COLOR_G_PEN,
+      'CROSSING EDGE: P3.left -> P4.right. 指定部位そのものをこの共有辺へ配置。\n'),
+    'Source beat 4 (facts only, not a panel layout):\n状況: 左の袖の後ろ縁にだけ、敏捷さを示す短い半透明のモーションブラーが描かれる。',
+    frame(4,'NORMAL','左腕を素早く曲げる。',`LOCAL ACTORS ONLY; incoming foreground keeps its SOURCE MEDIUM and source Camera. ${NORMAL_COLOR_G_PEN} ALL ACTORS.`),
+    frame(5,'WATERCOLOR','静かに受け取る。','透明水彩。'),
+    `Applies only to P3, P5: ${diagonal}`,
+    `Applies only to P3, P4, P5: ${motion}`,
+  ].join('\n');
+  const sent=applyReferencedColorMangaInk(prompt,{gemini:true});
+  const protectedLines=/^(?:Dialogue:|Camera:|rect=|SLANTED FRAME|指定枠越え|状況:|FRAME MEDIUM P5).+/gm;
+  assert.deepEqual(sent.match(protectedLines),prompt.match(protectedLines));
+  assert.ok(sent.indexOf(crossing)<sent.indexOf('COLOR G-PEN（通常カラー'));
+  assert.match(sent,/FRAME MEDIUM P3 — NORMAL:[^\n]*楔形の黒ベタ/);
+  assert.match(sent,/FRAME MEDIUM P4 — NORMAL:[^\n]*指定の動く輪郭だけ短く流し/);
+  assert.match(sent,/CROSSING EDGE: P3\.left -> P4\.right\.[^\n]*身体の左右と演技はActionを保つ/);
+  assert.doesNotMatch(sent,/FRAME MEDIUM P4 — NORMAL:[^\n]*ALL ACTORS/);
+  assert.match(sent,/Applies only to P5: DIAGONAL FRAME/);
+  assert.match(sent,/Applies only to P3, P5: MOTION TRAIL/);
+  assert.ok(!sent.includes('Applies only to P3, P4, P5: MOTION TRAIL'));
+  assert.equal(applyReferencedColorMangaInk(sent,{gemini:true}),sent);
+  const gentle=frame(5,'NORMAL','無言で待つ。',NORMAL_COLOR_G_PEN)+`\nApplies only to P5: ${diagonal}\nApplies only to P5: ${motion}`;
+  const gentleSent=applyReferencedColorMangaInk(gentle,{gemini:true});
+  assert.ok(gentleSent.includes(`Applies only to P5: ${diagonal}\nApplies only to P5: ${motion}`));
+  assert.doesNotMatch(gentleSent,/FRAME MEDIUM P5[^\n]*(?:楔形|指定の動く輪郭)/);
+  const soft=frame(5,'NORMAL','袖後ろ縁にのみ短い半透明の軌跡が走る。',NORMAL_COLOR_G_PEN)+`\nApplies only to P5: ${motion}`;
+  const softSent=applyReferencedColorMangaInk(soft,{gemini:true});
+  assert.match(softSent,/FRAME MEDIUM P5[^\n]*指定の動く輪郭/);
+  assert.doesNotMatch(softSent,/Applies only to P5: MOTION TRAIL/);
+  const allWatercolor=frame(1,'WATERCOLOR','顔を上げる。','薄い輪郭と水彩。');
+  assert.equal(applyReferencedColorMangaInk(allWatercolor,{gemini:true}),allWatercolor);
+  const openai=applyReferencedColorMangaInk(prompt);
+  assert.ok(openai.startsWith('COLOR G-PEN'));
+  assert.ok(openai.includes(`Applies only to P3, P4, P5: ${motion}`));
+  const repair=buildImageQualityRepairPrompt({originalPrompt:sent,mode:'experimental-manga',panelCount:3,sourceMode:'source-image',
+    issues:[{type:'camera_geometry',panel:4,subject:'camera',reason:'Observed camera differs from scripted angle.'}]});
+  assert.ok(repair.includes(crossing));
+  assert.ok(repair.includes(corners));
+  assert.ok(repair.includes('Dialogue: 「変えない 4」'));
+  assert.match(repair,/FRAME MEDIUM P4 — NORMAL:[^\n]*指定の動く輪郭だけ短く流し/);
+});
+
 test('background coordinates leave the same camera, effects and dialogue in the Web, native and API image prompts',async()=>{
   const layout='RoomLayout: {"id":"stage","anchors":[{"name":"ceiling lamp","center":[0,2,-3]}]}';
-  const camera='[Camera: 背後の高所から望遠。次に左手前・床からの超広角アオリ、時計回り25度のダッチアングル。]';
+  const camera='[Camera: 左手前の床から仰角15度の超広角アオリ、時計回り25度のダッチアングル。]';
   const acting='状況: 強パースで手が隣のコマに飛び出す。指先は鋭く、後ろの袖にモーションブラー。\n台詞: 「来た！」';
-  const script=layout+'\n[1コマ目: 接近]\n'+camera+'\n'+acting+'\nRoomView: {"room":"stage","from":[0,0,0],"at":[0,0,-3],"hfov":110,"rollDeg":25}';
+  const script=layout+'\n[1コマ目: 接近]\n'+camera+'\n'+acting+'\nRoomView: {"room":"stage","from":[0,0.3,0],"at":[0,1,-3],"hfov":110,"rollDeg":25}';
   for (const experimentalEnabled of [true,false]) {
     const h=setup({scenario:script,experimentalEnabled});
     const authored=camera+'\n'+acting;

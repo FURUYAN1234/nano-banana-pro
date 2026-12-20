@@ -1,3 +1,7 @@
+# v8.7.9 candidate
+
+See [the v8.7.9 release notes](docs/releases/v8.7.9.md) for the monochrome drawing and PNG finish, the three background treatments, the controls and progress display for locally prepared background and GLB previs, and STEP2 camera validation based on a named surface. / 白黒の描画指定とPNG仕上げ、背景3設定、自動・GLBプレビズの操作と進捗表示、物の面を基準にしたSTEP2の撮影位置判定は[v8.7.9のリリース説明](docs/releases/v8.7.9.md)を参照してください。
+
 # v8.7.8 candidate
 
 STEP2 restores unchanged page settings omitted by a text revision and checks the approved geometry. STEP3 keeps readable inscriptions on clothing, signs and objects in the scene description and preserves the balloon count. / STEP2の構成修正で省略されたページ設定は採用済みの台本から補い、元のコマ配置と一致するかを検査します。STEP3では衣装や看板、小道具の読める文字を絵の指示に残し、吹き出しの台詞と分けます。

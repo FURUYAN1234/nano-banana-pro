@@ -8,7 +8,7 @@ import { createServer } from 'vite';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Ajv from 'ajv';
-import { restoreHandInkBeforeLocal, restoreWritingPolicyBefore729, restoreActionProjectionBefore737 } from './helpers/prompt-policy-normalization.mjs';
+import { restoreHandInkBeforeLocal, restoreWritingPolicyBefore729, restoreActionProjectionBefore737, restoreReviewedNativeNormalColor } from './helpers/prompt-policy-normalization.mjs';
 
 const server = await createServer({ appType: 'custom', logLevel: 'silent', server: { middlewareMode: true } });
 test('drawing guidance follows an open palm or a pointing arm in the same action',()=>{
@@ -18,6 +18,18 @@ test('drawing guidance follows an open palm or a pointing arm in the same action
 });
 try {
   const m = await server.ssrLoadModule('/src/lib/experimental-manga.js');
+  test('native manga camera repair requires matched actor and setting evidence in the same bound frame',()=>{
+    const defect={status:'defect',axis:'roll',material_impact:'material',
+      actor:{observed:'Foreground planted actor is rendered against a level floor plane',point:[0.31,0.81]},
+      setting:{observed:'Floor and upright shelf recede toward a visibly rolled horizon',point:[0.72,0.42]},
+      impact_reason:'The floor contact is visibly broken in the same time and frame.'};
+    const plan={count:2,panels:[{camera:'Dutch'},{camera:'level'}]};
+    const input={observedCount:2,camera:'fail',corrections:[],evidence:[{panel:1,shared_projection:defect}]};
+    const issues=m.experimentalRepairIssues(input,plan);
+    assert.ok(issues.some(issue=>issue.panel===1&&issue.subject==='camera_geometry.shared_projection'&&issue.materialImpact==='material'));
+    assert.deepEqual(m.experimentalRepairIssues({...input,evidence:[{panel:1,shared_projection:{...defect,setting:null}}]},plan),[]);
+    assert.deepEqual(m.experimentalRepairIssues({...input,evidence:[...input.evidence,...input.evidence]},plan),[]);
+  });
   const openaiReviewTransport = await server.ssrLoadModule('/src/lib/openai-text.js');
   // Explicit test-only layout response. STEP3 does not add or rewrite beats.
   const planResponse=(_prompt,plan)=>JSON.stringify(plan);
@@ -26,6 +38,40 @@ try {
   const shared = await server.ssrLoadModule('/src/lib/shared-image-quality.js');
   const {runPageImageQuality}=await server.ssrLoadModule('/src/lib/image-quality-failsafe.js');
   const {default:Step3}=await server.ssrLoadModule('/src/components/Step3Panel.jsx');
+  const {MangaPrevizProgress,MangaPrevizSetting}=await server.ssrLoadModule('/src/components/Step4Panel.jsx');
+  test('the background previz setting is checked by default, toggles off and stays locked while drawing',()=>{
+    const initial=renderToStaticMarkup(React.createElement(MangaPrevizSetting));
+    assert.match(initial,/data-testid="manga-previz-enabled"[^>]+checked=""/);
+    assert.match(initial,/プレビズを作る/);
+    const off=renderToStaticMarkup(React.createElement(MangaPrevizSetting,{enabled:false,disabled:true}));
+    assert.doesNotMatch(off,/checked=""/);
+    assert.match(off,/disabled=""/);
+    let changed;
+    const element=MangaPrevizSetting({enabled:true,onChange:value=>{changed=value;}});
+    const input=element.props.children[0].props.children[0];
+    input.props.onChange({target:{checked:false}});
+    assert.equal(changed,false);
+  });
+
+  test('step four previz progress labels only accepted panel numbers and uses the attached data URL',()=>{
+    const preparing=renderToStaticMarkup(React.createElement(MangaPrevizProgress,{progress:{state:'preparing',completed:1,total:3}}));
+    assert.match(preparing,/data-testid="manga-previz-progress"[^>]*data-state="preparing"/);
+    assert.match(preparing,/1\/3コマ描画済み/);
+    assert.doesNotMatch(preparing,/<img|使用コマ/);
+    const dataUrl='data:image/png;base64,iVBORw0KGgo=';
+    const attached=renderToStaticMarkup(React.createElement(MangaPrevizProgress,{progress:{state:'attached',dataUrl,imageWidth:384,imageHeight:520,
+      panels:[2,4].map((num,index)=>({num,frame:{x:0,y:index*264,width:384,height:256}}))}}));
+    assert.match(attached,/data-state="attached"/);
+    assert.match(attached,/data-testid="manga-previz-progress-image" data-panel="2"/);
+    assert.match(attached,/data-testid="manga-previz-progress-image" data-panel="4"/);
+    assert.match(attached,/top:-103\.125%/);
+    assert.ok(attached.includes('src="'+dataUrl+'"'));
+    assert.match(attached,/使用コマ 2・4/);
+    assert.match(attached,/>2コマ目<\//);
+    assert.match(attached,/>4コマ目<\//);
+    assert.match(attached,/gap:8px;list-style:none;\s*padding:0/);
+    assert.match(attached,/width:min\(120px, calc\(\(100% - 16px\) \/ 3\)\)/);
+  });
   const {default:Panel}=await server.ssrLoadModule('/src/components/ExperimentalMangaPanel.jsx');
   test('experimental image uses the normal metadata PNG saver with its generation-time snapshot', async()=>{
     const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6tZkAAAAASUVORK5CYII=';
@@ -105,6 +151,69 @@ try {
     return { sourcePanel, kind:'anchor', camera:source.panels[i%source.panels.length].camera, action:'元の出来事の反応', dialogueIds:[], breakout:null };
   }) });
   const six = planFor(6);
+  test('native STEP3 carries fixed scenery in its normal response and invalidates a substituted camera', async()=>{
+    const room={id:'時計工房',anchors:[{name:'作業台',center:[0,1,0],size:[2,1,1]}]};
+    const authoredFixture='場所: 時計工房\n'+scenario.replace('行動1','作業台へ進む').replace('行動2','作業台の向こうへ回る');
+    const stage={rooms:[room],shots:[
+      {num:1,view:{room:room.id,from:[1,4,3],at:[0,1,0],hfov:72}},
+      {num:2,view:{room:room.id,from:[-3,0.4,2],at:[0,1,0],hfov:72}},
+    ]};
+    for (const substitute of [false,true]) {
+      const plan=structuredClone(six);
+      if(substitute) plan.panels[1].camera='背景を見せない接写。';
+      let calls=0;
+      const prepared=await m.prepareExperimentalManga({...input,scenario:authoredFixture},async (instruction,_signal,options)=>{
+        calls++;
+        assert.match(instruction,/Schema:[^\n]*stage:background geometry object or null/);
+        assert.match(instruction,/BACKGROUND PREVIZ[^\n]*"id":"時計工房","landmarks":\["作業台"\]/);
+        assert.deepEqual(options,{responseFormat:'json_object'});
+        return planResponse(instruction,{...plan,stage});
+      });
+      assert.equal(calls,1);
+      assert.deepEqual(prepared.plan.stagePlan,substitute?undefined:stage);
+      assert.equal(prepared.plan.panels[1].camera,source.panels[1].camera);
+      assert.doesNotMatch(prepared.prompt,/BACKGROUND PREVIZ|時計工房.{0,30}"anchors"/);
+    }
+  });
+  test('the native five-panel planner requests and retains usable greenhouse geometry in a single response',async()=>{
+    const shots=[
+      ['作業台の真上90度。水平画角47度。','温室の作業台に札を置く。'],
+      ['右後方の高所から135mmの望遠。','棚の脇を赤い札が滑る。'],
+      ['床すれすれから20mmの広角でアオリ。','窓柱を背に、人物Aが札を追う。'],
+      ['時計回り18度のダッチアングルと広角アオリ。','人物Aが赤い札をつかむ。'],
+      ['斜め上から俯瞰の接写。','作業台に赤い札を置き直す。'],
+    ];
+    const greenhouse='Location: 温室\n'+shots.map(([camera,action],index)=>
+      `[${index+1}コマ目]\n[Camera: ${camera}]\n[EMOTION: NORMAL]\n状況: ${action}\nセリフなし`).join('\n');
+    const anchor=(name,center=[0,1,0],size=[1,2,1])=>({name,center,size});
+    const stage={
+      rooms:[{id:'温室',anchors:[anchor('作業台'),anchor('棚',[2,1,0]),anchor('窓柱',[-2,1,0]),
+        anchor('赤い札'),anchor('人物A'),anchor('未知の扉')]}],
+      shots:shots.map((_,i)=>({num:i+1,view:{room:'温室',from:[-2,2,4],at:[0,1,0],hfov:65,rollDeg:0}})),
+    };
+    const requested={...input,scenario:greenhouse};
+    const source=m.readExperimentalSource(requested);
+    const plan={count:5,layout:'two_columns',reason:'温室の撮影順を継承',panels:source.panels.map(panel=>
+      ({sourcePanel:panel.id,kind:'anchor',action:shots[panel.id-1][1],dialogueIds:panel.dialogueIds,breakout:null}))};
+    for (const [script,expectedPanels] of [[greenhouse,[1,2,3,4,5]],
+      [greenhouse.replace('時計回り18度のダッチアングルと広角アオリ。','距離も向きも不明な接写。'),[1,2,3]],
+      [greenhouse.replace('人物Aが赤い札をつかむ。','背景なしで人物Aが赤い札をつかむ。'),[1,2,3]],
+      [greenhouse.replace('[4コマ目]','[4コマ目]\nLocation: 駅'),[1,2,3]]]) {
+      let calls=0;
+      const prepared=await m.prepareExperimentalManga({...requested,scenario:script},async(prompt,_signal,options)=>{
+        calls++;
+        assert.match(prompt,/Schema:[^\n]+stage:background geometry object or null/);
+        assert.match(prompt,/BACKGROUND PREVIZ[^\n]*"id":"温室"/);
+        assert.doesNotMatch(prompt.match(/BACKGROUND PREVIZ —[^\n]*/)[0],/"赤い札"|"人物A"/);
+        assert.deepEqual(options,{responseFormat:'json_object'});
+        return JSON.stringify({...plan,stage});
+      });
+      assert.equal(calls,1);
+      assert.deepEqual(prepared.plan.stagePlan.shots.map(shot=>shot.num),expectedPanels);
+      assert.deepEqual(prepared.plan.stagePlan.rooms[0].anchors.map(anchor=>anchor.name),['作業台','棚','窓柱']);
+      assert.doesNotMatch(prepared.prompt,/BACKGROUND PREVIZ —/);
+    }
+  });
   test('an unrelated body observation cannot certify the required crossing or authorize a repair',()=>{
     const plan=structuredClone(six);
     plan.panels[2].breakout={into:1,part:'踊り手の膝と靴',required:true};
@@ -191,7 +300,7 @@ try {
         .replace('ALL ACTORS: 脇役も含む全可視人物を、その枠の媒体で描き、見える顔を全て再構築。主役だけでは不可。同一性/感情/視線/脚本上の見え方を保持。\n','')
         .replace(/^(FRAME MEDIUM P\d+ — NORMAL: [^\n]*) ALL ACTORS\.$/gm,'$1 Every visible actor in this frame: 脇役も同じ媒体で描き、見える顔を全て再構築。主役だけでは不可。同一性/感情/視線/脚本上の見え方を保持。');
     }
-    assert.equal(createHash('sha256').update(restoreWritingPolicyBefore729(colorWithoutLayoutAddition).replace(/v\d+\.\d+\.\d+/g,'v<VERSION>')).digest('hex'),
+    assert.equal(createHash('sha256').update(restoreReviewedNativeNormalColor(restoreWritingPolicyBefore729(colorWithoutLayoutAddition)).replace(/v\d+\.\d+\.\d+/g,'v<VERSION>')).digest('hex'),
       'ba38028e79f20b1b227e91117f26f8934c9f1af6812ece2a354076f16273c0e4');
     for (const count of [5,6,7,8]) {
       const scenario = scenarioFor(count).replaceAll(/行動\d+/g, '葵と凛が木箱を運ぶ。');
@@ -1055,6 +1164,7 @@ try {
     const body={id:'p3b1',bounds:[.1,.1,.4,.7],head_bounds:null,features:['黒い長髪','灰色の上着'],gaze:blindGaze()};
     const panel={panel:3,gesture_observations:[],head_inventory:[],camera:'やや高い位置から台の上面が見える。',style:'淡い水彩の筆触が顔と衣服にも見える。',story:null,anatomy:null,breakout:null,
       view:{elevation:'high',gaze:'in_scene',evidence:'人物は台の水平器へ視線を向ける。'},
+      shared_projection:null,
       style_observation:{medium:'WATERCOLOR',status:'pass',evidence:'顔と衣服に淡彩と紙の白が見える。',actors:[{
         body_id:'p3b1',medium:'WATERCOLOR',status:'pass',face_visibility:'visible',face:'細い目と真っすぐな口の輪郭が見える。',shading:'頬に薄い水彩の重なりが見える。'}]},
       body_dispositions:[],cast_instances:[{name:'人物甲',observed_count:1,status:'ok',evidence:null,
@@ -1067,6 +1177,8 @@ try {
     panel.depicted_figures=[];
     const report={pageContent:{kind:'uncertain',category:'uncertain',evidence:''},compositionChecks:[],corrections:[],status:'unverified',observedCount:null,readingOrder:'uncertain',camera:'uncertain',style:'uncertain',story:'uncertain',anatomy:'uncertain',pageText:'uncertain',breakout:'not_requested',issues:['細部を確認できない。'],pageEvidence:null,evidence:[panel],wardrobe_observation:null};
     assert.equal(assessment(report),true,JSON.stringify(assessment.errors));
+    const missingProjection=structuredClone(report);delete missingProjection.evidence[0].shared_projection;
+    assert.equal(assessment(missingProjection),false,'shared projection can be unavailable but the schema must request it');
     const missingPageContent=structuredClone(report);delete missingPageContent.pageContent;
     assert.equal(assessment(missingPageContent),false,'independent page content observation must be explicit, with uncertainty allowed');
     const missingComposition=structuredClone(report);delete missingComposition.compositionChecks;

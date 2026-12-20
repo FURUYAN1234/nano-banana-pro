@@ -383,6 +383,13 @@ test('Gemini caps a very wide clear gutter without skipping any painted rows', a
   assert.equal(fitted.margins.top,fitted.margins.bottom);
   assert.ok(Math.abs(fitted.width-fitted.height*210/297)<=.5);
 
+  const monochrome=planGeminiA4Page(pixels,{colorMode:'monochrome'});
+  assert.equal(monochrome.rowScaleY,undefined);
+  assert.ok(monochrome.vertical.every(({span,toSpan})=>toSpan===undefined||toSpan===span));
+  assert.equal(monochrome.source.y,12);
+  assert.equal(monochrome.vertical.at(-1).from+monochrome.vertical.at(-1).span,1131);
+  assert.ok(Math.abs(monochrome.width-monochrome.height*210/297)<=.5);
+
   for(let y=398;y<494;y++) paint(100,y);
   const withCrossing=planGeminiA4Page(pixels);
   assert.equal(withCrossing.vertical.length,1);

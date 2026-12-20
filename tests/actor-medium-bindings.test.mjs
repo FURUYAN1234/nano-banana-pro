@@ -5,7 +5,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { bindingFixture, bindingNativePlan, bindingStyles } from './helpers/actor-medium-binding-fixture.mjs';
-import { restoreReviewedActorBindings, restoreWritingPolicyBefore729 } from './helpers/prompt-policy-normalization.mjs';
+import {
+  restoreReviewedActorBindings, restoreReviewedNativeNormalColor, restoreReviewedNormalColor, restoreWritingPolicyBefore729,
+} from './helpers/prompt-policy-normalization.mjs';
 
 const special = bindingStyles.slice(1, 4);
 const baseline = JSON.parse(readFileSync(new URL('./fixtures/actor-medium-binding-before.json', import.meta.url), 'utf8'));
@@ -92,14 +94,15 @@ try {
         ? buildMangaPrompt({ ...fixture, providerFamily, promptMaxChars: 32000, punchlineType: 'Auto', cinematicTechniques: false })
         : (() => { const { plan, source } = bindingNativePlan(native, fixture); return native.buildExperimentalImagePrompt(plan, source, { colorMode: 'color', providerFamily, promptMaxChars: 32000 }); })();
       const key = `${kind}/${providerFamily}/${count}`;
+      const legacyNormalRecipe = (kind === 'ordinary' ? restoreReviewedNormalColor : restoreReviewedNativeNormalColor)(prompt);
       // Measure actor-binding growth against the original lettering policy;
       // the new shared vertical-first rule is checked separately and remains
       // part of the actual API budget below. The edge-occlusion wording is covered by its own tests.
-      const originalPolicyPrompt = restorePanelEdgePolicyBefore820(restoreWritingPolicyBefore729(restoreFocusBefore756(restoreHandInkBeforeLocal(prompt))));
+      const originalPolicyPrompt = restorePanelEdgePolicyBefore820(restoreWritingPolicyBefore729(restoreFocusBefore756(restoreHandInkBeforeLocal(legacyNormalRecipe))));
       assert.ok(originalPolicyPrompt.length <= baseline[key].chars, `${key}: actor-binding prompt grew`);
       assert.ok(Buffer.byteLength(originalPolicyPrompt) <= baseline[key].bytes, `${key}: actor-binding UTF-8 grew`);
       if (providerFamily === 'chatgpt') assert.ok(prompt.length <= 32000, `${key}: actual image API budget exceeded`);
-      assert.equal(hash(restoreReviewedActorBindings(restoreFocusBefore756(restoreHandInkBeforeLocal(prompt)))), baseline[key].sha256, `${key}: only the reviewed binding/duplicate-prose change is permitted`);
+      assert.equal(hash(restoreReviewedActorBindings(restoreFocusBefore756(restoreHandInkBeforeLocal(legacyNormalRecipe)))), baseline[key].sha256, `${key}: exact outside the reviewed actor bindings and NORMAL recipe`);
       const split = value => kind === 'ordinary'
         ? value.split(/^## Panel \d+\s*$/m).slice(1)
         : value.split(/\[PAGE FRAME P\d+ \|/).slice(1).map(frame => frame.split('[END PAGE FRAME')[0]);

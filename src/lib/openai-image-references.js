@@ -5,6 +5,8 @@ import { describeReferenceAsset, getReferenceAsset, buildReferenceAssetRules, ge
 import { buildPanelMediumReferenceInstruction, buildPanelMediumSharedInstruction } from './panel-medium-reference.js';
 import { MONOCHROME_INK_ECONOMY } from './manga-render-mode.js';
 
+export const OPENAI_MONOCHROME_REFERENCE_FINISH = '最終仕上げ：漫画雑誌の墨一色原稿として、白地・黒ベタ・網点で描く。白い肌の明部と未指定の紙面は無地の白。面全体の灰色塗りや一様な網点を除く。指定された局所ブラーは動く輪郭に沿う墨線と紙白で描く。指定素材・褐色肌・光源に沿う影の網点は保持する。各コマの指定画風、劇画の墨線・ベタ・カケアミを保ち、色は一切残さない。';
+
 export { OPENAI_IMAGE_INPUT_LIMIT };
 export const OPENAI_IMAGE_DATA_URL_MAX_CHARS = 20971520;
 export const usesOpenAIImageMultipart = (imageInputs = []) =>
@@ -123,8 +125,7 @@ export function buildOpenAIReferencePlan({
     'Do not print this reference manifest in the image.',
   ].join('\n') : '';
   if (colorMode === 'monochrome' && !originalCandidate) {
-    const finish = '最終仕上げ：漫画雑誌の墨一色原稿として、白地・黒ベタ・網点で描く。白い肌の明部と未指定の紙面は無地の白。面全体の灰色塗りや一様な網点を除く。指定された局所ブラーは動く輪郭に沿う墨線と紙白で描く。指定素材・褐色肌・光源に沿う影の網点は保持する。各コマの指定画風、劇画の墨線・ベタ・カケアミを保ち、色は一切残さない。';
-    rolePrompt += `${rolePrompt ? '\n' : ''}${finish}`;
+    rolePrompt += `${rolePrompt ? '\n' : ''}${OPENAI_MONOCHROME_REFERENCE_FINISH}`;
     rolePrompt += `\n\n${MONOCHROME_INK_ECONOMY}`;
   }
   // Repair replaces the old attachment map. Compact only compiler-owned role

@@ -1,8 +1,11 @@
+import './MangaDrawingControls.css';
 import React from 'react';
 import RepairDecisionPanel from './RepairDecisionPanel.jsx';
 import { displayableHistoryImage, isRejectedGeneration } from '../lib/generation-history.js';
-import { GEMINI_A4_LAYOUT_VERSION } from '../lib/manga-page-layout.js';
-import { buildRenderOptionsContract, readRenderOptions, readFooterLettering, DEFAULT_LEFT_WATERMARK, NO_PAGE_TITLE, hasMangaBackgroundSimplification, setMangaBackgroundSimplification } from '../lib/render-options.js';
+import { GEMINI_A4_LAYOUT_VERSION, inspectImageDimensions } from '../lib/manga-page-layout.js';
+import { buildRenderOptionsContract, readRenderOptions, readFooterLettering, DEFAULT_LEFT_WATERMARK, NO_PAGE_TITLE, MANGA_BACKGROUND_MODES, readMangaBackgroundMode, setMangaBackgroundMode } from '../lib/render-options.js';
+import { INK_FINISHES, readInkFinish, setInkFinish } from '../lib/ink-finish.js';
+import { assertImagePromptBudget, normalizeImagePromptForMultipart } from '../lib/image-prompt-budget.js';
 import {
   Copy,
   Globe,
@@ -23,7 +26,10 @@ import Panorama360Viewer from './Panorama360Viewer';
 import ImageEditForm, { ImageEditSection } from './ImageEditForm';
 import PanelStyleEditForm from './PanelStyleEditForm';
 import LayeredSvgSaveButton from './LayeredSvgSaveButton';
-import { createGeneratedImageNames, prepareGeneratedImageSave, saveImageToChosenLocation } from '../lib/generated-image-save.js';
+import { hasConfiguredPrevizDirectory, createGeneratedImageNames, prepareGeneratedImageSave, saveImageToChosenLocation, saveImageWithPreviz, shouldPreparePrintHalftone } from '../lib/generated-image-save.js';
+import { selectMangaPrevizExport } from '../lib/manga-previz-export.js';
+import { preparePrintHalftone } from '../lib/save-print-halftone.js';
+import { fitPrintHalftone, PRINT_HALFTONE_HEIGHT, PRINT_HALFTONE_WIDTH } from '../lib/manga-print-halftone.js';
 import { getReferenceAsset, getReferenceMetadataRole } from '../lib/reference-assets.js';
 import { GEMINI_A4_RELAYOUT_PROMPT, GEMINI_2K_REFINEMENT_PROMPT } from '../lib/gemini-image-edit';
 import { getEffectiveEngine } from '../lib/engine-state';
@@ -328,6 +334,74 @@ const getDisplayedImageInfo = (size, pageLayout) => {
   return `${dimensions}｜${layout.titleInkHeight === 0 ? '上余白' : 'タイトル'}${layout.titleHeight}px・4コマ全体${layout.panelHeight}px・フッター${layout.footerHeight}px。各コマの高さ配分と書体を保持。`;
 };
 
+function usePrintHalftonePreview(source) {
+  const [result,setResult]=React.useState(null);
+  const [attempt,tryAgain]=React.useReducer(attempt=>attempt+1,0);
+  React.useEffect(()=>{
+    if (!source) return;
+    let current=true;
+    Promise.all([preparePrintHalftone(source),inspectImageDimensions(source)]).then(([dataUrl,size])=>{
+      const fit=fitPrintHalftone(size.width,size.height);
+      // Match the worker's centered canvas placement so the editor still targets the original pixels.
+      const overlay={position:'absolute',width:`${fit.width/PRINT_HALFTONE_WIDTH*100}%`,height:`${fit.height/PRINT_HALFTONE_HEIGHT*100}%`,
+        left:`${Math.floor((PRINT_HALFTONE_WIDTH-fit.width)/2)/PRINT_HALFTONE_WIDTH*100}%`,
+        top:`${Math.floor((PRINT_HALFTONE_HEIGHT-fit.height)/2)/PRINT_HALFTONE_HEIGHT*100}%`};
+      if (current) setResult({source,dataUrl,overlay});
+    }).catch(error=>{
+      if (current) setResult({source,error:error instanceof Error ? error.message : '印刷用網点PNGを作成できませんでした。'});
+    });
+    return ()=>{current=false;};
+  },[source,attempt]);
+  return {preview:result?.source===source?result:null,retry:()=>{setResult(null);tryAgain();}};
+}
+
+export function MangaPrevizSetting({enabled,onChange,disabled}) {
+  return <div className="manga-drawing-field">
+    <label htmlFor="manga-previz-enabled" style={{display:'flex',alignItems:'center',gap:7}}>
+      <input id="manga-previz-enabled" data-testid="manga-previz-enabled" type="checkbox"
+        checked={enabled!==false} disabled={disabled} aria-describedby="manga-previz-enabled-help"
+        onChange={event=>onChange(event.target.checked)} />
+      プレビズを作る
+    </label>
+    <p id="manga-previz-enabled-help" className="manga-drawing-help">
+      同じ場所が続く場面で、必要なコマの背景の位置や遠近の参考を作ります。
+    </p>
+  </div>;
+}
+
+export function MangaPrevizProgress({progress}) {
+  const frameStyle = {
+    boxSizing:'border-box',width:'100%',minWidth:0,marginBottom:8,padding:'6px 8px',
+    border:'1px solid #375676',borderRadius:5,color:'#e2e8f0',
+  };
+  if (progress.state === 'preparing') {
+    return <div data-testid="manga-previz-progress" data-state="preparing" role="status" style={frameStyle}>
+      背景プレビズを作成中{progress.total ? <span style={{marginLeft:8}}>{progress.completed}/{progress.total}コマ描画済み</span> : null}
+    </div>;
+  }
+  const {dataUrl,panels,imageWidth,imageHeight} = progress;
+  return <div data-testid="manga-previz-progress" data-state="attached" role="status" style={frameStyle}>
+    <div style={{display:'flex',flexWrap:'wrap',alignItems:'baseline',columnGap:16,rowGap:4}}>
+      <span style={{fontWeight:600}}>作画に使う背景プレビズ</span>
+      <span style={{color:'#bfdbfe',marginLeft:'auto'}}>使用コマ {panels.map(panel=>panel.num).join('・')}</span>
+    </div>
+    <ol style={{display:'flex',flexWrap:'wrap',justifyContent:'flex-start',gap:8,listStyle:'none',padding:0,margin:'6px 0 0'}}>
+      {panels.map(({num,frame}) => <li key={num}
+        style={{display:'block',flex:'0 0 auto',width:'min(120px, calc((100% - 16px) / 3))',minWidth:0,listStyle:'none',margin:0,padding:0}}>
+        <div style={{position:'relative',overflow:'hidden',borderRadius:4,background:'#fff',aspectRatio:frame.width+'/'+frame.height}}>
+          <img data-testid="manga-previz-progress-image" data-panel={num} src={dataUrl} alt={num+'コマ目の背景プレビズ'}
+            style={{
+              position:'absolute',display:'block',maxWidth:'none',
+              width:100*imageWidth/frame.width+'%',height:100*imageHeight/frame.height+'%',
+              left:-100*frame.x/frame.width+'%',top:-100*frame.y/frame.height+'%',
+            }} />
+        </div>
+        <div style={{marginTop:3,textAlign:'center',fontWeight:600,color:'#bfdbfe'}} aria-hidden="true">{num}コマ目</div>
+      </li>)}
+    </ol>
+  </div>;
+}
+
 export default function Step4Panel({
   savingFormat = null,
   embedProduction = true,
@@ -407,6 +481,9 @@ export default function Step4Panel({
   policyPromptHistory,
   genLogRef,
   genLog,
+  mangaPrevizProgress,
+  previzEnabled,
+  setPrevizEnabled,
   imageResultRef,
   generatedImage: requestedImage,
   images = [],
@@ -435,9 +512,26 @@ export default function Step4Panel({
   const isOpenAIImageMode = getEffectiveEngine(selectedEngine, enableOpenAIApi) === 'openai';
   const isChatGPTWebGuide = isOpenAIImageMode || enableChatGPTMode;
   const imageEditorBusy = isGeneratingImage || isSearching || isAssembling || isEnhancing || isAnalyzing || isFixingPolicy || isFullAutoMode;
+  const [drawingOptionsError,setDrawingOptionsError] = React.useState('');
+  const inkFinish=readInkFinish(finalPrompt);
+  const updateDrawingOption = prepare => {
+    try {
+      const next=prepare();
+      if (isOpenAIImageMode) assertImagePromptBudget(normalizeImagePromptForMultipart(next));
+      setFinalPrompt(next);
+      setDrawingOptionsError('');
+    } catch(error) { setDrawingOptionsError(error.message); }
+  };
   const isSeriousEnhancementMode = getEndingModePolicy(punchlineType).endingTone === 'serious';
   const generatedImage = displayableHistoryImage(generationHistory, requestedImage);
   const displayedHistory = generationHistory.find(item => item.img === generatedImage);
+  const printHalftone = Boolean(generatedImage && shouldPreparePrintHalftone(displayedHistory));
+  const {preview:printPreview,retry:retryPrintPreview}=usePrintHalftonePreview(printHalftone?generatedImage:'');
+  const previewImage=printHalftone?printPreview?.dataUrl:generatedImage;
+  const attachedPreviz=selectMangaPrevizExport(displayedHistory?.metadataContext?.inputImages);
+  const previz=attachedPreviz?.dataUrl?attachedPreviz:null;
+  const [previzSaveImage,setPrevizSaveImage]=React.useState(null);
+  const saveWithPreviz=Boolean(previz && previzSaveImage===displayedHistory);
   const rejectedPage = isRejectedGeneration(generationHistory[0]) && !isGeneratingImage
     && (generationHistory[0].img === requestedImage || generationHistory[0].metadataContext?.scenario === scenario);
   const isImportedManga = displayedHistory?.metadataContext?.settings?.imported_manga === true;
@@ -491,6 +585,7 @@ export default function Step4Panel({
   const [panelOverlayHost, setPanelOverlayHost] = React.useState(null);
 
   async function saveDisplayedPng() {
+    if (printHalftone && !previewImage) return;
     const session = beginImageSave('png');
     if (!session) return;
     const item = { ...displayedHistory, img: generatedImage };
@@ -498,11 +593,14 @@ export default function Step4Panel({
     try {
       setPngNotice(null);
       const names = createGeneratedImageNames(item);
-      const result = await saveImageToChosenLocation({
+      const options = {
         filename: names.filename, source: displayedHistory || generatedImage, signal: session.signal, embedProduction,
         prepare: () => prepareGeneratedImageSave(item, SYSTEM_VERSION, names, session.signal, {embedProduction}),
-      });
-      if (result === 'cancelled') reportIssue('PNGの保存をキャンセルしました。');
+      };
+      const result=saveWithPreviz
+        ? await saveImageWithPreviz({...options,previz})
+        : await saveImageToChosenLocation(options);
+      if (result === 'cancelled') reportIssue('保存をキャンセルしました。');
     } catch (error) {
       reportIssue(session.signal.aborted ? 'PNGの保存を中止しました。'
         : error instanceof Error ? error.message : '制作情報を画像へ保存できませんでした。');
@@ -1072,21 +1170,28 @@ No explanations. No partial results.`;
           </div>
 
           {Boolean(finalPrompt?.trim()) && !isImportedManga && (
-            <div className="mt-4 rounded-lg border border-white/10 px-3 py-2">
-              <label className="flex items-center gap-2 text-xs font-bold text-slate-200">
-                <input
-                  id="simplify-manga-background"
-                  type="checkbox"
-                  checked={hasMangaBackgroundSimplification(finalPrompt)}
-                  disabled={isGeneratingImage || isFixingPolicy}
-                  aria-describedby="simplify-manga-background-help"
-                  onChange={(event) => setFinalPrompt(setMangaBackgroundSimplification(finalPrompt, event.target.checked))}
-                />
-                背景を簡略化・デザイン化
-              </label>
-              <p id="simplify-manga-background-help" className="mt-1 text-[11px] text-slate-400">
-                初期状態はOFF。場所を示すコマでは目印を少数の形へ整理し、反応やツッコミのコマでは色面・図形まで背景を抽象化します。人物の絵柄・描き込みと物語の道具は維持するよう指定します。同じ最終プロンプトをAPI生成・Webへの貼り付けに使います。
-              </p>
+            <div className="manga-drawing-controls">
+              <div className="manga-drawing-field">
+                <label htmlFor="manga-background-mode">背景の描き込み</label>
+                <select id="manga-background-mode"
+                  value={readMangaBackgroundMode(finalPrompt)} disabled={imageEditorBusy} aria-describedby="manga-background-mode-help"
+                  onChange={event=>updateDrawingOption(()=>setMangaBackgroundMode(finalPrompt,event.target.value))}>
+                  {Object.entries(MANGA_BACKGROUND_MODES).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+                </select>
+                <p id="manga-background-mode-help" className="manga-drawing-help">
+                  「AIおまかせ」は場面や動きに必要な背景を残し、会話や間では余白を活かします。台本の指定、人物、必要な文字や道具はどの設定でも保持します。
+                </p>
+              </div>
+              <MangaPrevizSetting enabled={previzEnabled} onChange={setPrevizEnabled} disabled={imageEditorBusy} />
+              {colorMode==='monochrome' && <div className="manga-drawing-field">
+                <label htmlFor="ink-finish">白黒の仕上げ</label>
+                <select id="ink-finish" value={inkFinish} disabled={imageEditorBusy} aria-describedby="ink-finish-help"
+                  onChange={event=>updateDrawingOption(()=>setInkFinish(finalPrompt,event.target.value,colorMode))}>
+                  {Object.entries(INK_FINISHES).map(([key,[title]])=><option key={key} value={key}>{title}</option>)}
+                </select>
+                <p id="ink-finish-help" className="manga-drawing-help">{INK_FINISHES[inkFinish][1]}　コマ固有の画風は維持します。</p>
+              </div>}
+              {drawingOptionsError && <p role="alert" className="manga-drawing-warning">{drawingOptionsError}</p>}
 
             </div>
           )}
@@ -1493,7 +1598,7 @@ No explanations. No partial results.`;
                 ref={imageActionRef}
                 style={{ display: 'flex', width: '100%', boxSizing: 'border-box', marginBottom: 0 }}
                 onClick={() => regenerateImage()}
-                disabled={currentStep < 3 || !finalPrompt || isGeneratingImage || isFixingPolicy}
+                disabled={currentStep < 3 || !finalPrompt || imageEditorBusy}
                 aria-current={currentStep === 4 ? 'step' : undefined}
                 className={`primary-step-action primary-step-action-accent-border w-full font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg border active:scale-95 disabled:opacity-50 disabled:cursor-wait ${currentStep === 4 && !isGeneratingImage && !isFixingPolicy ? 'next-step-gentle-pulse' : ''}`}
               >
@@ -1555,15 +1660,17 @@ No explanations. No partial results.`;
 
               {/* Generation Log Terminal */}
               {hasImageActivity && (<div
-                ref={genLogRef}
-                className="mt-4 p-3 bg-black/80 rounded-lg border border-white/10 font-mono text-[11px] text-green-400 custom-scrollbar"
-                style={{ height: '160px', overflowY: 'auto', marginTop: '16px', padding: '12px', border: '1px solid rgba(255,255,255,0.2)' }}
+                className="font-mono text-green-400"
+                style={{marginTop:16,minWidth:0,padding:10,border:'1px solid #434c56',borderRadius:8,background:'#0d1117',fontSize:11}}
               >
-                <div className="opacity-50 mb-2 border-b border-white/10 pb-1 flex flex-wrap justify-between gap-x-2 text-[11px]" style={{ position: 'sticky', top: '-12px', opacity: 1, background: '#0d1117', padding: '2px 0', marginBottom: '4px', zIndex: 1 }}>
+                <div style={{display:'flex',flexWrap:'wrap',justifyContent:'space-between',gap:'3px 8px',marginBottom:6,
+                  borderBottom:'1px solid #30363d',paddingBottom:5}}>
                   <span>🖥 画像生成ログ (STEP 4)</span>
                   <span className={isOpenAIImageMode ? "text-emerald-500" : "text-blue-500"}>{isOpenAIImageMode ? resolveOpenAIImageOption(openAIImageQuality).label : GEMINI_IMAGE_MODEL_LABEL}</span>
-                  {isGeneratingImage && generationWaitLog && <span className="w-full text-green-300">{generationWaitLog.replace(/^\[WAIT\]\s*/, '')}</span>}
+                  {isGeneratingImage && generationWaitLog && <span className="text-green-300" style={{width:'100%'}}>{generationWaitLog.replace(/^\[WAIT\]\s*/, '')}</span>}
                 </div>
+                {previzEnabled!==false && isGeneratingImage && mangaPrevizProgress && <MangaPrevizProgress progress={mangaPrevizProgress} />}
+                <div ref={genLogRef} className="custom-scrollbar" style={{height:112,overflowY:'auto',overflowX:'hidden'}}>
                 {genLog.length === 0 ? (
                   <div className="text-white/30">待機中... 「画像を生成する」ボタンを押すと開始します。</div>
                 ) : (
@@ -1574,6 +1681,7 @@ No explanations. No partial results.`;
                   ))
                 )}
                 {isGeneratingImage && <div className="animate-pulse">_</div>}
+                </div>
               </div>)}
             </div>
           </div>
@@ -1619,13 +1727,20 @@ No explanations. No partial results.`;
           {generatedImage ? (
             <div className="w-full h-full flex flex-col items-center justify-center gap-4">
               <div ref={imageResultRef} className="step4-image-display">
-                <span className="step4-image-frame" ref={setPanelOverlayHost}>
-                  <img src={generatedImage} className={`max-w-full max-h-[70vh] object-contain shadow-2xl${isGeneratingImage ? '' : ' generated-image-reveal'}`} alt="Generated Result"
-                    onLoad={event => setDisplayedImageSize({ image: generatedImage, width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} />
-                </span>
-                {isGeneratingImage && processingStatus}
+                {previewImage ? <span className="step4-image-frame" ref={printHalftone?null:setPanelOverlayHost}>
+                  <img src={previewImage} className={`max-w-full max-h-[70vh] object-contain shadow-2xl${isGeneratingImage ? '' : ' generated-image-reveal'}`} alt="Generated Result"
+                    onLoad={event => setDisplayedImageSize({ image: previewImage, width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} />
+                  {printHalftone && <span ref={setPanelOverlayHost} style={printPreview.overlay} />}
+                </span> : printPreview?.error ? <div className="field-edit-help" role="alert">
+                  <p>高画質網点の処理に失敗しました。{printPreview.error}</p>
+                  <button type="button" className="step4-setting-select" onClick={retryPrintPreview}>網点仕上げを再試行</button>
+                </div> : <p role="status" className="field-edit-help">高画質網点に仕上げています…</p>}
+                {isGeneratingImage && previewImage && processingStatus}
               </div>
-              <p style={{ fontSize: '11px', lineHeight: 1.6 }} className="text-slate-400">{getDisplayedImageInfo(displayedImageSize?.image === generatedImage ? displayedImageSize : null, displayedHistory?.pageLayout)}</p>
+              {previewImage && <p style={{ fontSize: '11px', lineHeight: 1.6 }} className="text-slate-400">
+                {printHalftone?`${PRINT_HALFTONE_WIDTH}×${PRINT_HALFTONE_HEIGHT}｜A4縦・600dpi・高画質網点`:getDisplayedImageInfo(displayedImageSize?.image === previewImage ? displayedImageSize : null, displayedHistory?.pageLayout)}
+              </p>}
+              {printHalftone && previewImage && <p className="field-edit-help" id="print-halftone-help">表示倍率によって網点にモアレ（縞や波模様）が見えることがあります。気になるときは、保存したPNGを100％表示で確認してください。</p>}
               <RepairDecisionPanel key={displayedHistory?.id || generatedImage} review={displayedHistory?.qualityReview}
                 onReviewConcern={reviewImageConcern} busy={imageEditorBusy} />
               <ImageEditSection key={generatedImage} image={generatedImage}
@@ -1680,12 +1795,24 @@ No explanations. No partial results.`;
                     onChange={event => setEmbedProduction?.(event.target.checked)} />
                   制作情報を画像ファイルに埋め込む
                 </label>
+                {previz && <label className="manga-save-metadata">
+                  <input type="checkbox" checked={saveWithPreviz} disabled={Boolean(savingFormat)}
+                    onChange={event=>setPrevizSaveImage(event.target.checked?displayedHistory:null)} />
+                  プレビズも保存
+                </label>}
+                {saveWithPreviz && <p className="field-edit-help" id="previz-save-help">
+                  {hasConfiguredPrevizDirectory()
+                    ? '設定済みのフォルダーに原稿PNGと、プレビズの画像・配置データを保存します。フォルダーに書き込めない場合はZIPになります。'
+                    : '原稿PNGと、プレビズの画像・配置データを1つのZIPにまとめてダウンロードします。'}
+                </p>}
                 <button
                   type="button" aria-busy={savingFormat === 'png'}
+                  disabled={printHalftone&&!previewImage}
+                  aria-describedby={[printHalftone&&previewImage&&'print-halftone-help',saveWithPreviz&&'previz-save-help'].filter(Boolean).join(' ')||undefined}
                   onClick={saveDisplayedPng}
                   className="manga-layered-svg-save manga-png-save"
                 >
-                  <Download size={15} aria-hidden="true" /> {embedProduction ? 'PNGを保存（制作情報埋込済）' : 'PNGを保存（制作情報埋込無し）'}{savingFormat === 'png' && '・準備中'}
+                  <Download size={15} aria-hidden="true" /> {saveWithPreviz ? '原稿とプレビズを保存' : embedProduction ? 'PNGを保存（制作情報埋込済）' : 'PNGを保存（制作情報埋込無し）'}{savingFormat === 'png' && '・準備中'}
                 </button>
                 {pngNotice?.image === generatedImage && pngNotice.issue && <p role="status" className="mt-2 text-sm text-white">{pngNotice.issue}</p>}
                 <LayeredSvgSaveButton key={displayedHistory?.id || generatedImage} source={generatedImage} historyItem={displayedHistory}
@@ -1693,8 +1820,8 @@ No explanations. No partial results.`;
                   castList={castList} provider={isOpenAIImageMode ? 'openai' : 'gemini'} quality={openAIImageQuality} busy={imageEditorBusy}
                   beginImageSave={beginImageSave} finishImageSave={finishImageSave} />
 
-                {canFitGeminiPage && normalizeDisplayedGeminiPage && <button type="button" disabled={imageEditorBusy} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedGeminiPage}>A4に整えてPNGを保存（追加課金なし）</button>}
-                {isFourPanelPage && !hasFixedPageLayout && normalizeDisplayedPage && !canFitGeminiPage && <button type="button" disabled={isGeneratingImage} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedPage}>ページ比率を揃える（追加課金なし）</button>}
+                {!printHalftone && canFitGeminiPage && normalizeDisplayedGeminiPage && <button type="button" disabled={imageEditorBusy} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedGeminiPage}>A4に整えてPNGを保存（追加課金なし）</button>}
+                {!printHalftone && isFourPanelPage && !hasFixedPageLayout && normalizeDisplayedPage && !canFitGeminiPage && <button type="button" disabled={isGeneratingImage} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedPage}>ページ比率を揃える（追加課金なし）</button>}
 
                 <div style={{ display: 'flex', marginTop: '16px' }}>
                   <select aria-label="STEPへ移動" defaultValue=""

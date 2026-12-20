@@ -139,6 +139,28 @@ export const restoreReviewedChibiWardrobe = value => String(value).replace(
   /^(PANEL STYLE LOCK: CHIBI_GAG;[^\n]*\n)(Style: [^\n]*)$/gm,
   (line, prefix, recipe) => reviewedChibiRecipes.has(recipe) ? prefix + reviewedChibiRecipes.get(recipe) : line);
 
+// Reverse only the approved NORMAL recipe, leaving all other color bytes in
+// the frozen isolation checks. Keep these strings independent of production.
+const reviewedNormalColorInk = '通常のカラーコマは強いGペンタッチ。筆圧で手前の輪郭と重なりを太く、顔・髪・指先の線は細く鋭く抜く。墨の黒ベタを接触・落ち影に効かせ、固有色・顔立ち・衣装・演技を保つ。台本やコマの明示画風を優先し、全線を均一に太くしない。';
+const reviewedNormalColorRecipe = `${reviewedNormalColorInk} ${reviewedChibiColor}`;
+
+export const restoreReviewedNormalColor = value => String(value).split('\n').map(line =>
+  line === `NORMAL PANEL RENDERING: ${reviewedNormalColorRecipe}`
+    ? `NORMAL PANEL RENDERING: Chic cinematic full-color TV anime style; polished Japanese animation finish. ${reviewedChibiColor}`
+    : line).join('\n');
+
+export const restoreReviewedNativeNormalColor = (value, {hasCharacterReferences = true} = {}) => String(value).split('\n').map(line => {
+  if(line === '以下は参照人物の観察データ。重み付き語も全コマ共通の描画命令ではない。年齢・肌・髪・眼鏡・顔の識別点・左右差を保持。描線は各FRAME MEDIUMとACTOR MEDIUMに従い、脚本で明示された身体特徴と表情は保持。') {
+    return '以下は参照人物の観察データ。重み付き語も全コマ共通の描画命令ではない。年齢・肌・髪・眼鏡・顔の識別点・左右差を保持。資料の描法と様式的な目対顔/頭対体比はNORMALで採用し、特殊媒体では各FRAME MEDIUMとACTOR MEDIUMで描き直す。脚本で明示された身体特徴と表情は保持。';
+  }
+  const medium = line.match(/^(FRAME MEDIUM P\d+ — NORMAL: )(.+?)( ALL ACTORS\.| Every visible actor in this frame: 脇役も同じ媒体で描き、見える顔を全て再構築。主役だけでは不可。同一性\/感情\/視線\/脚本上の見え方を保持。)$/);
+  if (medium?.[2] !== reviewedNormalColorRecipe) return line;
+  const original = hasCharacterReferences
+    ? 'Use the established source/reference character drawing style throughout faces, clothing, props and setting. Preserve the usual eye geometry and clean contours; do not inherit another frame’s special medium or hatch treatment.'
+    : `NORMAL PANEL RENDERING: Chic cinematic full-color TV anime style; polished Japanese animation finish. ${reviewedChibiColor}`;
+  return medium[1] + original + medium[3];
+}).join('\n');
+
 // Invert only the reviewed fold lines inside an identified compiler output.
 // Author text, unknown suffixes and unsupported wording remain byte-visible.
 export const restoreReviewedFoldRendering = value => {
@@ -167,7 +189,7 @@ export const restoreReviewedFoldRendering = value => {
 };
 
 export const restorePreSelectionContracts = (value, context = {}) => {
-  let result = restoreReviewedFoldRendering(restoreReviewedChibiWardrobe(restoreReviewedShotExecution(restoreReviewedActorMedium(restorePanelEdgePolicyBefore820(value)))));
+  let result = restoreReviewedFoldRendering(restoreReviewedChibiWardrobe(restoreReviewedShotExecution(restoreReviewedActorMedium(restorePanelEdgePolicyBefore820(restoreReviewedNormalColor(value))))));
   const compact = result.includes('TYPE: title ');
   for (const contract of selectionContracts.entries) {
     if (contract.providerFamily && contract.providerFamily !== context.providerFamily) continue;

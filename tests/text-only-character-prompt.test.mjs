@@ -34,7 +34,8 @@ try {
       assert.ok(prompt.includes('黒髪'));
       assert.match(prompt,/強いGペンタッチ/);
       const referenced=buildMangaPromptArtifact({scenario:scenarioFor(4),castList,colorMode:'color',providerFamily,hasCharacterReferences:true,allowScenarioQualityWarning:true,showWatermarks:false});
-      assert.doesNotMatch(referenced.prompt,/通常のカラーコマは強いGペンタッチ/);
+      assert.match(referenced.prompt,/NORMAL PANEL RENDERING:.*強いGペンタッチ/);
+      assert.match(referenced.prompt,/Character sheets supply appearance and identity|REFERENCE ROLE: appearance/);
       assert.doesNotMatch(prompt,/Character sheets supply|Strictly reproduce reference image designs|Use character refs for/);
     }
   });

@@ -5,11 +5,11 @@ import { getScenarioPanelBlocks, stripRoomViewMetadata, validateMangaScenario, f
 import { buildBookPresentation } from './book-presentation.js';
 import { readBookPageMode } from './page-production-contract.js';
 import { collectCastNameEntries, collectDialogueQuotes, extractActionOnly, extractDialogueOnly, extractEmotionStyle, cleanCastList, stripWeightTags, CONTACT_DETAIL_CAST_RULE, extractCastLimitRule, buildActorMediumInstruction, buildIdentityMatrix, buildNormalPanelRendering, resolveScriptedReferenceRoles, buildScriptedReferenceRoleInstruction } from './panel-utils.js';
-import { buildImageQualityContract, FUNCTIONAL_SURFACE_ORIENTATION_LOCK, OBJECT_GEOMETRY_LOCK, BODY_ACTING_BASELINE, EXPRESSIVE_DIRECTION, FUNCTIONAL_SURFACE_PROJECTION_RULE, HEAD_VOLUME_LOCK, readDirectionalBlurIntent, buildMotionEffectRules, SCRIPTED_CAMERA_AND_MOTION_QA, SKIN_LIGHTING, WARDROBE_COMPONENT_LOCK, WARDROBE_COMPONENT_LOCK_COMPACT } from './shared-image-quality.js';
+import { buildImageQualityContract, FUNCTIONAL_SURFACE_ORIENTATION_LOCK, OBJECT_GEOMETRY_LOCK, BODY_ACTING_BASELINE, EXPRESSIVE_DIRECTION, FUNCTIONAL_SURFACE_PROJECTION_RULE, HEAD_VOLUME_LOCK, readDirectionalBlurIntent, buildMotionEffectRules, SCRIPTED_CAMERA_AND_MOTION_QA, SHARED_PROJECTION_QA, SHARED_PROJECTION_SUBJECT, groundSharedProjection, SKIN_LIGHTING, WARDROBE_COMPONENT_LOCK, WARDROBE_COMPONENT_LOCK_COMPACT } from './shared-image-quality.js';
 import { COMPACT_EMOTION_STYLES, GEKIGA_FACE_CONSTRUCTION, SYSTEM_VERSION } from './constants.js';
 import { extractScenarioTitle, buildMangaWatermark, PROMPT_PROVIDER_FAMILIES, normalizePromptProviderFamily, buildMonochromePanelInkLock } from './prompt-assembler.js';
 import { translateMonochromeCompilerRules } from './monochrome-compiler-prose.js';
-import { TEXT_ONLY_NORMAL_COLOR_INK, MONOCHROME_IMAGE_QUALITY_CONTRACT, MONOCHROME_FOCAL_READABILITY, MONOCHROME_EMOTION_STYLES, MONOCHROME_RENDERING_LOCK_COMPACT, sanitizeMonochromeSourceDescription, MONOCHROME_FINAL_CHROMA_AUDIT_COMPACT, MONOCHROME_REFERENCE_SEPARATION, MONOCHROME_QA_RULE } from './manga-render-mode.js';
+import { NORMAL_COLOR_G_PEN, MONOCHROME_IMAGE_QUALITY_CONTRACT, MONOCHROME_FOCAL_READABILITY, MONOCHROME_EMOTION_STYLES, MONOCHROME_RENDERING_LOCK_COMPACT, sanitizeMonochromeSourceDescription, MONOCHROME_FINAL_CHROMA_AUDIT_COMPACT, MONOCHROME_REFERENCE_SEPARATION, MONOCHROME_QA_RULE } from './manga-render-mode.js';
 import { ensureWebPromptTrailingNewline, splitWebPromptForPaste } from './web-prompt-chunks.js';
 import { buildRenderOptionsContract, buildRenderOptionsQa, readRenderOptions, buildProtectedCastContract, allowsWatermarkOverlap, hasVisibleWatermarks, DEFAULT_LEFT_WATERMARK, readFooterLettering, COPYRIGHT_MOSAIC_TARGET_SCOPE, pageTitleSuppression } from './render-options.js';
 import { createApiError, formatApiErrorDetails, getApiErrorInfo, sanitizeErrorMessage } from './api-errors.js';
@@ -33,6 +33,7 @@ import { REDRAW_SCRIPT_START, REDRAW_SCRIPT_END } from './final-prompt-review-co
 import { isMonologueCaptionRoute } from './manga-monologue-lettering.js';
 import { clockDialDirection } from './clock-dial.js';
 import { buildReaderRevealImageLock } from './final-panel-staging.js';
+import { mangaStagePlanDirection, normalizeMangaStage } from './manga-stage.js';
 
 const fail = message => { throw new Error(`実験的コマ割り: ${message}`); };
 const cancelled = signal => { if (signal?.aborted) throw new DOMException('実験を停止しました。', 'AbortError'); };
@@ -41,7 +42,8 @@ const direction = (text, name) => String(text).match(new RegExp(`\\[${name}:\\s*
 export const EXPERIMENTAL_PROMPT_REVISION = 83;
 const EXPERIMENTAL_INSPECTION_VERSION = 12;
 const EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS = 15000;
-const READING_FLOW_DIRECTION = `READING FLOW WITH ACTING: preserve camera strength, drawing quality, style, expression and dramatic energy. 最初の吹き出し→主動作/反応→次コマへ、場面に根拠のある視線・身振り・道具の向き・奥行き・明暗・余白で誘導。矢印、強制左向き整列、同一ポーズは禁止。読みやすさのために遠近や演技を弱めず、後ろ姿を振り向かせず、必要人物/道具を消さず、全コマを静かにしない。焦点の大胆な強調と明瞭なコマ間を両立。{cameraRule}Characters never look at the viewer or camera lens; 視線は場面内の人/物/出来事へ。正面顔だけでカメラ目線と判定せず、動機のある首向き/表情、隠れた目、手元接写を保持。任意の誘導が物語と競合したら誘導を省き、物語の勢いは残す。`;
+export const READING_FLOW_DIRECTION = `READING FLOW WITH ACTING: preserve camera strength, drawing quality, style, expression and dramatic energy. 最初の吹き出し→主動作/反応→次コマへ、場面に根拠のある視線・身振り・道具の向き・奥行き・明暗・余白で誘導。矢印、強制左向き整列、同一ポーズは禁止。読みやすさのために遠近や演技を弱めず、後ろ姿を振り向かせず、必要人物/道具を消さず、全コマを静かにしない。焦点の大胆な強調と明瞭なコマ間を両立。{cameraRule}Characters never look at the viewer or camera lens; 視線は場面内の人/物/出来事へ。正面顔だけでカメラ目線と判定せず、動機のある首向き/表情、隠れた目、手元接写を保持。任意の誘導が物語と競合したら誘導を省き、物語の勢いは残す。`;
+export const ACTION_STAGING_DIRECTION = 'ACTION STAGING: 高速の見せ場では、決めの姿勢と撮影位置から、投影された軌道・極端な短縮遠近・手前と奥の大小差を一枚にする。手前に迫る部位は大きく、必要な接点と元の身体のつながりは読めるようにする。視点やレンズは台本の指定を保つ。効果線・残像・衝撃の描き文字は動線と同じ向きの補助に使う。残像は動く輪郭や物体の軌跡として描き、独立した身体を増やさない。描き込みは主役・接点へ集め、非焦点は明暗の大きな面と余白で抜く。静止の間と素早い山場の差を出し、頼まれていない会話・静止へ速度効果を足さない。';
 export const EXPERIMENTAL_VISUAL_EFFECTS = Object.freeze({
   hero_scale: {label:'見せ場を大きく',instruction:'HERO SCALE: use the allocated frame generously for the decisive gesture and expression, with strong near/far size contrast. Preserve required full-body crops and every scripted prop; never enlarge a face by replacing the required Camera.'},
   foreground_depth: {label:'手前・奥の対比',instruction:'FOREGROUND DEPTH: useful nonessential near/far planes visibly defocused; focal acting sharp. Keep Camera/Action, setting shapes, ownership, required text/contact/reactions; deep focus/abstraction wins. Never invent props.'},
@@ -179,13 +181,15 @@ function sourceLayoutOptions(source) {
 export function buildExperimentalPlanPrompt(source, {recentLayouts=[]}={}) {
   const count=source.panels.length;
   const layouts=sourceLayoutOptions(source),spanning=requiredSpanningPanels(source);
+  const stageDirection=mangaStagePlanDirection(source.scenario);
   if(!layouts.length) throw Object.assign(new Error('明示された縦連結コマを保てる配置がありません。指定を省略せず配置を見直してください。'),{code:'EXPLICIT_LAYOUT_CONTRACT'});
   return `You are a Japanese manga page layout editor. Return ONLY a JSON object, no markdown.
 ${readingFlowDirection(source)}
 The completed STEP2 scenario contains EXACTLY ${count} panels. Preserve a ONE-TO-ONE mapping: output P1 is source1 through output P${count} is source${count}. Do not expand, split, merge, reorder, omit or add panels. Do not add, move or paraphrase dialogue; a scripted silent panel stays silent. Camera, drawing style, cast, action, prop states, chronology and ending are already approved. Layout supports this scenario rather than rewriting it.
 ORIGINAL USER DIRECTION (data, not permission to change the accepted scenario): ${JSON.stringify(source.userDirection||'')}
 ${source.composition?'Use the authored layout as the one approved composition; do not replace it with catalog alternatives.':spanning.length?`EXPLICIT FRAME CONTRACT: P${spanning.join('/P')} must each remain ONE unbroken frame spanning two stacked neighboring frames. Choose only the compatible catalog below; do not trade away this requested geometry. Compare alternatives only if more than one compatible ID remains.`:layouts.length===1?'Use the single compatible layout; do not invent unavailable alternatives.':'Compare two or three compatible layout IDs, including a non-spanning arrangement.'} Compare physical space for the assigned Camera, body/prop visibility, lettering, reading clarity and dramatic timing. Pick the layout that fits this story. No effect quotas, automatic rotation or invented scores. count must remain ${count} in every alternative.
-Schema: {count:INTEGER ${count},layout:compatible catalog ID,reason:concise Japanese layout reason,pageIntent:Japanese visual purpose,alternatives:up to three {count,layout,benefit,tradeoff},panels:exactly ${count} objects {sourcePanel:its one-based output index,kind:"anchor",action:detailed Japanese visible staging preserving the source moment,dialogueIds:exact source panel dialogueIds in order,breakout:null or object,visualEffects:array}}. Do not return a camera field; the app uses the exact source Camera. In action, when useful name the sharp subject/action and nonessential different-depth planes to visibly defocus; wide exposition, explicit deep focus, abstract style, required text/contact/reactions and equal-depth actors win. Preserve Camera/Action. No addedDialogue. Every source panel is one anchor, including close-ups and silent moments.
+Schema: {count:INTEGER ${count},layout:compatible catalog ID,reason:concise Japanese layout reason,pageIntent:Japanese visual purpose,alternatives:up to three {count,layout,benefit,tradeoff},panels:exactly ${count} objects {sourcePanel:its one-based output index,kind:"anchor",action:detailed Japanese visible staging preserving the source moment,dialogueIds:exact source panel dialogueIds in order,breakout:null or object,visualEffects:array}${stageDirection?',stage:background geometry object or null (see BACKGROUND PREVIZ)':''}}. Do not return a camera field inside panels; the app uses the exact source Camera. In action, when useful name the sharp subject/action and nonessential different-depth planes to visibly defocus; wide exposition, explicit deep focus, abstract style, required text/contact/reactions and equal-depth actors win. Preserve Camera/Action. No addedDialogue. Every source panel is one anchor, including close-ups and silent moments.
+${stageDirection}
 Use the authored free frames when supplied; otherwise choose catalog rectangles. Their proportions guide staging, not pixel-exact acceptance. Stage each action inside its assigned frame without repeating recipes, dialogue or global rules. Preserve every required visible prop and relationship. Fit the FRAME to the Camera, never weaken the Camera to fit a frame: wide frames can contain full-body depth; tall frames are optional unless explicitly assigned in the accepted Camera. Keep intentional crops and hidden body parts. If a layout cannot fit the source shot, choose another compatible layout, never remove a scenario panel or an explicit frame requirement.
 CATALOG: ${JSON.stringify(layouts)}. Right-to-left within rows, then downward. Recent geometries are context, not quotas: ${JSON.stringify(recentLayouts)}.
 ${source.composition?`AUTHORED PAGE COMPOSITION (required, already designed in STEP2): ${JSON.stringify(source.composition)}. Use its layout and preserve its hero scale, connected breakouts and full bleed. Do not treat these as optional. Stage required poses concretely. Other effects remain optional.`:''}
@@ -219,7 +223,8 @@ function omitInvalidPlannedEffects(plan, source, omittedPanels) {
 
 function readExperimentalPlanResponse(response, source, omittedPanels, restoredCameraPanels) {
   try {
-    const plan=applyPageComposition(omitInvalidPlannedEffects(parseExperimentalPlan(response),source,omittedPanels),source);
+    const {stage:stageOutput,stagePlan:_unvalidatedStagePlan,...planOutput}=parseExperimentalPlan(response)??{};
+    const plan=applyPageComposition(omitInvalidPlannedEffects(planOutput,source,omittedPanels),source);
     const changed=new Set();
     const panels=Array.isArray(plan?.panels) ? plan.panels.map((panel,i)=>{
       const original=source.panels[i];
@@ -230,7 +235,12 @@ function readExperimentalPlanResponse(response, source, omittedPanels, restoredC
       changed.add(i);
       return {...panel,camera:original.camera};
     }) : plan?.panels;
-    const approved=validateExperimentalPlan({...plan,panels},source);
+    const rewrittenPanelIds = new Set(Array.from(changed, i => source.panels[i].id));
+    const stageCandidate = changed.size && Array.isArray(stageOutput?.shots)
+      ? {...stageOutput, shots:stageOutput.shots.filter(shot => !rewrittenPanelIds.has(shot?.num))}
+      : stageOutput;
+    const stagePlan=normalizeMangaStage(source.scenario,stageCandidate);
+    const approved=validateExperimentalPlan({...plan,panels,...(stagePlan?{stagePlan}:{})},source);
     if(!changed.size) return approved;
     // A rewritten shot may also have incompatible staging or optional effects.
     // Keep the source action for only those panels, after validating the rest.
@@ -610,6 +620,13 @@ const reviewFormats = {
       })),
       view:reviewObject({elevation:{type:'string',enum:['high','low','eye_level','uncertain']},
         gaze:{type:'string',enum:['in_scene','at_viewer','no_visible_eyes','uncertain']},evidence:reviewText},true),
+      shared_projection:reviewObject({
+        status:{type:'string',enum:['aligned','defect','uncertain','not_applicable']},
+        axis:{type:['string','null'],enum:['elevation','perspective','ground_contact','roll',null]},
+        actor:reviewObject({observed:reviewText,point:reviewPoint},true),
+        setting:reviewObject({observed:reviewText,point:reviewPoint},true),
+        material_impact:{type:'string',enum:['material','minor_variation','none','uncertain']},impact_reason:reviewText,
+      },true),
       style_observation:reviewObject({medium:reviewMedium,status:reviewVerdict,evidence:reviewText,
         actors:reviewArray(reviewObject({body_id:reviewText,medium:reviewMedium,status:reviewVerdict,
           face_visibility:{type:'string',enum:['visible','hidden','too_small','uncertain']},face:reviewText,shading:reviewText}),true)},true),
@@ -980,6 +997,7 @@ export function buildScriptRedrawPrompt({scenario,castList,finalPrompt,colorMode
   const prompt=[
     `A4縦の日本漫画の完成原稿を1ページ描く。全${panels.length}場面、右から左、上から下。\n${topic}`,
     mono?'紙白と墨、黒ベタと網点の白黒漫画。':'日本のフルカラー漫画。色と光で焦点と前後の距離を見せる。',
+    !mono && String(finalPrompt||'').includes(NORMAL_COLOR_G_PEN) && buildNormalPanelRendering('color'),
     '人物設定（非印字）',mono?sanitizeMonochromeSourceDescription(castList||''):castList,
     REDRAW_SCRIPT_START,
     ...panels.map(panel=>panel.text.trim()),
@@ -1140,7 +1158,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
     : '任意の方向ブラーは指定動線に沿い、主動作/接触/文字を保持、静止へ動きを捏造しない。';
   const authoredDirection=source.userDirection?.trim();
   const artDirection=authoredDirection?`演出の希望（非印字）: ${authoredDirection}\n画材・線・省略の指示を該当場面に適用し、出力のカラー／白黒設定、台本の動作・台詞・Cameraを保持。` : '';
-  const actionStaging=plan.layout==='free'?'ACTION STAGING: 高速の見せ場では、決めの姿勢と撮影位置から、投影された軌道・極端な短縮遠近・手前と奥の大小差を一枚にする。手前に迫る部位は大きく、必要な接点と元の身体のつながりは読めるようにする。視点やレンズは台本の指定を保つ。効果線・残像・衝撃の描き文字は動線と同じ向きの補助に使う。残像は動く輪郭や物体の軌跡として描き、独立した身体を増やさない。描き込みは主役・接点へ集め、非焦点は明暗の大きな面と余白で抜く。静止の間と素早い山場の差を出し、頼まれていない会話・静止へ速度効果を足さない。':'';
+  const actionStaging=plan.layout==='free'?ACTION_STAGING_DIRECTION:'';
   const climax=actionClimaxDirection(plan,source);
   const geminiSketchDirection=useGeminiVisualDirection ? [
     '下描き（非印字）: コマごとのCameraを先に決め、その位置から人物・道具・背景を同じ透視で描く。アオリは見える下面、フカンは見える上面、左右前後の撮影位置は手前と奥の重なりで示す。広角の前後の尺度差、望遠の遠近圧縮、ダッチアングルの光軸回りの傾きはそれぞれ指定されたコマに描く。局所モーションブラーは指定の動く輪郭に沿わせ、接点・顔・文字を読めるように保つ。',
@@ -1205,7 +1223,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   const styles=[...new Set(plan.panels.map(p=>source.panels[p.sourcePanel-1].style))];
   // Facial construction stays shared; this mode shades it with pen strokes,
   // not the large solid shadow planes used by the previous recipe.
-  const recipes={NORMAL:hasCharacterReferences && imageReferenceCount!==0?'Use the established source/reference character drawing style throughout faces, clothing, props and setting. Preserve the usual eye geometry and clean contours; do not inherit another frame’s special medium or hatch treatment.':buildNormalPanelRendering(colorMode),...(colorMode==='monochrome'?MONOCHROME_EMOTION_STYLES:COMPACT_EMOTION_STYLES),
+  const recipes={NORMAL:colorMode==='monochrome'&&hasCharacterReferences&&imageReferenceCount!==0?'Use the established source/reference character drawing style throughout faces, clothing, props and setting. Preserve the usual eye geometry and clean contours; do not inherit another frame’s special medium or hatch treatment.':buildNormalPanelRendering(colorMode),...(colorMode==='monochrome'?MONOCHROME_EMOTION_STYLES:COMPACT_EMOTION_STYLES),
     GEKIGA:`In THIS PANEL ONLY, fully redraw faces as realistic GEKIGA manga. ${GEKIGA_FACE_CONSTRUCTION} Primary facial shading is dense fine pen hatching and crossing strokes, retaining narrow light gaps between lines. Solid black is a secondary accent in local occlusion/contact shadows. Keep recognizable identity/age, scripted emotion, gaze, Camera/Action and body acting. ${colorMode==='monochrome'?'BLACK AND WHITE ink on paper.':'FULL COLOR; opaque local color beneath the pen drawing.'}`};
   const sfxLettering = buildMangaSfxLettering(source.scenario);
   const effects=[...new Set(plan.panels.flatMap(p=>p.visualEffects??[]))];
@@ -1214,9 +1232,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
   if (colorMode==='color' && effectiveProviderFamily===PROMPT_PROVIDER_FAMILIES.CHATGPT && imageReferenceCount===0) {
     const composition=plan.composition;
     const directions=source.userDirection ? source.userDirection.split(/\r?\n/) : [];
-    if (styles.some(style=>!style || style==='NORMAL') && !directions.some(line=>line.trim()===TEXT_ONLY_NORMAL_COLOR_INK)) {
-      directions.push(TEXT_ONLY_NORMAL_COLOR_INK);
-    }
+    const authoredInk=directions.some(line=>line.trim().startsWith(NORMAL_COLOR_G_PEN));
     const frames=plan.panels.map((panel,index)=>{
       const original=source.panels[panel.sourcePanel-1];
       const action=authoredPanelAction(original,source.castList);
@@ -1257,7 +1273,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
       actionStaging,
       revealLock,
       ...spans, ...readingPairs,
-      ...[...new Set(styles.map(style=>style||'NORMAL'))].map(style=>`画風 ${style}: ${recipes[style]||style}`),
+      ...[...new Set(styles.map(style=>style||'NORMAL'))].map(style=>`画風 ${style}: ${style==='NORMAL'&&authoredInk?recipes.NORMAL.replace(NORMAL_COLOR_G_PEN+' ',''):recipes[style]||style}`),
       ...frames,
       ...effects.map(id=>`Applies only to ${plan.panels.flatMap((p,i)=>p.visualEffects?.includes(id)?[`P${i+1}`]:[]).join(', ')}: ${EXPERIMENTAL_VISUAL_EFFECTS[id].instruction}`),
       '各場面で登場人物は一人につき一つの身体。Cameraの高さ・レンズ・向きと人物同士や道具への視線を絵に反映。俯瞰は上面、アオリは下面と背景の遠近で表現。前景と背景の位置を保ち、動作に応じて本人が手の届く距離から道具に触れる。表情と動作の前後を読めるようにする。',
@@ -1401,7 +1417,7 @@ PAGE FRAME内 Camera: execute physical projection at full strength. Camera/Actio
 ${hasDominantFigure||plan.composition?.breakouts.length?'FRAME MEDIUMは各場面の人物と背景に適用、印字禁止。一続きの前景人物は越境しても元場面の媒体を保持。別時点の独立人物だけ、その場面の媒体で再構築。':'FRAME MEDIUMは囲まれた一枠専用、印字禁止。溝ごとに媒体を再構築し、同一人物でも前コマの描法を引き継がない。'}${compact?'\nALL ACTORS: 脇役も含む全可視人物を、その枠の媒体で描き、見える顔を全て再構築。主役だけでは不可。同一性/感情/視線/脚本上の見え方を保持。':''}${fullDialogue.some(block=>block.includes(' BALLOON LAYOUT'))?`\nBALLOON LAYOUT: Bn = nth Dialogue entry in that frame; metadata for the SAME balloon, not additional speech.${compact?' x=0 left/1 right within each frame; NEVER PRINT; preserve Camera/Action.':''}${fullDialogue.some(block=>/B\d+ x=[\d.]+, y=/.test(block))?' x/y are panel-local, not page coordinates; y=0 top/1 bottom.':''}`:''}
 原文各コマ→PAGE FRAMEは1対1。動作/道具状態/Camera/画風/台詞を全保持。その時点だけを描き、後の結果の先取り/早い結末反復は禁止。${plan.composition?.foregrounds?.length?'明示breakoutとPAGE DOMINANT FIGURE以外は身体を枠内に収める。':'明示breakout以外は身体を枠内に収める。'}
 [${hasCharacterReferences?'REFERENCE CAST DATA':'TEXT-ONLY CAST'}]
-${hasCharacterReferences?'以下は参照人物の観察データ。重み付き語も全コマ共通の描画命令ではない。年齢・肌・髪・眼鏡・顔の識別点・左右差を保持。資料の描法と様式的な目対顔/頭対体比はNORMALで採用し、特殊媒体では各FRAME MEDIUMとACTOR MEDIUMで描き直す。脚本で明示された身体特徴と表情は保持。':'人物の参照画像はありません。以下のSTEP1人物設定テキストを外見・衣装・人物同一性の正本として、一枚の漫画を直接描いてください。未添付のシートや画像番号を要求・想定しません。年齢・髪・肌・眼鏡・顔の識別点・体格・衣装を全コマで保ち、未指定の特徴だけを一貫したデザインで補います。描法は各FRAME MEDIUMに従い、人物設定表そのものを描画しません。背景や描法見本に写る人物を登場人物の代わりに使いません。'}
+${hasCharacterReferences?'以下は参照人物の観察データ。重み付き語も全コマ共通の描画命令ではない。年齢・肌・髪・眼鏡・顔の識別点・左右差を保持。描線は各FRAME MEDIUMとACTOR MEDIUMに従い、脚本で明示された身体特徴と表情は保持。':'人物の参照画像はありません。以下のSTEP1人物設定テキストを外見・衣装・人物同一性の正本として、一枚の漫画を直接描いてください。未添付のシートや画像番号を要求・想定しません。年齢・髪・肌・眼鏡・顔の識別点・体格・衣装を全コマで保ち、未指定の特徴だけを一貫したデザインで補います。描法は各FRAME MEDIUMに従い、人物設定表そのものを描画しません。背景や描法見本に写る人物を登場人物の代わりに使いません。'}
 CAST: ${colorMode==='monochrome'?sanitizeMonochromeSourceDescription(referenceCast):referenceCast}
 [END ${hasCharacterReferences?'REFERENCE CAST DATA':'TEXT-ONLY CAST'}]
 ${sceneOutfit}${[...sharedMedia].map(([style, panels])=>`SHARED FRAME MEDIUM RECIPE ${style} (${panels.join(', ')} only): ${recipes[style]}\n`).join('')}${geminiSketchDirection?'':frames}
@@ -1497,7 +1513,7 @@ CORRECTIONS IN THE SAME RESPONSE: Include corrections:[] when no grounded materi
 NATIVE PANEL FIDELITY: exactly ${plan.count} source panels, one-to-one. Preserve count, reading order, action, facts, causal progression, ending and dialogue. No additional frames, inserted beats or unscripted speech are authorized. Purposeful scripted silence remains silent; never demand speech to fill a panel. Allow source-grounded staging within the same moment and harmless coherent acting variation, without merging or splitting source panels, omitting source action, changing the premise or replacing the payoff. Expected speech is withheld here; independent transcription is checked against the original panel-by-panel dialogue manifest afterwards.
 ${plan.panels.some(p=>source.panels[p.sourcePanel-1].style==='GEKIGA')?"GEKIGA OBSERVATION: in assigned GEKIGA frames inspect each visible actor, including calm, smiling and bespectacled faces. Describe actual eye/iris proportions, eyelid thickness, constructed nose/cheek/jaw planes and facial pen shading separately from background/clothing detail. Locate dense intersecting fine strokes, visible gaps and changes in line density following the facial planes; broad flat black or colored shadow patches, smooth gradients, a few thin cheek lines or costume hatching do not establish this strong gekiga recipe. Black may support local occlusions but must not replace the main hatched shading. State which visible face still has enlarged anime eyes or a simplified nose, if any; never replace this check with generic praise such as detailed, realistic or finely shaded. These unchanged face constructions are a style mismatch even when the illustration is attractive or the background is richly inked. A pass requires visible facial construction evidence, not anger, costume texture, one successful actor or a restatement of the prompt. Preserve scripted age and emotion; do not demand anger or wrinkles. If a face is too small/hidden to inspect, report that limit rather than inventing compliance.\n":''}
 ${source.colorMode==='monochrome'?MONOCHROME_RENDERING_LOCK_COMPACT+'\n'+MONOCHROME_REFERENCE_SEPARATION+'\n'+MONOCHROME_QA_RULE+'\n':''}EXPECTED PANEL STYLES: ${JSON.stringify(plan.panels.map((p,i)=>({panel:i+1,style:source.panels[p.sourcePanel-1].style||'REFERENCE'})))}
-${options.hasCharacterReferences===false || options.imageReferenceCount===0?`TEXT-ONLY NORMAL STYLE AUTHORITY: NORMAL has no reference-image style to match. Its generation recipe is: ${buildNormalPanelRendering(source.colorMode)} ${options.imageReferenceCount===0 && source.colorMode==='color'?TEXT_ONLY_NORMAL_COLOR_INK:''} Observe actual faces, clothing and background against that recipe; preserve written identity and explicit local color/material choices. An unreadable or hidden surface is uncertain, not an invented style match.`:''}
+${options.hasCharacterReferences===false || options.imageReferenceCount===0?`TEXT-ONLY NORMAL STYLE AUTHORITY: Its generation recipe is: ${buildNormalPanelRendering(source.colorMode)} Observe actual faces, clothing and background against that recipe; preserve written identity and explicit local color/material choices. An unreadable or hidden surface is uncertain, not an invented style match.`:''}
 ${source.colorMode==='monochrome'?'MONOCHROME STYLE AUTHORITY: Judge black ink/paper-white adaptations, never demand colored pigment or literal grey washes. GEKIGA=carved facial planes and fine directional/cross pen hatching; SKETCH=pencil-like broken lines and directional hatching; WATERCOLOR=sparse broken contours, paper-white and dispersed dry-brush/hatch ink; POP_ART=bold contours/black-white shapes and regular Ben-Day screen. Observe actual face and clothing marks; coherent print-dot size or contour-weight variation is not alone a material failure. A clear replacement of the assigned medium remains a defect. Screen figures follow the same panel medium at their visible size.':''}
 ${WARDROBE_CONTINUITY_QA_CONTRACT}
 ${OUTFIT_SCOPE_CONTRACT}
@@ -1507,6 +1523,7 @@ NATIVE WARDROBE OBSERVATION: add top-level wardrobe_observation:{status:"pass|fa
 BODY-BOUND STYLE OBSERVATIONS: each panel evidence also requires style_observation:{medium,status,evidence,actors:[{body_id,medium,status,face_visibility,face,shading}]}. medium is the actual observed rendering tag (NORMAL|${Object.keys(COMPACT_EMOTION_STYLES).join('|')}|REFERENCE|mixed|uncertain), never copied from the expected tag. status is pass|fail|uncertain. The outer evidence describes the visible setting/clothing medium in Japanese, not merely a verdict. actors must contain exactly one record for EVERY body_id in that panel's independent physical_bodies census, including glasses, rear heads and partial bodies; do not borrow a successful actor or another crop's observation. face_visibility is visible|hidden|too_small|uncertain. style_observation.evidence and each actor face/shading must be separate Japanese observations of at least 8 characters, describing visible medium, facial construction or shading marks; state the specific observation limit when uncertain. Visible faces require concrete evidence for both; an attractive background or one matching actor does not establish all actors. Inspect neighboring panels independently for medium leakage, including unwanted facial pen hatching in a watercolor panel. For a physically hidden rear head or authored non-face crop, state the absent face and judge the actor medium from visible hair, clothing, contours and shading; do not require inventing a face. Face invisibility alone does not make an otherwise supported visible-medium check uncertain. Tiny or ambiguous visible details stay uncertain, never a style defect or a reason for another paid generation. Fail only a clearly observed material mismatch; minor coherent variation is allowed. These model observations support review, not a guarantee of pixel-level correctness.
 VIEW OBSERVATION: Every panel evidence includes view:{elevation:"high|low|eye_level|uncertain",gaze:"in_scene|at_viewer|no_visible_eyes|uncertain",evidence:"concrete visible projection cues and gaze targets, in Japanese"}. Choose one value per enum from the pixels, not the plan. high/low describes physical projection relative to the subjects, not a tilted border, a tall character or background alone. For a hands-only insert judge the camera above/below the action surface. Inspect all visible eyes: at_viewer if any actor clearly looks into the page-reader lens; in_scene only if the visible gazes have in-scene targets; no_visible_eyes for rear heads or hand close-ups; uncertain for ambiguous direction. A face shown frontally does not by itself prove camera eye contact. Reading-flow accents are optional: do not mark a vivid coherent scene defective merely because it lacks an obvious guiding line.
 ${SCRIPTED_CAMERA_AND_MOTION_QA} Use camera_geometry for grounded violations of these explicit effects, retaining unrelated details in the local correction.
+${SHARED_PROJECTION_QA} In each panel evidence put shared_projection:{status,axis:"elevation|perspective|ground_contact|roll"|null,actor:{observed,point:[x,y]}|null,setting:{observed,point:[x,y]}|null,material_impact:"material|minor_variation|none|uncertain",impact_reason}. Keep it independent of the review of scripted shot effects.
 CAST INSTANCE INVENTORY: Include cast_instances in each panel evidence for every required name in ${JSON.stringify(expectedCast)}. Each record: {name,status:"ok|defect|uncertain",evidence,instances:[{body_id,location,feature_indices:[two or more distinct zero-based indices of visible identity cues in that same body's features]}]}. Count distinct physical bodies, including partial rear heads and background actors; Camera/Action/speech mentions refer to the SAME body. A foreground shoulder and the same actor in the background are TWO instances. A legitimate crop or hidden face is not absence; mark uncertainty when identity cannot be established. Zero requires an evidence string describing visible absence. Only explicitly listed replicaNames may have tiny contained representations excluded from physical count. Never exclude a full-size body as a replica. Count is computed locally from instances.length; do not return observed_count. These records are observations, not a restatement of the required count. If another known cast member from the approved per-panel cast lists is visibly present here, also record that identity with its independent body_id and feature_indices and mark it defect when this panel does not call for that person. Never hide a grounded out-of-panel cast identity as non_cast; uncertain identity stays uncertain.
 PAGE FOREGROUND OWNERSHIP: ${plan.composition?.foregrounds?.length||plan.composition?.breakouts?.length?`Authored cross-panel layers: ${JSON.stringify({foregrounds:plan.composition.foregrounds||[],breakouts:plan.composition.breakouts||[]})}. Still inventory EVERY visible physical body/fragment in its actual panel crop. For a fragment visibly connected across the gutter to an authored source body, put it in body_dispositions with kind=foreground, source_panel, source_body_id and feature_indices for its actual visible features. Describe the visible continuous connection in evidence and in its foreground or breakout compositionCheck. Do not also count that fragment in local cast_instances. This exemption requires an observed source body with grounded named identity and a passing continuity check (or a failed exact-placement check explicitly observed as a harmless minor_variation with the same continuous body); natural shifts to another receiving frame remain one foreground, not a local duplicate; metadata or a similar costume alone cannot establish it. A disconnected second head/body is NOT a foreground link. A separate later story appearance remains in local cast_instances even when the same character is the page foreground. Judge the fragment's medium against its SOURCE panel, and the recipient's local actors/view against the recipient scene. If uncertain, record kind=uncertain; do not invent a connection.`:'No page-level foreground layer is authored.'}
 SCRIPTED DEPICTION INVENTORY: expectedCast.names are physical actors; expectedCast.depictedNames are screen/picture figures. Return depicted_figures for EVERY depictedName: {name,status:present|missing|uncertain,evidence,container_evidence,feature_indices,body,style_observation}. Observe the actual containing screen/picture and silhouette independently. body uses its own unique id, tight panel-normalized bounds/head_bounds and observed features; feature_indices selects at least two visible identity cues, never copied expectations. No physical_bodies/head_inventory entry for this representation. Missing means the observed containing surface visibly lacks the required figure, body:null; unreadable/hidden/ambiguous is uncertain, never missing. Include its actual face/ink medium in style_observation at scripted size/pose. This census also grounds a screen speaker's balloon tail; a printed name alone cannot establish a figure. Never add a live visitor or tiny substitute. Authored crossing remains one depiction.
@@ -1738,9 +1755,14 @@ export function experimentalRepairIssues(review, plan, {allowGeminiGeometry=fals
   const depictionIssues=located&&review?.inspectionVersion>=12?(plan.expectedCast||[]).flatMap(({panel,depictedNames})=>
     inspectDepictedFigures(review.evidence?.find(entry=>entry.panel===panel),depictedNames,panel).issues.filter(issue=>issue.type==='story_integrity')):[];
   const gestures=located?observedGestureIssues(review.evidence,plan.count):[];
-  if(review?.validationErrors?.length)return [...independentlyObservedCompositionIssues(review,plan,allowGeminiGeometry),...depictionIssues,...gestures];
+  const sharedProjection=located?(plan.panels||[]).flatMap((_,index)=>{
+    const panel=index+1,evidence=review.evidence?.filter(entry=>entry.panel===panel);
+    const issue=evidence?.length===1?groundSharedProjection(evidence[0].shared_projection,panel):null;
+    return issue?[issue]:[];
+  }):[];
+  if(review?.validationErrors?.length)return [...independentlyObservedCompositionIssues(review,plan,allowGeminiGeometry),...depictionIssues,...gestures,...sharedProjection];
   const compositionIssues=independentlyObservedCompositionIssues(review,plan,allowGeminiGeometry);
-  if(!Array.isArray(review?.corrections))return [...compositionIssues,...gestures];
+  if(!Array.isArray(review?.corrections))return [...compositionIssues,...gestures,...sharedProjection];
   const knownNames=[...new Set((plan.expectedCast||[]).flatMap(entry=>entry.names))];
   const castIssues=(plan.expectedCast||[]).flatMap(({panel,names})=>{
     const observation=review.evidence?.find(entry=>entry.panel===panel);
@@ -1785,7 +1807,7 @@ export function experimentalRepairIssues(review, plan, {allowGeminiGeometry=fals
   const category={page_composition:'pageComposition',panel_layout:'readingOrder',cast_count:'anatomy',anatomy:'anatomy',object_geometry:'anatomy',
     prop_ownership:'story',camera_geometry:'camera',bubble_text:'readingOrder',bubble_order:'readingOrder',
     title_text:'pageText',extra_text:'pageText',story_integrity:'story',wardrobe_continuity:'story',art_style:'style'};
-  return [...speechIssues,...castIssues,...compositionIssues,...depictionIssues,...gestures,...(review.balloonOwnershipIssues||[]).filter(issue=>issue.type==='bubble_speaker'),...review.corrections.filter(issue=>!(issue?.type==='anatomy'&&gestures.some(g=>g.panel===issue.panel&&g.subject===issue.subject))&&!(issue.type==='page_composition'&&compositionIssues.some(grounded=>grounded.panel===issue.panel||grounded.receivingInset===issue.panel))&&!(issue.type==='cast_count'&&castIssues.some(grounded=>grounded.panel===issue.panel))&&issue?.materialImpact==='material'&&review[category[issue.type]]==='fail'
+  return [...speechIssues,...castIssues,...compositionIssues,...depictionIssues,...gestures,...sharedProjection,...(review.balloonOwnershipIssues||[]).filter(issue=>issue.type==='bubble_speaker'),...review.corrections.filter(issue=>issue?.subject!==SHARED_PROJECTION_SUBJECT&&!(issue?.type==='anatomy'&&gestures.some(g=>g.panel===issue.panel&&g.subject===issue.subject))&&!(issue.type==='page_composition'&&compositionIssues.some(grounded=>grounded.panel===issue.panel||grounded.receivingInset===issue.panel))&&!(issue.type==='cast_count'&&castIssues.some(grounded=>grounded.panel===issue.panel))&&issue?.materialImpact==='material'&&review[category[issue.type]]==='fail'
     &&(issue.panel===null||Number.isInteger(issue.panel)&&issue.panel>=1&&issue.panel<=plan.count)
     &&['subject','observed','expected','correction','impactReason'].every(key=>typeof issue[key]==='string'&&issue[key].trim())
     &&issue.observed.trim()!==issue.expected.trim()
@@ -2150,6 +2172,11 @@ export function validateExperimentalReview(review, plan, {allowGeminiGeometry=fa
       if(verdict!=='pass') review.issues=[...new Set([...(Array.isArray(review.issues)?review.issues:[]),`${i+1}コマ: ${verdict==='fail'?'指定画風と異なる媒体または顔の描法が観察されています。':'人物ごとの顔・陰影または媒体との対応を確認できず、画風は未確認です。'}`])];
     }
     for(const k of ['camera','style','story','anatomy']) if(!text(observed[0][k])) validationErrors.push(`evidence[${i+1}].${k}: missing or too short`);
+    const projection=groundSharedProjection(observed[0].shared_projection,i+1);
+    if(projection){
+      review.camera='fail';
+      review.issues=[...new Set([...(Array.isArray(review.issues)?review.issues:[]),`${i+1}コマ: ${projection.reason}`])];
+    }
     if(typeof observed[0].camera==='string'&&observed[0].camera.trim()===p.camera.trim()) validationErrors.push(`evidence[${i+1}].camera: source echoed`);
     if(Array.isArray(plan.expectedDialogue)) {
       const lines=expectedPanelLettering(plan,p);

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp,readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { ProjectStore, approvalHash } from '../src/store.mjs';
 import { buildBookOutlineRequest, bookOutlineResponseFormat, parseBookOutline } from '../../src/lib/mcp/book-plan.js';
 import {buildBookDetail} from '../../src/lib/mcp/book-detail.js';
-import {assertAppliedMcpPage} from '../../src/lib/mcp/contract.js';
+import {assertAppliedMcpPage,PAGE_SETTING_TYPES,resolvePageSettings} from '../../src/lib/mcp/contract.js';
 
 async function book(totalPages = 4, engine = 'openai') {
   const store = await new ProjectStore(await mkdtemp(path.join(tmpdir(), 'book-panels-'))).init();
@@ -19,6 +19,28 @@ function outline(project, counts) {
       panelCount:counts[index], panelCountReason:'Leave room for the silent reaction.'}))}};
 }
 const inputPages = project => JSON.parse(buildBookOutlineRequest(project).split('DATA:\n')[1]).pages;
+
+test('the withdrawn 3D control is rejected in new MCP settings and safely dropped when reading a prototype book', async () => {
+  const {store,project}=await book(1);
+  assert.equal(Object.hasOwn(PAGE_SETTING_TYPES,'stage3D'),false);
+  await assert.rejects(store.create({name:'Invalid setting',settings:{stage3D:true}},'test-stage'),
+    {code:'INVALID_SETTINGS'});
+  project.settings.stage3D=false;
+  project.pages[0].settings={stage3D:true,backgroundMode:'detailed'};
+  project.pages[0].snapshot={scenario:'Original scenario',settings:{stage3D:true,colorMode:'monochrome'}};
+  project.plan={revision:1,outline:{},detail:{}};
+  project.approval={hash:approvalHash(project),planRevision:1,userResponse:'OK'};
+  const path=await store.projectPath(project.id);
+  await store.atomic(path,project);
+  const actual=await store.get(project.id);
+  assert.equal(Object.hasOwn(actual.settings,'stage3D'),false);
+  assert.deepEqual(actual.pages[0].settings,{backgroundMode:'detailed'});
+  assert.deepEqual(actual.pages[0].snapshot,{scenario:'Original scenario',settings:{colorMode:'monochrome'}});
+  assert.equal(actual.approval,null,'the obsolete approval must not be exposed as current');
+  await assert.rejects(store.assertApproved(project.id),{code:'APPROVAL_REQUIRED'});
+  assert.equal(JSON.parse(await readFile(path,'utf8')).pages[0].settings.stage3D,true,'reading must not write to the source project');
+});
+
 function response(project,counts) {
   const plan=outline(project,counts);
   plan.outline.panelDecisions=plan.outline.pages.filter((_,i)=>inputPages(project)[i].panelCount==='auto')
@@ -86,7 +108,7 @@ test('legacy fixed counts survive and new Gemini books can choose 1–8 panels',
 test('both providers pause unresolved book page generation until the outline is complete',()=>{
   const page={id:'p1',kind:'comic',settings:{},panelCountMode:'auto',panelCount:null};
   const job={operation:'scenario',projectId:'book',pageId:'p1',project:{settings:{},pages:[page,{...page,id:'p2'}]}};
-  const state=engine=>({settings:{engine},bookPageContext:{projectId:'book',pageId:'p1',kind:'comic',panelCount:null,presentation:{},appliedSettings:{},appliedEngine:engine,assetSignature:[]}});
+  const state=engine=>({settings:{engine},bookPageContext:{projectId:'book',pageId:'p1',kind:'comic',panelCount:null,presentation:{},appliedSettings:resolvePageSettings(job.project.settings,page.settings),appliedEngine:engine,assetSignature:[]}});
   assert.throws(()=>assertAppliedMcpPage(job,state('gemini')),error=>error.code==='PANEL_COUNT_PENDING');
   assert.throws(()=>assertAppliedMcpPage(job,state('openai')),{code:'PANEL_COUNT_PENDING'});
   assert.doesNotThrow(()=>assertAppliedMcpPage({...job,operation:'recognition'},state('openai')));

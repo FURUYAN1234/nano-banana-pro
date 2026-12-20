@@ -3,6 +3,7 @@ import test from 'node:test';
 import { classifyCameraElevation, getPanelShotExecution } from '../src/lib/composition-variety.js';
 import { assertGeneratedScenarioCameraContract } from '../src/lib/scenario-validation.js';
 import { requestSafeScenario } from '../src/lib/location-policy.js';
+import { alignRoomViewCamera } from '../src/lib/room-camera-alignment.js';
 
 const scenario = camera => Array.from({ length: 4 }, (_, i) => `[${i + 1}コマ目]\n[Camera: ${i === 2 ? camera : '右上から見下ろす広角'}]\n[EMOTION: NORMAL]\n状況: 成人の作業員が箱を確認する。\n作業員「確認します。」`).join('\n');
 
@@ -63,6 +64,57 @@ test('a close crop after a relative height and azimuth keeps its high or low cam
     const execution = getPanelShotExecution(camera);
     assert.match(execution, /tight crop on focal subject/);
     assert.match(execution, projection);
+  }
+});
+
+test('a graded relative height directly before the azimuth preserves elevation and close framing', () => {
+  for (const [camera, expected] of [
+    ['作業台の天面より少し高い右前方からの寄り。手元を大きく捉える。', 'high'],
+    ['棚板よりもわずかに低い左後方からの寄り。', 'low'],
+    ['前コマよりやや高い右前方からの中景。', 'high'],
+    ['基準面よりほんの少し低い斜め左前方から、工具を大きく写す。', 'low'],
+    ['作業台より少し高い左前方から広角で捉える。', 'high'],
+    ['作業台より高い左前方から望遠で撮る。', 'high'],
+    ['作業台より少し低い右前方から測定器を捉える。', 'low'],
+    ['作業台より少し高い右前方からの寄り。高い棚へ仰角15度で撮る。', 'low'],
+  ]) {
+    assert.equal(classifyCameraElevation(camera), expected, camera);
+    assert.doesNotThrow(() => assertGeneratedScenarioCameraContract(scenario(camera)));
+    assert.match(getPanelShotExecution(camera), expected === 'high' ? /look down from/ : /look up: chin/);
+    if (camera.includes('寄り')) assert.match(getPanelShotExecution(camera), /tight crop on focal subject/);
+  }
+});
+
+test('a relative height with a modifier still needs a current, affirmative camera origin', () => {
+  for (const camera of [
+    '箱は台面よりやや高い右前方に置く。標準レンズ。',
+    '人物が棚板より少し低い右前方から道具を押す。正面の中景。',
+    '棚板よりわずかに高い右前方からのぞく人物の顔を正面で撮る。',
+    '棚板より少し低い斜め右前方からのぞく人物の顔を正面で撮る。',
+    '台面より少し高い右前方からの寄りではなく、広角で撮る。',
+    '台面よりやや低い右前方からは撮らない。正面の中景。',
+  ]) {
+    assert.equal(classifyCameraElevation(camera), 'unspecified', camera);
+    assert.throws(() => assertGeneratedScenarioCameraContract(scenario(camera)), {code:'CAMERA_CONTRACT'}, camera);
+  }
+  const eye = '台面より少し高い右前方からの寄り。光軸は人物のアイレベル。';
+  assert.equal(classifyCameraElevation(eye), 'eye');
+  assert.throws(() => assertGeneratedScenarioCameraContract(scenario(eye)), {code:'CAMERA_CONTRACT'});
+});
+
+test('the shared elevation gives previz a shallow physical pitch without moving its aim or reversing its azimuth', () => {
+  const view = {room:'workshop',from:[3,2,-4],at:[0,2,0],hfov:48,rollDeg:0};
+  for (const [height, direction] of [['高',1], ['低',-1]]) {
+    const panel = `[Camera: 作業台の天面より少し${height}い右前方からの寄り。]`;
+    const aligned = alignRoomViewCamera(view, panel, {requireCamera:true});
+    assert.deepEqual(aligned.at, view.at);
+    assert.equal(aligned.hfov, view.hfov);
+    assert.equal(aligned.rollDeg, view.rollDeg);
+    const delta = aligned.from.map((coordinate,index)=>coordinate-aligned.at[index]);
+    assert.equal(Math.sign(delta[0]), 1);
+    assert.equal(Math.sign(delta[2]), -1);
+    assert.ok(Math.abs(delta[0]/delta[2] + 0.75) < 1e-6);
+    assert.ok(Math.abs(Math.atan2(delta[1],Math.hypot(delta[0],delta[2])) * 180 / Math.PI - 10*direction) < 1e-6);
   }
 });
 

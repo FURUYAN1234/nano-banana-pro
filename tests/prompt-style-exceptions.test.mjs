@@ -223,18 +223,19 @@ test('the prescribed gekiga facial anatomy survives providers, media and prompt 
   assert.ok(fullPage.length <= 24000);
 });
 
-test('color anime fallback belongs only to effective NORMAL panels, never the page', () => {
+test('pressure-varied G-pen rendering belongs only to effective NORMAL color panels', () => {
   for (const providerFamily of ['chatgpt', 'gemini']) {
     for (const promptMaxChars of [24000, 32000]) {
       for (const emotions of [Array(4).fill('NORMAL'), ['NORMAL', 'GEKIGA', 'WATERCOLOR', 'CHIBI_GAG'], Array(4).fill('GEKIGA')]) {
         const prompt = buildMangaPrompt({ scenario: buildScenarioWithEmotions(emotions), castList: CAST_LIST,
           providerFamily, colorMode: 'color', promptMaxChars, punchlineType: 'Auto', systemVersion: 'test' });
-        const animeDefaults = prompt.match(/^.*(?:TV anime style|clean anime illustration background|smooth cel shading).*$/gm) || [];
-        assert.equal(animeDefaults.length, emotions.filter(style => style === 'NORMAL').length);
-        for (const line of animeDefaults) assert.match(line, /^NORMAL PANEL RENDERING:/);
+        const penDefaults = prompt.match(/^NORMAL PANEL RENDERING:.*強いGペンタッチ.*$/gm) || [];
+        assert.equal(penDefaults.length, emotions.filter(style => style === 'NORMAL').length);
+        assert.doesNotMatch(prompt, /TV anime style|clean anime illustration background|smooth cel shading/);
         const sections = prompt.split(/^## Panel \d+\s*$/m).slice(1);
         for (let index = 0; index < 4; index++) {
           assert.equal(sections[index].includes('NORMAL PANEL RENDERING:'), emotions[index] === 'NORMAL');
+          assert.equal(sections[index].includes('強いGペンタッチ'), emotions[index] === 'NORMAL');
         }
       }
     }

@@ -322,6 +322,9 @@ const isPageBoundaryRepair = issue => {
 };
 
 export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = [], mode, panelCount = 4, sourceMode = 'regenerate', attempt = 2, maxAttempts = IMAGE_QUALITY_MAX_ATTEMPTS, compact = false, concise = false } = {}) => {
+  const screenRepair = issues.some(issue => issue.type === 'monochrome_rendering' && issue.monochromeEvidence?.observedPattern === 'irregular-screen')
+    ? '\n指摘箇所の網点だけを単層の規則的な点に整え、紙白の点間・元の境界・指定の濃度を保つ。'
+    : '';
   const anatomyRepair = issues.some(issue => issue?.type === 'anatomy') ? LOCAL_ANATOMY_REPAIR : '';
   const letteringRules = issues.some(hasStructuredLettering) ? MANGA_LETTERING_REPAIR_RULES : '';
   const concreteIssues = issues
@@ -383,8 +386,8 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
         if(compact&&sharedStructuralRules.has('camera'))return [`Panel ${issue.panel} CAMERA OVERRIDE（同上）`];
         sharedStructuralRules.add('camera');
         return [compact
-        ? `Panel ${issue.panel} CAMERA OVERRIDE: reproject the entire interior of this affected panel. screen positions, silhouettes, overlap and internal crop may change. Keep the same story moment; ${boundaryRepair ? 'use the corrected frame scaffold.' : 'every unaffected panel unchanged.'} 指定Cameraから全人物/道具/場を再投影。局所修正限定を解除し、元の誤った角度/座標を保持しない。上面を全て見せるため視点を上げず、可視の下面/端/遮蔽で表す。同じ動作/接触/人数/同一性/全文/画風/指定画角${boundaryRepair ? 'を新しい枠内で保持。' : 'とページ枠を保持。'}`
-        : `Panel ${issue.panel} CAMERA OVERRIDE: reconstruct the entire interior of this affected panel from the approved Camera, including actors, props and setting in one coherent viewpoint. This is a projection change, not a background tilt or local surface patch: screen positions, silhouettes, overlap and internal crop may change as required by that viewpoint. Keep the same story moment, world-space action/contact, identities, counts, exact speech, medium and approved shot extent. Fix the camera position first; project all near/far edges, visible upper/lower surfaces and bodies from it. Do not raise the camera merely to expose every horizontal object top; retain the required object through its physically visible edges and surfaces. ${boundaryRepair ? 'Use the corrected frame scaffold, including adjacent-panel reflow.' : 'Keep page borders and every unaffected panel unchanged.'} The whole affected interior is exempt from the local-contact-only preservation rule; do not preserve the source's defective angle.`];
+        ? `Panel ${issue.panel} CAMERA OVERRIDE: reproject the entire interior of this affected panel. screen positions, silhouettes, overlap and internal crop may change. Keep the same story moment; ${boundaryRepair ? 'use the corrected frame scaffold.' : 'every unaffected panel unchanged.'} 指定Cameraから全人物/道具/場を再投影。地平・消失点・接地・ロールを共有。局所修正限定を解除し、元の誤った角度/座標を保持しない。上面を全て見せるため視点を上げず、可視の下面/端/遮蔽で表す。同じ動作/接触/人数/同一性/全文/画風/指定画角${boundaryRepair ? 'を新しい枠内で保持。' : 'とページ枠を保持。'}`
+        : `Panel ${issue.panel} CAMERA OVERRIDE: reconstruct the entire interior of this affected panel from the approved Camera, including actors, props and setting in one coherent viewpoint. Use the same horizon, vanishing directions, ground contacts and camera roll throughout the shot. Keep foreground crossing layers in their authored source projection. This is a projection change, not a background tilt or local surface patch: screen positions, silhouettes, overlap and internal crop may change as required by that viewpoint. Keep the same story moment, world-space action/contact, identities, counts, exact speech, medium and approved shot extent. Fix the camera position first; project all near/far edges, visible upper/lower surfaces and bodies from it. Do not raise the camera merely to expose every horizontal object top; retain the required object through its physically visible edges and surfaces. ${boundaryRepair ? 'Use the corrected frame scaffold, including adjacent-panel reflow.' : 'Keep page borders and every unaffected panel unchanged.'} The whole affected interior is exempt from the local-contact-only preservation rule; do not preserve the source's defective angle.`];
       }
       if (isPageBoundaryRepair(issue)) return [compact
         ? `Panel ${issue.panel} PAGE BOUNDARY OVERRIDE: approved comic-area coordinates（画布x/yは換算目標）。指摘境界とadjacent panelsを再配置。他境界保持、切落とし禁止。`
@@ -419,7 +422,7 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
     if(concise)return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1を修正。${effectiveMode==='single-image'?'一枚絵（コマ/別場面追加禁止）':approvedCount||`${panelCount}コマ（統合/欠落/重複/並替え禁止）`}。
 ${pageReflow}
 ${breakoutStaging}
-${structuralOverrides}
+${structuralOverrides}${screenRepair}
 修正点（非印字）:
 ${conciseIssues}
 ${letteringRules}
@@ -430,7 +433,7 @@ ${bubbleMoves}
     if (compact) return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1は修正元。${effectiveMode==='single-image'?'同じ一枚絵、コマ/別場面を追加しない。':approvedCount||`同じ${panelCount}コマ、数/${boundaryRepair?'分割構造':'コマ配置'}/読順を保持。統合/欠落/重複/並替え禁止。`}
 ${pageReflow}
 ${breakoutStaging}
-${structuralOverrides}
+${structuralOverrides}${screenRepair}
 修正対象（描画しない）:
 ${concreteIssues || '- 具体的な指摘なし。変更しない。'}
 ${letteringRules}
@@ -444,7 +447,7 @@ ${bubbleMoves}
   ${countStaging}
   ${pageReflow}
 ${breakoutStaging}
-  ${structuralOverrides}
+  ${structuralOverrides}${screenRepair}
   CHANGE:
   Correct only the concrete visible defects listed below, using the smallest coherent edit:
   ${concreteIssues || '- No concrete issue was supplied; do not introduce any change.'}
@@ -477,7 +480,7 @@ Do not merge, omit, duplicate, or reorder panels. Do not change the approved dia
 IMAGE QUALITY CORRECTION ATTEMPT (bounded candidate ${attempt}/${maxAttempts}):
 ${preservationLock}
 Correct only these concrete visible issues:
-${concreteIssues || '- No concrete issue was supplied; preserve the approved page without adding content.'}
+${concreteIssues || '- No concrete issue was supplied; preserve the approved page without adding content.'}${screenRepair}
 ${letteringRules}
 ${anatomyRepair}
 ${bubbleOrderRepair}

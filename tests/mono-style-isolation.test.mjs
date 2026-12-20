@@ -69,11 +69,13 @@ test('shared-contract normalization never masks a changed rendering recipe or us
   const input = baseline.cases.find(value => value.name === 'gekiga-panel-1');
   const prompt = buildMangaPrompt({ ...baseline.options, scenario: scenarioFor(input), providerFamily: 'chatgpt', colorMode: 'color', promptMaxChars: 32000 });
   const recipe = prompt.match(/^Style: .+$/m)?.[0];
+  const normalInk = prompt.match(/^NORMAL PANEL RENDERING: .+$/m)?.[0];
   const action = prompt.match(/^Action \(visual only\):.+$/m)?.[0];
-  assert.ok(recipe && action);
+  assert.ok(recipe && normalInk && action);
+  assert.match(normalInk, /強いGペンタッチ/);
   assert.ok(withoutFocusRepair(prompt).includes(withoutFocusRepair(recipe)));
   assert.ok(withoutFocusRepair(prompt).includes(action));
-  for (const unchanged of [recipe, action]) {
+  for (const unchanged of [recipe, normalInk, action]) {
     assert.notEqual(sha256(prompt.replace(unchanged, `${unchanged} UNAUTHORIZED CHANGE`)), sha256(prompt));
   }
 });

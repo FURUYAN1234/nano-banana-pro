@@ -4,7 +4,7 @@ import { isMonochromePrompt, MONOCHROME_QA_RULE } from './manga-render-mode.js';
 import { readBubbleTextValues } from './bubble-text.js';
 import { readGeminiPanelDialogue } from './gemini-image-references.js';
 import { getPanelShotExecution, isPullbackShot } from './composition-variety.js';
-import { CHEEK_RENDERING, LIMB_AND_SCENE_QA, SCENE_CONTINUITY_QA, WARDROBE_AND_PROP_QA } from './shared-image-quality.js';
+import { CHEEK_RENDERING, LIMB_AND_SCENE_QA, SCENE_CONTINUITY_QA, WARDROBE_AND_PROP_QA, SHARED_PROJECTION_QA, SHARED_PROJECTION_SUBJECT, groundSharedProjection } from './shared-image-quality.js';
 import { parseCollectiveSpeaker, collectiveMemberKeys } from './panel-utils.js';
 import { STYLE_DRAWING_CONTRACTS, EMOTION_STYLES, COMPACT_EMOTION_STYLES } from './constants.js';
 import { resolveOutfitForSubject } from './seasonal-outfit.js';
@@ -1031,7 +1031,7 @@ ${isSingleImage ? '' : SCENE_CONTINUITY_QA}
 Use anatomy for visible limb or joint failures, action_fidelity for a clear actor/target mismatch and story_integrity when scene placement or state breaks a central event. Include the visible location in the associated observation.
 ${isSingleImage ? '' : WARDROBE_CONTINUITY_QA_CONTRACT}
 ${isMonochromePrompt(finalPrompt) ? `${MONOCHROME_QA_RULE}
-MONOCHROME EVIDENCE: For each monochrome_rendering issue, provide monochromeEvidence: {sourceStage, sourceHash, scale, region:{x,y,width,height}, expectedRole, observedPattern, observation, materialImpact, status, detailScale}. Use only the caller's sourceViews below; region coordinates are original pixels within that view. expectedRole: paper/canonical-dark-skin/assigned-material/bounded-shadow/ink. observedPattern: broad-screen-veil/base-wash/base-whitened/base-drift/shadow-erased/facial-strokes-erased/visible-color. status=defect only for a visible material mismatch; otherwise uncertain/ok. detailScale=broad or fine. Tiny dots/lines seen only in resized full-page/crops are uncertain. A screen base on dark skin, broad motivated shadow, small highlight or neutral edge antialiasing is allowed. Never fabricate an ROI/hash. scale=1 means no app resize, not proof of your internal visual resolution.
+MONOCHROME EVIDENCE: For each monochrome_rendering issue, provide monochromeEvidence: {sourceStage, sourceHash, scale, region:{x,y,width,height}, expectedRole, observedPattern, observation, materialImpact, status, detailScale}. Use only the caller's sourceViews below; region coordinates are original pixels within that view. expectedRole: paper/canonical-dark-skin/assigned-material/bounded-shadow/ink. observedPattern: broad-screen-veil/base-wash/base-whitened/base-drift/shadow-erased/facial-strokes-erased/visible-color/irregular-screen. Use irregular-screen only with a supplied native crop showing material dot clumps, stacked screens or moire on assigned material or bounded shadows. status=defect only for a visible material mismatch; otherwise uncertain/ok. detailScale=broad or fine. Tiny dots/lines seen only in resized full-page/crops are uncertain. A screen base on dark skin, broad motivated shadow, small highlight or neutral edge antialiasing is allowed. Never fabricate an ROI/hash. scale=1 means no app resize, not proof of your internal visual resolution.
 Trusted sourceViews: ${JSON.stringify(evidenceContext?.sourceViews || [])}` : ''}
 ${isSingleImage ? '' : buildRenderOptionsQa(finalPrompt)}
 ${isSingleImage || !readRenderOptions(finalPrompt).showTitle ? '' : 'TITLE BAND CHECK: the title must sit on a plain open background, not inside a box. A closed rectangular outline, border, frame, rule, underline, banner, plaque, label or badge around the title is a panel_layout defect even when the title text itself is exact.'}
@@ -1077,6 +1077,7 @@ Do not fail the image for background detail or background continuity. Background
 An object/body intersection or inconsistent printed plane remains in scope even when the object belongs to the background. Preserve impossible events, deliberate emotional mismatch and absent reactions supported by the approved gag. Do not normalize them, and do not infer intentionality solely from the comedy genre. If source intent or the visible boundary is unresolved, use unverified; retain the source event.
 
 For each panel, first identify the camera side and derive the target from the scripted action, not from the holder. Read or operate means self is the target; submit, present, or show means the recipient is the target; an explicit presentation to the camera means the camera is the target. If the submitted prompt puts the camera physically behind a named character's shoulder, that character must appear as rear/OTS foreground. If the rear/OTS character is visibly front-on, report camera_geometry.
+${isSingleImage ? '' : `${SHARED_PROJECTION_QA} In camera_geometry.shared_projection record {status:"aligned|defect|uncertain|not_applicable",axis:"elevation|perspective|ground_contact|roll"|null,actor:{observed,point:[x,y]}|null,setting:{observed,point:[x,y]}|null,material_impact:"material|minor_variation|none|uncertain",impact_reason}. Record only the supporting evidence there and leave the separate five camera dimensions independently assessed.`}
 ${isSingleImage ? '' : `CAMERA EVIDENCE: in each spatial_checks entry add camera_geometry with status, evidence and dimensions. dimensions has exactly elevation, azimuth, framing, lens, boundary; EACH contains {"requested":"exact relevant source requirement or unspecified","observed":"visible pixel cues and location, independently of the request","status":"ok|defect|uncertain|not_applicable"}. For an explicitly requested full-body panel, framing also contains "visible_extent":"head_to_toe|partial_body|uncertain" and "material_impact":"none|material|uncertain". Record the actual lowest visible body part and panel edge for each actor in observed; never claim shoes are visible by copying the request. For partial_body, also return loss_type: crop_only|required_action_hidden|essential_story_hidden|uncertain. A cropped foot alone is a factual deviation, not a material defect. It is always crop_only: retain it as an advisory, never request regeneration for that alone. If an independent required action or story fact is lost, identify that action/fact and its location; do not use missing shoes as the lost fact. Mark material only when a required action or essential story information is visibly lost. Observe pixels first, then compare with the source. Use not_applicable only for an unspecified dimension and state what is still visible. Any uncertain/defect dimension prevents camera PASS. A left/right object placement reversal is an azimuth defect even when gaze direction is correct. Screen-left/right positions alone do not establish camera azimuth: For a rear camera, first identify its named reference object or place and compare the corresponding depth/overlap. Require torso back planes and rear head only when the source explicitly requests the actor from the back; being behind a room or prop does not require every actor to face away. Do not infer compression from close framing or blur, or infer a matching angle by repeating the Camera text. Look at head/shoulder tops and upper prop faces for high angles; lower faces and prop undersides for upward views; near/far overlaps for left/right and front/rear; actual crop and subject occupancy for zoom in/out. A large foreground shoe is not proof of a low-angle elevation; eye-level with a crouched/chibi face is not a floor-level upward view. Telephoto compression requires a distant viewpoint and relatively enlarged/closer background with small near/far scale change; blur alone is not compression. Do not demand a lens effect absent from the source or invent a focal length from pixels. Requested camera labels are not observed evidence. Missing or ambiguous cues are uncertain, not PASS; intentional repeated/eye-level shots remain valid. Do not require all effects in every panel.`}
 ${isSingleImage ? '' : `FULL-BODY FACT INVENTORY: for each explicitly requested full-body panel, add framing.actor_visibility with one entry per named CAST COUNT actor: {"subject":"exact cast name","lowest_visible_part":"feet|shins|knees|waist|torso|head|uncertain","edge_relation":"inside|cropped|occluded|uncertain","foot_location":{"x":0.0,"y":0.0}}. Coordinates are panel-relative (0..1) and refer to a visible foot; omit foot_location when no foot is visible. Do not infer shoes from floor or from the source instruction. If the characters' lower bodies leave the panel, report partial_body even if the panel works dramatically. This factual deviation alone is not a paid-repair trigger.`}
 
@@ -1140,14 +1141,15 @@ export const assessMonochromeEvidence = (issue, context) => {
   const failures = {
     paper: ['broad-screen-veil', 'base-wash'],
     'canonical-dark-skin': ['base-whitened'],
-    'assigned-material': ['base-drift'],
-    'bounded-shadow': ['shadow-erased'],
+    'assigned-material': ['base-drift', 'irregular-screen'],
+    'bounded-shadow': ['shadow-erased', 'irregular-screen'],
     ink: ['facial-strokes-erased', 'visible-color'],
   };
   if (evidence.status !== 'defect' || evidence.materialImpact !== 'material'
       || !failures[evidence.expectedRole].includes(evidence.observedPattern)) return unknown;
   // Fine dots/hairlines require a true native ROI, not a whole-page Vision claim.
-  if (evidence.detailScale === 'fine' && !(view.region.width < view.width || view.region.height < view.height)) return unknown;
+  if ((evidence.detailScale === 'fine' || evidence.observedPattern === 'irregular-screen')
+      && !(view.region.width < view.width || view.region.height < view.height)) return unknown;
   if (!['broad', 'fine'].includes(evidence.detailScale)) return unknown;
   return { status: 'fail', repairable: true };
 };
@@ -1202,6 +1204,7 @@ export const parseImageQualityQaResponse = (responseText, { mode = 'four-panel',
 
   let issues = parsed.issues.map(normalizeIssue);
   issues = issues.map((issue, index) => {
+    if (issue.type === 'camera_geometry' && issue.subject === SHARED_PROJECTION_SUBJECT) return null;
     if (issue.type === 'monochrome_rendering') {
       const grounded = { ...issue, monochromeEvidence: parsed.issues[index]?.monochromeEvidence };
       return assessMonochromeEvidence(grounded, evidenceContext).repairable ? grounded
@@ -1227,7 +1230,7 @@ export const parseImageQualityQaResponse = (responseText, { mode = 'four-panel',
     return valid ? { ...issue, materialFeatures, reason: `${issue.reason} Location: ${evidence.location}. Identity: ${[...cues].join('; ')}. Reference: ${evidence.reference_evidence}. Observed: ${evidence.observed_feature}; expected: ${evidence.expected_feature}.` }
       : { ...issue, type: 'unverified', reason: 'Character mismatch lacks localized identity/reference evidence; do not edit a possibly misidentified person.' };
   });
-  issues = issues.filter(issue => !(prefersVerticalDialogue(finalPrompt) && issue.subject === 'bubble_writing_direction'));
+  issues = issues.filter(issue => issue&&!(prefersVerticalDialogue(finalPrompt) && issue.subject === 'bubble_writing_direction'));
   const observations = Object.fromEntries(['title', 'dialogue', 'hands', 'props'].map(key => [
     key, typeof parsed.observations?.[key] === 'string' ? parsed.observations[key].trim() : '',
   ]));
@@ -1550,6 +1553,8 @@ export const parseImageQualityQaResponse = (responseText, { mode = 'four-panel',
         }
       }
       if (type === 'camera_geometry') {
+        const shared=groundSharedProjection(check?.shared_projection,entry.panel);
+        if(shared)issues.push(shared);
         // A fluent overall verdict cannot stand in for evidence on each independent axis.
         for (const axis of ['elevation', 'azimuth', 'framing', 'lens', 'boundary']) {
           const dimension = check?.dimensions?.[axis];

@@ -1,3 +1,4 @@
+import { createMangaStageRecord } from '../src/lib/manga-stage.js';
 import { hasCharacterReferenceImages, parseRecognitionEditorText } from '../src/lib/reference-assets.js';
 import { resolveAutoScenarioMode } from '../src/lib/scenario-validation.js';
 import { applyOpenAIImageEngineWatermark } from '../src/lib/openai-image-settings.js';
@@ -53,6 +54,7 @@ function deferred() {
 function harness(overrides = {}) {
   const state = {
     DEFAULT_OPENAI_STEP4_MODEL_ID, qualitySubmissionRef: { current: false },
+    createMangaStageRecord, bookPageContextRef: { current: null },
     displayableHistoryImage: scenarioHistory.displayableHistoryImage,
     mcpAcceptedImageRef: { current: '' },
     hasCharacterReferenceImages,

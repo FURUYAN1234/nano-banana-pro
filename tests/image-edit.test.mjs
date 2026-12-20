@@ -67,7 +67,7 @@ function setup(overrides = {}) {
     generatedImage: source, generationHistory: history, isGeneratingImage: false,
     isSearching: false, isAssembling: false, isEnhancing: false, isFullAutoMode: false,
     isFixingPolicy: false, isAnalyzing: false, is360CameraWorking: false,
-    imageEditRunRef: { current: null }, scenarioRunEpochRef: { current: 1 },
+    imageEditRunRef: { current: null }, scenarioRunEpochRef: { current: 1 }, stagePlanningRef: { current: false },
     isOpenAIEngine: true, colorMode: 'color', openAIImageQuality: 'high', openAIImageSize: '1024x1536',
     geminiImageOptions: {imageSize:'2K',aspectRatio:'3:4',thinkingLevel:'medium'},
     formatPageLayoutStatus,
@@ -121,21 +121,31 @@ test('whole edit preserves the displayed page count and monochrome mode across a
   assert.equal(settings.outside_panel_pixels_unchanged,undefined,'whole edits must not inherit a panel-only pixel guarantee');
 });
 
-test('Gemini edits a known six-panel image without four-strip normalization', async () => {
-  const h = setup({ isOpenAIEngine: false });
-  h.state().history[0].metadataContext = { settings: { panel_count: 6, page_kind: 'experimental-manga' } };
-  const pending = h.context.edit('文字だけ変更');
-  assert.equal(h.calls.length, 1);
-  assert.deepEqual(h.calls[0].args[3], {imageSize:'2K',aspectRatio:'3:4',thinkingLevel:'medium'});
-  const imageRequest={requestedModel:'gemini-nano-banana-3',imageSize:'2K',aspectRatio:'3:4',thinkingLevel:'medium'};
-  h.calls[0].resolve({base64Img:'ZWRpdA==',mimeType:'image/png',usedModel:'gemini-nano-banana-3',imageRequest});
-  assert.equal(await pending, true);
-  assert.equal(h.normalizations.length, 0);
-  assert.deepEqual(h.state().history[0].pageLayout.layout, {width:794,height:1123});
-  assert.deepEqual(h.state().history[0].metadataContext.settings.gemini_image_request,imageRequest);
-  assert.equal(h.state().history[0].metadataContext.settings.panel_count, 6);
-  assert.notEqual(h.state().displayed, source);
-});
+for (const sourceMode of [undefined, 'monochrome']) {
+  test(`Gemini edits a six-panel ${sourceMode ?? 'legacy'} page with its source mode and native layout`, async () => {
+    const h = setup({ isOpenAIEngine: false, buildImageEditRequest });
+    const colorMode = sourceMode ?? 'color';
+    h.state().history[0].metadataContext = {
+      settings: { panel_count: 6, page_kind: 'experimental-manga', color_mode: sourceMode },
+    };
+    const pending = h.context.edit('文字だけ変更');
+    assert.equal(h.calls.length, 1);
+    assert.deepEqual({...h.calls[0].args[3]}, {imageSize:'2K',aspectRatio:'3:4',thinkingLevel:'medium',colorMode});
+    assert.deepEqual(h.calls[0].args[2],[source]);
+    assert.equal(/SCREENED SKIN BASE/.test(h.calls[0].args[0]),sourceMode==='monochrome');
+    const imageRequest={requestedModel:'gemini-nano-banana-3',imageSize:'2K',aspectRatio:'3:4',thinkingLevel:'medium'};
+    h.calls[0].resolve({base64Img:'ZWRpdA==',mimeType:'image/png',usedModel:'gemini-nano-banana-3',imageRequest});
+    assert.equal(await pending, true);
+    assert.equal(h.normalizations.length, 0);
+    assert.deepEqual(h.monoFinishes,sourceMode==='monochrome' ? ['monochrome'] : []);
+    assert.deepEqual(h.state().history[0].pageLayout.layout, {width:794,height:1123});
+    const settings=h.state().history[0].metadataContext.settings;
+    assert.deepEqual(settings.gemini_image_request,imageRequest);
+    assert.equal(settings.panel_count, 6);
+    assert.equal(settings.color_mode,colorMode);
+    assert.notEqual(h.state().displayed, source);
+  });
+}
 
 test('manual edit sends the displayed image once and retains its history', async () => {
   const h = setup();

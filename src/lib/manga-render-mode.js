@@ -1,7 +1,85 @@
-import { HAND_INK_ACCENTS, FOCAL_DEPTH_HIERARCHY, FOCAL_READABILITY, FOCAL_SUBJECT_SEPARATION_FALLBACK, SKIN_LIGHTING, SHARED_IMAGE_QUALITY_CONTRACT } from './shared-image-quality.js';
+import { HAND_INK_ACCENTS, FOCAL_DEPTH_HIERARCHY, FOCAL_READABILITY, FOCAL_SUBJECT_SEPARATION_FALLBACK, SKIN_LIGHTING, SHARED_IMAGE_QUALITY_CONTRACT, readDirectionalBlurIntent } from './shared-image-quality.js';
 import { GEKIGA_FACE_CONSTRUCTION } from './constants.js';
+import { describeOpenAIFrameSlants } from './openai-manga-page-compaction.js';
 
-export const TEXT_ONLY_NORMAL_COLOR_INK = '通常のカラーコマは強いGペンタッチ。筆圧で手前の輪郭と重なりを太く、顔・髪・指先の線は細く鋭く抜き、黒い締めと明瞭なカラーを両立する。';
+export const NORMAL_COLOR_G_PEN = '通常のカラーコマは強いGペンタッチ。筆圧で手前の輪郭と重なりを太く、顔・髪・指先の線は細く鋭く抜く。墨の黒ベタを接触・落ち影に効かせ、固有色・顔立ち・衣装・演技を保つ。台本やコマの明示画風を優先し、全線を均一に太くしない。';
+
+const REFERENCED_COLOR_G_PEN = 'COLOR G-PEN（通常カラーコマのみ・非印字）: 人物設定画の顔立ち・固有色・衣装は保ち、細い主線は継承しない。手前の袖・膝・手の外縁は筆圧で太く入り鋭く抜く。袖口・重なりの裏・上まぶた・髪の根元に墨溜まりと楔形の黒ベタ。光側の輪郭、髪先・顔・指の内部は繊細に抜き、一律太線にしない。背景線は一段軽くし、見せ場の明暗と立体を締める。明示画風・参照描法固定、Camera・演技・枠越え優先。';
+const OPENAI_REFERENCED_COLOR_G_PEN = 'COLOR G-PEN（通常カラーコマのみ・非印字）: 人物設定画の顔立ち・固有色・衣装は保ち、細い主線は継承しない。手前の明るい袖・手にも短く太く入り極細へ抜く墨線。袖口・膝裏・接触側に小さな楔形の黒、上まぶた・髪の根元に墨溜まり。布の明色と顔・指の内部の細線を残す。背景線は一段軽く、一律太線なし。明示画風・参照描法固定、Camera・演技・枠越え優先。';
+
+function focusOpenAIColorManga(prompt) {
+  const slants = describeOpenAIFrameSlants(prompt);
+  if (!slants) return `${OPENAI_REFERENCED_COLOR_G_PEN}\n\n${prompt}`;
+  const prepared = prompt
+    .replace(/^AUTHORED PAGE COMPOSITION:[^\r\n]*/m,line=>line.replace('境界と輪郭を自然に調整。','指定斜辺を保持。'))
+    .replace(/^(PAGE PLAN layout=[^\r\n]*?)台詞・演技・主役の大きさを保つ自然な境界調整を許容。/m,'$1指定斜辺を保ち、文字と演技が読める空間を取る。');
+  return `指定コマ境界（非印字）: ${slants}。その白溝もcornersどおり。該当辺を水平化しない。絵のダッチ角とは別。\n${OPENAI_REFERENCED_COLOR_G_PEN}\n\n${prepared}`;
+}
+
+function readGeminiColorBlur(text) {
+  const explicit=readDirectionalBlurIntent(text);
+  if(explicit!==undefined)return explicit;
+  const description=String(text??'').replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\r\n]*"/gu,'');
+  return description.match(/(?:輪郭|後ろ?縁|前縁|袖口|毛先|髪先|裾|端)(?:に|へ|を)?(?:だけ|のみ)(?:に|を)?[^。！？\r\n]{0,40}(?:モーションブラー|方向ブラー|半透明の軌跡|半透明の残像)/u)?.[0];
+}
+
+function focusGeminiColorManga(prompt) {
+  const hero = prompt.match(/^AUTHORED PAGE COMPOSITION: [^\r\n]*?hero scenes=([^.;\r\n]+)/m)?.[1] ?? '';
+  const focal = new Set(hero.match(/\bP\d+\b/g) ?? []);
+  for (const [,panel] of prompt.matchAll(/^指定枠越え (P\d+)\.[a-z]+ → P\d+\./gm)) focal.add(panel);
+  const slanted = new Set(Array.from(prompt.matchAll(/^SLANTED FRAME (P\d+):/gm), ([,panel])=>panel));
+  const sourceBeats = new Map(Array.from(prompt.matchAll(/^Source beat (\d+) \(facts only, not a panel layout\):\r?\n([\s\S]*?)(?=^\[PAGE FRAME P\d+ \||^Source beat \d+ \(|(?![\s\S]))/gm),
+    ([,beat,source])=>[beat,source]));
+  const blur = new Set();
+  let prepared = prompt.replace(/^\[PAGE FRAME (P\d+) \|[^\r\n]*(?:\r?\n)[\s\S]*?^\[END PAGE FRAME \1\]/gm, (frame,panel)=>{
+    const fields = frame.match(/^(?:Inside this frame — )?Camera: ([^\r\n]*?); Style: [^\r\n]*?; Action: ([^\r\n]*)/m);
+    const sourceBeat = frame.match(/^rect=[^\r\n]*; source beat=(\d+); kind=anchor;/m)?.[1];
+    const blurIntent = [fields?.[2],fields?.[1],sourceBeats.get(sourceBeat)].map(readGeminiColorBlur).find(intent=>intent!==undefined);
+    if (blurIntent) blur.add(panel);
+    return frame.replace(/^(CROSSING EDGE: P\d+\.[a-z]+ -> P\d+\.[a-z]+\.) 指定部位そのものをこの共有辺へ配置。/m,
+      '$1 指定部位をこの共有辺から受け枠内へ。記述が競合してもページ上の越境方向はこの辺を優先し、身体の左右と演技はActionを保つ。')
+      .replace(/^FRAME MEDIUM P\d+ — ([A-Z_]+):[^\r\n]*/m,(line,medium)=>{
+        if (line.includes('LOCAL ACTORS ONLY; incoming foreground keeps')) {
+          line = line.replace(/ ALL ACTORS\.$/,'').replace(' Every visible actor in this frame:', ' Every local actor in this frame:');
+        }
+        if (medium!=='NORMAL' || !line.includes('通常カラーの墨は COLOR G-PEN を適用。')) return line;
+        const ink = focal.has(panel) ? '手前の輪郭は筆圧差を強く。袖口や膝裏など見える重なりを、小さく明瞭な楔形の黒ベタで締める。' : '';
+        const motion = blurIntent ? '指定の動く輪郭だけ短く流し、手・道具・接触側の墨は鮮明に。' : '';
+        return line.replace('通常カラーの墨は COLOR G-PEN を適用。',`通常カラーの墨は COLOR G-PEN を適用。${ink}${motion}`);
+      });
+  });
+  prepared = prepared.replace(/^Applies only to (P\d+(?:, P\d+)*): ((?:DIAGONAL FRAME: use a mildly slanted frame edge inside its allocated rectangle|MOTION TRAIL: use directional streaks and, only for a moving prop)[^\r\n]*)(\r?\n|$)/gm,
+    (_line,scope,direction,end)=>{
+      const overridden = direction.startsWith('DIAGONAL FRAME:') ? slanted : blur;
+      const keep = scope.split(', ').filter(panel=>!overridden.has(panel));
+      return keep.length ? `Applies only to ${keep.join(', ')}: ${direction}${end}` : '';
+    });
+  if (slanted.size) {
+    prepared = prepared.replace(/^ROW CHRONOLOGY: ([^\r\n]*)/m,'READING CHRONOLOGY: $1')
+      .replace(/^(PAGE PLAN layout=[^\r\n]*?)台詞・演技・主役の大きさを保つ自然な境界調整を許容。/m,
+        '$1指定の斜辺と共有辺を保持し、台詞や演技のための微調整もこの形の中で行う。');
+  }
+  const pagePlan = /^PAGE PLAN layout=[^\r\n]*/m;
+  return pagePlan.test(prepared)
+    ? prepared.replace(pagePlan,line=>`${line}\n${REFERENCED_COLOR_G_PEN}`)
+    : `${REFERENCED_COLOR_G_PEN}\n\n${prepared}`;
+}
+
+export function applyReferencedColorMangaInk(prompt,{gemini=false}={}) {
+  if (!prompt.includes(NORMAL_COLOR_G_PEN) || prompt.includes(REFERENCED_COLOR_G_PEN) || isMonochromePrompt(prompt)) return prompt;
+  const compact = prompt.replace(/^(?:FRAME MEDIUM P\d+ — NORMAL:|SHARED FRAME MEDIUM RECIPE NORMAL:|NORMAL PANEL RENDERING:|画風 NORMAL:)[^\r\n]*/gm,
+    line => line.replace(NORMAL_COLOR_G_PEN, '通常カラーの墨は COLOR G-PEN を適用。'));
+  if(compact===prompt)return prompt;
+  return gemini ? focusGeminiColorManga(compact) : focusOpenAIColorManga(compact);
+}
+
+const MONOCHROME_PRINT_FINISH = '墨と網点の最終仕上げ（非印字）: 明部は紙白で抜き、髪の裏側と服の重なり・接触影を黒で締める。背景の墨・網点は主役より一段軽くし、必要な奥行・手掛かりと指定の劇的な明暗は保つ。割当面ごとに一濃度の単層網。点径・間隔・角度を揃え輪郭で切り、点を離して紙白を見せる。点をつないだ縞・模様・重ね網は禁止。肌・素材の固有濃度、目口と手の細線、光源とコマの画風・演出は保つ。';
+
+export function applyMonochromeMangaPrintFinish(prompt) {
+  return isMonochromePrompt(prompt) && !prompt.includes(MONOCHROME_PRINT_FINISH)
+    ? `${prompt}\n\n${MONOCHROME_PRINT_FINISH}`
+    : prompt;
+}
 
 export const normalizeMangaColorMode = (value) => value === 'monochrome' ? 'monochrome' : 'color';
 
@@ -66,6 +144,7 @@ SCENE COLOR PRIORITY: keep story and verbatim text; source hues yield to assigne
 // 全体・Web短縮の両方で、白地と網点を置ける領域を同じ条件で固定する。
 const MONOCHROME_SCREEN_MASK = `SCREEN MASK: bounded; unassigned=white; no dots/grain. Never convert brightness to dots; area alone is not a defect.
 TONE PLACEMENT: lit light skin/light materials=paper white; middle shadows=screentone; deepest shadows=solid black. Never substitute flat-gray paint for screentone.`;
+const MONOCHROME_SCREEN_FINISH = '網点仕上げ: 雑誌原稿。単層網の点径・間隔・角度を揃え、輪郭で切る。点間は白。潰れ・にじみ・重ね網・モアレ・汚れ禁止。指定画風の墨線と網点を保持。';
 const MONOCHROME_PAPER = 'PAPER: unassigned areas match balloon white; no scan haze/fibers. Change style with ink construction, never a page-wide texture layer.';
 const MONOCHROME_INK_LIGHT_SOURCE = 'INK LIGHT SOURCE: glow/transparency/fog=white cutouts+black contours; no glow/screen veil. Preserve light direction/perspective/drama.';
 const MONOCHROME_NEUTRAL_INK = 'NEUTRAL INK: R=G=B everywhere; no tint, including fine lines/screens/reflections/highlights.';
@@ -97,7 +176,8 @@ ${MONOCHROME_SKIN_PAPER_BASE}
 CHEEK SCREEN: explicit blush/flush or canonical makeup only; small, else white; no default/peak or copied sheet blush.
 CANONICAL SKIN TONE MAP: light skin uses white-paper base, with bounded shadows. Dark/tanned face, neck, limbs, hands and palms share a uniform screen base; preserve reference-specific palm/sole differences, never invent them. Blush on screened skin uses expression lines, not extra screen density.
 ${MONOCHROME_SCREENED_SKIN_BASE}
-SCREENTONE: clean regular black marks on white paper; consistent bases across panels, separate bounded shadows. No stacked screens, moire or random dithering. Keep paper reserves, black masses and directional hatching distinct.
+SCREENTONE: consistent bases across panels, separate bounded shadows. Keep paper reserves, black masses and directional hatching distinct.
+${MONOCHROME_SCREEN_FINISH}
 FORBIDDEN: No broad grey base wash, grayscale gradients, soft airbrush, translucent washes, colored pixels, sepia, selective-color accents, colored light, bloom or tinted paper. Preserve natural crisp ink edges; never erase facial strokes to expose white paper.
 ${MONOCHROME_DEFOCUS}
 ${MONOCHROME_INK_LIGHT_SOURCE}
@@ -118,6 +198,7 @@ ${MONOCHROME_SKIN_PAPER_BASE}
 SCREENED SKIN BASE: dark/tanned=screen; keep base in light; shade=black/hatching. 小さい光点は可。広い白抜き・ベース漂流は禁止。画風の光効果より肌割当を優先。
 CHEEK SCREEN: 明示された赤面・化粧だけ小さく表す。既定の頬模様・見本の赤面の転写は禁止。
 SCREENTONE: consistent bases; bounded shadows; no grey wash/gradient/tint/moire; 全体膜禁止。
+${MONOCHROME_SCREEN_FINISH}
 ${MONOCHROME_SCREEN_MASK}
 PAPER: unassigned areas match balloon white; no scan haze/fibers. 画風=墨の構築、全体質感膜禁止。
 INK LIGHT SOURCE: white cutouts+black contours; no glow/screen veil. 光源・遠近・演出保持。
@@ -132,6 +213,7 @@ INK LIGHT / ACTING: full-body action amplitude; directional solid-black cast sha
 export const MONOCHROME_EDIT_MEDIUM = `[ MONOCHROME THREE-TONE MANUSCRIPT LOCK ]
 ${MONOCHROME_NATIVE_INKING_COMPACT}
 ${MONOCHROME_SCREEN_MASK}
+${MONOCHROME_SCREEN_FINISH}
 ${MONOCHROME_SKIN_PAPER_BASE}
 ${MONOCHROME_SCREENED_SKIN_BASE}
 ${MONOCHROME_NEUTRAL_INK}
@@ -219,4 +301,4 @@ export const MONOCHROME_EMOTION_STYLES = Object.freeze({
   GOLDEN_HOUR: 'Low-angle sunset translated into long solid-black cast shadows and sharp white rim highlights; nostalgic atmosphere via sparse regular screen dots and delicate ink lines.',
 });
 
-export const MONOCHROME_QA_RULE = 'MONOCHROME REVIEW: the approved manuscript uses white paper, black ink and purpose-assigned Japanese screentone. Canonical dark skin, assigned materials and light-driven bounded shadows may occupy broad areas. Screen coverage alone is not a defect. A page-wide base tint or unsupported atmosphere veil over reserved white planes is a monochrome_rendering defect. Judge semantic regions, not an exact pixel-value count; natural edge antialiasing is allowed. It is not desaturated painted art; hatching is ink linework. Do not restore reference colors or reject intentional tone mapping as character_reference. Compare identity by hairstyle, glasses, design and stable tone assignments; facial construction follows the panel style unless reference-style locked. Hair that is black or among the darkest in the reference uses substantial solid black with only narrow white highlight/shine cutouts; a grey or screened dark-hair base is a monochrome_rendering defect. Light skin uses white base. Check form and cast shadows on visible anatomy: erased light-driven planes that flatten volume into flat bodies need review. Diffuse light or intentional flat stylization alone is not a defect; ambiguous shade is unverified. Do not reject light-driven screen or solid-black shadows for having area; judge their boundary and direction, not a tiny-shadow quota. Report merged eyes/nose/mouth or lost facial strokes when they obscure expression; preserve intentional stylization and use unverified for resizing ambiguity. Compare lit light-skin interiors with nearby white balloon interiors, away from ink edges: a broad light-grey base is a defect even without visible dots. Do not confuse bounded cast shadows or canonical dark-skin bases with this defect; uncertain edge/resizing shades are unverified. Canonically dark/tanned skin retains its uniform screen base in light, with black/hatching for shadow. Small light-driven highlights and reference-specific palm/sole differences are allowed when the base identity remains clear. Report broad white islands, conspicuous patchiness, face/body mismatch or cross-panel base changes that alter the assigned skin tone. Do not regenerate for a tiny highlight or ambiguous screen marks; use unverified when necessary. Report monochrome_rendering for visible color, flat grey washes/gradients, variable-density or stacked screens, screened/grey lit light skin, repeated default cheek tone without explicit blush/flush/red-cheek Action or canonical makeup, light walls, ceilings or light fabric, and a background-wide screen veil. Separate bounded shadows, the allowed small localized cheek exception, and assigned material midtones from reserved white light planes. Glow and depth never justify a screen veil or warm/cool tint. This is visual review, not a file bit-depth verification; use unverified for ambiguous marks.';
+export const MONOCHROME_QA_RULE = 'MONOCHROME REVIEW: the approved manuscript uses white paper, black ink and purpose-assigned Japanese screentone. Canonical dark skin, assigned materials and light-driven bounded shadows may occupy broad areas. Screen coverage alone is not a defect. A page-wide base tint or unsupported atmosphere veil over reserved white planes is a monochrome_rendering defect. Judge semantic regions, not an exact pixel-value count; natural edge antialiasing is allowed. It is not desaturated painted art; hatching is ink linework. Do not restore reference colors or reject intentional tone mapping as character_reference. Compare identity by hairstyle, glasses, design and stable tone assignments; facial construction follows the panel style unless reference-style locked. Hair that is black or among the darkest in the reference uses substantial solid black with only narrow white highlight/shine cutouts; a grey or screened dark-hair base is a monochrome_rendering defect. Light skin uses white base. Check form and cast shadows on visible anatomy: erased light-driven planes that flatten volume into flat bodies need review. Diffuse light or intentional flat stylization alone is not a defect; ambiguous shade is unverified. Do not reject light-driven screen or solid-black shadows for having area; judge their boundary and direction, not a tiny-shadow quota. Report merged eyes/nose/mouth or lost facial strokes when they obscure expression; preserve intentional stylization and use unverified for resizing ambiguity. Compare lit light-skin interiors with nearby white balloon interiors, away from ink edges: a broad light-grey base is a defect even without visible dots. Do not confuse bounded cast shadows or canonical dark-skin bases with this defect; uncertain edge/resizing shades are unverified. Canonically dark/tanned skin retains its uniform screen base in light, with black/hatching for shadow. Small light-driven highlights and reference-specific palm/sole differences are allowed when the base identity remains clear. Report broad white islands, conspicuous patchiness, face/body mismatch or cross-panel base changes that alter the assigned skin tone. Check tone at native scale inside each assigned mask. Report visibly clumped or doubled dots, moire or stray grain that materially obscures a form or white margin. Preserve the intentional marks of special panel media. Do not regenerate for a tiny highlight or ambiguous screen marks; use unverified for resized or unclear dot patterns. Report monochrome_rendering for visible color, flat grey washes/gradients, variable-density or stacked screens, screened/grey lit light skin, repeated default cheek tone without explicit blush/flush/red-cheek Action or canonical makeup, light walls, ceilings or light fabric, and a background-wide screen veil. Separate bounded shadows, the allowed small localized cheek exception, and assigned material midtones from reserved white light planes. Glow and depth never justify a screen veil or warm/cool tint. This is visual review, not a file bit-depth verification; use unverified for ambiguous marks.';

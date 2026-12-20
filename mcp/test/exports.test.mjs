@@ -125,7 +125,8 @@ test('saved page metadata verifies after a portable copy, including legacy journ
  const {store,project,downloadsDirectory}=await fixture(), root=path.dirname(downloadsDirectory), page=project.pages[0];
  t.after(()=>fs.rm(root,{recursive:true,force:true}));
  const asset=project.assetBindings.sheet.asset;
- const metadata={scenario:'Approved scene',inputImages:[{role:'character_reference',dataUrl:asset}]};
+ const stage=await store.assets.putDataUrl('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==');
+ const metadata={scenario:'Approved scene',inputImages:[{role:'character_reference',dataUrl:asset},{role:'background_3d_reference',dataUrl:stage}]};
  const first=await exportCompletedPage(store,project,page,{dataUrl:png,metadata},{downloadsDirectory,attemptId:'original',now});
  const second=await exportCompletedPage(store,project,page,{dataUrl:png,metadata},{downloadsDirectory,attemptId:'latest',now});
  const sourceManifest=await fs.readFile(second.manifestPath);
@@ -135,6 +136,15 @@ test('saved page metadata verifies after a portable copy, including legacy journ
  assert.match(portableReference.relativePath,/^資料\//);
  assert.equal(portableReference.role,'character_sheet');
  assert.equal(portableReference.sha256,asset.sha256);
+ const portableStage=manifest.productionHistory.pages[0].metadata.inputImages[1];
+ assert.equal(portableStage.role,'background_3d_reference');
+ assert.equal(portableStage.dataUrl,undefined);
+ assert.equal(portableStage.imageFingerprint.sha256,stage.sha256);
+ assert.equal(portableStage.storage,'private_workspace_only');
+ assert.equal((await fs.readdir(path.join(second.directory,'資料'))).length,1);
+ page.snapshot={accepted:true,generatedImage:asset,generationHistory:[{selected:true,img:asset,metadataContext:metadata}]};
+ const migration=await reexportAcceptedPages(store,project,{sourceDirectory:second.directory,downloadsDirectory});
+ assert.equal(migration.pages[0].imageSha256,asset.sha256);
 
  for (const legacy of [true,false]) {
   const copiedDownloads=path.join(root,legacy?'legacy-downloads':'new-downloads');
@@ -154,7 +164,7 @@ test('saved page metadata verifies after a portable copy, including legacy journ
   for(const attempt of ['original','latest']){
    const result=await read(attempt);
    assert.equal(result.image.sha256,second.image.sha256);
-   assert.deepEqual(result.metadata,metadata);
+   assert.deepEqual(result.metadata,{...metadata,inputImages:[metadata.inputImages[0],portableStage]});
   }
 
   const copiedJson=path.join(copiedBook,path.basename(second.jsonPath));
@@ -166,6 +176,7 @@ test('saved page metadata verifies after a portable copy, including legacy journ
    json=>{json.metadata.inputImages[0].dataUrl.provenance={verification:'fabricated'};},
    json=>{json.metadata.inputImages[0].dataUrl.sha256='0'.repeat(64);},
    json=>{json.metadata.inputImages[0].dataUrl=portableReference;},
+   json=>{json.metadata.inputImages[1].imageFingerprint.sha256='0'.repeat(64);},
   ]){
    const changed=JSON.parse(original);tamper(changed);await fs.writeFile(copiedJson,JSON.stringify(changed));
    await assert.rejects(read('latest'),{code:'EXPORTED_PAGE_CHANGED'});

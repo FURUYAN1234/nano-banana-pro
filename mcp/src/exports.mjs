@@ -6,12 +6,15 @@ import {randomUUID,createHash} from 'node:crypto';
 import {assertNoSecrets,assertSafeIdentifier,MangaControlError} from '../../src/lib/mcp/contract.js';
 import {generationMetadataHash} from './store.mjs';
 import {buildGeneratedImageMetadata,embedGeneratedImageMetadata,extractGeneratedImageMetadata} from '../../src/lib/generated-image-metadata.js';
+import {isPrintHalftonePng} from '../../src/lib/save-print-halftone.js';
+import {describePreviz,matchesPreviz,preparePreviz,previzDirectory,readVerifiedPreviz} from './previz-files.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex'),queues=new Map();
 const fail=(c,m)=>new MangaControlError(c,m);
+const privateReferenceRoles=new Set(['repair_source','original','background_3d_reference']);
 const safeName=(v,max=48)=>Array.from(String(v??'').normalize('NFC').replace(/[<>:"/\\|?*\x00-\x1f\x7f]/g,'_').replace(/\s+/g,' ').trim().replace(/[. ]+$/g,'')).slice(0,max).join('')||'名称未設定';
 function timestamp(v){const d=new Date(v);if(!Number.isFinite(d.getTime()))throw fail('INVALID_EXPORT_DATE','Export requires a valid timestamp.');const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;}
 const title=p=>safeName(p.plan?.outline?.title||p.name||'漫画');
-function deliverableMetadata(v){if(Array.isArray(v))return v.map(deliverableMetadata);if(v&&typeof v==='object'){if(['repair_source','original'].includes(v.role)&&v.storage!=='private_workspace_only'){const image=v.dataUrl||v.image||v.image_url;const fingerprint=image?.__mangaAsset?{assetId:image.id,sha256:image.sha256,mimeType:image.mimeType,width:image.width,height:image.height}:{available:false};return {...Object.fromEntries(Object.entries(v).filter(([k])=>!['dataUrl','image','image_url'].includes(k)).map(([k,c])=>[k,deliverableMetadata(c)])),imageFingerprint:fingerprint,storage:'private_workspace_only'};}return Object.fromEntries(Object.entries(v).map(([k,c])=>[k,deliverableMetadata(c)]));}return v;}
+function deliverableMetadata(v){if(Array.isArray(v))return v.map(deliverableMetadata);if(v&&typeof v==='object'){if(privateReferenceRoles.has(v.role)){const image=v.dataUrl||v.image||v.image_url;const fingerprint=image?.__mangaAsset?{assetId:image.id,sha256:image.sha256,mimeType:image.mimeType,width:image.width,height:image.height}:v.imageFingerprint??{available:false};return {...Object.fromEntries(Object.entries(v).filter(([k])=>!['dataUrl','image','image_url','previz'].includes(k)).map(([k,c])=>[k,deliverableMetadata(c)])),imageFingerprint:fingerprint,storage:'private_workspace_only'};}return Object.fromEntries(Object.entries(v).map(([k,c])=>[k,deliverableMetadata(c)]));}return v;}
 function restoreExportState(state,manifest){for(const e of manifest.productionHistory?.pages||[])if(e.pageId&&e.attemptId&&e.pngName&&e.jsonName)state.pages[`${e.pageId}:${e.attemptId}`]={...e,status:'committed'};function visit(v){if(v?.__mangaAsset===true&&/^[a-f0-9]{64}$/.test(v.id)&&v.relativePath?.startsWith('資料/')){const name=v.relativePath.slice(3);if(path.basename(name)===name)state.assets[v.id]={name,sha256:v.sha256,role:v.role||'input_reference',provenance:v.provenance||{source:'unknown',license:'unknown',verification:'unverified'}};}else if(v&&typeof v==='object')for(const c of Object.values(v))visit(c);}visit(manifest.project);}
 function pageLabel(p,page){const n=p.pages.filter(x=>x.kind!=='illustration').sort((a,b)=>a.index-b.index).findIndex(x=>x.id===page.id)+1;return page.kind==='illustration'?'表紙':`${String(n||page.index).padStart(3,'0')}ページ`;}
 async function exists(f){try{await fs.lstat(f);return true;}catch(e){if(e.code==='ENOENT')return false;throw e;}}
@@ -20,6 +23,28 @@ async function durableWrite(f,b){const h=await fs.open(f,'wx',0o600);try{await h
 async function atomicJson(store,f,v){assertNoSecrets(v);await store.rejectLinkedFile(f);const tmp=`${f}.${randomUUID()}.tmp`;await durableWrite(tmp,JSON.stringify(v,null,2)+'\n');await rename(tmp,f);}
 async function directory(store,parent,name){const p=path.join(parent,name);if(path.dirname(p)!==parent)throw fail('PATH_REJECTED','Export directory escapes its parent.');await store.rejectLinkedFile(p);await fs.mkdir(p,{recursive:true});return fs.realpath(p);}
 async function stagingDirectory(store,book){const p=await directory(store,book,'.保存準備');if(process.platform==='win32'){const command=`$p='${p.replaceAll("'","''")}'; $i=Get-Item -LiteralPath $p -Force; $i.Attributes=$i.Attributes -bor [IO.FileAttributes]::Hidden`;await promisify(execFile)('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(command,'utf16le').toString('base64')],{windowsHide:true});}return p;}
+async function retainPreviz(ctx,files){
+ await ctx.store.assets.putDataUrl('data:image/png;base64,'+files.png.toString('base64'));
+ const jsonSha256=sha(files.json),dir=await ctx.store.safeDirectory(path.join(ctx.privateDir,'previz'));
+ const file=path.join(dir,jsonSha256+'.json');
+ await ctx.store.rejectLinkedFile(file);
+ if(!await exists(file)){
+  const temp=file+'.'+randomUUID()+'.tmp';
+  try{await durableWrite(temp,files.json);await rename(temp,file);}finally{await fs.rm(temp,{force:true});}
+ }
+ if(sha(await fs.readFile(file))!==jsonSha256)throw fail('EXPORTED_PREVIZ_CHANGED','The retained 3D camera JSON has changed.');
+}
+async function readRetainedPreviz(store,projectId,previz){
+ if(!previz)return null;
+ assertSafeIdentifier(projectId);
+ if(!/^[a-f0-9]{64}$/.test(previz.jsonSha256))throw fail('EXPORTED_PREVIZ_CHANGED','The retained 3D camera JSON identifier is invalid.');
+ const dir=await store.safeDirectory(path.join(store.root,'exports',projectId,'previz')),file=path.join(dir,previz.jsonSha256+'.json');
+ await store.rejectLinkedFile(file);
+ const asset=await store.assets.reference(previz.pngSha256);
+ const [png,json]=await Promise.all([store.assets.readBytes(asset),fs.readFile(file)]);
+ if(sha(json)!==previz.jsonSha256)throw fail('EXPORTED_PREVIZ_CHANGED','The retained 3D camera JSON has changed.');
+ return {png,json};
+}
 export async function resolveDownloadsDirectory(){
  if(process.env.NODE_TEST_CONTEXT||process.env.MANGA_MCP_TEST_ROOT)throw fail('DOWNLOADS_NOT_CONFIGURED','Tests must configure an explicit isolated Downloads directory.');
  if(process.platform!=='win32')throw fail('DOWNLOADS_NOT_CONFIGURED','Configure an explicit export directory on this platform.');
@@ -89,7 +114,7 @@ function assetLabel(project,binding={},slotId){const spec=project.assetSpecs?.fi
 function referenceBinding(ctx,asset,context={}){
  if(!ctx.referenceHints){
   ctx.referenceHints=new Map();
-  const visit=(v,parent={})=>{if(v?.__mangaAsset===true){if(['previous_page_continuity','style_reference','medium_reference'].includes(parent.role)&&!ctx.referenceHints.has(v.id))ctx.referenceHints.set(v.id,parent);return;}if(v&&typeof v==='object'&&!['repair_source','original'].includes(v.role))for(const child of Object.values(v))visit(child,v);};
+  const visit=(v,parent={})=>{if(v?.__mangaAsset===true){if(['previous_page_continuity','style_reference','medium_reference'].includes(parent.role)&&!ctx.referenceHints.has(v.id))ctx.referenceHints.set(v.id,parent);return;}if(v&&typeof v==='object'&&!privateReferenceRoles.has(v.role))for(const child of Object.values(v))visit(child,v);};
   visit(ctx.project);for(const page of Object.values(ctx.state.pages))visit(page.metadata);
  }
  const usage=['previous_page_continuity','style_reference','medium_reference'].includes(context.role)?context:ctx.referenceHints.get(asset.id);
@@ -228,13 +253,20 @@ async function writeManifest(ctx){
  const superseded=await preparePageHistory(ctx,completed);
  for(const entry of superseded)entry.archived=true;
  const pageImages=new Map(completed.map(p=>[p.image.id,{...p.image,relativePath:pairPath(p,p.pngName)}]));
- async function portable(v,context={}){if(v?.__mangaAsset===true)return refs.get(v.id)||pageImages.get(v.id)||portableAsset(ctx,v,referenceBinding(ctx,v,context));if(v&&['repair_source','original'].includes(v.role)&&v.storage!=='private_workspace_only')return deliverableMetadata(v);if(Array.isArray(v))return Promise.all(v.map(item=>portable(item,context)));if(v&&typeof v==='object'){const o={};for(const [k,c] of Object.entries(v)){if(['requests','generationHistory','originalImage','diagnostics','assembly'].includes(k))continue;o[k]=await portable(c,v);}return o;}return v;}
- const sourceProject={...ctx.project,pages:ctx.project.pages.map(page=>{const owner=page.snapshot?.bookPageContext;return owner&&(owner.projectId!==ctx.project.id||owner.pageId!==page.id)?{...page,snapshot:null,snapshotOmission:{reason:'foreign_application_context'}}:page;})};
+ async function portable(v,context={}){if(v?.__mangaAsset===true)return refs.get(v.id)||pageImages.get(v.id)||portableAsset(ctx,v,referenceBinding(ctx,v,context));if(v&&privateReferenceRoles.has(v.role))return deliverableMetadata(v);if(Array.isArray(v))return Promise.all(v.map(item=>portable(item,context)));if(v&&typeof v==='object'){const o={};for(const [k,c] of Object.entries(v)){if(['requests','generationHistory','originalImage','diagnostics','assembly'].includes(k))continue;o[k]=await portable(c,v);}return o;}return v;}
+ const sourceProject={...ctx.project,pages:ctx.project.pages.map(page=>{
+  const owner=page.snapshot?.bookPageContext;
+  if(owner&&(owner.projectId!==ctx.project.id||owner.pageId!==page.id))return {...page,snapshot:null,snapshotOmission:{reason:'foreign_application_context'}};
+  const exported=completed.find(entry=>entry.attemptId===page.export?.attemptId&&entry.pageId===page.id);
+  return exported?.sourceImage?.sha256===page.snapshot?.generatedImage?.sha256&&exported?.sourceImage
+    ? {...page,snapshot:{...page.snapshot,generatedImage:exported.image}}
+    : page;
+ })};
  const project=await portable(sourceProject);
  project.materialProjects=Object.values(ctx.state.materialProjects||{});
  for(const page of project.pages){const e=completed.filter(p=>p.pageId===page.id).at(-1);if(e){page.export={relativeDirectory:'.',pngRelativePath:e.pngName,jsonRelativePath:e.jsonName,imageSha256:e.image.sha256,attemptId:e.attemptId,jobId:e.jobId};page.snapshot={...page.snapshot,generatedImage:{...e.image,relativePath:e.pngName},accepted:page.snapshot?.accepted??true};}}
  const app=JSON.parse(await fs.readFile(new URL('../../package.json',import.meta.url),'utf8'));
- const manifestPath=path.join(ctx.book,'作品全体.json'),record={format:2,project,productionHistory:{recordPurpose:'Production/restart evidence, not certification of rights or publisher acceptance.',exporterAppVersion:app.version,createdAt:ctx.project.createdAt,updatedAt:ctx.project.updatedAt,approval:ctx.project.approval??null,approvalResponse:ctx.project.approvalResponse??null,userEditRevision:ctx.project.userEditRevision??0,priorEditDetails:'Only recorded facts are included; unrecorded past edits are unavailable.',pages:await portable(completed.map(({status:_status,...p})=>p))}};await atomicJson(ctx.store,manifestPath,record);await finishPageHistory(ctx,superseded);return {directory:ctx.book,manifestPath};
+ const manifestPath=path.join(ctx.book,'作品全体.json'),record={format:2,project,productionHistory:{recordPurpose:'Production/restart evidence, not certification of rights or publisher acceptance.',exporterAppVersion:app.version,createdAt:ctx.project.createdAt,updatedAt:ctx.project.updatedAt,approval:ctx.project.approval??null,approvalResponse:ctx.project.approvalResponse??null,userEditRevision:ctx.project.userEditRevision??0,priorEditDetails:'Only recorded facts are included; unrecorded past edits are unavailable.',pages:await portable(completed.map(({status:_status,sourceImage:_sourceImage,...p})=>p))}};await atomicJson(ctx.store,manifestPath,record);await finishPageHistory(ctx,superseded);return {directory:ctx.book,manifestPath};
 }
 export async function writeProjectManifest(store,project,options={}){if(!Object.keys(project.assetBindings||{}).length&&!project.pages.some(p=>p.snapshot?.generatedImage||Object.values(p.assetOverrides||{}).some(Boolean)))return {skipped:true,reason:'NO_GENERATED_OR_IMPORTED_OUTPUT'};return withBook(store,project,options,writeManifest);}
 
@@ -291,32 +323,71 @@ export async function readSavedPageVersion(store,project,pageId,attemptId,option
   const url='data:image/png;base64,'+bytes.toString('base64');
   const image=await store.assets.putDataUrl(url);
   const info=await extractGeneratedImageMetadata(url);
-  return {image,metadata:receipt.metadata,generatedAt:info?.generated_at||receipt.exportedAt,modelId:info?.ai?.model_id||'unknown'};
+  if(entry.sourceImage)await store.assets.readBytes(entry.sourceImage);
+  return {image,...(entry.sourceImage?{sourceImage:entry.sourceImage}:{}),...(entry.previz?{previz:entry.previz}:{}),metadata:receipt.metadata,generatedAt:info?.generated_at||receipt.exportedAt,modelId:info?.ai?.model_id||'unknown'};
  });
 }
-async function verifyPair(ctx,e){for(const name of [e.pngName,e.jsonName]){if(path.basename(name)!==name)throw fail('EXPORT_STATE_INVALID','Unsafe page file name.');await ctx.store.rejectLinkedFile(path.join(ctx.book,pairPath(e,name)));}const j=JSON.parse(await fs.readFile(path.join(ctx.book,pairPath(e,e.jsonName)),'utf8')),bytes=await fs.readFile(path.join(ctx.book,pairPath(e,e.pngName)));if(j.projectId!==ctx.project.id||j.pageId!==e.pageId||j.attemptId!==e.attemptId||j.image.relativePath!==e.pngName||j.image.sha256!==e.image.sha256||sha(bytes)!==e.image.sha256)throw fail('EXPORTED_PAGE_CHANGED','Committed page image/JSON changed.');return j;}
-function result(ctx,e,recovered=false){return {directory:ctx.book,relativeDirectory:'.',pngRelativePath:pairPath(e,e.pngName),jsonRelativePath:pairPath(e,e.jsonName),pngPath:path.join(ctx.book,pairPath(e,e.pngName)),jsonPath:path.join(ctx.book,pairPath(e,e.jsonName)),manifestPath:path.join(ctx.book,'作品全体.json'),image:e.image,recovered};}
-export async function exportCompletedPage(store,project,page,{dataUrl,metadata},options={}){
- assertNoSecrets(metadata);metadata=deliverableMetadata(metadata);const attemptId=options.attemptId||randomUUID();if(!/^[A-Za-z0-9_-]{1,128}$/.test(attemptId))throw fail('INVALID_ATTEMPT','Export requires a bounded attempt identifier.');const image=await store.assets.putDataUrl(dataUrl);if(image.mimeType!=='image/png')throw fail('PNG_REQUIRED','Use the normal PNG metadata saver before export.');
+async function verifyPair(ctx,e){for(const name of [e.pngName,e.jsonName]){if(path.basename(name)!==name)throw fail('EXPORT_STATE_INVALID','Unsafe page file name.');await ctx.store.rejectLinkedFile(path.join(ctx.book,pairPath(e,name)));}const j=JSON.parse(await fs.readFile(path.join(ctx.book,pairPath(e,e.jsonName)),'utf8')),bytes=await fs.readFile(path.join(ctx.book,pairPath(e,e.pngName)));if(j.projectId!==ctx.project.id||j.pageId!==e.pageId||j.attemptId!==e.attemptId||j.image.relativePath!==e.pngName||j.image.sha256!==e.image.sha256||sha(bytes)!==e.image.sha256)throw fail('EXPORTED_PAGE_CHANGED','Committed page image/JSON changed.');
+ if(!matchesPreviz(j.previz,e.previz))throw fail('EXPORTED_PREVIZ_CHANGED','The 3D background reference receipt differs from the export journal.');
+ await readVerifiedPreviz(ctx.store,ctx.book,e.pngName,e.previz);
+ return j;
+}
+function result(ctx,e,recovered=false){return {directory:ctx.book,relativeDirectory:'.',pngRelativePath:pairPath(e,e.pngName),jsonRelativePath:pairPath(e,e.jsonName),pngPath:path.join(ctx.book,pairPath(e,e.pngName)),jsonPath:path.join(ctx.book,pairPath(e,e.jsonName)),manifestPath:path.join(ctx.book,'作品全体.json'),image:e.image,...(e.sourceImage?{printHalftone:true}:{}),...(e.previz?{previz:e.previz}:{}),recovered};}
+export async function exportCompletedPage(store,project,page,{dataUrl,metadata,sourceImage},options={}){
+ assertNoSecrets(metadata);const submittedPreviz=await preparePreviz(store,metadata?.inputImages)??await preparePreviz(store,options.priorPrevizInputs);
+ if(submittedPreviz&&options.verifiedPrevizFiles&&(!submittedPreviz.png.equals(options.verifiedPrevizFiles.png)||!submittedPreviz.json.equals(options.verifiedPrevizFiles.json))) {
+  throw fail('EXPORTED_PREVIZ_CHANGED','The copied 3D background reference differs from the submitted attachment.');
+ }
+ metadata=deliverableMetadata(metadata);const attemptId=options.attemptId||randomUUID();if(!/^[A-Za-z0-9_-]{1,128}$/.test(attemptId))throw fail('INVALID_ATTEMPT','Export requires a bounded attempt identifier.');const image=await store.assets.putDataUrl(dataUrl);if(image.mimeType!=='image/png')throw fail('PNG_REQUIRED','Use the normal PNG metadata saver before export.');
  return withBook(store,project,options,async ctx=>{
-  const key=`${page.id}:${attemptId}`;let e=ctx.state.pages[key];if(e&&e.image.sha256!==image.sha256)throw fail('EXPORTED_PAGE_CHANGED','The completed attempt image changed.');if(e?.status==='committed'){await verifyPair(ctx,e);if(!options.deferManifest)await writeManifest(ctx);return result(ctx,e,true);}
+  const retainedAttempt=options.restorePrevizAttemptId&&ctx.state.pages[`${page.id}:${options.restorePrevizAttemptId}`];
+  let previz=submittedPreviz??options.verifiedPrevizFiles;
+  if(!previz&&retainedAttempt?.previz) {
+   if(retainedAttempt.status!=='committed'||retainedAttempt.awaitingAdoption)throw fail('PAGE_VERSION_NOT_FOUND','This page has no accepted version with that ID.');
+   previz=await readVerifiedPreviz(store,ctx.book,retainedAttempt.pngName,retainedAttempt.previz);
+  }
+  const key=`${page.id}:${attemptId}`;let e=ctx.state.pages[key];
+  if(e&&(e.image.sha256!==image.sha256||e.sourceImage?.sha256!==sourceImage?.sha256))throw fail('EXPORTED_PAGE_CHANGED','The completed attempt image changed.');
+  if(e&&!matchesPreviz(e.previz,previz&&describePreviz(e.pngName,previz)))throw fail('EXPORTED_PREVIZ_CHANGED','The completed attempt 3D background reference changed.');
+  if(e?.status==='committed'){await verifyPair(ctx,e);if(!options.deferManifest)await writeManifest(ctx);return result(ctx,e,true);}
+  if(previz)await retainPreviz(ctx,previz);
   const refs=await bindAssets(ctx);async function gather(v,context={}){if(v?.__mangaAsset===true){if(!refs.has(v.id)){const previous=Object.values(ctx.state.pages).find(p=>p.status==='committed'&&p.image.id===v.id);if(previous){await verifyPair(ctx,previous);refs.set(v.id,{...v,relativePath:pairPath(previous,previous.pngName),role:'previous_page_continuity',provenance:{source:'completed_page',sourcePageId:previous.pageId}});}else refs.set(v.id,await portableAsset(ctx,v,{role:context.role||'input_reference',...referenceBinding(ctx,v,context)}));}}else if(v&&typeof v==='object')for(const c of Object.values(v))await gather(c,v);}await gather(metadata);const assets=[...refs.values()].map(r=>({assetId:r.id,sha256:r.sha256,relativePath:r.relativePath,role:r.role,provenance:r.provenance}));
-  if(!e){const now=options.now||new Date(),base=`${title(project)}_${pageLabel(project,page)}_${timestamp(now)}`;for(let i=1;;i++){const stem=base+(i===1?'':`_${String(i).padStart(2,'0')}`),pngName=stem+'.png',jsonName=stem+'.json';if(Object.values(ctx.state.pages).some(p=>p.pngName===pngName)||await exists(path.join(ctx.book,pngName))||await exists(path.join(ctx.book,jsonName)))continue;e={pageId:page.id,pageIndex:page.index,attemptId,jobId:options.jobId,pngName,jsonName,image,exportedAt:new Date(now).toISOString(),status:'pending',...(options.requireAdoption?{awaitingAdoption:true}:{}),metadata,metadataHash:generationMetadataHash(metadata)};ctx.state.pages[key]=e;await ctx.save();break;}}
-  const staging=await stagingDirectory(store,ctx.book),stage=await directory(store,staging,sha(key).slice(0,24)),json={format:2,projectId:project.id,pageId:page.id,pageIndex:page.index,attemptId,jobId:e.jobId,exportedAt:e.exportedAt,planRevision:project.plan?.revision,approvedPlanHash:project.approval?.hash,image:{sha256:image.sha256,relativePath:e.pngName,width:image.width,height:image.height},assets,metadata};assertNoSecrets(json);
+  const previzFolder=previz&&await directory(store,ctx.book,previzDirectory);
+  if(!e){const now=options.now||new Date(),base=`${title(project)}_${pageLabel(project,page)}_${timestamp(now)}`;for(let i=1;;i++){
+   const stem=base+(i===1?'':`_${String(i).padStart(2,'0')}`),pngName=stem+'.png',jsonName=stem+'.json';
+   if(Object.values(ctx.state.pages).some(p=>p.pngName===pngName)||await exists(path.join(ctx.book,pngName))||await exists(path.join(ctx.book,jsonName))
+      ||previzFolder&&(await exists(path.join(previzFolder,pngName))||await exists(path.join(previzFolder,jsonName))))continue;
+   e={pageId:page.id,pageIndex:page.index,attemptId,jobId:options.jobId,pngName,jsonName,image,...(sourceImage?{sourceImage}:{}),
+    ...(previz?{previz:describePreviz(pngName,previz)}:{}),exportedAt:new Date(now).toISOString(),status:'pending',
+    ...(options.requireAdoption?{awaitingAdoption:true}:{}),metadata,metadataHash:generationMetadataHash(metadata)};ctx.state.pages[key]=e;await ctx.save();break;
+  }}
+  const staging=await stagingDirectory(store,ctx.book),stage=await directory(store,staging,sha(key).slice(0,24)),json={format:2,projectId:project.id,pageId:page.id,pageIndex:page.index,attemptId,jobId:e.jobId,exportedAt:e.exportedAt,planRevision:project.plan?.revision,approvedPlanHash:project.approval?.hash,image:{sha256:image.sha256,relativePath:e.pngName,width:image.width,height:image.height},...(e.previz?{previz:e.previz}:{}),assets,metadata};assertNoSecrets(json);
   const moved=[];
   try{
-   for(const [name,bytes] of [[e.pngName,Buffer.from(dataUrl.split(',')[1],'base64')],[e.jsonName,Buffer.from(JSON.stringify(json,null,2)+'\n')]]){const f=path.join(stage,name),target=path.join(ctx.book,name);await store.rejectLinkedFile(f);await store.rejectLinkedFile(target);if(await exists(target)){if(!(await fs.readFile(target)).equals(bytes))throw fail('EXPORT_PENDING_CHANGED','Partially committed file does not match retained data.');continue;}if(!await exists(f))await durableWrite(f,bytes);else if(!(await fs.readFile(f)).equals(bytes))throw fail('EXPORT_PENDING_CHANGED','Pending pair does not match retained data.');}
-   for(const name of [e.pngName,e.jsonName]){const target=path.join(ctx.book,name);await store.rejectLinkedFile(target);if(!await exists(target)){await rename(path.join(stage,name),target);moved.push(name);}}
+   const files=[
+    [e.pngName,path.join(ctx.book,e.pngName),Buffer.from(dataUrl.split(',')[1],'base64')],
+    [e.jsonName,path.join(ctx.book,e.jsonName),Buffer.from(JSON.stringify(json,null,2)+'\n')],
+   ];
+   if(previz)files.push(['previz.png',path.join(previzFolder,e.pngName),previz.png],['previz.json',path.join(previzFolder,e.jsonName),previz.json]);
+   for(const [name,target,bytes] of files){const f=path.join(stage,name);await store.rejectLinkedFile(f);await store.rejectLinkedFile(target);if(await exists(target)){if(!(await fs.readFile(target)).equals(bytes))throw fail('EXPORT_PENDING_CHANGED','Partially committed file does not match retained data.');continue;}if(!await exists(f))await durableWrite(f,bytes);else if(!(await fs.readFile(f)).equals(bytes))throw fail('EXPORT_PENDING_CHANGED','Pending pair does not match retained data.');}
+   for(const [name,target] of files){await store.rejectLinkedFile(target);if(!await exists(target)){const from=path.join(stage,name);await rename(from,target);moved.push([target,from]);}}
    await verifyPair(ctx,e);e.status='committed';await ctx.save();if(!options.deferManifest)await writeManifest(ctx);
-  }catch(error){if(e.status!=='committed')for(const name of moved.reverse())await rename(path.join(ctx.book,name),path.join(stage,name)).catch(()=>{});throw error;}finally{if(e.status==='committed'){await fs.rmdir(stage).catch(()=>{});await fs.rmdir(staging).catch(()=>{});}}
+  }catch(error){if(e.status!=='committed')for(const [target,from] of moved.reverse())await rename(target,from).catch(()=>{});throw error;}finally{if(e.status==='committed'){await fs.rmdir(stage).catch(()=>{});await fs.rmdir(staging).catch(()=>{});}}
   return result(ctx,e);
  });
 }
 // Inspect first; migration only copies verified pairs and never removes originals.
 export async function migrateLegacyExports(store,project,{sourceDirectory,downloadsDirectory,dryRun=true}={}){
  if(!sourceDirectory||!path.isAbsolute(sourceDirectory))throw fail('MIGRATION_SOURCE_REQUIRED','Supply the explicit legacy book directory.');await store.rejectLinkedFile(sourceDirectory);const source=await fs.realpath(sourceDirectory),pairs=[];
- async function walk(dir){for(const item of await fs.readdir(dir,{withFileTypes:true})){const f=path.join(dir,item.name);if(item.isSymbolicLink())throw fail('PATH_REJECTED','Migration refuses linked files.');if(item.isDirectory())await walk(f);else if(item.name.endsWith('.json')&&item.name!=='project-manifest.json'){const j=JSON.parse(await fs.readFile(f,'utf8'));if(j.projectId!==project.id||!j.image?.relativePath)continue;const pngPath=path.resolve(dir,j.image.relativePath);if(!pngPath.startsWith(source+path.sep))throw fail('PATH_REJECTED','Legacy image escapes its book.');await store.rejectLinkedFile(pngPath);const realPng=await fs.realpath(pngPath);if(!realPng.startsWith(source+path.sep))throw fail('PATH_REJECTED','Legacy image link escapes its book.');const bytes=await fs.readFile(realPng);if(sha(bytes)!==j.image.sha256)throw fail('EXPORTED_PAGE_CHANGED','Legacy image hash differs.');pairs.push({jsonPath:f,pngPath,pageId:j.pageId,attemptId:j.attemptId,exportedAt:j.exportedAt||(await fs.stat(f)).mtime.toISOString(),metadata:j.metadata,sha256:j.image.sha256});}}}
- await walk(source);pairs.sort((a,b)=>a.exportedAt.localeCompare(b.exportedAt));if(dryRun)return {dryRun:true,sourceDirectory:source,pairs};const results=[];for(const p of pairs){const page=project.pages.find(x=>x.id===p.pageId);if(!page)throw fail('PAGE_NOT_FOUND','Legacy page does not belong to project.');results.push(await exportCompletedPage(store,project,page,{dataUrl:'data:image/png;base64,'+(await fs.readFile(p.pngPath)).toString('base64'),metadata:p.metadata},{downloadsDirectory,attemptId:p.attemptId,now:p.exportedAt,deferManifest:true}));}const manifest=results.length?await writeProjectManifest(store,project,{downloadsDirectory}):{};return {dryRun:false,sourceDirectory:source,results,...manifest,originalsPreserved:true};
+ async function walk(dir){for(const item of await fs.readdir(dir,{withFileTypes:true})){const f=path.join(dir,item.name);if(item.isSymbolicLink())throw fail('PATH_REJECTED','Migration refuses linked files.');if(item.isDirectory()){if(item.name!==previzDirectory)await walk(f);}else if(item.name.endsWith('.json')&&item.name!=='project-manifest.json'){const j=JSON.parse(await fs.readFile(f,'utf8'));if(j.projectId!==project.id||!j.image?.relativePath)continue;const pngPath=path.resolve(dir,j.image.relativePath);if(!pngPath.startsWith(source+path.sep))throw fail('PATH_REJECTED','Legacy image escapes its book.');await store.rejectLinkedFile(pngPath);const realPng=await fs.realpath(pngPath);if(!realPng.startsWith(source+path.sep))throw fail('PATH_REJECTED','Legacy image link escapes its book.');const bytes=await fs.readFile(realPng);if(sha(bytes)!==j.image.sha256)throw fail('EXPORTED_PAGE_CHANGED','Legacy image hash differs.');
+  await readVerifiedPreviz(store,source,path.basename(realPng),j.previz);
+  pairs.push({jsonPath:f,pngPath,pageId:j.pageId,attemptId:j.attemptId,exportedAt:j.exportedAt||(await fs.stat(f)).mtime.toISOString(),metadata:j.metadata,sha256:j.image.sha256,...(j.previz?{previz:j.previz}:{})});}}}
+ await walk(source);pairs.sort((a,b)=>a.exportedAt.localeCompare(b.exportedAt));if(dryRun)return {dryRun:true,sourceDirectory:source,pairs};const results=[];
+ for(const p of pairs){const page=project.pages.find(x=>x.id===p.pageId);if(!page)throw fail('PAGE_NOT_FOUND','Legacy page does not belong to project.');
+  const verifiedPrevizFiles=await readVerifiedPreviz(store,source,path.basename(p.pngPath),p.previz);
+  results.push(await exportCompletedPage(store,project,page,{dataUrl:'data:image/png;base64,'+(await fs.readFile(p.pngPath)).toString('base64'),metadata:p.metadata},{downloadsDirectory,attemptId:p.attemptId,now:p.exportedAt,deferManifest:true,verifiedPrevizFiles}));
+ }
+ const manifest=results.length?await writeProjectManifest(store,project,{downloadsDirectory}):{};return {dryRun:false,sourceDirectory:source,results,...manifest,originalsPreserved:true};
 }
 async function readPortableAsset(store,root,reference){
  if(!reference.relativePath)throw fail('MANIFEST_INVALID','Portable image has no relative path.');
@@ -331,6 +402,7 @@ async function readPortableAsset(store,root,reference){
 }
 export async function readPortableProject(store,manifestPath){
  await store.rejectLinkedFile(manifestPath);const root=await fs.realpath(path.dirname(manifestPath)),manifest=JSON.parse(await fs.readFile(manifestPath,'utf8'));assertNoSecrets(manifest);if(manifest.format!==2||!manifest.project)throw fail('MANIFEST_INVALID','Use a format-2 whole-book JSON.');
+ for(const entry of manifest.productionHistory?.pages??[])await readVerifiedPreviz(store,root,entry.pngName,entry.previz);
  async function hydrate(v){if(v?.__mangaAsset===true)return readPortableAsset(store,root,v);if(Array.isArray(v))return Promise.all(v.map(hydrate));if(v&&typeof v==='object')return Object.fromEntries(await Promise.all(Object.entries(v).map(async([k,c])=>[k,await hydrate(c)])));return v;}
  const project=await hydrate(manifest.project);project.requests={};return project;
 }
@@ -338,18 +410,25 @@ export async function readPortableProject(store,manifestPath){
 // Use the real workspace project as authority; a legacy whole-book manifest is
 // never imported here. Every selected legacy pair must match its accepted PNG.
 export async function reexportAcceptedPages(store,project,{sourceDirectory,downloadsDirectory,dryRun=true}={}){
- const legacy=sourceDirectory?await migrateLegacyExports(store,project,{sourceDirectory,downloadsDirectory,dryRun:true}):{pairs:[]},plan=[];
+ const legacy=sourceDirectory?await migrateLegacyExports(store,project,{sourceDirectory,downloadsDirectory,dryRun:true}):{pairs:[]},plan=[],prints=new Map();
  for(const page of project.pages.filter(p=>p.snapshot?.accepted&&p.snapshot.generatedImage).sort((a,b)=>a.index-b.index)){
   const dataUrl=await store.assets.hydrate(page.snapshot.generatedImage),hash=sha(Buffer.from(dataUrl.split(',')[1],'base64'));
   const generation=page.snapshot.generationHistory?.find(item=>item.selected===true)
     ??page.snapshot.generationHistory?.find(item=>item.img?.sha256===hash);
   const context=generation?.metadataContext;
+  let print;
+  if(page.export?.printHalftone){
+   const image=await store.assets.reference(page.export.imageSha256);
+   if(page.export.displaySha256!==hash||!isPrintHalftonePng(await store.assets.dataUrl(image)))throw fail('EXPORTED_PAGE_CHANGED','The retained print and its original do not match the accepted page.');
+   print={image,sourceImage:page.snapshot.generatedImage};
+   prints.set(page.id,print);
+  }
   let match;
   for(const candidate of legacy.pairs.filter(p=>p.pageId===page.id).reverse()){
    // A current export record narrows the candidate, but is never proof by itself.
    if(page.export?.imageSha256&&candidate.sha256!==page.export.imageSha256)continue;
-   if(context&&generationMetadataHash(await store.assets.dehydrate(candidate.metadata))!==generationMetadataHash(await store.assets.dehydrate(context)))continue;
-   if(candidate.sha256===hash){match=candidate;break;}
+   if(context&&generationMetadataHash(deliverableMetadata(await store.assets.dehydrate(candidate.metadata)))!==generationMetadataHash(deliverableMetadata(await store.assets.dehydrate(context))))continue;
+   if(candidate.sha256===hash||candidate.sha256===print?.image.sha256){match=candidate;break;}
    if(!context||generation.img?.sha256!==hash||!generation.generatedAt&&!Number.isFinite(Number(generation.id)))continue;
    const bytes=await fs.readFile(candidate.pngPath),wrapped=`data:image/png;base64,${bytes.toString('base64')}`;
    if(sha(bytes)!==candidate.sha256)throw fail('EXPORTED_PAGE_CHANGED','Legacy image changed during verification.');
@@ -366,8 +445,22 @@ export async function reexportAcceptedPages(store,project,{sourceDirectory,downl
    match=candidate;break;
   }
   if(sourceDirectory&&!match)throw fail('LEGACY_CANONICAL_MISMATCH','No verified legacy PNG/JSON pair matches an accepted canonical project page.');
-  plan.push({pageId:page.id,pageIndex:page.index,imageSha256:match?.sha256||hash,canonicalImageSha256:hash,legacyPngPath:match?.pngPath,legacyJsonPath:match?.jsonPath,attemptId:match?.attemptId||`reexport-${hash.slice(0,24)}`,exportedAt:match?.exportedAt,metadata:context||match?.metadata,hasGenerationContext:Boolean(context)});
+  plan.push({pageId:page.id,pageIndex:page.index,imageSha256:match?.sha256||print?.image.sha256||hash,canonicalImageSha256:hash,legacyPngPath:match?.pngPath,legacyJsonPath:match?.jsonPath,legacyPreviz:match?.previz,attemptId:match?.attemptId||`reexport-${hash.slice(0,24)}`,exportedAt:match?.exportedAt,metadata:context||match?.metadata,hasGenerationContext:Boolean(context)});
  }
  if(dryRun)return {dryRun:true,canonicalProjectId:project.id,canonicalRevision:project.revision,pages:plan};
- const results=[];for(const entry of plan){const page=project.pages.find(p=>p.id===entry.pageId);let dataUrl=await store.assets.hydrate(page.snapshot.generatedImage);if(entry.legacyPngPath){const bytes=await fs.readFile(entry.legacyPngPath);if(sha(bytes)!==entry.imageSha256)throw fail('EXPORTED_PAGE_CHANGED','Legacy image changed before copying.');dataUrl=`data:image/png;base64,${bytes.toString('base64')}`;}results.push(await exportCompletedPage(store,project,page,{dataUrl,metadata:{...entry.metadata,...(entry.hasGenerationContext?{}:{scenario:page.snapshot.scenario,finalPrompt:page.snapshot.finalPrompt,settings:page.snapshot.settings}),exportSource:{kind:'canonical_project_snapshot',projectRevision:project.revision}}},{downloadsDirectory,attemptId:entry.attemptId,now:entry.exportedAt||new Date(),deferManifest:true}));}const manifest=await writeProjectManifest(store,project,{downloadsDirectory});return {dryRun:false,canonicalProjectId:project.id,canonicalRevision:project.revision,results,...manifest,originalsPreserved:true};
+ const results=[];for(const entry of plan){
+  const page=project.pages.find(p=>p.id===entry.pageId),print=prints.get(page.id);
+  let dataUrl=await store.assets.hydrate(print?.image??page.snapshot.generatedImage);
+  let verifiedPrevizFiles;
+  if(entry.legacyPngPath){
+   const bytes=await fs.readFile(entry.legacyPngPath);if(sha(bytes)!==entry.imageSha256)throw fail('EXPORTED_PAGE_CHANGED','Legacy image changed before copying.');
+   dataUrl=`data:image/png;base64,${bytes.toString('base64')}`;
+   verifiedPrevizFiles=await readVerifiedPreviz(store,legacy.sourceDirectory,path.basename(entry.legacyPngPath),entry.legacyPreviz);
+  }else verifiedPrevizFiles=await readRetainedPreviz(store,project.id,page.export?.previz);
+  results.push(await exportCompletedPage(store,project,page,{dataUrl,sourceImage:print?.sourceImage,metadata:{...entry.metadata,
+   ...(entry.hasGenerationContext?{}:{scenario:page.snapshot.scenario,finalPrompt:page.snapshot.finalPrompt,settings:page.snapshot.settings}),
+   exportSource:{kind:'canonical_project_snapshot',projectRevision:project.revision}}},{downloadsDirectory,attemptId:entry.attemptId,
+   now:entry.exportedAt||new Date(),deferManifest:true,verifiedPrevizFiles,restorePrevizAttemptId:page.export?.attemptId}));
+ }
+ const manifest=await writeProjectManifest(store,project,{downloadsDirectory});return {dryRun:false,canonicalProjectId:project.id,canonicalRevision:project.revision,results,...manifest,originalsPreserved:true};
 }

@@ -1,30 +1,43 @@
 {
   "format": 1,
-  "version": "8.7.8",
-  "skillSha256": "bdf502986f03c2e255d8db4a07a905049b283cd3ae5d0791b1abaa864f57c40d",
-  "reviewedSince": "2026-12-17T10:52:29Z",
-  "reviewedAt": "2026-12-17T22:56:06.527023+00:00",
+  "version": "8.7.9",
+  "skillSha256": "4965d81e84c0c530d613a9ed41b1384d594aa17c8f950e1383f09cea5cb8fba5",
+  "reviewedSince": "2026-12-17T22:56:06.527023+00:00",
+  "reviewedAt": "2026-12-20T05:42:51.071Z",
   "sources": [
-    "Production diagnostic export with the approved script, failed layout-recovery response, and source validation errors."
+    "Approved user feedback on local screentone finishing, background levels and motion-panel composition, plus the background and GLB reference controls.",
+    "The focused STEP2 camera replay isolated an ambiguous height judgment on one panel of a five-panel scene. The replay retained its foreground-side direction and close shot after correcting the height."
   ],
   "findings": [
     {
-      "observation": "The script checker counted a clothing inscription as dialogue. A separate STEP2 revision omitted a previously accepted page setting.",
+      "observation": "Background reduction can leave distracting one-sided gaps in action scenes. Intended space carries silence, dialogue, panel crossings and the next beat.",
+      "disposition": "updated",
+      "rule": "Read the approved script before drawing and inspect the adopted PNG with neighboring beats. Retain necessary space, and assess scene-matched sound lettering, debris or foreground against the action and existing objects.",
+      "reason": "The renderer applies shared action-panel guidance, and the portable production reference now includes an independent check before and after drawing."
+    },
+    {
+      "observation": "Recurring locations and imported meshes can supply optional panel-specific references. Reuse and export must correspond to materials used in drawing.",
+      "disposition": "updated",
+      "rule": "Read the configured previs setting and actual page provenance. Match exported PNG and placement JSON to the page and panel numbers and preserve the source for editing.",
+      "reason": "The portable skill now distinguishes preparing a reference from saving one already used and verifies both files in the work folder."
+    },
+    {
+      "observation": "An explicit camera height may be relative to a surface instead of an isolated high or low adjective.",
       "disposition": "already_covered",
-      "rule": "Compare the approved script, dialogue and lettering with the page. Preserve the approved panel order and layout during repairs.",
-      "reason": "The shared parser and text revision path were corrected. The skill inputs, MCP commands and review procedures remain the same."
+      "rule": "Keep each panel camera and interpret authored height, horizontal direction, aim and lens together.",
+      "reason": "STEP2 parsing now recognizes the resolved height. The existing before-drawing and adopted-image checks already cover the camera, so a specific display-table or character example is not necessary in the portable instructions."
     }
   ],
   "checks": [
     {
-      "name": "Native scenario and balloon layout regression tests",
+      "name": "Bundled skill tree and installed reference",
       "result": "passed",
-      "evidence": "231 tests passed, including visible printed lettering, restoring omitted metadata, and detecting explicit changes to accepted geometry."
+      "evidence": "The bundled and installed production references matched byte for byte. The hash covers the standalone skill files and references. The activation description and tool configuration were read from the current tree."
     },
     {
-      "name": "Bundled skill tree",
+      "name": "Published-skill manuals",
       "result": "passed",
-      "evidence": "The bundled source tree matches the v8.7.7 reviewed skill digest. No skill input, command or review step changed."
+      "evidence": "The standalone and five-app guides were regenerated with v8.7.9 on all 13 pages. Both changed pages and covers were checked visually, and all page links were compared with their preserved originals."
     }
   ]
 }

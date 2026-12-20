@@ -1,3 +1,4 @@
+import { createMangaStageRecord } from '../src/lib/manga-stage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -32,7 +33,7 @@ const assembly = workflow.slice(workflow.indexOf('const assemblePrompt ='), work
 test('STEP3 rejects an over-budget legacy session before starting API work', async () => {
   for (const [count, background] of [[15, false], [11, true]]) {
     let calls = 0; let error = '';
-    const context = { experimentalEnabled:false, scenarioMode:'four-panel', isExperimentalPage:()=>false, getScenarioMode:()=> 'four-panel', assertImageInputBudget, referenceEditorError: '',
+    const context = { createMangaStageRecord, experimentalEnabled:false, scenarioMode:'four-panel', isExperimentalPage:()=>false, getScenarioMode:()=> 'four-panel', assertImageInputBudget, referenceEditorError: '',
       imagesRef:{current:Array.from({length:count}, (_, i) => `sheet-${i}`)}, bg360EnabledRef:{current:background},
       beginApiWork:()=>{calls++;}, setImageInputError:value=>{error=value;}, showStatus:()=>{} };
     vm.createContext(context);
@@ -45,9 +46,11 @@ test('STEP3 rejects an over-budget legacy session before starting API work', asy
 
 test('scenario invalidation releases STEP3 and an old review cannot unlock or overwrite a new run', async () => {
   const reviews = [];
+  let previzProgress = { state: 'attached' };
   let active = false;
   let output = '';
-  const context = { experimentalEnabled:false, scenarioMode:'four-panel', isExperimentalPage:()=>false, getScenarioMode:()=> 'four-panel',
+  const context = { createMangaStageRecord, experimentalEnabled:false, scenarioMode:'four-panel', isExperimentalPage:()=>false, getScenarioMode:()=> 'four-panel',
+    bookPageContextRef:{current:null},
     referenceEditorError: '',
     formatOpenAIImageEngineName, GEMINI_IMAGE_MODEL, openAIImageQuality: 'sunburst_max', translateApiError: error => error.message,
     beginApiWork,
@@ -56,6 +59,7 @@ test('scenario invalidation releases STEP3 and an old review cannot unlock or ov
     scenarioRunEpochRef:{current:0}, promptAssemblyRunRef:{current:0}, promptAssemblyAbortRef:{current:null},
     scenario:'fixture scenario', castList:'fixture cast', collectCastNameEntries:()=>[], validateMangaScenario:()=>({ok:true}),
     setIsAssembling:value=>{active=value;}, setFinalPrompt:value=>{output=value;},
+    setMangaPrevizProgress:value=>{previzProgress=value;},
     setGenLog:()=>{},setPolicyErrorMsg:()=>{},setPolicyFixLog:()=>{},setIsPolicyPanelOpen:()=>{},setShowPolicyChoice:()=>{},
     lastPolicyErrorRef:{current:''},setAssembleThought:()=>{},normalizePromptProviderFamily:value=>value,getCurrentPromptProviderFamily:()=> 'gemini',
     Date,AbortController,setInterval:()=>1,clearInterval:()=>{},resolvedPunchlineTypeRef:{current:'gag'},resolveScenarioEndingType:()=> 'gag',
@@ -75,6 +79,7 @@ test('scenario invalidation releases STEP3 and an old review cannot unlock or ov
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(active, true);
   context.invalidate();
+  assert.equal(previzProgress,null,'invalidation clears the previous background preview');
   assert.equal(active, false, 'invalidated assembly must release its loading state immediately');
   assert.equal(reviews[0].signal.aborted, true, 'the invalidated API request must be cancelled');
   const second = context.start();

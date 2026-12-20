@@ -233,6 +233,10 @@ test('every complete export includes a generic app contract, investigation guide
   const report = await d.readDiagnostics();
   assert.equal(report.schemaVersion, 2);
   assert.equal(report.applicationSpec.stages.length, 4);
+  const drawingStage=report.applicationSpec.stages.find(stage=>stage.operation==='step4');
+  assert.match(drawingStage.behavior,/背景は既定でAIおまかせ/);
+  assert.match(drawingStage.behavior,/背景を間引いた動作コマで片側だけに余白が偏る場合/);
+  assert.doesNotMatch(drawingStage.behavior,/初期状態で無効/);
   assert(report.investigationGuide.steps.length >= 5);
   assert.match(JSON.stringify(report.investigationGuide), /確認済み|推測|未確認/);
   assert.match(JSON.stringify(report.applicationSpec), /参照|台本|描画指示|画像生成/);

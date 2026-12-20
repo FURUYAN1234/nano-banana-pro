@@ -15,7 +15,7 @@ import { buildBookAssetPrompt, buildBookOutlineRequest, bookOutlineResponseForma
 import { buildBookDetail } from '../lib/mcp/book-detail.js';
 import { createBookPageMode, bindRestoredPagePrepared } from '../lib/page-production-contract.js';
 import { buildBookIllustrationPrompt, resolveBookPageNumber } from '../lib/book-presentation.js';
-import { MCP_STATE_EDIT_ACTIONS, validatePageSettings, resolvePageAssetBindings, assertNoSecrets } from '../lib/mcp/contract.js';
+import { MCP_STATE_EDIT_ACTIONS, resolvePageSettings, resolvePageAssetBindings, assertNoSecrets } from '../lib/mcp/contract.js';
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createMcpCommitFence } from '../lib/mcp/commit-fence.js';
 
@@ -23,7 +23,7 @@ import { createMcpCommitFence } from '../lib/mcp/commit-fence.js';
 import { setApiKey } from '../lib/gemini';
 import { DEFAULT_GEMINI_IMAGE_OPTIONS, GEMINI_IMAGE_MODEL, normalizeGeminiImageOptions } from '../lib/gemini-image-settings.js';
 import { generateImageWithImagen } from '../lib/imagen';
-import { assertRenderOptions, DEFAULT_SHOW_WATERMARKS, isValidWatermarkText, readRenderOptions, readWatermarkPreference, writeWatermarkPreference, readWatermarkTextPreference, writeWatermarkTextPreference, resolveWatermarkTexts, hasMangaBackgroundSimplification, setMangaBackgroundSimplification } from '../lib/render-options.js';
+import { assertRenderOptions, DEFAULT_SHOW_WATERMARKS, isValidWatermarkText, readRenderOptions, readWatermarkPreference, writeWatermarkPreference, readWatermarkTextPreference, writeWatermarkTextPreference, resolveWatermarkTexts, readMangaBackgroundMode, setMangaBackgroundMode } from '../lib/render-options.js';
 import { collectCastNameEntries } from '../lib/panel-utils.js';
 import { buildImageEditRequest } from '../lib/image-edit.js';
 import { readPanelStyleEditFrames, preparePanelStyleEdit, composePanelStyleEdit, inspectPanelOutlines } from '../lib/panel-style-edit.js';
@@ -31,15 +31,21 @@ import { applyManualPanel } from '../lib/panel-outline.js';
 import { formatApiErrorGuide } from '../lib/api-errors.js';
 import { generateImageWithOpenAI, setOpenAIApiKey } from '../lib/openai';
 import {buildOpenAIReferencePlan, appendOpenAIReferencePrompt, appendOpenAIWebReferencePrompt, getOpenAIPromptBodyBudget, measureOpenAIImagePrompt, stripImageReferenceManifest} from '../lib/openai-image-references.js';
-import { assertImagePromptBudget } from '../lib/image-prompt-budget.js';
-import { appendRoomViewNotes, getRoomRevealChecks } from '../lib/room-view.js';
+import { prepareOpenAIMangaImagePrompt } from '../lib/openai-manga-prompt-transport.js';
+import { applyMangaActionBalance, buildMangaActionBalanceReviewInstruction } from '../lib/manga-action-balance.js';
+import { assertImagePromptBudget, normalizeImagePromptForMultipart, OPENAI_IMAGE_PROMPT_MAX_CHARS } from '../lib/image-prompt-budget.js';
+import { readInkFinish, setInkFinish } from '../lib/ink-finish.js';
+import { createMangaStageRecord, getMangaStageForPrompt } from '../lib/manga-stage.js';
+import { prepareMangaBackgroundReferenceAsync } from '../lib/manga-background-reference.js';
+import { flushSync } from 'react-dom';
+import { appendRoomViewNotes, getRoomRevealChecks, removeLegacyStageNotes } from '../lib/room-view.js';
 import {buildGeminiPageReferences, buildGeminiImageApiPrompt} from '../lib/gemini-image-references.js';
 import { buildReferenceAnalysisPrompt, parseReferenceAnalysis, buildReferenceAssetContext, buildRecognitionEditorText, parseRecognitionEditorText, parseCharacterEditorText, reconcileReferenceCast, mergeReferenceAnalysis, getReferenceImagesToAnalyze, remapReferenceNumbers, editReferenceAsset } from '../lib/reference-assets.js';
-import { getImageInputBudget, assertImageInputBudget, planImageAddition } from '../lib/image-input-budget.js';
+import { getImageInputBudget, assertImageInputBudget, planImageAddition, OPENAI_IMAGE_INPUT_LIMIT, GEMINI_IMAGE_INPUT_LIMIT } from '../lib/image-input-budget.js';
 import { callAI, setActiveEngine } from '../lib/ai-provider';
 import { reviewComedyPrompt } from '../lib/comedy-review';
 import { assembleMangaPromptWithRecovery } from '../lib/prompt-assembly-recovery.js';
-import { normalizeMangaColorMode, ensureMangaColorModeContract, isMonochromePrompt } from '../lib/manga-render-mode.js';
+import { applyMonochromeMangaPrintFinish, applyReferencedColorMangaInk, normalizeMangaColorMode, ensureMangaColorModeContract, isMonochromePrompt } from '../lib/manga-render-mode.js';
 import { assertPromptEndingModeConsistency, getEndingModePolicy, isDocumentaryEnding, resolveScenarioEndingType } from '../lib/ending-mode-policy.js';
 import { assertPrintableDialogue, DEFAULT_SHOW_BUBBLE_PERIODS } from '../lib/bubble-text.js';
 import { ensureWebPromptTrailingNewline, splitWebPromptForPaste } from '../lib/web-prompt-chunks.js';
@@ -57,7 +63,8 @@ import {
   normalizePromptProviderFamily
 } from '../lib/prompt-assembler';
 import { buildGenerationSaveSnapshot, addGenerationHistoryItem, displayableHistoryImage, isRejectedGeneration, collectRecentScenarioOutcomes, collectRecentPageCompositions, createScenarioSourceKey, findScenarioSourceKey, getWorkflowStep } from '../lib/generation-history';
-import { createFinalImageSaver, prepareGeneratedImageSave } from '../lib/generated-image-save.js';
+import { createFinalImageSaver, prepareGeneratedImageSave, shouldPreparePrintHalftone } from '../lib/generated-image-save.js';
+import { isPrintHalftonePng } from '../lib/save-print-halftone.js';
 import { inspectImageDimensions, inspectNativeMonochromeChroma, extractMangaPanelCrops, normalizePageCandidate, normalizeGeminiMangaPageCandidate, formatPageLayoutStatus, finalizeMonochromeCandidate } from '../lib/manga-page-layout.js';
 import { generateScenario, enhanceScenarioText } from '../lib/scenario-provider';
 import { fixPolicyViolation } from '../lib/policy-fixer';
@@ -280,12 +287,14 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
   const [status, setStatus] = useState("");
   const [colorMode, setColorModeState] = useState("color");
+  const [previzEnabled, setPrevizEnabled] = useState(true);
   const [mosaicCopyrightedCharacters, setMosaicCopyrightedCharactersState] = useState(true);
   const [showWatermarks, setShowWatermarksState] = useState(readWatermarkPreference);
   const [watermarkOverrides, setWatermarkOverrides] = useState(readWatermarkTextPreference);
   const [showTitle, setShowTitleState] = useState(true);
   const [showBubblePeriods, setShowBubblePeriodsState] = useState(DEFAULT_SHOW_BUBBLE_PERIODS);
   const [isDragging, setIsDragging] = useState(false);
+  const [mangaPrevizProgress, setMangaPrevizProgress] = useState(null);
   const [genLog, setGenLog] = useState([]); // New Log State
 
   // [v2.35] コンテンツポリシー救済パネル
@@ -528,6 +537,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
   const invalidatePromptAssembly = () => {
     promptAssemblyRunRef.current += 1;
+    promptAssemblyRunRef.stage = null;
     promptAssemblyAbortRef.current?.abort();
     promptAssemblyAbortRef.current = null;
     setIsAssembling(false);
@@ -543,6 +553,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
   const invalidateScenarioRun = (reason = '中断（入力変更・リセット時点）') => {
     finishScenarioTiming(scenarioRunEpochRef.current, reason);
+    setMangaPrevizProgress(null);
     if (scenarioRunEpochRef.manualRun?.queued) setFullAutoQueuedStep(0);
     scenarioRunEpochRef.manualRun = null;
     scenarioRunEpochRef.resume = null;
@@ -841,6 +852,15 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     try {
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
+
+      if (/\.glb$/i.test(file.name) || file.type === 'model/gltf-binary') {
+        const {prepareGlbReference} = await import('../lib/glb-reference.js');
+        const preview = await prepareGlbReference(file);
+        if (inputEpoch !== scenarioRunEpochRef.current) return;
+        imageArray.push(preview);
+        setAnalyzeThought(prev => prev + '\n> GLBを端末内で参照画像に変換しました。');
+        continue;
+      }
 
       // [v3.90] 作風JSONのチェック
       if (file.name.endsWith('.json') || file.type === 'application/json') {
@@ -1577,7 +1597,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     pages[cachedPageKey(isExperimentalPage())]={context,scenario,originalScenario,scenarioThought,explanation,explanationNotice,mangaTitle,
       enhanceLog,lockedLocation,lockedOutfit,bg360CameraWork,bg360CroppedPanels,usedModel,scenarioUsedModel:scenarioUsedModelRef.current,
       resolvedPunchlineType:resolvedPunchlineTypeRef.current,finalPrompt,generatedImage,generationHistory,genLog,assembleThought,
-      completedRun:promptAssemblyRunRef.completedRun,experimentalPrepared:promptAssemblyRunRef.experimentalPrepared};
+      completedRun:promptAssemblyRunRef.completedRun,experimentalPrepared:promptAssemblyRunRef.experimentalPrepared,stage:promptAssemblyRunRef.stage};
     return context;
   };
 
@@ -1629,6 +1649,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setGenerationHistory(next.generationHistory||[]);setGenLog(next.genLog||[]);setAssembleThought(matches?next.assembleThought||'':'');
     promptAssemblyRunRef.completedRun=matches?next.completedRun:undefined;
     promptAssemblyRunRef.experimentalPrepared=matches?next.experimentalPrepared:undefined;
+    promptAssemblyRunRef.stage=matches?next.stage??null:null;
     setIsScenarioCopied(false);setIsCopied(false);setIsTextSaved(false);setIsMetaSaved(false);
     if (isOpenAIEngine) pageModeRef.current = enabled;
     else applyPageMode(enabled);
@@ -1704,9 +1725,11 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         if(promptScenarioEpoch!==scenarioRunEpochRef.current||assemblyRun!==promptAssemblyRunRef.current) return null;
         if(prepared.source.scenario!==currentScenario) setScenario(prepared.source.scenario);
         promptAssemblyRunRef.colorLayoutPrepared=undefined;
+        const completePrompt = prepareFinalPrompt(prepared.prompt, { sourceScenario: prepared.source.scenario, providerFamily: effectiveProviderFamily, prepared });
+        if (promptScenarioEpoch !== scenarioRunEpochRef.current || assemblyRun !== promptAssemblyRunRef.current || controller.signal.aborted) return null;
         promptAssemblyRunRef.completedRun=assemblyRun;
         promptAssemblyRunRef.completedScenario=prepared.source.scenario;
-        const completePrompt = prepareFinalPrompt(prepared.prompt, { sourceScenario: prepared.source.scenario, providerFamily: effectiveProviderFamily, prepared });
+        promptAssemblyRunRef.stage=createMangaStageRecord(prepared.source.scenario,completePrompt,prepared.plan.stagePlan);
         promptAssemblyRunRef.experimentalPrepared={...prepared,approvedImagePrompt:completePrompt,images:imagesRef.current,bg360Image,groupId:crypto.randomUUID()};
         setFinalPrompt(completePrompt);
         const effectNote = prepared.omittedEffectPanels.length
@@ -1792,10 +1815,12 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       assertPromptEndingModeConsistency({ prompt: reviewed.prompt, punchlineType: activePunchlineType, hasCharacterReferences: hasCharacterReferenceImages(imagesRef.current, referenceAssetsRef.current) });
       assertPrintableDialogue(reviewed.prompt);
       assertRenderOptions(reviewed.prompt, { mosaicCopyrightedCharacters, showWatermarks, showTitle, showBubblePeriods, watermarkTexts: customFooterTextFor(effectiveProviderFamily), protectedCast: collectCastNameEntries(castList).map(entry => entry.displayName) });
-      promptAssemblyRunRef.completedRun = assemblyRun;
-      promptAssemblyRunRef.completedScenario = assembled.scenario;
       if (assembled.repaired) setScenario(assembled.scenario);
       const completePrompt = prepareFinalPrompt(reviewed.prompt, { sourceScenario: assembled.scenario, providerFamily: effectiveProviderFamily });
+      if (promptScenarioEpoch !== scenarioRunEpochRef.current || assemblyRun !== promptAssemblyRunRef.current || controller.signal.aborted) return null;
+      promptAssemblyRunRef.completedRun = assemblyRun;
+      promptAssemblyRunRef.completedScenario = assembled.scenario;
+      promptAssemblyRunRef.stage=createMangaStageRecord(assembled.scenario,completePrompt);
       setFinalPrompt(completePrompt);
       setAssembleThought(prev => prev + `\n> 出力モード: ${colorMode === 'monochrome' ? '白黒漫画原稿（墨線・白地・肌や素材と影に応じたトーン）' : 'カラー'}`);
       setAssembleThought(prev => prev + `\n> ${reviewed.warning || "AI精査完了"}`);
@@ -1955,6 +1980,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setIsGeneratingImage(false);
     setPolicyAutoRetrying(false);
     setColorModeState("color");
+    setPrevizEnabled(true);
     setMosaicCopyrightedCharactersState(true);
     setShowWatermarksState(readWatermarkPreference());
     setWatermarkOverrides(readWatermarkTextPreference());
@@ -2061,7 +2087,9 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
   const prepareFinalPrompt = (prompt, { sourceScenario = scenario, providerFamily = getCurrentPromptProviderFamily(), prepared } = {}) => {
     if (!isExperimentalPage() && inferImageQualityMode(prompt) === 'four-panel') prompt = ensureMangaColorModeContract(prompt, colorMode);
-    if(bookPageContextRef.current?.appliedSettings.backgroundSimplification)prompt=setMangaBackgroundSimplification(prompt,true);
+    const settings=bookPageContextRef.current?.appliedSettings;
+    prompt=setMangaBackgroundMode(prompt,settings?.backgroundMode??readMangaBackgroundMode(finalPrompt));
+    prompt=setInkFinish(prompt,settings?.inkFinish??readInkFinish(finalPrompt),colorMode);
     const preparedPrompt = providerFamily === PROMPT_PROVIDER_FAMILIES.CHATGPT
       ? appendOpenAIWebReferencePrompt(applyOpenAIImageEngineWatermark(prompt, openAIImageQuality), buildOpenAIReferencePlan({ continuityReferences:bookPageContextRef.current?.continuityReferences||[], compact: true,
         characterImages: images, backgroundImage: bg360Image, backgroundEnabled: bg360Enabled,
@@ -2070,7 +2098,11 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         mediumReference: getBuiltinPanelMediumReference({scenario:sourceScenario,colorMode,styleJson,punchlineType}),
       }))
       : buildGeminiImageApiPrompt(prompt, getGeminiPageReferences(sourceScenario, {prepared}));
-    return ensureWebPromptTrailingNewline(sourceScenario?.includes('RoomView:') ? appendRoomViewNotes(preparedPrompt, sourceScenario) : preparedPrompt);
+    const enforceOpenAIBudget=providerFamily===PROMPT_PROVIDER_FAMILIES.CHATGPT;
+    const complete=ensureWebPromptTrailingNewline(sourceScenario?.includes('RoomView:')
+      ? appendRoomViewNotes(preparedPrompt,sourceScenario,{enforceOpenAIBudget}) : preparedPrompt);
+    if (enforceOpenAIBudget) assertImagePromptBudget(normalizeImagePromptForMultipart(complete));
+    return complete;
   };
 
   const prepareWebCopyPrompt = (prompt) => prompt;
@@ -2305,10 +2337,11 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         `[WAIT] コマ修正中… ${Math.floor((Date.now() - startedAt) / 1000)}秒経過`]);
     }, 1000);
     try {
+      const outputMode = sourceHistory?.metadataContext?.settings?.color_mode || colorMode;
       const editInstruction = typeof instruction === 'string' ? instruction.trim() : instruction;
       const edit = await preparePanelStyleEdit(sourceImage, frame.region, {
         requestedSize: openAIImageSize, provider: isOpenAIEngine ? 'openai' : 'gemini', mode, style, instruction: editInstruction,
-        colorMode: sourceHistory?.metadataContext?.settings?.color_mode || colorMode,
+        colorMode: outputMode,
       });
       if (!isCurrent()) return null;
       beginApiWork('panel_edit');
@@ -2316,11 +2349,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         ? await generateImageWithOpenAI(edit.request.prompt, log, {
           quality: openAIImageQuality, size: edit.plan.size, imageInputs: edit.request.imageInputs, panelEdit: true,
         })
-        : await generateImageWithImagen(edit.request.prompt, log, edit.request.referenceImages, edit.plan.imageOptions);
+        : await generateImageWithImagen(edit.request.prompt, log, edit.request.referenceImages, {...edit.plan.imageOptions,colorMode:outputMode});
       if (!isCurrent()) return null;
       const base64 = String(response.base64Img || '').replace(/\s+/g, '');
       if (!base64) throw new Error('修正画像を受信できませんでした。');
-      const outputMode = sourceHistory?.metadataContext?.settings?.color_mode || colorMode;
       const finished = outputMode === 'monochrome'
         ? await finalizeMonochromeCandidate({ base64Img: base64, mimeType: response.mimeType || 'image/png' }, outputMode)
         : { base64Img: base64, mimeType: response.mimeType || 'image/png' };
@@ -2432,11 +2464,12 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         `[WAIT] 画像修正中… ${Math.floor((Date.now() - startedAt) / 1000)}秒経過`]);
     }, 1000);
     try {
+      const outputMode = sourceSettings?.color_mode || colorMode;
       const response = isOpenAIEngine
         ? await generateImageWithOpenAI(request.prompt, log, {
           quality: openAIImageQuality, size: openAIImageSize, imageInputs: request.imageInputs,
         })
-        : await generateImageWithImagen(request.prompt, log, request.referenceImages, geminiImageOptions);
+        : await generateImageWithImagen(request.prompt, log, request.referenceImages, {...geminiImageOptions,colorMode:outputMode});
       if (!isCurrent()) return false;
       const base64 = String(response.base64Img || '').replace(/\s+/g, '');
       if (!base64) throw new Error('Image response did not include usable image data.');
@@ -2445,13 +2478,12 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         base64Img: base64, mimeType: rawMimeType, modelId: response.usedModel,
         renderOptions: readRenderOptions(sourceHistory?.metadataContext?.finalPrompt || finalPrompt),
       };
-      const outputMode = sourceSettings?.color_mode || colorMode;
       if (outputMode === 'monochrome') rawCandidate = await finalizeMonochromeCandidate(rawCandidate, outputMode);
       const fitGeminiPage=!isOpenAIEngine&&sourceSettings?.page_kind!=='single-image'
         &&(Boolean(sourceCount)||isExperimentalPage());
       const candidate = fitGeminiPage ? await normalizeGeminiMangaPageCandidate({
         ...rawCandidate,metadataContext:{finalPrompt:sourceHistory?.metadataContext?.finalPrompt||finalPrompt},
-      }) : preserveNativePage ? rawCandidate : await normalizePageCandidate(rawCandidate);
+      }, {colorMode:outputMode}) : preserveNativePage ? rawCandidate : await normalizePageCandidate(rawCandidate);
       if (!isCurrent()) return false;
       if (!preserveNativePage && !candidate.pageLayout?.applied) {
         throw new Error(`修正画像のページ比率を自動補正できませんでした。${candidate.pageLayout?.reason || ''}`.trim());
@@ -2475,7 +2507,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
               ...(!isOpenAIEngine&&candidate.pageLayout
                 ?{gemini_page_layout:{...candidate.pageLayout.layout,margins:candidate.pageLayout.margins}}:{}),
               color_mode: ['color','monochrome'].includes(sourceSettings?.color_mode) ? sourceSettings.color_mode : colorMode,
-              page_kind:preserveNativePage?'experimental-manga':'four-panel' },
+              page_kind:sourceSettings?.page_kind==='single-image'?'single-image':preserveNativePage?'experimental-manga':'four-panel' },
           },
       };
       setGenerationHistory(items => {
@@ -2583,6 +2615,15 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }
     qualityRetryAbortRef.current = false;
     const qualityRunEpoch = scenarioRunEpochRef.current;
+    const generationSignal = getApiWorkSignal();
+    const updatePrevizProgress = progress => {
+      if (qualityRunEpoch !== scenarioRunEpochRef.current || generationSignal?.aborted) return false;
+      if (progress?.state==='preparing' && progress.completed===undefined) {
+        flushSync(()=>setMangaPrevizProgress(progress));
+      } else setMangaPrevizProgress(progress);
+      return true;
+    };
+    setMangaPrevizProgress(null);
     setIsGeneratingImage(true);
     setIsGenerationError(false);
     
@@ -2654,11 +2695,59 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       const additionalGeminiReferences = Array.isArray(generationOptions.referenceImages) ? generationOptions.referenceImages : [];
       const currentGeminiImageOptions = {...geminiImageOptions, ...generationOptions.imageOptions};
 
-      const generateImageCandidate = async (prompt, {repair = false, repairSource = null,onRequestStart} = {}) => {
+      const generateImageCandidate = async (prompt, {repair = false, repairSource = null,onRequestStart, readBackgroundStage, backgroundSignal, onBackgroundProgress} = {}) => {
         progressPhase = repair ? '修正画像生成' : '画像生成';
         let response;
         let metadataPrompt;
         let metadataInputImages;
+        const readStage = !repair && qualityMode !== 'single-image' ? readBackgroundStage : null;
+        const balanceAction = text => !repair && qualityMode !== 'single-image'
+          ? applyMangaActionBalance(text,generationScenario) : text;
+        const finishReferencedColorManga = (text, materials) =>
+          !repair && qualityMode !== 'single-image' && generationColorMode === 'color'
+            && hasCharacterReferenceImages(materials,referenceAssetsRef.current)
+            ? applyReferencedColorMangaInk(text,{gemini:!isOpenAIEngine}) : text;
+        let stageStarted = false;
+        let stagePreparedCount = 0;
+        const stageOptions = { signal:backgroundSignal,onProgress:progress=>{
+          if (progress?.state==='preparing' && !stageStarted) {
+            stageStarted = true;
+            statCallback('[プレビズ] 背景プレビズの作成を開始しました。');
+          }
+          onBackgroundProgress?.(progress);
+        },onError:() => statCallback('[REF] 舞台の位置参考を作成できなかったため、既存の作画指定で続行。') };
+        const prepareStage = async (count,limit) => {
+          const stage = await prepareMangaBackgroundReferenceAsync(readStage,count,limit,stageOptions);
+          stagePreparedCount = stage?.preview?.panels.length ?? 0;
+          return stage;
+        };
+        const showStageReference = stage => {
+          backgroundSignal?.throwIfAborted();
+          const current = onBackgroundProgress?.(stage?.preview
+            ? {state:'attached',dataUrl:stage.dataUrl,...stage.preview} : null);
+          if (current === false) throw new DOMException('作画を中止しました。', 'AbortError');
+          if (stage?.preview) {
+            const panels = stage.preview.panels;
+            statCallback(`[プレビズ] ${panels.length}コマを作成。使用コマ ${panels.map(panel=>panel.num).join('・')}`);
+          } else if (stageStarted) {
+            statCallback(stagePreparedCount ? `[プレビズ] ${stagePreparedCount}コマを作成。今回は添付しません。`
+              : '[プレビズ] 作画に添付できる背景プレビズはありません。');
+          }
+        };
+        const recordStageReference = async stageReference => {
+          if (!stageReference) return;
+          const {role,dataUrl,previz} = stageReference;
+          const record = previz ? {...previz,image:{...previz.image,sha256:await getImageContentHash(dataUrl)}} : null;
+          metadataInputImages.push({role,dataUrl,...(record?{previz:record}:{})});
+        };
+        const recordBookReferences = async () => {
+          const context=bookPageContextRef.current;
+          if (!context) return;
+          await recordDiagnostic('mcp.image_references', { projectId:context.projectId, pageId:context.pageId,
+            references:await Promise.all(metadataInputImages.map(async (item,index)=>({imageNumber:index+1,role:item.role,
+              assetId:item.assetId||context.assets?.find(asset=>asset.dataUrl===item.dataUrl)?.assetId,
+              sourcePageId:item.sourcePageId,sha256:await getImageContentHash(item.dataUrl)}))) });
+        };
         if (isOpenAIEngine) {
           const referencePlan = buildOpenAIReferencePlan({ continuityReferences:bookPageContextRef.current?.continuityReferences||[], compact: true,
             characterImages: images,
@@ -2669,9 +2758,38 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
             colorMode,
             mediumReference: getBuiltinPanelMediumReference({scenario:generationScenario,colorMode,styleJson,punchlineType}),
           });
-          const apiPrompt = repair
+          const transportSource = repair
             ? appendOpenAIReferencePrompt(stripImageReferenceManifest(prompt), referencePlan)
-            : assertImagePromptBudget(prompt);
+            : prompt;
+          const compactPrompt = prepareOpenAIMangaImagePrompt(transportSource, referencePlan.imageInputs);
+          const baseApiPrompt = !repair && qualityMode !== 'single-image' ? applyMonochromeMangaPrintFinish(compactPrompt) : compactPrompt;
+          const inkPrompt = finishReferencedColorManga(baseApiPrompt,images);
+          let apiPrompt = inkPrompt!==baseApiPrompt
+            && measureOpenAIImagePrompt(inkPrompt,referencePlan.imageInputs)<=OPENAI_IMAGE_PROMPT_MAX_CHARS ? inkPrompt : baseApiPrompt;
+          let imageInputs = referencePlan.imageInputs;
+          let stageReference = readStage ? await prepareStage(imageInputs.length,OPENAI_IMAGE_INPUT_LIMIT) : null;
+          if (stageReference) {
+            const withStagePrompt = `${apiPrompt}\n\n${stageReference.direction}`;
+            const withStageImages = [...imageInputs, {image_url:stageReference.dataUrl}];
+            if (measureOpenAIImagePrompt(withStagePrompt, withStageImages) <= OPENAI_IMAGE_PROMPT_MAX_CHARS) {
+              apiPrompt = withStagePrompt;
+              imageInputs = withStageImages;
+            } else {
+              stageReference = null;
+              onBackgroundProgress?.(null);
+            }
+          }
+          const balancedPrompt=balanceAction(apiPrompt);
+          if (balancedPrompt!==apiPrompt && measureOpenAIImagePrompt(balancedPrompt,imageInputs)<=OPENAI_IMAGE_PROMPT_MAX_CHARS) {
+            apiPrompt=balancedPrompt;
+          }
+          if (compactPrompt !== transportSource) {
+            const encoder = new TextEncoder();
+            const sourceBytes = encoder.encode(transportSource).byteLength;
+            const sentBytes = encoder.encode(apiPrompt).byteLength;
+            statCallback(`[OpenAI] 共通描画指示を整理（${sourceBytes.toLocaleString()} → ${sentBytes.toLocaleString()} UTF-8バイト、送信 ${apiPrompt.length.toLocaleString()} 文字）。`);
+            recordDiagnostic('openai.image_prompt_compacted', { sourceBytes, sentBytes });
+          }
           metadataPrompt = apiPrompt;
           const roles = [
             ...Array(referencePlan.counts.original).fill('repair_source'),
@@ -2682,19 +2800,18 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
             role: referencePlan.referenceRoles?.[index] || roles[index] || 'reference', dataUrl: item.image_url,
             ...(referencePlan.referenceProvenance?.[index] || {}),
           }));
-          if (bookPageContextRef.current) await recordDiagnostic('mcp.image_references', { projectId:bookPageContextRef.current.projectId, pageId:bookPageContextRef.current.pageId,
-            references:await Promise.all(metadataInputImages.map(async (item,index)=>({imageNumber:index+1,role:item.role,
-              assetId:item.assetId||bookPageContextRef.current.assets?.find(asset=>asset.dataUrl===item.dataUrl)?.assetId,
-              sourcePageId:item.sourcePageId,sha256:await getImageContentHash(item.dataUrl)}))) });
+          if (stageReference) await recordStageReference(stageReference);
+          if (bookPageContextRef.current) await recordBookReferences();
           const {character, background, original, styleReference = 0} = referencePlan.counts;
           statCallback(`[REF] OpenAI入力: 参照素材${character}枚、360°背景${background}枚、修復元${original}枚、描法見本${styleReference}枚`);
           statCallback(repair
             ? `[QUALITY QA] ${resolveOpenAIImageOption(openAIImageQuality).label} で元画像の限定修正を実行中です...`
             : `[INFO] ${resolveOpenAIImageOption(openAIImageQuality).label} の最終画像を待機します...`);
+          showStageReference(stageReference);
           response = await generateImageWithOpenAI(apiPrompt, statCallback, {
             quality: openAIImageQuality,
             size: openAIImageSize,
-            imageInputs: referencePlan.imageInputs,
+            imageInputs,
             onRequestStart,
           });
         } else {
@@ -2702,18 +2819,29 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
             prepared: repair ? null : experimentalPrepared, additionalReferences: additionalGeminiReferences,
             repairSource: repair ? repairSource : null,
           });
-          const apiPrompt = repair || additionalGeminiReferences.length
+          const transportSource = repair || additionalGeminiReferences.length
             ? buildGeminiImageApiPrompt(stripImageReferenceManifest(prompt), referencePlan) : prompt;
+          const baseApiPrompt = !repair && qualityMode !== 'single-image' ? applyMonochromeMangaPrintFinish(transportSource) : transportSource;
+          const inkPrompt = finishReferencedColorManga(baseApiPrompt,imagesRef.current);
+          const stageReference = readStage ? await prepareStage(referencePlan.referenceImages.length,GEMINI_IMAGE_INPUT_LIMIT) : null;
+          const apiPrompt = balanceAction(stageReference ? `${inkPrompt}\n\n${stageReference.direction}` : inkPrompt);
+          const referenceImages = stageReference ? [...referencePlan.referenceImages, stageReference.dataUrl] : referencePlan.referenceImages;
           metadataPrompt = apiPrompt;
           metadataInputImages = referencePlan.referenceImages.map((dataUrl, index) => ({
             role: referencePlan.referenceRoles?.[index] || 'character_reference',
             dataUrl, ...(referencePlan.referenceProvenance?.[index] || {}),
           }));
+          if (stageReference) {
+            await recordStageReference(stageReference);
+            await recordBookReferences();
+          }
           statCallback(`[REF] Gemini入力: ${metadataInputImages.length}枚`);
-          response = await generateImageWithImagen(apiPrompt, statCallback, referencePlan.referenceImages, {...currentGeminiImageOptions,onRequestStart});
+          showStageReference(stageReference);
+          response = await generateImageWithImagen(apiPrompt, statCallback, referenceImages, {...currentGeminiImageOptions,colorMode:generationColorMode,onRequestStart});
           const dimensions = await inspectImageDimensions(`data:${response.mimeType};base64,${response.base64Img}`);
           response.imageRequest = {...response.imageRequest, ...dimensions};
         }
+        onBackgroundProgress?.(null);
         const normalizedImage = String(response.base64Img || '').replace(/\s+/g, '');
         if (!normalizedImage) throw new Error('Image response did not include usable image data.');
         let candidate = {
@@ -2734,7 +2862,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         }
         if(!isOpenAIEngine&&(qualityMode!=='single-image'||generationWorkTitle)) {
           const renderOptions={...readRenderOptions(candidate.metadataContext.finalPrompt),coverBleed:geminiCoverBleed};
-          const normalized=await normalizeGeminiMangaPageCandidate({...candidate,renderOptions});
+          const normalized=await normalizeGeminiMangaPageCandidate({...candidate,renderOptions}, {colorMode:generationColorMode});
           normalized.metadataContext.settings.gemini_page_layout={...normalized.pageLayout.layout,margins:normalized.pageLayout.margins};
           statCallback(formatPageLayoutStatus(normalized.pageLayout));
           return normalized;
@@ -2747,10 +2875,13 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
       const reviewImageCandidate = async (candidate, candidatePrompt, { onReviewProgress, signal, reviewContext } = {}) => {
         let reviewRequests=0;
+        const recordedPrompt=candidate.metadataContext?.finalPrompt;
+        const actionLettering=recordedPrompt?.includes('ACTION BALANCE（非印字）:')
+          ? buildMangaActionBalanceReviewInstruction(recordedPrompt):'';
         const reviewRequest=async(prompt,attachments,system,progress,options={})=>{
           if(reviewRequests++!==0) throw new Error('総合検査は1回までです。追加検査は実行しません。');
           signal?.throwIfAborted();
-          const response=await callAI(prompt,attachments,system,message=>{
+          const response=await callAI(prompt+actionLettering,attachments,system,message=>{
             if(!signal?.aborted) progress?.(message);
           },{...options,visionModelId:analysisModelId,signal});
           signal?.throwIfAborted();
@@ -2914,7 +3045,10 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
             ? {observedReviewFrames:retainedHistory.experimentalReview.observedFrames,
               observedReview:retainedHistory.experimentalReview,observedReviewIssues:retainedHistory.qualityIssues} : {}),
         }
-        : await generateImageCandidate(currentPrompt);
+        : await generateImageCandidate(currentPrompt, {
+          readBackgroundStage: previzEnabled ? () => getMangaStageForPrompt(promptAssemblyRunRef.stage, generationScenario, editablePrompt) : null,
+          backgroundSignal:generationSignal,onBackgroundProgress:previzEnabled ? updatePrevizProgress : undefined,
+        });
       if (qualityRunEpoch !== scenarioRunEpochRef.current) return false;
       if (retainedImage) statCallback('[QUALITY QA] 表示中の画像を再検査します。初回の画像生成は行いません。');
       let generatedModelId = originalCandidate.modelId;
@@ -2955,6 +3089,9 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         originalCandidate, colorMode,
         mediumReference: getBuiltinPanelMediumReference({scenario:generationScenario,colorMode,styleJson,punchlineType}),
       }) : null;
+      const repairSourcePrompt = !isOpenAIEngine && generationColorMode === 'color' && qualityMode !== 'single-image'
+        && hasCharacterReferenceImages(imagesRef.current,referenceAssetsRef.current)
+        ? applyReferencedColorMangaInk(currentPrompt,{gemini:true}) : currentPrompt;
       let qualityOutcome = await runPageImageQuality(pageContract, {
         allowRepair: repairEnabled,
         isReviewBudgetExhausted: () => qualityBudget.exhausted,
@@ -2962,7 +3099,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           || (isFullAutoMode && fullAutoAbortRef.current),
         originalCandidate,
         originalPrompt: currentPrompt,
-        repairPromptSource: stripImageReferenceManifest(currentPrompt),
+        repairPromptSource: stripImageReferenceManifest(repairSourcePrompt),
         mode: qualityMode,
         reviewOnly:Boolean(generationOptions.reviewOnly),
         reviewCandidate: (candidate,prompt,options)=>qualityBudget.run(signal=>
@@ -3284,6 +3421,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         const elapsed = Math.max(0, Date.now() - generationStartedAt);
         setGenLog(prev => [...prev.filter(log => !log.startsWith('[WAIT]')),
           `[WAIT] STEP4終了（合計${Math.floor(elapsed / 1000)}秒）`]);
+        setMangaPrevizProgress(null);
         setIsGeneratingImage(false);
       }
     }
@@ -3925,7 +4063,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     const snapshot=restoreNormal?incomingSnapshot:selectMcpPageSnapshot(incomingSnapshot,project.id,page.id,assetSignature);
     if (isApiProcessing) throw Object.assign(new Error('Wait for the active operation before changing pages.'), { code: 'APP_BUSY' });
     assertNoSecrets({ project, page, snapshot, assets, continuityReferences });
-    const settings = validatePageSettings({ ...project.settings, ...page.settings });
+    const settings = resolvePageSettings(project.settings,page.settings);
     // A manual snapshot restores drafts. Authentication remains with the current provider.
     if(!restoreNormal&&settings.engine&&settings.engine!==effectiveEngine)throw Object.assign(new Error('Connect the requested provider in the normal API connection UI first.'),{code:'ENGINE_CONNECTION_REQUIRED'});
     const context = { applicationToken:crypto.randomUUID(),projectId: project.id,projectTitle:project.plan?.outline?.title||project.name||'', pageId: page.id, pageIndex: page.index, kind: page.kind,panelCount:page.panelCount,appliedEngine:effectiveEngine,
@@ -3965,14 +4103,23 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setCastList(nextCast);
     setManualTopic(snapshot?.manualTopic ?? project.brief ?? '', { reason: 'mcp', source: 'mcp' });
     const planned = project.plan?.detail?.pages?.find(item => item.pageId === page.id);
-    setScenario(snapshot?.scenario ?? planned?.scenario ?? planned?.direction ?? '');
+    const restoredScenario=snapshot?.scenario ?? planned?.scenario ?? planned?.direction ?? '';
+    setScenario(restoredScenario);
     setOriginalScenario(snapshot?.originalScenario ?? planned?.scenario ?? planned?.direction ?? '');
     const restoredImage=displayableHistoryImage(snapshot?.generationHistory,snapshot?.generatedImage);
-    setFinalPrompt(snapshot?.finalPrompt?setMangaBackgroundSimplification(snapshot.finalPrompt,settings.backgroundSimplification??false):''); setGeneratedImage(restoredImage);
+    let restoredPrompt=removeLegacyStageNotes(snapshot?.finalPrompt??'');
+    if (!restoreNormal) {
+      restoredPrompt=setMangaBackgroundMode(restoredPrompt,settings.backgroundMode);
+      restoredPrompt=setInkFinish(restoredPrompt,settings.inkFinish??'standard',settings.colorMode);
+    }
+    const restoredStage=snapshot?.assembly?.stage;
+    promptAssemblyRunRef.stage=getMangaStageForPrompt(restoredStage,restoredScenario,restoredPrompt)?restoredStage:null;
+    setFinalPrompt(restoredPrompt); setGeneratedImage(restoredImage);
     mcpAcceptedImageRef.current=snapshot?.accepted&&restoredImage===snapshot.generatedImage?restoredImage:'';
     generationHistoryRef.current = (snapshot?.generationHistory || []).map(item=>!restoreNormal&&context.projectTitle&&!item.saveWorkTitle?{...item,saveWorkTitle:context.projectTitle}:item); setGenerationHistory(generationHistoryRef.current);
     setLockedLocation(snapshot?.lockedLocation || planned?.location || ''); setLockedOutfit(snapshot?.lockedOutfit || planned?.outfit || '');
     setStyleJson(snapshot?.styleJson || null);
+    setPrevizEnabled(settings.previzEnabled !== false);
     setBg360Enabled(settings.useBackground360??snapshot?.bg360Enabled??false); setBg360Image(snapshot?.bg360Image ?? recognition?.bg360Image ?? null);
     setBg360Analysis(snapshot?.bg360Analysis ?? recognition?.bg360Analysis ?? null); setBg360ImageParts(snapshot?.bg360ImageParts ?? recognition?.bg360ImageParts ?? null);
     setBg360CameraWork(snapshot?.bg360CameraWork ?? null); setBg360CroppedPanels(snapshot?.bg360CroppedPanels ?? null);
@@ -3999,14 +4146,17 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       bg360Enabled, bg360Image, bg360Analysis, bg360ImageParts, bg360CameraWork, bg360CroppedPanels,
       explanation, explanationNotice, enhanceLog, genLog, scenarioThought, assembleThought,
       mangaTitle,usedModel,scenarioUsedModel:scenarioUsedModelRef.current,resolvedPunchlineType:resolvedPunchlineTypeRef.current,analyzeThought,
-      assembly: { completedRun: promptAssemblyRunRef.completedRun, experimentalPrepared: promptAssemblyRunRef.experimentalPrepared },
+      assembly: { completedRun: promptAssemblyRunRef.completedRun, experimentalPrepared: promptAssemblyRunRef.experimentalPrepared,
+        stage:getMangaStageForPrompt(promptAssemblyRunRef.stage,scenario,finalPrompt)?promptAssemblyRunRef.stage:null },
       settings: { colorMode, showTitle, showWatermarks, showBubblePeriods, mosaicCopyrightedCharacters, allowImageQualityRepair,
         ...(watermarkOverrides.left === undefined ? {} : { watermarkLeft: watermarkOverrides.left }),
         ...(watermarkOverrides.right === undefined ? {} : { watermarkRight: watermarkOverrides.right }),
         analysisModelId, scenarioModelId, promptModelId, repairDecisionModelId, openAIImageQuality, openAIImageSize, punchlineType,
         geminiImageSize:geminiImageOptions.imageSize,
         enhanceExpressions, enhanceBodyLang, enhanceEffects, enhanceBackgrounds, enhanceCameraWork, enhanceDialogue, enhanceGag,
-        engine:effectiveEngine,useBackground360:bg360Enabled,backgroundSimplification:hasMangaBackgroundSimplification(finalPrompt),
+        engine:effectiveEngine,useBackground360:bg360Enabled,previzEnabled,
+        backgroundMode:finalPrompt?readMangaBackgroundMode(finalPrompt):bookPageContext?.appliedSettings.backgroundMode??'auto',
+        inkFinish:finalPrompt?readInkFinish(finalPrompt):bookPageContext?.appliedSettings.inkFinish??'standard',
         customLocation,customOutfit,targetDate,inputMode,newsCategories:categories.filter(category=>category.checked).map(category=>category.id) } };
     mcpCommitFenceRef.current.commit(mcpCommitRevision,mcpStateRef.current);
   });
@@ -4086,7 +4236,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       ...bookPageContextRef.current});
     const coverTrim=providerFamily===PROMPT_PROVIDER_FAMILIES.GEMINI
       ? '\n表紙は四辺まで背景と絵が続くタチキリ。白枠は作らない。A4へ裁つため、題字・顔・物語上必要な手と道具は四辺の内側5%より中央へ配置する。' : '';
-    const prompt = assertImagePromptBudget(prepareFinalPrompt(source+coverTrim,{sourceScenario:scenario}));
+    const prompt = prepareFinalPrompt(source+coverTrim,{sourceScenario:scenario,providerFamily});
     setFinalPrompt(prompt); setAssembleThought('承認済み表紙の1枚絵描画指示を準備しました。');
     promptAssemblyRunRef.completedRun=promptAssemblyRunRef.current;
     promptAssemblyRunRef.completedScenario=scenario;
@@ -4094,7 +4244,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   };
   const reviewMcpBookPage = async ({ project, page, snapshot, expectedScenario, assets, continuityReferences, reviewConcerns }, previousPage) => {
     if (!apiKey) throw Object.assign(new Error('Connect an API in the normal application UI first.'), { code: 'API_CONNECTION_REQUIRED' });
-    const settings=validatePageSettings({...project.settings,...page.settings});
+    const settings=resolvePageSettings(project.settings,page.settings);
     if (settings.engine && settings.engine !== effectiveEngine) {
       throw Object.assign(new Error('Connect the requested provider first.'), { code: 'ENGINE_CONNECTION_REQUIRED' });
     }
@@ -4203,12 +4353,14 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       if(input.value==='saved_export'){
         const version=input.savedVersion;
         if(!version?.image||!version.metadata||typeof savePage!=='function')throw new Error('復元するページのPNGとJSONを確認できません。');
-        const item={id:'saved-'+input.historyId,img:version.image,metadataContext:version.metadata,
+        const item={id:'saved-'+input.historyId,img:version.sourceImage||version.image,metadataContext:version.metadata,
           generatedAt:version.generatedAt,modelId:version.modelId,selected:true};
         const previous=captureMcpState();
         const snapshot=buildGenerationSaveSnapshot({...previous,scenario:version.metadata.scenario??previous.scenario,
           finalPrompt:version.metadata.finalPrompt??previous.finalPrompt},item);
-        await savePage({pageId:bookPageContextRef.current.pageId,dataUrl:version.image,metadata:version.metadata,snapshot});
+        const dataUrl=shouldPreparePrintHalftone(item)&&!isPrintHalftonePng(version.image)
+          ? (await prepareGeneratedImageSave(item,SYSTEM_VERSION)).dataUrl : version.image;
+        await savePage({pageId:bookPageContextRef.current.pageId,dataUrl,metadata:version.metadata,snapshot});
         setGeneratedImage(item.img);setGenerationHistory(snapshot.generationHistory);
         setScenario(snapshot.scenario);setFinalPrompt(snapshot.finalPrompt);
         mcpAcceptedImageRef.current=item.img;
@@ -4281,6 +4433,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   // --- Return all 113 variables needed by JSX ---
   return {
     mcpGeneratedAssets,
+    previzEnabled,
+    setPrevizEnabled,
     captureMcpState,
     waitForMcpCommit,
     captureMcpUiBackup,
@@ -4358,6 +4512,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     fullAutoStep,
     genLog,
     genLogRef,
+    mangaPrevizProgress,
     generateScenarioFromNews,
     generatedImage,
     generationHistory,

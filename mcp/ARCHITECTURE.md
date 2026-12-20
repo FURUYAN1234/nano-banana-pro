@@ -33,6 +33,14 @@ The approval record refers to the exact presented plan. Requesting approval does
 
 Provider keys stay in the application's API session. MCP project data, logs and exported production JSON must not contain them. / APIキーはアプリの接続セッションに置き、MCPの作品データ・ログ・制作情報JSONへ含めません。
 
+## Shared rendering and reference provenance / 共通の仕上げと参照の記録
+
+The application stores the editable source image separately from the monochrome print finish. STEP4 prepares the A4 portrait 600 dpi 1-bit PNG on the device for both display and export. History, direct application saves and MCP exports link to the corresponding generated page. Colour manuscripts and illustrations retain their regular output paths. / 編集元の画像と白黒の印刷用仕上げを別に扱います。STEP4では表示と保存のため、端末内でA4縦・600dpi・1ビットのPNGに仕上げます。履歴・アプリの手動保存・MCP出力は、対応する生成ページを参照します。カラー原稿や漫画以外の画像は通常の経路で出力します。
+
+A native free-layout plan can propose fixed landmarks and camera views in its normal STEP3 response. Authored `RoomLayout` and `RoomView` take priority. STEP4 renders an optional local 3D image before the provider request, using the scripted cameras across recurring panels and respecting the reference limit. The application setting and MCP drawing setting `previzEnabled` control automatic background and GLB previs. The save path uses a record of the reference actually attached to that drawing. / 自由コマ割りの通常STEP3応答で、固定物の配置と視点を提案できます。明示した `RoomLayout` と `RoomView` を優先します。STEP4では各コマのカメラを使い、繰り返し出る場所を参照上限内で作画直前に端末描画します。アプリの作画設定とMCPの `previzEnabled` が自動・GLBプレビズを制御します。保存は、実際に作画へ添付した参照の記録を使います。
+
+For supported static GLB references, STEP1 prepares a still image on the device. Images supplied as ordinary references and optional camera-matched previews have independent roles. The progress pane labels the panels represented by the optional references. The MCP work folder can also store the used PNG and its placement data under `プレビズ/`. / 対応する静的GLBはSTEP1で端末内の静止画資料に変換します。通常の画像資料と、視点を合わせる補助プレビューで役割を分けます。進捗窓で補助プレビューの対象コマを示します。MCPの作品フォルダーでは実際に使ったPNGと配置データを `プレビズ/` に保存できます。
+
 ## Independent development / 別々に改善する手順
 
 1. For a drawing or scenario improvement, change the shared application implementation and verify ordinary pages plus representative MCP pages. / 描画・台本の改善はアプリの共通実装へ入れ、通常のページとMCP経由のページで確認します。

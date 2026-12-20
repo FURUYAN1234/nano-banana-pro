@@ -20,14 +20,17 @@ const render = (text, extra) => renderToStaticMarkup(React.createElement(Step4Pa
   policyPromptHistory: [], policyErrorMsg: '', scenario: '', finalPrompt: text,
   prepareWebCopyPrompt: value => value, setFinalPrompt: () => {}, ...extra,
 }));
-const checkbox = html => html.match(/<input\b(?=[^>]*id="simplify-manga-background")[^>]*>/)?.[0];
+const select = html => html.match(/<select\b(?=[^>]*id="manga-background-mode")[^>]*>[\s\S]*?<\/select>/)?.[0];
 
-test('the final prompt offers an initially unchecked background treatment and locks it during image generation', () => {
-  const initial = checkbox(render(prompt));
-  assert.ok(initial, 'STEP4 must render the optional background checkbox');
-  assert.doesNotMatch(initial, /checked|disabled/);
-  const active = checkbox(render(background.setMangaBackgroundSimplification(prompt, true), { isGeneratingImage: true }));
-  assert.match(active, /checked/);
+test('the final prompt offers three background modes, defaults to auto, and locks changes during generation', () => {
+  const initial = select(render(prompt));
+  assert.ok(initial, 'STEP4 must render the background selector');
+  assert.match(initial, /value="auto" selected="">AIおまかせ/);
+  assert.match(initial, /value="detailed">背景をしっかり描く/);
+  assert.match(initial, /value="simplified">省略を強める/);
+  assert.doesNotMatch(initial, /disabled/);
+  const active = select(render(background.setMangaBackgroundSimplification(prompt, true), { isGeneratingImage: true }));
+  assert.match(active, /value="simplified" selected=""/);
   assert.match(active, /disabled/);
 });
 

@@ -17,6 +17,8 @@ const descendants = node => !node || typeof node !== 'object' ? [] : [node, ...[
 
 test('generated image output never duplicates the top-level save settings guide', t => {
   t.mock.method(React, 'useState', () => [null, () => {}]);
+  t.mock.method(React, 'useReducer', () => [0, () => {}]);
+  t.mock.method(React, 'useEffect', () => {});
   const nodes=descendants(Step4Panel({selectedEngine:'openai',enableOpenAIApi:true,
     generatedImage:'data:image/png;base64,fixture',finalPrompt:'four-panel fixture',genLog:[],webCopyPartLengths:[],generationHistory:[]}));
   assert.equal(nodes.filter(n=>n.type===AutoSaveGuide||n.type===AutoSaveSettingsButton).length,0,
@@ -148,6 +150,8 @@ test('save setup reminder is noninteractive text above the free test with spacin
 
 test('single-image copy is inside the Web disclosure after video guidance with spacing', t => {
   t.mock.method(React, 'useState', () => [null, () => {}]);
+  t.mock.method(React, 'useReducer', () => [0, () => {}]);
+  t.mock.method(React, 'useEffect', () => {});
   for (const isPolicyCopied of [false, true]) {
     const nodes = descendants(Step4Panel({ selectedEngine: 'openai', enableOpenAIApi: true, isPolicyCopied, finalPrompt: 'UI fixture', genLog: [], webCopyPartLengths: [] }));
     const copy = nodes.find(n => n.type === 'button' && n.props.title?.includes('1枚絵'));

@@ -227,12 +227,17 @@ test('the completed result fades once without animating behind the progress over
   assert.match(reducedMotionRules, /\.generated-image-reveal\s*\{\s*animation: none/);
 });
 
-test('STEP4 keeps its wall-clock timer visible in the sticky header through generation and QA', async () => {
+test('STEP4 keeps its wall-clock timer outside the scrollable log through generation and QA', async () => {
   const [step4, workflow] = await Promise.all([
     readFile(new URL('../src/components/Step4Panel.jsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/hooks/useMangaWorkflow.js', import.meta.url), 'utf8'),
   ]);
-  assert.match(step4, /position: 'sticky'[\s\S]*?isGeneratingImage && generationWaitLog/);
+  const start=step4.indexOf('{/* Generation Log Terminal */}');
+  const scroll=step4.indexOf('<div ref={genLogRef}',start);
+  assert.ok(start>=0 && scroll>start);
+  assert.match(step4.slice(start,scroll), /isGeneratingImage && generationWaitLog/);
+  assert.match(step4.slice(start,scroll), /<MangaPrevizProgress progress=\{mangaPrevizProgress\}/);
+  assert.match(step4.slice(scroll), /^<div ref=\{genLogRef\}[^>]*overflowY:\s*'auto'[^>]*>[\s\S]*?visibleGenLog\.map\(/);
   assert.match(workflow, /Date\.now\(\) - generationStartedAt/);
   assert.match(workflow, /progressPhase = '品質検査'/);
   assert.match(workflow, /progressPhase = repair \? '修正画像生成' : '画像生成'/);

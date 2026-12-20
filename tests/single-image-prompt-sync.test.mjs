@@ -111,6 +111,8 @@ test('compact append prompt preserves content priority, rendering and geometry s
 
 test('the actual single-image button handler copies the complete accepted text', async (t) => {
   t.mock.method(React, 'useState', initial => [initial, () => {}]);
+  t.mock.method(React, 'useReducer', () => [0, () => {}]);
+  t.mock.method(React, 'useEffect', () => {});
   const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   const copied = [];
   const states = [];
@@ -203,6 +205,8 @@ Hero「行こう。」`;
 test('hand-drawn copy action preserves the entire supplied appendix and independent feedback', async (t) => {
   const updates = [];
   t.mock.method(React, 'useState', initial => [initial, value => updates.push(value)]);
+  t.mock.method(React, 'useReducer', () => [0, () => {}]);
+  t.mock.method(React, 'useEffect', () => {});
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const prior = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   const copied = [];
