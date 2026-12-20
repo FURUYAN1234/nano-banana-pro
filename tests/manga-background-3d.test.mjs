@@ -205,3 +205,50 @@ test('a camera inside an approximate equipment box keeps its view and drops only
   assert.notDeepEqual(pixels(withRack,0),pixels(withoutWall,0),'actual room walls still render around the eye');
   assert.notDeepEqual(pixels(withRack,1),pixels(clear,1),'the rack is still rendered from the outside camera');
 });
+
+test('frames and elongated column proxies leave the view open while an explicit wall still blocks it',()=>{
+  const landmarks=[
+    {name:'floor',kind:'floor',center:[0,-.1,0],size:[12,.2,12]},
+    {name:'rear cabinet',center:[0,1.25,-2],size:[2,2.5,.7]},
+  ];
+  const camera={room:'gallery',from:[0,1.2,4],at:[0,1.2,-2],hfov:60,rollDeg:0};
+  const rays=[shot(1,camera),shot(2,{...camera,from:[.65,1.2,4]})];
+  const frame={name:'window frame',center:[0,1.4,1],size:[2.8,2.8,.12]};
+  const column={name:'右側の支柱',center:[.8,1.4,1],size:[5.5,2.8,.15]};
+  const renderWith=(...foreground)=>imageData(render([{id:camera.room,anchors:[...landmarks,...foreground]}],rays));
+  const clear=renderWith();
+  const open=renderWith(frame,column);
+  const wall=renderWith({...frame,kind:'wall',name:'partition wall'});
+  const luma=(png,x,y)=>png.data[(y*png.width+x)*4];
+  assert.equal(luma(open,192,128),luma(clear,192,128),'the cabinet is visible through the opening');
+  assert.notEqual(luma(wall,192,128),luma(clear,192,128),'an opaque partition still occludes the cabinet');
+  assert.notDeepEqual(open.data,clear.data,'the structural edges and supports remain in the shot');
+});
+
+test('a low view across furniture sees the rear landmark through table legs and shelving',()=>{
+  const room={id:'studio',anchors:[
+    {name:'floor',kind:'floor',center:[0,-.1,0],size:[12,.2,12]},
+    {name:'cabinet',center:[0,1.1,-2],size:[2,2.2,.6]},
+  ]};
+  const low={room:room.id,from:[0,.95,4],at:[0,.95,-2],hfov:48,rollDeg:0};
+  const plan={rooms:[room],shots:[shot(1,low),shot(2,{...low,from:[.6,.95,4]})]};
+  const draw=()=>imageData(renderMangaBackground3D(plan,{createCanvas}));
+  const visible=draw();
+  const luma=(png,x,y)=>png.data[(y*png.width+x)*4];
+  for (const furniture of [
+    {name:'作業台',center:[0,.7,1.6],size:[4,1.4,.8]},
+    {name:'bookshelves',center:[0,1.1,1.6],size:[4,2.2,.65]},
+  ]) {
+    room.anchors.push(furniture);
+    const original=structuredClone(plan);
+    const preview=draw();
+    assert.deepEqual(plan,original,'the room layout and camera remain intact');
+    let visiblePixels = 0;
+    for (let y=112; y<144; y++) for (let x=136; x<248; x++) {
+      if (luma(preview,x,y)===luma(visible,x,y)) visiblePixels++;
+    }
+    assert.ok(visiblePixels > .6*32*112,`${furniture.name} leaves the cabinet visible through its supports (${visiblePixels} pixels)`);
+    assert.notDeepEqual(preview.data,visible.data,`${furniture.name} remains visible around that line of sight`);
+    room.anchors.pop();
+  }
+});

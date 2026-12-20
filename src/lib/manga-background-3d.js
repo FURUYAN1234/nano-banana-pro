@@ -151,6 +151,76 @@ export function renderMangaMeshReference(triangles,view,{createCanvas=()=>global
 const boxPoints = anchor => Array.from({length:8},(_,i)=>new Vector3(...anchor.center.map((value,axis)=>
   value + ((i & (1 << axis)) ? 1 : -1) * anchor.size[axis] / 2)));
 
+const isColumn = /窓柱|支柱|柱(?!時計)|\b(?:column|pillar|mullion|post)\b/i;
+const isWindowFrame = /窓枠|窓(?!柱)|扉枠|ドア枠|\b(?:window|door frame|doorway)\b/i;
+const isTable = /作業台|花台|陳列台|平台|調理台|卓子|テーブル|\b(?:workbench|bench|desk|table)\b/i;
+const isShelving = /棚|収納ラック|\b(?:shelf|shelves|shelving|bookcase|bookshel(?:f|ves))\b/i;
+
+function frameParts(anchor) {
+  const {center,size} = anchor;
+  const [thin,...span] = [0,1,2].sort((left,right)=>size[left]-size[right]);
+  const opening = Math.min(size[span[0]],size[span[1]]);
+  // The anchor gives the outside bounds, with the thin axis perpendicular to the opening.
+  const barWidth = Math.min(Math.max(size[thin],opening*.025),opening*.12);
+  return span.flatMap(axis=>[-1,1].map(side=>{
+    const barCenter = [...center];
+    const barSize = [...size];
+    barCenter[axis] += side*(size[axis]-barWidth)/2;
+    barSize[axis] = barWidth;
+    return {center:barCenter,size:barSize};
+  }));
+}
+
+function furnitureParts(anchor,shelving) {
+  const {center,size:[width,height,depth]} = anchor;
+  const [x,y,z] = center;
+  const base = y-height/2;
+  const minSpan = Math.min(width,height,depth);
+  const board = Math.min(.1,minSpan*.18);
+  const leg = Math.min(.08,minSpan*.16);
+  const levels = shelving ? Math.min(5,Math.max(2,Math.ceil(height/.55))) : 1;
+  const parts = [];
+  for (let tier=0; tier<levels; tier++) {
+    const top = shelving ? base+board+tier*(height-board)/(levels-1) : base+height;
+    parts.push({center:[x,top-board/2,z],size:[width,board,depth]});
+  }
+  const supportHeight = height-board;
+  const longAxis = width > depth ? 0 : 2;
+  const span = anchor.size[longAxis]-leg;
+  const crossSpan = anchor.size[2-longAxis]-leg;
+  const stations = span > 2 ? Math.min(7,2*Math.ceil(span/4)+1) : 2;
+  for (let station=0; station<stations; station++) {
+    for (const side of [-1,1]) {
+      const support = [x,base+supportHeight/2,z];
+      support[longAxis] += -span/2+station*span/(stations-1);
+      support[2-longAxis] += side*crossSpan/2;
+      parts.push({center:support,size:[leg,supportHeight,leg]});
+    }
+  }
+  return parts;
+}
+
+function anchorParts(anchor) {
+  const name = String(anchor.name);
+  if (anchor.kind === 'wall') return [anchor];
+  if (isColumn.test(name)) {
+    const [width,height,depth] = anchor.size;
+    const section = Math.min(width,depth);
+    const span = Math.max(width,depth);
+    // A column's centre and height are fixed. A long thin horizontal span is
+    // a proxy for a run of structure, and would otherwise become a solid partition.
+    if (span > 3*section && span > height/2) {
+      return [{center:anchor.center,size:[Math.min(width,section*1.5),height,Math.min(depth,section*1.5)]}];
+    }
+  } else if (isWindowFrame.test(name)) {
+    const [thickness,opening] = [...anchor.size].sort((a,b)=>a-b);
+    if (thickness*3 < opening) return frameParts(anchor);
+  }
+  if (isTable.test(name)) return furnitureParts(anchor,false);
+  if (isShelving.test(name)) return furnitureParts(anchor,true);
+  return [anchor];
+}
+
 function roomFloor(anchors,shots) {
   const explicit = anchors.find(anchor=>anchor.kind === 'floor');
   if (explicit) {
@@ -226,27 +296,29 @@ function drawView(view,geometry,floor,rgba) {
   ];
   drawFace(floorCorners,210,camera,rgba,depth,undefined,surface);
   const cutaway = Array.isArray(view.cutaway) ? view.cutaway : [];
-  for (const [index,{anchor,points,tone}] of geometry.entries()) {
-    if (anchor.kind === 'wall' && cutaway.includes(anchor.name)) continue;
-    if (anchor.kind !== 'wall') {
-      // The boxes stand in for solid equipment. An eye inside one should see
-      // the rest of the room from the same position, without its faces or shadow.
-      if (eyeInsideAnchor(view.from,anchor)) continue;
-      const shadow = points.map(point=>{
-        const distance = Math.max(0,point.y-floor.y) / LIGHT.y;
-        const x = Math.min(floor.right,Math.max(floor.left,point.x-LIGHT.x*distance));
-        const z = Math.min(floor.near,Math.max(floor.far,point.z-LIGHT.z*distance));
-        return new Vector3(x,floor.y+.002,z);
-      });
-      surface.id = 1;
-      for (const face of BOX_FACES) drawFace(face.points.map(index=>shadow[index]),168,camera,rgba,depth,undefined,surface);
-    }
-    surface.id = index+2;
-    for (const face of BOX_FACES) {
-      const [x,y,z] = face.normal;
-      const lit = Math.max(0,LIGHT.x*x + LIGHT.y*y + LIGHT.z*z);
-      const shade = (anchor.kind === 'wall' ? 144 : 100) + tone + Math.round(105*lit);
-      drawFace(face.points.map(index=>points[index]),shade,camera,rgba,depth,undefined,surface);
+  for (const [index,{anchor,parts,tone}] of geometry.entries()) {
+    const wall = anchor.kind === 'wall';
+    if (wall && cutaway.includes(anchor.name)) continue;
+    for (const {solid,points} of parts) {
+      // An eye embedded in a proxy sees from the same position without that solid or its shadow.
+      if (!wall && eyeInsideAnchor(view.from,solid)) continue;
+      if (!wall) {
+        const shadow = points.map(point=>{
+          const distance = Math.max(0,point.y-floor.y) / LIGHT.y;
+          const x = Math.min(floor.right,Math.max(floor.left,point.x-LIGHT.x*distance));
+          const z = Math.min(floor.near,Math.max(floor.far,point.z-LIGHT.z*distance));
+          return new Vector3(x,floor.y+.002,z);
+        });
+        surface.id = 1;
+        for (const face of BOX_FACES) drawFace(face.points.map(index=>shadow[index]),168,camera,rgba,depth,undefined,surface);
+      }
+      surface.id = index+2;
+      for (const face of BOX_FACES) {
+        const [x,y,z] = face.normal;
+        const lit = Math.max(0,LIGHT.x*x + LIGHT.y*y + LIGHT.z*z);
+        const shade = (wall ? 144 : 100) + tone + Math.round(105*lit);
+        drawFace(face.points.map(index=>points[index]),shade,camera,rgba,depth,undefined,surface);
+      }
     }
   }
   return balanceStageSurfaces(rgba,depth,surface.ids);
@@ -267,7 +339,8 @@ function* drawMangaBackground3D(plan,createCanvas) {
     if (best && best.drawn.length > shots.length) break;
     const anchors = room.anchors.filter(anchorWithVolume);
     const tones = [-21,-11,0,11,21];
-    const geometry = anchors.filter(anchor=>anchor.kind !== 'floor').map(anchor=>({anchor,points:boxPoints(anchor),
+    const geometry = anchors.filter(anchor=>anchor.kind !== 'floor').map(anchor=>({anchor,
+      parts:anchorParts(anchor).map(solid=>({solid,points:boxPoints(solid)})),
       tone:tones[(landmarkTone(anchor.name) >>> 0) % tones.length]}));
     const floor = roomFloor(anchors,shots);
     const drawn = [];
