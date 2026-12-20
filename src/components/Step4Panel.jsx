@@ -1812,7 +1812,13 @@ No explanations. No partial results.`;
                   onClick={saveDisplayedPng}
                   className="manga-layered-svg-save manga-png-save"
                 >
-                  <Download size={15} aria-hidden="true" /> {saveWithPreviz ? '原稿とプレビズを保存' : embedProduction ? 'PNGを保存（制作情報埋込済）' : 'PNGを保存（制作情報埋込無し）'}{savingFormat === 'png' && '・準備中'}
+                  <Download size={15} aria-hidden="true" />
+                  <span>
+                    {saveWithPreviz
+                      ? `PNG（制作情報埋込${embedProduction ? 'あり' : 'なし'}）とプレビズを保存`
+                      : embedProduction ? 'PNGを保存（制作情報埋込済）' : 'PNGを保存（制作情報埋込無し）'}
+                    {savingFormat === 'png' && '・準備中'}
+                  </span>
                 </button>
                 {pngNotice?.image === generatedImage && pngNotice.issue && <p role="status" className="mt-2 text-sm text-white">{pngNotice.issue}</p>}
                 <LayeredSvgSaveButton key={displayedHistory?.id || generatedImage} source={generatedImage} historyItem={displayedHistory}

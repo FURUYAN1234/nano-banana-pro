@@ -470,8 +470,9 @@ test('switching history discards pending halftone results and an explicit retry 
   assert.equal(renderPreview('').preview,null);
 });
 
-test('the previz checkbox is offered only for the displayed candidate with a replayable attachment', async t => {
+test('the previz ZIP name and manuscript follow the current production metadata checkbox', async t => {
   const {encode}=await import('fast-png');
+  const {extractGeneratedImageMetadata}=await import('../src/lib/generated-image-metadata.js');
   const {createMangaPrevizRecord}=await import('../src/lib/manga-previz-export.js');
   const room={id:'工房',anchors:[{name:'机',center:[0,1,0],size:[1,1,1]}]};
   const stage={rooms:[room],shots:[
@@ -483,7 +484,9 @@ test('the previz checkbox is offered only for the displayed candidate with a rep
     width:2,height:2,panels:[1,2],frames:[{num:1,x:0,y:0,width:2,height:1},{num:2,x:0,y:1,width:2,height:1}]};
   const record=createMangaPrevizRecord(stage,sheet);
   assert.ok(record);
-  const original={id:1,img:'data:image/png;base64,YQ==',metadataContext:{inputImages:[
+  const manuscript=encode({width:2,height:2,data:new Uint8Array(16).fill(175)});
+  const original={id:1,img:'data:image/png;base64,'+Buffer.from(manuscript).toString('base64'),
+    metadataContext:{scenario:'保存の検証',inputImages:[
     {role:'background_3d_reference',dataUrl:sheet.dataUrl,previz:record},
   ]}};
   const missing={id:2,img:'data:image/png;base64,Yg==',metadataContext:{inputImages:[
@@ -500,24 +503,93 @@ test('the previz checkbox is offered only for the displayed candidate with a rep
   t.mock.method(React,'useEffect',()=>{});
   const descend=node=>Array.isArray(node)?node.flatMap(descend)
     :node&&typeof node==='object'?[node,...descend(node.props?.children)]:[];
+  const downloads=[];
+  let archive;
+  t.mock.method(URL,'createObjectURL',blob=>{archive=blob;return 'blob:save-test';});
+  const schedule=globalThis.setTimeout;
+  t.mock.method(globalThis,'setTimeout',(fn,delay,...args)=>delay===60_000?undefined:schedule(fn,delay,...args));
+  const previousDocument=Object.getOwnPropertyDescriptor(globalThis,'document');
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{
+    createElement:()=>({click(){downloads.push({filename:this.download,archive});},remove(){}}),
+    body:{appendChild(){}},
+  }});
+  t.after(()=>{
+    if(previousDocument) Object.defineProperty(globalThis,'document',previousDocument);
+    else delete globalThis.document;
+  });
+  const sessions=[];
+  const finished=[];
+  let embedProduction=true;
   const read=item=>{
     index=0;
     const nodes=descend(Step4Panel({currentStep:4,genLog:[],generatedImage:item.img,selectedEngine:'openai',
-      finalPrompt:'fixture',policyPromptHistory:[],webCopyPartLengths:[],generationHistory:[original,missing]}));
+      finalPrompt:'fixture',policyPromptHistory:[],webCopyPartLengths:[],generationHistory:[original,missing],
+      embedProduction,setEmbedProduction:value=>{embedProduction=value;},
+      beginImageSave:format=>{
+        assert.equal(format,'png');
+        const session={signal:new AbortController().signal};
+        sessions.push(session);
+        return session;
+      },
+      finishImageSave:session=>finished.push(session),
+    }));
     return {
+      embed:nodes.find(node=>node.type==='label'&&node.props.children.includes('制作情報を画像ファイルに埋め込む'))?.props.children[0],
       checkbox:nodes.find(node=>node.type==='label'&&node.props.children.includes('プレビズも保存'))?.props.children[0],
       download:nodes.find(node=>node.type==='button'&&node.props.className?.includes('manga-png-save')),
       zipNote:nodes.find(node=>node.props?.id==='previz-save-help'),
     };
   };
+  const savedEntries=async({filename,archive})=>{
+    assert.match(filename,/\.zip$/);
+    const bytes=Buffer.from(await archive.arrayBuffer());
+    const entries=new Map();
+    for(let offset=0;bytes.readUInt32LE(offset)===0x04034b50;) {
+      const size=bytes.readUInt32LE(offset+18);
+      const nameSize=bytes.readUInt16LE(offset+26);
+      const name=bytes.toString('utf8',offset+30,offset+30+nameSize);
+      offset+=30+nameSize+bytes.readUInt16LE(offset+28);
+      entries.set(name,bytes.subarray(offset,offset+size));
+      offset+=size;
+    }
+    return entries;
+  };
+  const label=button=>JSON.stringify(button.props.children);
   assert.equal(read(missing).checkbox,undefined);
   const available=read(original);
   assert.equal(available.checkbox.props.checked,false);
-  assert.match(JSON.stringify(available.download.props.children),/PNGを保存/);
-  available.checkbox.props.onChange({target:{checked:true}});
-  const chosen=read(original);
-  assert.equal(chosen.checkbox.props.checked,true);
-  assert.match(JSON.stringify(chosen.download.props.children),/原稿とプレビズを保存/);
-  assert.match(chosen.zipNote.props.children,/1つのZIP/);
-  assert.match(JSON.stringify(read(missing).download.props.children),/PNGを保存/);
+  assert.match(label(available.download),/PNGを保存（制作情報埋込済）/);
+  available.embed.props.onChange({target:{checked:false}});
+  const existingPlain=read(original);
+  assert.match(label(existingPlain.download),/PNGを保存（制作情報埋込無し）/);
+  existingPlain.checkbox.props.onChange({target:{checked:true}});
+  const plain=read(original);
+  assert.equal(plain.checkbox.props.checked,true);
+  assert.equal(plain.embed.props.checked,false);
+  assert.match(plain.zipNote.props.children,/1つのZIP/);
+  // Use the actual click handler and archive path for each checkbox selection.
+  await plain.download.props.onClick();
+  plain.embed.props.onChange({target:{checked:true}});
+  const embedded=read(original);
+  assert.equal(embedded.checkbox.props.checked,true);
+  assert.equal(embedded.embed.props.checked,true);
+  await embedded.download.props.onClick();
+  assert.equal(downloads.length,2);
+  assert.deepEqual(finished,sessions);
+  for(const [index,download] of downloads.entries()) {
+    const files=await savedEntries(download);
+    const manuscriptName=[...files.keys()].find(name=>name.endsWith('.png')&&!name.includes('/'));
+    assert.ok(manuscriptName);
+    const saved=files.get(manuscriptName);
+    const metadata=await extractGeneratedImageMetadata('data:image/png;base64,'+saved.toString('base64'));
+    assert.equal(Boolean(metadata),index===1);
+    if(index===0) assert.deepEqual(saved,Buffer.from(manuscript));
+    assert.deepEqual(files.get('プレビズ/参照.png'),Buffer.from(image));
+    assert.ok(files.has('プレビズ/配置.json'));
+  }
+  assert.match(label(embedded.download),/PNG（制作情報埋込あり）とプレビズを保存/);
+  assert.match(label(plain.download),/PNG（制作情報埋込なし）とプレビズを保存/);
+  assert.match(label(read(missing).download),/PNGを保存（制作情報埋込済）/);
+  embedded.checkbox.props.onChange({target:{checked:false}});
+  assert.match(label(read(original).download),/PNGを保存（制作情報埋込済）/);
 });
