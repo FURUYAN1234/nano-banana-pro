@@ -150,6 +150,22 @@ test('an actual eye-level camera remains eye-level even when another clause comp
   }
 });
 
+test('discarding a relative origin keeps eye height a benchmark instead of promoting it to eye level', () => {
+  const camera = '目の高さより高い右後方から30度俯瞰';
+  assert.equal(classifyCameraElevation(camera), 'high');
+  assert.match(getPanelShotExecution(camera), /look down from/);
+  assert.doesNotThrow(() => assertGeneratedScenarioCameraContract(scenario(camera)));
+  for (const rejected of [
+    '視線の高さより少し低い斜め右前方からのぞく人物を正面で写す。',
+    '目の高さよりやや高い右後方からの寄りは使わない。正面の望遠。',
+  ]) {
+    assert.equal(classifyCameraElevation(rejected), 'unspecified', rejected);
+    assert.throws(() => assertGeneratedScenarioCameraContract(scenario(rejected)), {code:'CAMERA_CONTRACT'}, rejected);
+  }
+  assert.equal(classifyCameraElevation('目の高さから右後方の寄り。'), 'eye');
+  assert.equal(classifyCameraElevation('目の高さより高い右後方からの寄りは使わない。アイレベルで撮る。'), 'eye');
+});
+
 test('an upward shot can start at a position close to the floor or ground', () => {
   for (const camera of [
     '床に近い位置から左前斜めへ仰ぎ、広角で全身を捉える。',

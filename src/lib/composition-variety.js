@@ -145,8 +145,9 @@ const CAMERA_CAPTURE_OBJECT = `(?:(?:${CAMERA_FOCAL_NOUN}の)*${CAMERA_FOCAL_NOU
 const CAMERA_ORIGIN_SUFFIX = `(?:の(?:${CAMERA_TERM}|${ENGLISH_CAMERA_TERM}|${RELATIVE_CAMERA_CLOSE_CROP}|中景|引き|撮影|カメラ|視点|位置|構図|画角|ショット|映像|画面)|${CAMERA_TERM}|${ENGLISH_CAMERA_TERM}|${CAMERA_CAPTURE_OBJECT}(?:撮|写|捉|収め)|カメラ|視点)`;
 const CAMERA_ORIGIN_SUFFIX_RE = new RegExp(`^(?:${CAMERA_ORIGIN_SUFFIX}|[、,。．.!！?？;；]|$)`, 'iu');
 const COMMA_SEPARATED_CAMERA_ORIGIN_RE = new RegExp(`より(?:も)?${RELATIVE_HEIGHT_DEGREE}([上下])(?:の位置)?[、,]\\s*(${CAMERA_AZIMUTH_ORIGIN})(?=\\s*${CAMERA_ORIGIN_SUFFIX})`, 'giu');
+// Discarding an origin must not turn a benchmark such as 目の高さより into eye-level.
 const retainCameraOrigin = (origin, _height, index, text) =>
-  CAMERA_ORIGIN_SUFFIX_RE.test(text.slice(index + origin.length).trimStart()) ? origin : '';
+  CAMERA_ORIGIN_SUFFIX_RE.test(text.slice(index + origin.length).trimStart()) ? origin : 'より';
 const REFERENCED_JA_SHOT='(?:前|直前|先ほど|先行|次|後続|別|他)(?:の)?(?:コマ|カット|ショット|場面|ページ|頁)';
 const REFERENCED_EN_SHOT='(?:(?:the\\s+)?(?:previous|preceding|prior|earlier|next|following|other)\\s+(?:[a-z-]+\\s+){0,3}?(?:panel|frame|shot|cut|view|camera)\\b)';
 const currentShotText=camera=>String(camera)
@@ -161,7 +162,7 @@ const affirmativeCameraText = (camera) => currentShotText(camera)
   .replace(new RegExp(`\\b(?:unlike|in\\s+contrast\\s+to|as\\s+opposed\\s+to|compared\\s+(?:with|to))\\s+(?:(?:a|an|the)\\s+)?${ENGLISH_CAMERA_TERM}(?:\\s+(?:view|shot|camera))?`,'gi'),'')
   .replace(/見上げ(?:ない|ず)|見下ろさ(?:ない|ず)/g,'')
   .replace(/(?:俯角|仰角)\s*[:：]?\s*(?:約)?\s*[\d０-９.]+\s*(?:度|°)\s*(?:ではなく|ではない|にしない|を使わない)/g,'')
-  .replace(NEGATED_RELATIVE_CAMERA_ORIGIN_RE, '')
+  .replace(NEGATED_RELATIVE_CAMERA_ORIGIN_RE, 'より')
   // A contrast can reject a whole placement, even when it ends in a shot name.
   // Only strip a camera clause, leaving contrasts about actors and props intact.
   .replace(CONTRASTED_CAMERA_CLAUSE_RE, (match, boundary, rejected) =>
