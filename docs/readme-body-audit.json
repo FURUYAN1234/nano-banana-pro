@@ -1,6 +1,6 @@
 {
   "manualVersion": "8.7.9",
-  "manualSourceSha256": "db88e301ac0699ba63c0e6d76bb9f6583215aba0f2d5486192379e410a3ec9d9",
+  "manualSourceSha256": "426cc0e133e6123a5023dc8e294badd171220974379c43c4d37b2cdce946201f",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -8,11 +8,11 @@
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "21d745141dce6a999012b930527f23cd6555194ebfb2a5352d3c0ce2d772401a"
+      "sha256": "93b228d819438168a28c1228c34ac93c455e291b8b29b8dfbe18d8b1cef04fba"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "5d19b6bb8d4045f090f3ff0cc278210c8109dcd404efd05429f4ef6df3ef0ee6"
+      "sha256": "d8b5ec282636f89b92de4b3387aba68f3bf8a8863b9e2d7007e56d8c34edb67c"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
@@ -25,7 +25,7 @@
   ],
   "readmeSha256": "2da1f891112e885ad4ff4d01de58a2bf8539f3e4148efd0ac8338251532db56c",
   "sourceTree": "74804c834247d57a0a31244cdca9f33862677692",
-  "publicTree": "a0a144d01fa5797e2889d3a6726e40f7390fa6a3",
+  "publicTree": "269403283e2e07b045e4d5265fa335b6f5aaf2b6",
   "packageSha256": "dbc97be601c3f1503bce1d8415fd89216b5d5ab96c8f87228d99d19ae8643d59",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
@@ -51,9 +51,9 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-20T09:32:03.283Z",
+  "reviewedAt": "2026-12-20T10:11:07.936Z",
   "findings": "Reviewed the v8.7.9 source version, camera height relative to a surface, provider settings, the monochrome draw and print paths, background choices and action-panel adjustment, automatic and GLB previs, the progress pane and actual reference export. The operational description was changed in place, with a bilingual release entry added. The preceding README heading order, links, embedded visuals and prior release entries were retained. No result of a new public deployment is recorded here. Confirmed the relative-height comparison and open frames and furniture in four saved views. The camera and layout remain unchanged. Rechecked the STEP4 settings and action-panel guidance after the occlusion and footfall changes. Previs can skip an empty view or clear an unintended obstruction at the same angle. A grounded step can motivate a sound effect. Silence, existing effects and reserved space still take priority. The two saved action variants confirm that a footfall retained in the staging but no longer audible in the corresponding action can receive visual support without lettering. Compared the manual ZIP action with both metadata options and with the separate MCP work-folder save. Checked both labels in English and Japanese and the independent layout export.",
-  "manualFindings": "Regenerated all five v8.7.9 PDFs (104 pages). Checked each cover and rendered body changes: the full manual pages 14, 20, 24 and 36, the Gemini guide cover, the standalone skill guide page 5 and the five-app guide page 2. Verified all existing link targets, page outlines and dimensions against the preceding copies, version on all pages, and final PDF hashes after copying to public/downloads. Previous visual checks of the v8.7.9 content at full-manual pages 40, 41 and 57 were retained by the pixel comparison outside the updated footer. Checked page 41 of the rebuilt 60-page system manual. Both combined labels and the two separate reference files are present. All other rendered pages matched the previous edition.",
+  "manualFindings": "Regenerated all five v8.7.9 PDFs (104 pages). Checked each cover and rendered body changes: the full manual pages 14, 20, 24 and 36, the Gemini guide cover, the standalone skill guide page 5 and the five-app guide page 2. Verified all existing link targets, page outlines and dimensions against the preceding copies, version on all pages, and final PDF hashes after copying to public/downloads. Previous visual checks of the v8.7.9 content at full-manual pages 40, 41 and 57 were retained by the pixel comparison outside the updated footer. Checked page 41 of the rebuilt 60-page system manual. Both combined labels and the two separate reference files are present. All other rendered pages matched the previous edition. Checked manual ZIP and skill output details including both metadata labels on standalone guide page 5 and linked guide page 6. Compared all 13 rendered pages to the previous guides.",
   "pricingReview": {
     "version": "8.7.9",
     "checkedAt": "2026-12-20T05:42:51.071Z",
