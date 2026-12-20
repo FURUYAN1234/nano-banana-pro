@@ -24,7 +24,7 @@
     }
   ],
   "readmeSha256": "13f27ea1431c269965a0bc1c8c961d267ce8899cfa7416e364976534b1fba8f6",
-  "sourceTree": "e5b165b0d6954ec1bd5dd1d3f9ade11def671af5",
+  "sourceTree": "6d10e70eca8e0655e962ebfc0b9a522ffacba0af",
   "publicTree": "64dd5041967035a5c510884c063c9bbf9d74fd4c",
   "packageSha256": "dbc97be601c3f1503bce1d8415fd89216b5d5ab96c8f87228d99d19ae8643d59",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
@@ -52,7 +52,7 @@
     "CLIP Drop / 習作・ベータ版"
   ],
   "reviewedAt": "2026-12-20T06:45:38.117Z",
-  "findings": "Reviewed the v8.7.9 source version, camera height relative to a surface, provider settings, the monochrome draw and print paths, background choices and action-panel adjustment, automatic and GLB previs, the progress pane and actual reference export. The operational description was changed in place, with a bilingual release entry added. The preceding README heading order, links, embedded visuals and prior release entries were retained. No result of a new public deployment is recorded here. Confirmed the relative-height comparison and open frames and furniture in four saved views. The camera and layout remain unchanged. Rechecked the STEP4 settings and action-panel guidance after the occlusion and footfall changes. Previs can skip an empty view or clear an unintended obstruction at the same angle. A grounded step can motivate a sound effect. Silence, existing effects and reserved space still take priority.",
+  "findings": "Reviewed the v8.7.9 source version, camera height relative to a surface, provider settings, the monochrome draw and print paths, background choices and action-panel adjustment, automatic and GLB previs, the progress pane and actual reference export. The operational description was changed in place, with a bilingual release entry added. The preceding README heading order, links, embedded visuals and prior release entries were retained. No result of a new public deployment is recorded here. Confirmed the relative-height comparison and open frames and furniture in four saved views. The camera and layout remain unchanged. Rechecked the STEP4 settings and action-panel guidance after the occlusion and footfall changes. Previs can skip an empty view or clear an unintended obstruction at the same angle. A grounded step can motivate a sound effect. Silence, existing effects and reserved space still take priority. The two saved action variants confirm that a footfall retained in the staging but no longer audible in the corresponding action can receive visual support without lettering.",
   "manualFindings": "Regenerated all five v8.7.9 PDFs (104 pages). Checked each cover and rendered body changes: the full manual pages 14, 20, 24 and 36, the Gemini guide cover, the standalone skill guide page 5 and the five-app guide page 2. Verified all existing link targets, page outlines and dimensions against the preceding copies, version on all pages, and final PDF hashes after copying to public/downloads. Previous visual checks of the v8.7.9 content at full-manual pages 40, 41 and 57 were retained by the pixel comparison outside the updated footer.",
   "pricingReview": {
     "version": "8.7.9",
