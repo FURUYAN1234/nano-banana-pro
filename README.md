@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.7.9** / 現在のソース版: **v8.7.9**
+> Current source version: **v8.8.0** / 現在のソース版: **v8.8.0**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -586,6 +586,12 @@ The finish smooths irregular gray textures and rescreens them at one fixed angle
 When consecutive panels share a fixed location, the app uses authored `RoomLayout` and `RoomView` for the layout and camera views when available. In free layout, the regular STEP3 text response can also propose the positions of fixed landmarks and the camera view of each panel. If a conventional four-panel script provides no coordinates, or locations and camera views cannot be established, the app continues with the usual references. Just before API drawing in STEP4, the app renders a simple 3D reference locally and can send it to OpenAI or Gemini in a spare reference slot. The STEP4 progress pane shows the preparation status and then numbered thumbnails for the panels using the reference. The script controls visible subjects, composition, action, dialogue and art style. The STEP3 proposal requires no additional text API call. / 同じ場所が続くコマでは、台本に `RoomLayout` と `RoomView` があれば場所の配置と撮影視点に使います。自由コマ割りでは通常のSTEP3文章応答でも固定物の位置と各コマの視点を提案します。従来4コマで座標指定がない場合や、場所や視点を確定できない場合は通常の資料で作画します。STEP4でAPI作画する直前に端末内で簡易3D背景を描き、参照枠に空きがあればOpenAIまたはGeminiに渡します。既存の進捗窓には作成中の案内と、作画に使うコマごとの縮小画像と番号が出ます。描く物・構図・動作・台詞・画風は台本を優先します。配置と視点の提案に追加の文章API呼び出しはありません。
 
 In the STEP4 drawing settings, **Create previs** is below **Background detail** and defaults to on and prepares a reference only when the drawing can use it. Turning it off skips automatic background previs and GLB previs, including attachment to the drawing request. Imported GLB stills remain available as ordinary image references. When no previs is prepared, its area stays hidden in the progress pane. **Also save previs** separately controls the manual export of a reference already used for the displayed manuscript. / STEP4の作画設定では「背景の描き込み」の直後に「プレビズを作る」があり、既定オンで、参照が使える場合だけ処理します。オフでは自動の背景プレビズとGLBプレビズの作成・添付を省きます。取り込んだGLBの静止画は通常の画像資料として使えます。どちらのプレビズも作らない場合、進捗窓にプレビズ欄は出ません。「プレビズも保存」は、表示中の原稿に使った参照を手動保存するための別の設定です。
+
+For free layouts, rebuild the drawing instructions in STEP3 after updating. In STEP4, check the foreground figure, the panel it overlaps and the direction in the final prompt. Copy all parts in order into the same Web message before sending. The camera stays as scripted. A near fist or knee about as wide as the character’s head is a guide for perspective. Image models may vary the amount and position of overlap. / 自由配置の原稿では、更新後にSTEP3で描画指示を組み直します。STEP4の最終プロンプトで前景の人物・重なるコマ・方向を確認し、Web用の分割コピーは同じ入力欄に順番にすべて貼ってから送信します。台本の画角を保ち、手前の拳や膝の幅は本人の頭幅程度を遠近の上限の目安にします。実際の重なりの量と位置は生成ごとに変わります。
+
+Trace the limb from the figure across the white gutter. Check that it reaches the intended panel and leaves faces and dialogue clear. In a Gemini Web test, the trailing foot crossed the border with the figure facing away. Check the pose as well as the overlap. / 白い溝を越える手足を付け根からたどり、狙ったコマに届いているか、顔や台詞が隠れていないかを確認します。Gemini Webでは背中を向けた人物の後ろ足が枠を越えた例がありました。枠を越えたかどうかに加えて、人物の向きも確認してください。
+
+After API drawing, the STEP4 progress pane keeps the numbered previews above the scrolling log. Select another manuscript in the history to see its own references. If it has no recorded previs, the pane hides the thumbnails. / API作画が終わっても、STEP4の進捗窓ではログの上に使用コマ番号とプレビズの縮小画像が残ります。履歴から別の原稿を選ぶと、その原稿のプレビズに切り替わります。プレビズの記録がない原稿では縮小画像は表示されません。
 
 In STEP4, **Also save previs** appears only when the selected image used a 3D background reference that can be saved. It starts unchecked. The other checkbox, **制作情報を画像ファイルに埋め込む** (embed production metadata), starts on. With previs saving selected, the button reads **PNG（制作情報埋込あり）とプレビズを保存** when metadata is on, or **PNG（制作情報埋込なし）とプレビズを保存** when it is off. This choice affects only the manuscript PNG inside the ZIP. Both options include the reference sheet and layout. Click the button to download one ZIP. Extract it to find the manuscript PNG alongside a `プレビズ` folder containing the exact reference sheet (`参照.png`) and panel layout (`配置.json`). The usual automatic PNG download in the app does not include the previs. When MCP saves a work, used references and their matching JSON are saved automatically in the work folder’s `プレビズ` subfolder. / STEP4の「プレビズも保存」は、表示中の原稿の作画に使った簡易3D背景資料を保存できるときだけ表示されます。初期値はオフです。「プレビズも保存」をオンにすると、その上の「制作情報を画像ファイルに埋め込む」（初期オン）に応じて、ボタン名が「PNG（制作情報埋込あり）とプレビズを保存」か「PNG（制作情報埋込なし）とプレビズを保存」に変わります。制作情報の有無が変わるのはZIP内の原稿PNGです。埋め込みを外しても参照画像と配置データは残ります。ボタンを押すとZIPを1つダウンロードします。展開すると、原稿PNGの横に「プレビズ」フォルダーがあり、中に作画に使った「参照.png」とコマごとの「配置.json」が入っています。アプリの通常のPNG自動保存は原稿1枚です。MCPで作品を保存する場合は、実際に使った参照画像と対応するJSONも作品フォルダー内の「プレビズ」に保存します。
 
@@ -1323,6 +1329,10 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.8.0 (2026-12-21)
+- **[Drawing]** For a foreground figure crossing a narrow gutter, the page and both panels now identify the exit edge, entry edge and destination. The direction keeps the face and gesture readable while preserving the scripted camera. / 白い溝をまたぐ前景人物について、ページ全体と両コマに越える辺と受け側の位置を示します。台本の画角を保ち、手前の部位だけが過大にならないよう調整しました。
+- **[Fix & UX]** STEP4 keeps numbered previs thumbnails in the progress pane after API drawing and follows the selected manuscript. / STEP4のAPI作画後も、進捗窓で表示中の原稿に使ったプレビズをコマ番号とともに確認できます。
 
 ### v8.7.9 (2026-12-20)
 

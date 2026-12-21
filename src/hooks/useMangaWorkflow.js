@@ -2841,7 +2841,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           const dimensions = await inspectImageDimensions(`data:${response.mimeType};base64,${response.base64Img}`);
           response.imageRequest = {...response.imageRequest, ...dimensions};
         }
-        onBackgroundProgress?.(null);
+        // Keep the attached sheet visible through decoding. The run finalizer clears live progress.
         const normalizedImage = String(response.base64Img || '').replace(/\s+/g, '');
         if (!normalizedImage) throw new Error('Image response did not include usable image data.');
         let candidate = {

@@ -17,6 +17,48 @@ try {
   const scenarioFor=c=>`Title: 朝の発見\nPageComposition: ${JSON.stringify(c)}\n`+Array.from({length:c.frames.length},(_,i)=>`[${i+1}コマ目]\n[Camera: ${i===0?'床から見上げる全身':'斜め上から俯瞰'}]\n[EMOTION: NORMAL]\n状況: ${i===0?'ユウが窓を開ける。':'ミオが窓辺を調べる。'}\n${i===0?'ユウ':'ミオ'}「確認${i+1}」`).join('\n');
   const input={enabled:true,scenarioMode:'experimental-manga',castList:'## ユウ\n## ミオ',colorMode:'monochrome',scenario:scenarioFor(composition)};
 
+  const {prepareOpenAIMangaImagePrompt}=await server.ssrLoadModule('/src/lib/openai-manga-prompt-transport.js');
+  test('five-scene foregrounds keep the same direction in Web paste parts and compact prompts',async()=>{
+    const cases=[
+      [[{x:0.56,y:0.02,w:0.42,h:0.2},{x:0.02,y:0.03,w:0.5,h:0.22},{x:0.08,y:0.28,w:0.88,h:0.46,corners:[[0.0909090909,0],[1,0],[0.9090909091,1],[0,1]]},{x:0.53,y:0.78,w:0.45,h:0.2},{x:0.02,y:0.78,w:0.47,h:0.2}],3,4,'bottom','top','胴と肩'],
+      [[{x:0.68,y:0.02,w:0.3,h:0.22},{x:0.02,y:0.02,w:0.62,h:0.3},{x:0.68,y:0.27,w:0.3,h:0.25},{x:0,y:0.35,w:0.64,h:0.65},{x:0.68,y:0.55,w:0.32,h:0.43}],4,5,'right','left','腰と曲げた膝'],
+      [[{x:0.58,y:0,w:0.42,h:0.22},{x:0,y:0,w:0.56,h:0.22},{x:0.38,y:0.24,w:0.62,h:0.5},{x:0,y:0.25,w:0.36,h:0.38},{x:0,y:0.76,w:1,h:0.24}],3,5,'bottom','top','腰'],
+    ];
+    for(const [frames,panel,into,exit,entry,part] of cases){
+      const placement=`ユウの${part}がP${panel}からP${into}の空いた背景へ大きく張り出す。ミオの顔と台詞は反対側。`;
+      const layout={layout:'free',frames,heroPanels:[panel],breakouts:[],bleed:[],reason:'走り出す瞬間を大きく、周囲の小コマで時計とオチを見せる。',foregrounds:[{panel,character:'ユウ',over:[into],placement}]};
+      const beats=[
+        ['ミオ','正面右上から時計越しに俯瞰、望遠','駅前で腕時計を見て驚く。','あと一分！'],
+        ['ユウ','背後左下から見上げる広角','駅の入口を振り返る。','任せて！'],
+        ['ミオ','左横から望遠の横顔','駅のベンチから身を乗り出す。','待って！'],
+        ['ミオ','背後右上から俯瞰、広角','ベンチの上の切符をつまむ。','切符！'],
+      ];
+      beats.splice(panel-1,0,['ユウ','正面左下の地面すれすれから超広角でアオリ、ダッチアングル','改札へ勢いよく走り出す。蹴り上げた足先だけに局所モーションブラー。','急げ！']);
+      const scenario='Title: あと一分\nPageComposition: '+JSON.stringify(layout)+'\n'+beats.map(([name,camera,action,line],i)=>
+        `[${i+1}コマ目]\n[Camera: ${camera}]\n[EMOTION: NORMAL]\n状況: ${name}が${action}\n${name}「${line}」`).join('\n');
+      const settings={...input,scenario,colorMode:'color',castList:'## ユウ\n赤い短髪、黄色いパーカーと黒いパンツの成人女性。\n## ミオ\n黒髪ボブ、青いコートに丸眼鏡の成人女性。',hasCharacterReferences:false,imageReferenceCount:0};
+      const source=m.readExperimentalSource(settings);
+      const {plan}=await m.prepareExperimentalManga(settings,async()=>JSON.stringify({count:5,layout:'two_columns',reason:layout.reason,
+        panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',action:p.text,dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))}));
+      const route=`P${panel}.${exit} → P${into}.${entry}`;
+      for(const providerFamily of ['gemini','chatgpt']){
+        const prompt=m.buildExperimentalImagePrompt(plan,source,{...settings,providerFamily});
+        const parts=m.buildExperimentalWebCopy(prompt);
+        assert.equal(parts.join('').trimEnd(),prompt.trimEnd());
+        const sent=providerFamily==='chatgpt'?prepareOpenAIMangaImagePrompt(prompt):prompt;
+        for(const body of [parts.join(''),sent,m.buildExperimentalImagePrompt(plan,source,{...settings,providerFamily,promptMaxChars:18000})]){
+          assert.equal(body.split(placement).length,2);
+          assert.match(body,/超広角でアオリ、ダッチアングル/);
+          assert.match(body,/枠越えは人物全体の位置と枠の重なりで作り/);
+          assert.match(body,/頭幅程度/);
+          assert.doesNotMatch(body,/頭が数個|極端な短縮|手前の部位を大きく|strong near\/far size contrast/);
+          assert.ok(body.split('[PAGE FRAME P1 |')[0].includes(route+(frames[into-1].w===1?'（紙面の下段全幅）':'（紙面の下段右）')));
+          for(const n of [panel,into]) assert.ok(body.split(`[PAGE FRAME P${n} |`)[1].split(`[END PAGE FRAME P${n}]`)[0].includes(route));
+        }
+      }
+    }
+  });
+
   test('STEP2 corrects a reversed band without changing panel text or the breakout', () => {
     const draft = {
       layout:'free',

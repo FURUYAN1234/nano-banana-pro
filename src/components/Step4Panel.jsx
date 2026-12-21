@@ -369,7 +369,14 @@ export function MangaPrevizSetting({enabled,onChange,disabled}) {
   </div>;
 }
 
-export function MangaPrevizProgress({progress}) {
+export function MangaPrevizProgress({progress, previz, showManuscript = false}) {
+  // After receipt, use the same validated attachment as the displayed manuscript's save button.
+  if (showManuscript) {
+    if (!previz) return null;
+    const {image, panels} = previz.record;
+    progress = {dataUrl:previz.dataUrl, panels, imageWidth:image.width, imageHeight:image.height};
+  }
+  if (!progress) return null;
   const frameStyle = {
     boxSizing:'border-box',width:'100%',minWidth:0,marginBottom:8,padding:'6px 8px',
     border:'1px solid #375676',borderRadius:5,color:'#e2e8f0',
@@ -382,7 +389,7 @@ export function MangaPrevizProgress({progress}) {
   const {dataUrl,panels,imageWidth,imageHeight} = progress;
   return <div data-testid="manga-previz-progress" data-state="attached" role="status" style={frameStyle}>
     <div style={{display:'flex',flexWrap:'wrap',alignItems:'baseline',columnGap:16,rowGap:4}}>
-      <span style={{fontWeight:600}}>作画に使う背景プレビズ</span>
+      <span style={{fontWeight:600}}>{showManuscript ? '表示中の原稿に使った背景プレビズ' : '作画に使う背景プレビズ'}</span>
       <span style={{color:'#bfdbfe',marginLeft:'auto'}}>使用コマ {panels.map(panel=>panel.num).join('・')}</span>
     </div>
     <ol style={{display:'flex',flexWrap:'wrap',justifyContent:'flex-start',gap:8,listStyle:'none',padding:0,margin:'6px 0 0'}}>
@@ -1669,7 +1676,8 @@ No explanations. No partial results.`;
                   <span className={isOpenAIImageMode ? "text-emerald-500" : "text-blue-500"}>{isOpenAIImageMode ? resolveOpenAIImageOption(openAIImageQuality).label : GEMINI_IMAGE_MODEL_LABEL}</span>
                   {isGeneratingImage && generationWaitLog && <span className="text-green-300" style={{width:'100%'}}>{generationWaitLog.replace(/^\[WAIT\]\s*/, '')}</span>}
                 </div>
-                {previzEnabled!==false && isGeneratingImage && mangaPrevizProgress && <MangaPrevizProgress progress={mangaPrevizProgress} />}
+                <MangaPrevizProgress progress={mangaPrevizProgress} previz={previz}
+                  showManuscript={!isGeneratingImage || hasCurrentRunImage} />
                 <div ref={genLogRef} className="custom-scrollbar" style={{height:112,overflowY:'auto',overflowX:'hidden'}}>
                 {genLog.length === 0 ? (
                   <div className="text-white/30">待機中... 「画像を生成する」ボタンを押すと開始します。</div>

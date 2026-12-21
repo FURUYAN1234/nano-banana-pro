@@ -206,7 +206,7 @@ test('both production API callbacks append a local stage only in a free numbered
         onBackgroundProgress:value=>progress.push(value),
       });
       assert.ok(actualPrompt.includes(submitted));
-      assert.equal(progress.at(-1),null,'remote result clears current progress');
+      assert.equal(progress.at(-1),transportPreviz,'the API response keeps the submitted preview visible through decoding');
       assert.ok(!progress.filter(entry=>entry?.state==='preparing').some(entry=>entry.dataUrl));
       assert.deepEqual(actualImages.filter(value=>images.includes(value)),images);
       assert.equal(candidate.metadataContext.finalPrompt,actualPrompt);

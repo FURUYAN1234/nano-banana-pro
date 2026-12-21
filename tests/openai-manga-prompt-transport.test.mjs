@@ -29,6 +29,9 @@ for (const monochrome of [false,true]) for (const withStage of [false,true]) {
     const prepared = applyMonochromeMangaPrintFinish(compact(original));
     assert.ok(original.length < 32000 && Buffer.byteLength(original) > 30000);
     assert.ok(Buffer.byteLength(prepared) < Buffer.byteLength(original));
+    // Exclude verbatim user text and cast data when checking the compiler's own direction.
+    const compiled = prepared.replace(largeCast, '').replace(userEdit, '');
+    assert.ok(compiled.includes('頭幅程度') && compiled.includes('表情と身振り'), 'perspective limit lost in second-pass compaction');
     for (const protectedText of [frame, largeCast, userEdit, '[MANGA BACKGROUND: AUTO] 台本に合わせる。',
       ...(monochrome?['[ MONOCHROME THREE-TONE MANUSCRIPT LOCK ]','[INK FINISH airy] 光の余白を保持。']:[normalInk]), ...(withStage?[stage]:[])]) {
       assert.ok(prepared.includes(protectedText));

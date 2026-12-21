@@ -11,6 +11,61 @@ try {
   const {buildScenarioDraftPrompt}=await server.ssrLoadModule('/src/lib/scenario-provider.js');
   const {buildMangaPrompt}=await server.ssrLoadModule('/src/lib/prompt-assembler.js');
   const renderOptions=await server.ssrLoadModule('/src/lib/render-options.js');
+  test('separate lateral steps land inside the receiver without enlarging shoes or changing contact gestures',()=>{
+    const rects=[{x:.5,y:0,w:.5,h:1},{x:0,y:0,w:.5,h:1}];
+    const part='右脚と黒い作業靴';
+    for(const [panel,into,side] of [[1,2,'左'],[2,1,'右']]){
+      const b={panel,into,part,timing:'separate_moment',at:.46};
+      const directions=c.breakoutFrameDirections({breakouts:[b]},rects,[{},{}]);
+      assert.ok(directions[panel-1].outgoing.includes('紙面'+side+'へ踏み出す脚'));
+      assert.ok(directions[into-1].incoming[0].includes('P'+panel+'の靴を見せる背景'));
+      assert.doesNotMatch(JSON.stringify(c.breakoutFrameDirections({breakouts:[{...b,part:'右手'}]},rects,[{},{}])),/靴を見せる/);
+    }
+  });
+
+  test('a reflected limb cannot substitute for the physical crossing unless the reflection itself was selected',()=>{
+    const rects=[{x:0,y:0,w:1,h:.5},{x:0,y:.5,w:1,h:.5}];
+    const route=(text,part='踏み出した左脚と靴')=>c.breakoutFrameDirections({
+      breakouts:[{panel:1,into:2,part}],foregrounds:[]
+    },rects,[{text},{text:'別の瞬間。'}]);
+    const crossing=route('水たまりの手前で靴が地面を踏む。');
+    assert.match(crossing[0].outgoing,/実物の輪郭/);
+    assert.match(crossing[1].incoming.join(''),/反射像は反射面/);
+    assert.match(route('The boot is reflected in the puddle.')[0].outgoing,/実物の輪郭/);
+    for(const direction of [route('眼鏡の少年が走る。'),route('水面が光る。','水面に映った靴の反射像')]){
+      assert.doesNotMatch(JSON.stringify(direction),/実物の輪郭|反射像は反射面/);
+    }
+  });
+
+  test('page figures cross both borders of a gutter in the authored direction',()=>{
+    const frame=(x,y,w,h)=>({x,y,w,h});
+    const route=(a,b,others=[])=>c.breakoutFrameDirections({
+      foregrounds:[{panel:1,character:'ユウ',over:[2]}],breakouts:[],
+    },[a,b,...others],[{},{}]);
+    const slanted={...frame(.08,.28,.88,.46),corners:[[.09,0],[1,0],[.91,1],[0,1]]};
+    for(const [a,b,from,to] of [
+      [slanted,frame(.53,.78,.45,.2),'bottom','top'],
+      [frame(0,.35,.64,.65),frame(.68,.55,.32,.43),'right','left'],
+      [frame(.38,.24,.62,.5),frame(0,.76,1,.24),'bottom','top'],
+      [frame(.52,0,.48,.5),frame(0,0,.48,.5),'left','right'],
+      [frame(0,.52,1,.48),frame(0,0,1,.48),'top','bottom'],
+    ]){
+      const [out,into]=route(a,b);
+      const path=`F1 ユウ P1.${from} → P2.${to}`;
+      assert.ok(out.outgoing.includes(path));
+      assert.match(out.outgoing,/両枠線と白い溝/);
+      assert.ok(into.incoming[0].includes(path));
+      assert.match(into.incoming[0],/同じ輪郭の背後で枠線と溝を止める/);
+    }
+    const a=frame(0,0,.5,.45),b=frame(0,.5,.5,.5);
+    for(const pair of [[a,b,[frame(0,.46,.5,.03)]],[a,{...b,insetOf:1}],
+      [a,frame(.51,.5,.49,.5)],[a,frame(0,.8,.5,.2)],[a,frame(0,.45,.5,.55)]]){
+      const [out,into]=route(...pair);
+      assert.equal(out.outgoing,'');
+      assert.deepEqual(into.incoming,[]);
+    }
+  });
+
   test('editing incomplete composition remains invalid without throwing and restores unchanged for 1–8 panels',()=>{
     for(let count=1;count<=8;count++){
       const composition={layout:'free',reason:'動作と読順を維持する',frames:Array.from({length:count},(_,i)=>({x:0,y:i/count,w:1,h:1/count})),heroPanels:[1],foregrounds:[],breakouts:[],bleed:[]};

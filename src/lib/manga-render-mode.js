@@ -13,7 +13,7 @@ function focusOpenAIColorManga(prompt) {
   const prepared = prompt
     .replace(/^AUTHORED PAGE COMPOSITION:[^\r\n]*/m,line=>line.replace('境界と輪郭を自然に調整。','指定斜辺を保持。'))
     .replace(/^(PAGE PLAN layout=[^\r\n]*?)台詞・演技・主役の大きさを保つ自然な境界調整を許容。/m,'$1指定斜辺を保ち、文字と演技が読める空間を取る。');
-  return `指定コマ境界（非印字）: ${slants}。その白溝もcornersどおり。該当辺を水平化しない。絵のダッチ角とは別。\n${OPENAI_REFERENCED_COLOR_G_PEN}\n\n${prepared}`;
+  return `指定コマ境界（非印字）: ${slants}。その白溝もcornersどおり。${/^PAGE DOMINANT FIGURE /m.test(prompt)?'前景の背後だけ枠線と白溝を中断。':''}該当辺を水平化しない。絵のダッチ角とは別。\n${OPENAI_REFERENCED_COLOR_G_PEN}\n\n${prepared}`;
 }
 
 function readGeminiColorBlur(text) {

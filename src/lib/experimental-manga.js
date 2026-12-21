@@ -39,13 +39,13 @@ const fail = message => { throw new Error(`実験的コマ割り: ${message}`); 
 const cancelled = signal => { if (signal?.aborted) throw new DOMException('実験を停止しました。', 'AbortError'); };
 const direction = (text, name) => String(text).match(new RegExp(`\\[${name}:\\s*([^\\]]+)\\]`, 'i'))?.[1]?.trim() || '';
 
-export const EXPERIMENTAL_PROMPT_REVISION = 83;
+export const EXPERIMENTAL_PROMPT_REVISION = 84;
 const EXPERIMENTAL_INSPECTION_VERSION = 12;
 const EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS = 15000;
 export const READING_FLOW_DIRECTION = `READING FLOW WITH ACTING: preserve camera strength, drawing quality, style, expression and dramatic energy. 最初の吹き出し→主動作/反応→次コマへ、場面に根拠のある視線・身振り・道具の向き・奥行き・明暗・余白で誘導。矢印、強制左向き整列、同一ポーズは禁止。読みやすさのために遠近や演技を弱めず、後ろ姿を振り向かせず、必要人物/道具を消さず、全コマを静かにしない。焦点の大胆な強調と明瞭なコマ間を両立。{cameraRule}Characters never look at the viewer or camera lens; 視線は場面内の人/物/出来事へ。正面顔だけでカメラ目線と判定せず、動機のある首向き/表情、隠れた目、手元接写を保持。任意の誘導が物語と競合したら誘導を省き、物語の勢いは残す。`;
-export const ACTION_STAGING_DIRECTION = 'ACTION STAGING: 高速の見せ場では、決めの姿勢と撮影位置から、投影された軌道・極端な短縮遠近・手前と奥の大小差を一枚にする。手前に迫る部位は大きく、必要な接点と元の身体のつながりは読めるようにする。視点やレンズは台本の指定を保つ。効果線・残像・衝撃の描き文字は動線と同じ向きの補助に使う。残像は動く輪郭や物体の軌跡として描き、独立した身体を増やさない。描き込みは主役・接点へ集め、非焦点は明暗の大きな面と余白で抜く。静止の間と素早い山場の差を出し、頼まれていない会話・静止へ速度効果を足さない。';
+export const ACTION_STAGING_DIRECTION = 'ACTION STAGING: 主役は表情と身振りが一目で読める大きさに。顔から手足まで自然な比率と短縮を保つ。遠近の誇張は表情と全身の動きが主役に見える範囲まで。手前の拳や膝の幅は同じ人物の頭幅程度を上限の目安に、腰や太ももだけを大写しにしない。高速の見せ場は姿勢・軌道と背景の奥行きで勢いを出す。必要な接点と元の身体のつながりを明瞭にする。視点やレンズは台本の指定を保つ。効果線・残像・衝撃の描き文字は動線と同じ向きの補助に使う。残像は動く輪郭や物体の軌跡として描き、独立した身体を増やさない。描き込みは主役・接点へ集め、非焦点は明暗の大きな面と余白で抜く。静止の間と素早い山場の差を出し、頼まれていない会話・静止へ速度効果を足さない。';
 export const EXPERIMENTAL_VISUAL_EFFECTS = Object.freeze({
-  hero_scale: {label:'見せ場を大きく',instruction:'HERO SCALE: use the allocated frame generously for the decisive gesture and expression, with strong near/far size contrast. Preserve required full-body crops and every scripted prop; never enlarge a face by replacing the required Camera.'},
+  hero_scale: {label:'見せ場を大きく',instruction:'HERO SCALE: use the allocated frame generously for the decisive gesture and expression, with depth from the scripted lens, pose and overlapping planes. Scale the whole figure together; keep facial acting legible. Preserve required full-body crops and every scripted prop; never enlarge a face by replacing the required Camera.'},
   foreground_depth: {label:'手前・奥の対比',instruction:'FOREGROUND DEPTH: useful nonessential near/far planes visibly defocused; focal acting sharp. Keep Camera/Action, setting shapes, ownership, required text/contact/reactions; deep focus/abstraction wins. Never invent props.'},
   diagonal_frame: {label:'斜めのコマ枠',instruction:'DIAGONAL FRAME: use a mildly slanted frame edge inside its allocated rectangle, preserving a clear white gutter and the planned right-to-left reading slot. This is a border treatment, not permission to change Camera, add panels, clip required feet or cross an outer page edge.'},
   silent_pause: {label:'無言の間',silentOnly:true,instruction:'SILENT PAUSE: let a specific eye-line, held gesture or tiny reaction create a beat of silence. No added dialogue, caption, event or epilogue; retain the source moment.'},
@@ -975,7 +975,9 @@ function actionClimaxDirection(plan,source) {
   const sound = buildMangaSfxLettering(`${source.context}\n${panel}`,{actionClimax:true}) ? ' 台本の音源のすぐ横へ、力の向きと強さを筆圧で見せる描き文字を置く。指定の音は原文どおり一度。' : '';
   const closest=breakout
     ? `最前面は${breakout.part}。${edgeRoute}、指定の部位の付け根から受入枠まで一枚の輪郭を通す。${mentionsMotionBlur?'枠越えの部位は同じ身体から続く形にし、':'指定部位の輪郭は鮮明に保ち、'}別の手足や受入枠の頭で越境を代用しない。`
-    : '最接近の部位は奥の頭が数個入る大きさでレンズに迫り、縁で大胆に見切れてよい。';
+    : overlay
+      ? '台本のCameraを保ち、表情と動作が同時に読める距離から撮る。枠越えは人物全体の位置と枠の重なりで作り、腰や脚だけをレンズに突き出さない。'
+      : '台本のCameraと自然な人体の比率を保ち、姿勢と背景の奥行きで速度を見せる。';
   return `ACTION CLIMAX P${hero}: 力の起点は奥に小さく。台本の動作の最中、支持点から重心が移る瞬間を選ぶ。腰と肩をずらし、胴の傾きと手前へ重なる形で一続きの強い斜線を描く。輪郭だけでも起点・進行方向・接近が読める姿勢にする。${closest}${contourBlur}${streaks}${sound} 山場だけ筆圧と黒、カラーなら明暗と色の差を強める。前後の溜めと静止を残す。${crossing}`;
 }
 
@@ -1175,7 +1177,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
     : '';
   const authoredStaging=[geminiStaging,artDirection,actionStaging].filter(Boolean).map(rule=>`\n${rule}`).join('');
   const overflowStaging=[geminiStaging,artDirection,actionStaging&&
-    'ACTION STAGING: 指定視点/レンズから決め姿勢・軌道・強い短縮と近遠差を一枚に。手前の部位を大きく、接点と身体のつながりは明瞭。効果線/残像/衝撃の描き文字は動線に沿う補助。残像を別の身体にしない。主役と接点に描き込みを集め、他は明暗の面/余白で抜く。静止と速度の差を出し、未指定の静止/会話に速度効果を足さない。'
+    'ACTION STAGING: 指定視点/レンズ、表情と身振りを主役に自然な比率と短縮。誇張は表情と動作が主役の範囲まで。手前の拳・膝は本人の頭幅程度まで、腰・太ももの大写しを避ける。姿勢と軌道で勢いを出し、接点と身体のつながりは明瞭。効果線/残像/衝撃の描き文字は動線に沿う補助。残像を別の身体にしない。主役と接点に描き込みを集め、他は明暗の面/余白で抜く。静止と速度の差を出し、未指定の静止/会話に速度効果を足さない。'
   ].filter(Boolean).map(rule=>'\n'+rule).join('');
   const openBorders=plan.composition?.frames?.some(f=>Object.values(f.borders||{}).includes('open'));
   const activeOutfit=readExplicitOutfit(source.context);

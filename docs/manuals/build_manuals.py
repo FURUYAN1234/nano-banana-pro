@@ -210,7 +210,7 @@ page('コマ数とページ構成',
  ('body','OpenAIとGeminiの通常制作は、カラー・白黒とも4～8コマに対応します。大ゴマや差し込みを使う自由配置も指定できます。レガシー横長4段の選択肢とスライドスイッチは画面から外しました。既存データや将来の利用のため、旧方式の処理は内部に残しています。'),
  ('body','コマ数を指定しなければ、AIが出来事・台詞・人物の反応に必要な数を選びます。「全6コマ。2コマ目は水彩、5コマ目は劇画」のようにも指定できます。台詞や小道具に含まれる数字は、総コマ数の指定と区別します。'),
  ('body','STEP2は、ページを占める大きな人物と周囲の小コマ、一続きの前景、タチキリを物語に合わせて設計します。4コマでも自由配置を使えます。カメラや演技を、構図の目新しさだけのために変えません。'),
- ('body','STEP2の自由入力で、斜め枠や大ゴマ内の差し込み小コマを希望できます。たとえば「上段2コマの境目を斜めにして、下段の大ゴマに鍵のアップを差し込む」と指定します。非格子を指定した場合は斜め枠や段をまたぐコマを使います。枠を越えた身体は元のコマから続かせ、隣のコマの人物・動作・台詞を独立して読める余白を作ります。'),
+ ('body','STEP2の自由入力で「上段2コマの境目を斜めにして、下段の大ゴマに鍵のアップを差し込む」などと指定できます。非格子では斜め枠や段をまたぐコマを使います。既存台本はSTEP3で描画指示を再作成します。枠越えでは手前の拳や膝は頭幅程度が目安です。作画後は身体が元のコマから続き、指定の向きに枠を越え、隣の人物・動作・台詞も読めるか確認します。'),
  ('body','台本を直接編集するときは、最初のコマの前にあるPageCompositionを使います。斜め枠はcornersにコマ内の0〜1座標を左上から時計回りに4点指定します。差し込みは小コマ全体を親の内側に置き、insetOfに親コマの番号を記して読順で親の直後に並べます。変更後はSTEP3を再実行します。完成画像の部分修正は「コマごと」で対象を選びます。斜め枠は「画像上で修正範囲を囲む」で縁をなぞり、親コマの中の差し込みは除外範囲にします。'),
  ('body','STEP3は、完成台本のコマ数・順番・台詞・画風・カメラを保って画像指示文を構築します。4コマを引き延ばす方式ではありません。台本や資料を変えたらSTEP3を作り直してください。色だけを変更する場合は採用済みの配置を使います。'),
  ('body','前景の人物が無言でも、別のコマで話す「受付の職員（42歳）」が一人なら、「職員が綱を引く」と書けます。職員が複数いるときは、動作の主語に注記を含めた名前を書きます。'),
@@ -523,7 +523,7 @@ SYSTEM.append(page('ページ設定・計画更新・登場人物の確認',
 SYSTEM.append(page('同じ部屋を別の位置から描く',
  ('body','窓、扉、机など、その部屋を識別できる目印を背景資料から選びます。台本のCameraには、カメラを置く場所、向ける先とレンズを書きます。入口では棚に隠れた時計が、右の通路へ移ると棚の奥に見える、といった変化をコマの動作に合わせます。'),
  ('body','縮尺のそろった見取り図があれば、ページの最初にRoomLayout、使うコマにRoomViewの1行JSONを追加できます。書式と例はMCPガイドにあります。目印の中心と箱の寸法、カメラ位置と注視点を使い、間に入る物を求めます。物全体が隠れるかは完成画像で見ます。'),
- ('body','同じ場所が続くときは、見取り図を優先し、自由コマ割りでは通常のSTEP3で場所の配置とコマの視点を提案します。参照枠に空きがあればSTEP4の作画直前に端末でプレビズを作ります。作成する場合は、進捗窓に作成中の案内、使用コマ番号、コマ別の縮小画像が出ます。追加の文章API呼び出しはありません。従来4コマで座標がない場合や場所・カメラが不明な場合は通常の資料で描きます。構図・動き・台詞・画風は台本を優先します。'),
+ ('body','同じ場所が続くときは、見取り図を優先し、自由コマ割りでは通常のSTEP3で場所の配置とコマの視点を提案します。参照枠に空きがあればSTEP4の作画直前に端末でプレビズを作ります。作成する場合は、進捗窓に作成中の案内、使用コマ番号、コマ別の縮小画像が出ます。作画後も縮小画像は残り、履歴で選んだ原稿に合わせて切り替わります。追加の文章API呼び出しはありません。従来4コマで座標がない場合や場所・カメラが不明な場合は通常の資料で描きます。構図・動き・台詞・画風は台本を優先します。'),
  ('body','STEP1には背景や小物のGLB 2.0も入れられます。端末内で静止画に変え、画像資料として表示します。上限は20 MiB、頂点9万、三角形5万です。静的な材質色に対応し、外部ファイル・画像テクスチャ・圧縮・スキン・アニメーションは扱えません。'),
  ('body','各コマのCameraは人物と背景で共通です。見下ろし・見上げの角度、広角・望遠などの画角、画面の傾きを揃えます。机の天板の見え方と人物の頭や肩が、同じ高さと向きから見えているかを完成画像で確認します。'),
  ('rows',[['指定','作画時に確かめること'],['高い位置・望遠','高い位置から重なる面と、前後の物の大きさの差。'],['低い位置・超広角','手前に迫る部位と奥へ続く動き。目印は画面から自然に外れてもよい。'],['ダッチアングル','水平画角とrollDegを指定した場合、その角度で目印の左右を計算。正のrollDegは絵を時計回りに傾ける。']]),
@@ -560,7 +560,7 @@ SYSTEM.append(page('STEP4の修正要否の判断と再査読',
 class Book:
  def __init__(self,path,title,pages):
   self.path=path; self.pages=pages; self.c=canvas.Canvas(str(path),pagesize=A4,pageCompression=1)
-  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-20')
+  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-21')
   self.y=0;self.number=0;self.layout=[]
  def para(self,text,style='body',gap=10):
   p=Paragraph(text,STYLES[style]);_,h=p.wrap(CW,1000)
@@ -612,7 +612,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月20日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月21日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -655,7 +655,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月20日更新' in p.extract_text() for p in r.pages)
+ assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月21日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:

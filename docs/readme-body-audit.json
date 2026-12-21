@@ -1,32 +1,32 @@
 {
-  "manualVersion": "8.7.9",
-  "manualSourceSha256": "426cc0e133e6123a5023dc8e294badd171220974379c43c4d37b2cdce946201f",
+  "manualVersion": "8.8.0",
+  "manualSourceSha256": "4ee5f1aa79a969dbbe0ca97dbc45459d6975a122e7a0611b5c9876780373286b",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "08c81440d4719e58afbd526a049ed21c4ac8ef1d24f0cda61a5202301a5a3858"
+      "sha256": "41b797b4b342d8c1d99cf945ba0b1770317c02e17cff1f0c2887c51e4e57350f"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "93b228d819438168a28c1228c34ac93c455e291b8b29b8dfbe18d8b1cef04fba"
+      "sha256": "79e0429a2445995fcac43ff122231947964280d38c3ce869034b8e612b39a1e4"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "d8b5ec282636f89b92de4b3387aba68f3bf8a8863b9e2d7007e56d8c34edb67c"
+      "sha256": "98a8ed8f23fb3065f830624fb6865474e491e89ebc204a8afaadda67ab686daf"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "58b363ae0d344ece988394f234744ac855180b5e968a95a1fe8c626c0b5ee4a9"
+      "sha256": "43582a6b2766382f869af36582f04c7dd61497b6edf9c265cdf5413f9361a9ef"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "ebc2cbc003f9bd3d3127391ed01f78824218aab0ad1b50d8df30e3a9741c0634"
+      "sha256": "aa65a1e9a235ca887ac191180b11818d513b177dd82b98cf4b2bcae14bba6e12"
     }
   ],
-  "readmeSha256": "2da1f891112e885ad4ff4d01de58a2bf8539f3e4148efd0ac8338251532db56c",
-  "sourceTree": "74804c834247d57a0a31244cdca9f33862677692",
-  "publicTree": "269403283e2e07b045e4d5265fa335b6f5aaf2b6",
-  "packageSha256": "dbc97be601c3f1503bce1d8415fd89216b5d5ab96c8f87228d99d19ae8643d59",
+  "readmeSha256": "c08e8ff7c460d8756f77c5d023c6bd449d6f8db30171536737a6dadac8405575",
+  "sourceTree": "c69305abe8785873fb9a0ab5debe961a8da6a9a9",
+  "publicTree": "504f76aaccd8fd4e13260f63ee69141521b7cd7f",
+  "packageSha256": "12f67c5712fb01131b6f901cb467317abc99e44a16e1106edc237a83233916fd",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,23 +51,18 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-20T10:11:07.936Z",
-  "findings": "Reviewed the v8.7.9 source version, camera height relative to a surface, provider settings, the monochrome draw and print paths, background choices and action-panel adjustment, automatic and GLB previs, the progress pane and actual reference export. The operational description was changed in place, with a bilingual release entry added. The preceding README heading order, links, embedded visuals and prior release entries were retained. No result of a new public deployment is recorded here. Confirmed the relative-height comparison and open frames and furniture in four saved views. The camera and layout remain unchanged. Rechecked the STEP4 settings and action-panel guidance after the occlusion and footfall changes. Previs can skip an empty view or clear an unintended obstruction at the same angle. A grounded step can motivate a sound effect. Silence, existing effects and reserved space still take priority. The two saved action variants confirm that a footfall retained in the staging but no longer audible in the corresponding action can receive visual support without lettering. Compared the manual ZIP action with both metadata options and with the separate MCP work-folder save. Checked both labels in English and Japanese and the independent layout export.",
-  "manualFindings": "Regenerated all five v8.7.9 PDFs (104 pages). Checked each cover and rendered body changes: the full manual pages 14, 20, 24 and 36, the Gemini guide cover, the standalone skill guide page 5 and the five-app guide page 2. Verified all existing link targets, page outlines and dimensions against the preceding copies, version on all pages, and final PDF hashes after copying to public/downloads. Previous visual checks of the v8.7.9 content at full-manual pages 40, 41 and 57 were retained by the pixel comparison outside the updated footer. Checked page 41 of the rebuilt 60-page system manual. Both combined labels and the two separate reference files are present. All other rendered pages matched the previous edition. Checked manual ZIP and skill output details including both metadata labels on standalone guide page 5 and linked guide page 6. Compared all 13 rendered pages to the previous guides.",
+  "reviewedAt": "2026-12-21T02:29:09.637Z",
+  "findings": "Checked STEP3 rebuild, ordered Web paste, the perspective guide, observed pose variation, and STEP4 history selection with and without recorded previews. All 21 sections retain their order. Source and public trees match the staged files.",
+  "manualFindings": "Reviewed all 104 rendered pages of five PDFs for layout and version labels. Read the revised crossing guidance on page 15 and STEP4 history instructions on page 57 in the full manual at full size.",
   "pricingReview": {
-    "version": "8.7.9",
-    "checkedAt": "2026-12-20T05:42:51.071Z",
+    "version": "8.8.0",
+    "checkedAt": "2026-12-21T00:18:00Z",
     "sourceSha256": "2242599980badde69dbabbe457ffc2a543211f49926dc92e46ef536cab66da49",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
-      "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
-      "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
-      "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
-      "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
-      "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Official Standard and Batch tables were read separately on 2026-12-20. The unchanged displayed Standard values include Astra 6.3 and 6.2 short 8/0.40/40 USD per million input/cached/output tokens, Sol 6.2 2/0.10/10, Terra 6.1 1/0.05/5, GPT-6 Luna 0.10/0.01/0.50 and GPT-5.6 Sol 5/0.50/30. GPT Image Sunburst 2.6, Sunburst 2.5 and Flare 2.5 remain at 8/2/30 image and 5/1.25 text. Gemini 3.8 Flash Standard remains 0.75/3.75 through December 31 and becomes 1.50/7.50 on January 1, 2027. Gemini Nano Banana 3 Standard remains 1.50/7.50/30 per million input/text or thinking output/image output and 0.0336/0.0504/0.113/0.3402 per image by size. Its Batch image output is 15 per million image tokens. The app pricing dates identify the original display snapshots.",
+    "findings": "Checked unchanged pricing inputs against the Standard and Batch tables. GPT-6 Luna Standard input/cached/output 0.10/0.01/0.50, Sunburst 2.6 image 8/2/30 and text 5/1.25. Gemini 3.8 Flash Standard 0.75/3.75 through December 31, Nano Banana 3 image output 30 Standard and 15 Batch per million tokens.",
     "displayedDates": {
       "geminiImage": "2026-12-16",
       "geminiScenario": "2026-12-16",

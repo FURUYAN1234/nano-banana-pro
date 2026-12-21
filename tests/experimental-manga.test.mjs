@@ -72,6 +72,23 @@ try {
     assert.match(attached,/gap:8px;list-style:none;\s*padding:0/);
     assert.match(attached,/width:min\(120px, calc\(\(100% - 16px\) \/ 3\)\)/);
   });
+  test('STEP4 follows the displayed manuscript through review and history changes, never a previous run',()=>{
+    const sheet = (id,num) => ({dataUrl:'data:image/png;base64,'+id,record:{image:{width:200,height:300},
+      panels:[{num,frame:{x:0,y:150,width:200,height:150}}]}});
+    const render = props => renderToStaticMarkup(React.createElement(MangaPrevizProgress,props));
+    const previz=sheet('AAAA',2);
+    assert.equal(render({previz,progress:null}), '', 'new request without an attachment');
+    assert.match(render({previz,progress:{state:'preparing'}}),/作成中/);
+    const done=render({previz,showManuscript:true,progress:null});
+    assert.match(done,/表示中の原稿に使った背景プレビズ/);
+    assert.match(done,/使用コマ 2</);
+    assert.ok(done.includes(previz.dataUrl));
+    assert.match(done,/top:-100%/);
+    const other=render({previz:sheet('BBBB',4),showManuscript:true,progress:{state:'preparing'}});
+    assert.match(other,/使用コマ 4</);
+    assert.doesNotMatch(other,/AAAA|作成中/);
+    assert.equal(render({showManuscript:true,previz:null,progress:{state:'preparing'}}),'');
+  });
   const {default:Panel}=await server.ssrLoadModule('/src/components/ExperimentalMangaPanel.jsx');
   test('experimental image uses the normal metadata PNG saver with its generation-time snapshot', async()=>{
     const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6tZkAAAAASUVORK5CYII=';

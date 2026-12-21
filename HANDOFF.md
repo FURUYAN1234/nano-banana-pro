@@ -1,3 +1,7 @@
+# v8.8.0 candidate
+
+See [the v8.8.0 candidate notes](docs/releases/v8.8.0.md) for STEP4 previs history, foreground crossings and perspective. / STEP4のプレビズ履歴、枠越えと遠近の調整については[v8.8.0の変更内容](docs/releases/v8.8.0.md)を参照してください。
+
 # v8.7.9 candidate
 
 See [the v8.7.9 release notes](docs/releases/v8.7.9.md) for the monochrome drawing and PNG finish, the three background treatments, the controls and progress display for locally prepared background and GLB previs, and STEP2 camera validation based on a named surface. / 白黒の描画指定とPNG仕上げ、背景3設定、自動・GLBプレビズの操作と進捗表示、物の面を基準にしたSTEP2の撮影位置判定は[v8.7.9のリリース説明](docs/releases/v8.7.9.md)を参照してください。

@@ -592,6 +592,31 @@ function contactLanding(start,seam,receiver,reach) {
   return fraction<.01?inside():seam.map((v,axis)=>v+(end[axis]-v)*fraction);
 }
 
+// A page figure can span a white gutter. Unlike a limb breakout, it has
+// no shared line or exact contact point. Only name unambiguous facing edges.
+function figureGutter(source, target, rects) {
+  if (!source || !target || source===target || source.insetOf || target.insetOf) return null;
+  const a=polygon(source), b=polygon(target);
+  for (const [side, [p,q]] of edges(a).entries()) {
+    const opposite=(side+2)%4;
+    const r=b[opposite], s=b[(opposite+1)%4];
+    const axis=side%2, normal=1-axis;
+    const start=Math.max(Math.min(p[axis],q[axis]),Math.min(r[axis],s[axis]));
+    const end=Math.min(Math.max(p[axis],q[axis]),Math.max(r[axis],s[axis]));
+    if (end-start<=.001) continue;
+    const from=p[normal], to=r[normal];
+    const gap=(to-from)*(side===1||side===2?1:-1);
+    if (gap<=1e-6 || gap>.06 || Math.abs(q[normal]-from)>1e-6 || Math.abs(s[normal]-to)>1e-6) continue;
+    const strip=[[start,from],[end,from],[end,to],[start,to]].map(point=>axis ? point.reverse() : point);
+    if (rects.some(frame=>frame!==source && frame!==target && polygonsOverlap(strip,polygon(frame),1e-6))) continue;
+    const x=target.x+target.w/2, y=target.y+target.h/2;
+    const column=target.w>=.95?'全幅':x<.45?'左':x>.55?'右':'中央';
+    const row=y<.35?'上段':y>.65?'下段':'中段';
+    return {exit:FRAME_SIDES[side], entry:FRAME_SIDES[opposite], location:row+column};
+  }
+  return null;
+}
+
 // 同じ一点でも、幅の異なるコマでは枠内の座標が異なる。両側に同じ通過点を渡す。
 export function breakoutFrameDirections(composition, rects, panels) {
   const directions=rects.map(()=>({outgoing:'',incoming:[]}));
@@ -636,7 +661,20 @@ export function breakoutFrameDirections(composition, rects, panels) {
       const actions=directions[b.into-1].contactActions??=[];
       actions.push(`${landing}付近で、P${b.panel}から続く${b.part}の先端が対象に直接触れる。物に触れるのはこの一続きの部位。接点の奥に対象の反応とこの場面の背景を描く。`);
     }
-    directions[b.panel-1].outgoing=`P${b.panel}.${edge} ${local(source)} 付近に${b.part}の通過点。元の画角のまま身体を辺の近くに構え、元の長さを保ち、先端は共有辺の先のP${b.into}内へ入れる。${landing?landing+'付近まで一続き。':''}${anatomy}`;
+    if(moment==='separate_moment' && !contact && (edge==='left'||edge==='right')
+      && /(?:脚|足|すね|膝|leg).*(?:靴|ブーツ|シューズ|shoe|boot)/iu.test(b.part)) {
+      const side=edge==='left'?'左':'右';
+      const reach=.16*Math.min(source.w,source.h,target.w,target.h);
+      const endPoint=contactLanding(frameCenter(source),point,target,reach);
+      anatomy=`紙面${side}へ踏み出す脚。P${b.panel}の腰と膝からすねを斜めに通し、足首と靴をP${b.into}内${local(target,endPoint)}付近に置く。大きさは自然に保ち、人物の立ち位置で届かせる。`;
+      foregroundContact=`P${b.into}の${local(target,endPoint)}付近はP${b.panel}の靴を見せる背景。吹き出しと人物は脇へ寄せる。靴と脚を先に描き、その後ろに境界を引く。`;
+    }
+    const sourceScene=panels[b.panel-1];
+    const reflection=/水たまり|水溜[ま]?り|水面|映り込|鏡面|鏡の中|鏡に映|反射像|\b(?:puddles?|mirrors?|reflect(?:ion|ed|ing)s?)\b/i
+      .test([sourceScene?.camera,sourceScene?.action,sourceScene?.text].join(' '))
+      && !/映[るっり]|鏡像|反射|映像|\b(?:reflection|reflected|mirror image)\b/i.test(b.part);
+    const physicalEdge=reflection?'実物の輪郭が枠線を隠す位置に境界を通し、付け根から先端まで一つに描く。反射像は反射面の内側に留め、枠外に同じ部位を複製しない。':'';
+    directions[b.panel-1].outgoing=`P${b.panel}.${edge} ${local(source)} 付近に${b.part}の通過点。元の画角のまま身体を辺の近くに構え、元の長さを保ち、先端は共有辺の先のP${b.into}内へ入れる。${landing?landing+'付近まで一続き。':''}${anatomy}${physicalEdge}`;
     const timing=moment==='same_action' && contact
       ? `この一動作は越えてくる部位が一度だけ演じる。${contact?`「${contact}」をその先端に置く。`:''}このコマのCameraは周囲の奥行き・見える対象に使う。`
       : moment==='separate_moment'
@@ -644,7 +682,18 @@ export function breakoutFrameDirections(composition, rects, panels) {
         : '元のポーズの輪郭だけが手前に重なる。受け側の人物・物・演技は独立させ、越境のための指差しや接触を加えない。';
     const continuity = '前景は一度だけ描く。共有辺の送り側から同じ付け根と先端をたどれる一枚の輪郭を重ねる。受け側の別の位置や画面端から同じ部位が現れる描写を加えない。';
     const clearance = hasContact ? '' : '越える輪郭が通る位置とその先端の周りを先に背景だけの空きとし、受け側の人物・動作・道具をその空きの外に置く。受け側の髪・顔・手・道具との間に背景が見える隙間を残す。受け側の画角・動作を保ち、先端が相手の身体に向かって止まる構図を避ける。';
-    directions[b.into-1].incoming.push(`INCOMING FROM P${b.panel}: P${b.into}.${receivingEdge} ${local(target)} 付近でP${b.panel}の身体から続く${b.part}が手前に重なる。${continuity}${timing}${clearance}${foregroundContact}`);
+    directions[b.into-1].incoming.push(`INCOMING FROM P${b.panel}: P${b.into}.${receivingEdge} ${local(target)} 付近でP${b.panel}の身体から続く${b.part}が手前に重なる。${continuity}${timing}${clearance}${foregroundContact}${physicalEdge}`);
+  }
+  for (const [index,figure] of (composition?.foregrounds||[]).entries()) {
+    const {panel,character}=figure;
+    for (const into of figure.over||[]) {
+      const crossing=figureGutter(rects[panel-1],rects[into-1],rects);
+      if (!crossing) continue;
+      const route=`F${index+1} ${character} P${panel}.${crossing.exit} → P${into}.${crossing.entry}`;
+      const sender=directions[panel-1];
+      sender.outgoing=[sender.outgoing,`${route}: 指定部位を両枠線と白い溝の手前に通し、${crossing.location}のP${into}内まで一続きに。`].filter(Boolean).join('\n');
+      directions[into-1].incoming.push(`${route}: ${crossing.location}。同じ輪郭の背後で枠線と溝を止める。小コマの人物はその脇へ。`);
+    }
   }
   return directions;
 }
@@ -698,7 +747,14 @@ function renderInset(frame, number, parent, hasIncomingFigure) {
 export function pageCompositionForeground(plan,source) {
   if(!plan.composition)return '';
   const rects=pageCompositionRects(plan);
-  const dominant=(plan.composition.foregrounds||[]).map((f,i)=>`PAGE DOMINANT FIGURE F${i+1}: ${f.character}, source=P${f.panel}, overlapping ${f.over.map(n=>`P${n}`).join(', ')}. ${f.placement} 指定部位の輪郭は枠と溝を越え、奥にあるコマの空いた絵の中にもはっきり続く。全身や半身の見せ場を髪先や指先だけの越境に縮めず、元のCameraで人物全体の位置と遠近を決める。共有辺のすぐ内外で、同じ部位の輪郭と向きを一本ずつたどれるように描く。腰から膝・靴へ続くなら、その脚の輪郭を元コマ内から溝の先へつなげる。机・道具・衣装の遮蔽は、辺をまたぐ輪郭を隠さない配置にする。重なりは紙面上の前後関係として描き、奥の別場面の人や物との指差し・接触・受け渡しは作らない。ページの主役となる大きな一続きの身体を最初に配置し、周囲に小コマと台詞を収める。元場面のCamera・姿勢・道具とSOURCE MEDIUM ${source.panels[f.panel-1].style||'reference style'}を保持。身体と表情を大きく見せ、小コマと明確な大小差を作る。越える脚も元の同じ身体の左右二本に含め、受け側で別の脚・靴を描き足さない。局所ブラーは動く部位に沿う流れで示し、離れた位置に靴の形をもう一つ置かない。枠線と溝は身体の背後で止め、その先で再開。越境部分もP${f.panel}の身体で、受入場面の新たな人物ではない。脚本上の別時点の再登場は独立した場面として残す。小コマの動作・顔・必要な道具・吹き出しを読めるように保つ。前景の台詞は元場面の発話一回だけ。境界や重なり量は自然に調整してよく、大きく一続きの人物と読みやすい物語を優先する。`);
+  const dominant=(plan.composition.foregrounds||[]).map((f,i)=>{
+    const routes=f.over.flatMap(into=>{
+      const crossing=figureGutter(rects[f.panel-1],rects[into-1],rects);
+      return crossing ? [`P${f.panel}.${crossing.exit} → P${into}.${crossing.entry}（紙面の${crossing.location}）`] : [];
+    });
+    if (routes.length) return `PAGE DOMINANT FIGURE F${i+1}: ${f.character}, source=P${f.panel}, overlapping ${f.over.map(n=>`P${n}`).join(', ')}. ${routes.join('、')}。最初にページの手前に、枠で切らない大きな一人を置く。${f.placement} 指定部位が重なる位置に奥のコマを潜り込ませる。指定部位は両枠線と白溝を隠し、奥にあるコマの空いた絵の中にもはっきり続く。輪郭の外から枠線を再開。小コマはその背後に置く。元のCamera・姿勢・道具・SOURCE MEDIUM ${source.panels[f.panel-1].style||'reference style'}を保ち、別時点の人物や道具とは接触させない。小コマ自身の人物・動作・台詞は空いた側に残す。前景の台詞は元場面の一回だけ。`;
+    return `PAGE DOMINANT FIGURE F${i+1}: ${f.character}, source=P${f.panel}, overlapping ${f.over.map(n=>`P${n}`).join(', ')}. ${f.placement} 指定部位の輪郭は枠と溝を越え、奥にあるコマの空いた絵の中にもはっきり続く。全身や半身の見せ場を髪先や指先だけの越境に縮めず、元のCameraで人物全体の位置と遠近を決める。共有辺のすぐ内外で、同じ部位の輪郭と向きを一本ずつたどれるように描く。腰から膝・靴へ続くなら、その脚の輪郭を元コマ内から溝の先へつなげる。机・道具・衣装の遮蔽は、辺をまたぐ輪郭を隠さない配置にする。重なりは紙面上の前後関係として描き、奥の別場面の人や物との指差し・接触・受け渡しは作らない。ページの主役となる大きな一続きの身体を最初に配置し、周囲に小コマと台詞を収める。元場面のCamera・姿勢・道具とSOURCE MEDIUM ${source.panels[f.panel-1].style||'reference style'}を保持。身体と表情を大きく見せ、小コマと明確な大小差を作る。越える脚も元の同じ身体の左右二本に含め、受け側で別の脚・靴を描き足さない。局所ブラーは動く部位に沿う流れで示し、離れた位置に靴の形をもう一つ置かない。枠線と溝は身体の背後で止め、その先で再開。越境部分もP${f.panel}の身体で、受入場面の新たな人物ではない。脚本上の別時点の再登場は独立した場面として残す。小コマの動作・顔・必要な道具・吹き出しを読めるように保つ。前景の台詞は元場面の発話一回だけ。境界や重なり量は自然に調整してよく、大きく一続きの人物と読みやすい物語を優先する。`;
+  });
   const layerOrder=dominant.length>1?'FOREGROUND LAYER ORDER: F1 is nearest, then F2 and later figures. Keep each figure one connected body owned by its own scene and Camera. If layers overlap, retain distinct silhouettes, contacts and dialogue; do not imply a new encounter between different moments.':'';
   const insetStaging=(plan.composition.foregrounds||[]).flatMap(f=>f.over
     .filter(panel=>rects[panel-1]?.insetOf===f.panel)

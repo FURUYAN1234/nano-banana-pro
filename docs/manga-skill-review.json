@@ -1,43 +1,43 @@
 {
   "format": 1,
-  "version": "8.7.9",
+  "version": "8.8.0",
   "skillSha256": "4965d81e84c0c530d613a9ed41b1384d594aa17c8f950e1383f09cea5cb8fba5",
-  "reviewedSince": "2026-12-17T22:56:06.527023+00:00",
-  "reviewedAt": "2026-12-20T05:42:51.071Z",
+  "reviewedSince": "2026-12-20T05:42:51.071Z",
+  "reviewedAt": "2026-12-21T02:29:09.637Z",
   "sources": [
-    "Approved user feedback on local screentone finishing, background levels and motion-panel composition, plus the background and GLB reference controls.",
-    "The focused STEP2 camera replay isolated an ambiguous height judgment on one panel of a five-panel scene. The replay retained its foreground-side direction and close shot after correcting the height."
+    "STEP4 history and background sheet feedback, 2026-12-21",
+    "Web paste review of five-panel pages with horizontal and vertical foreground crossings, 2026-12-21"
   ],
   "findings": [
     {
-      "observation": "Background reduction can leave distracting one-sided gaps in action scenes. Intended space carries silence, dialogue, panel crossings and the next beat.",
-      "disposition": "updated",
-      "rule": "Read the approved script before drawing and inspect the adopted PNG with neighboring beats. Retain necessary space, and assess scene-matched sound lettering, debris or foreground against the action and existing objects.",
-      "reason": "The renderer applies shared action-panel guidance, and the portable production reference now includes an independent check before and after drawing."
-    },
-    {
-      "observation": "Recurring locations and imported meshes can supply optional panel-specific references. Reuse and export must correspond to materials used in drawing.",
-      "disposition": "updated",
-      "rule": "Read the configured previs setting and actual page provenance. Match exported PNG and placement JSON to the page and panel numbers and preserve the source for editing.",
-      "reason": "The portable skill now distinguishes preparing a reference from saving one already used and verifies both files in the work folder."
-    },
-    {
-      "observation": "An explicit camera height may be relative to a surface instead of an isolated high or low adjective.",
+      "observation": "A pasted page may show the opposite subject crossing the gutter or a disproportionately enlarged limb.",
       "disposition": "already_covered",
-      "rule": "Keep each panel camera and interpret authored height, horizontal direction, aim and lens together.",
-      "reason": "STEP2 parsing now recognizes the resolved height. The existing before-drawing and adopted-image checks already cover the camera, so a specific display-table or character example is not necessary in the portable instructions."
+      "rule": "Compare the actor, action, readable dialogue and crossing against the approved scene and resulting page.",
+      "reason": "The page compiler owns the two facing edges and perspective directions. The skill already reviews the resulting page. No new transfer or approval step is needed."
+    },
+    {
+      "observation": "The progress pane now follows the attached previs of the selected history entry.",
+      "disposition": "not_generalized",
+      "rule": "Use the attached view for the selected output.",
+      "reason": "The visible history pane is an app feature. It does not require a new script or change the saved reference files."
+    },
+    {
+      "observation": "A figure may enter the wrong panel, show the trailing foot, or overlap by reflection alone.",
+      "disposition": "already_covered",
+      "rule": "Compare the intended action with the visible figure and the receiving panel.",
+      "reason": "The existing final page check covers pose and continuity. A specific shoe or camera angle is not a general skill requirement."
     }
   ],
   "checks": [
     {
-      "name": "Bundled skill tree and installed reference",
+      "name": "Foreground direction and framing",
       "result": "passed",
-      "evidence": "The bundled and installed production references matched byte for byte. The hash covers the standalone skill files and references. The activation description and tool configuration were read from the current tree."
+      "evidence": "221 targeted tests passed, including free and book-page composition, reading rhythm and OpenAI prompt transport."
     },
     {
-      "name": "Published-skill manuals",
+      "name": "Bundled skill content",
       "result": "passed",
-      "evidence": "The standalone and five-app guides were regenerated with v8.7.9 on all 13 pages. Both changed pages and covers were checked visually, and all page links were compared with their preserved originals."
+      "evidence": "The skill tree hash matches the previously reviewed package. Both regenerated guidance PDFs retain their instruction text."
     }
   ]
 }
