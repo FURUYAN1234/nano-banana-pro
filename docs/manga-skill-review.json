@@ -1,43 +1,48 @@
 {
   "format": 1,
-  "version": "8.8.0",
-  "skillSha256": "4965d81e84c0c530d613a9ed41b1384d594aa17c8f950e1383f09cea5cb8fba5",
-  "reviewedSince": "2026-12-20T05:42:51.071Z",
-  "reviewedAt": "2026-12-21T02:29:09.637Z",
+  "version": "8.8.1",
+  "skillSha256": "a19109f00e9b0a660e7bc8f4b4255ac1b09d95431820e4fa62ca732f6723cf21",
+  "reviewedSince": "2026-12-21T02:29:09.637Z",
+  "reviewedAt": "2026-12-22T03:14:10.004Z",
   "sources": [
-    "STEP4 history and background sheet feedback, 2026-12-21",
-    "Web paste review of five-panel pages with horizontal and vertical foreground crossings, 2026-12-21"
+    "New page scripts and final prompts from standalone and linked manga production, 2026-12-22",
+    "Saved monochrome pages with a ceiling hatch, a photographer and a server room, 2026-12-22"
   ],
   "findings": [
     {
-      "observation": "A pasted page may show the opposite subject crossing the gutter or a disproportionately enlarged limb.",
-      "disposition": "already_covered",
-      "rule": "Compare the actor, action, readable dialogue and crossing against the approved scene and resulting page.",
-      "reason": "The page compiler owns the two facing edges and perspective directions. The skill already reviews the resulting page. No new transfer or approval step is needed."
+      "observation": "Camera prose alone did not provide structured panel boundaries or a receiving frame.",
+      "rule": "Preserve PageComposition across the script, applied scenario and STEP3 prompt. Check the requested source, destination and slanted sides before rendering.",
+      "reason": "A later instruction about dynamic poses cannot restore a missing frame route.",
+      "disposition": "updated"
     },
     {
-      "observation": "The progress pane now follows the attached previs of the selected history entry.",
-      "disposition": "not_generalized",
-      "rule": "Use the attached view for the selected output.",
-      "reason": "The visible history pane is an app feature. It does not require a new script or change the saved reference files."
+      "observation": "A visible continuation of the legs could still have a gutter drawn across the character.",
+      "rule": "Inspect the saved page along the silhouette and confirm that the gutter stops behind it. Plan the space in the receiving panel.",
+      "reason": "Prompt validation cannot certify a rendered image.",
+      "disposition": "updated"
     },
     {
-      "observation": "A figure may enter the wrong panel, show the trailing foot, or overlap by reflection alone.",
-      "disposition": "already_covered",
-      "rule": "Compare the intended action with the visible figure and the receiving panel.",
-      "reason": "The existing final page check covers pose and continuity. A specific shoe or camera angle is not a general skill requirement."
+      "observation": "A gesture with a large hand read clearly in one office scene.",
+      "rule": "Choose the focal action and camera for the individual story.",
+      "reason": "A fixed gesture or identical diagonal across pages would restrict future work.",
+      "disposition": "not_generalized"
     }
   ],
   "checks": [
     {
-      "name": "Foreground direction and framing",
-      "result": "passed",
-      "evidence": "221 targeted tests passed, including free and book-page composition, reading rhythm and OpenAI prompt transport."
+      "name": "Story script round trip",
+      "evidence": "Six scripts retained their page composition through the story and manga parsers.",
+      "result": "passed"
     },
     {
-      "name": "Bundled skill content",
-      "result": "passed",
-      "evidence": "The skill tree hash matches the previously reviewed package. Both regenerated guidance PDFs retain their instruction text."
+      "name": "Packaged skill checks",
+      "evidence": "Twelve positive and negative cases per extracted copy, covering the standalone, bundled MCP and linked skills.",
+      "result": "passed"
+    },
+    {
+      "name": "Saved-page inspection",
+      "evidence": "Observed continuous hair across the hatch gutter, the photographer overlapping a reaction panel in a history selection, and the pointing hand across the server-room gutter. Retained a failed waist overlap as a counterexample.",
+      "result": "passed"
     }
   ]
 }
