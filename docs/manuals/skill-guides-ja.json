@@ -4,7 +4,7 @@
     "repo": "https://github.com/FURUYAN1234/nano-banana-pro",
     "mcp": "https://github.com/FURUYAN1234/nano-banana-pro/blob/main/mcp/README.md",
     "solo": "https://github.com/FURUYAN1234/nano-banana-pro/releases/latest/download/SuperFURU-Manga-Skill.zip",
-    "windows": "https://github.com/FURUYAN1234/nano-banana-pro/releases/latest/download/SuperFURU-Manga-MCP.zip",
+    "windows": "https://github.com/FURUYAN1234/nano-banana-pro/archive/refs/heads/main.zip",
     "five": "https://drive.google.com/file/d/1cX8apE5aQYUSWFZt4WlA2XmlQBr7xMsd/view",
     "fiveNote": "https://note.com/happy_duck780/n/n938b9a7fc249",
     "appManual": "https://furuyan1234.github.io/nano-banana-pro/downloads/super-furu-ai-4koma-full-manual-2026-10-01.pdf",
@@ -38,37 +38,41 @@
       "chapters": [
         {
           "title": "ZIPを入手してスキルを導入する",
-          "lead": "WindowsとCodexを例に説明します。既存のスキルがある場合は、同じ配布元と名前を照合して更新してください。",
+          "lead": "Windowsでは本体ZIPひとつで始められます。MCPと単体スキルを同梱しています。更新時は配布元とスキル名を確認してください。",
           "blocks": [
             [
-              "1　スキルZIPを取得",
-              "上部の「漫画シナリオ制作スキルを取得」から「制作スキルZIPをダウンロード」を選びます。展開先には SKILL.md、references、Launch-Manga.cmd などがあります。"
+              "1　本体ZIPを展開",
+              "下の「本体ZIP」をダウンロードし、すべて展開します。nano-banana-pro-main 内の start_app.bat を開きます。初回は必要な環境の準備を待ち、次回からショートカットを使います。"
             ],
             [
               "2　脚本だけ使う場合",
-              "SKILL.md の入ったフォルダーを、manga-book-production の名前でお使いのAIクライアントのスキル置き場へ配置します。SKILL.mdだけを抜き出さず、referencesなど同梱物も一緒に保ちます。Codexのユーザー用配置先の一例は %USERPROFILE%\\.agents\\skills\\manga-book-production です。"
+              "同梱の mcp/skills/manga-book-production をフォルダーごと配置します。Codexの配置例は %USERPROFILE%\\.agents\\skills\\manga-book-production です。脚本だけならアプリの起動は不要です。"
             ],
             [
               "3　作画まで使う場合",
-              "スキルZIPから始める場合は、展開先の Launch-Manga.cmd を使います。アプリZIPを取得した場合は、全体を展開して start_app.bat を開きます。どちらも同じランチャーへの入口です。対応するNode.jsなどが必要な初回は取得が終わるまで待ちます。"
+              "MCP接続を登録し、アプリでAPI接続と「AI操作を許可」を確認します。起動時に単体スキルが配置されていれば再導入は不要です。"
             ],
             [
               "4　導入を確認",
               "起動バッチの出力にあるスキル配置先を確認します。Codexへ「manga-book-productionを使って」と指定し、見つからなければスキルを再読み込みするか新しいチャットで選びます。"
+            ],
+            [
+              "補足　単体スキルだけを手動で入れる場合",
+              "「漫画シナリオ制作スキルを取得」から「制作スキルZIPをダウンロード」を選び、SKILL.md と references を含む一式を配置します。Launch-Manga.cmd は同じランチャーを呼ぶため、二重起動は不要です。"
             ]
           ],
           "links": [
             [
-              "単体スキルZIP",
-              "solo"
-            ],
-            [
-              "Windows向けアプリZIP",
+              "本体ZIP",
               "windows"
             ],
             [
               "MCP導入ガイド",
               "mcp"
+            ],
+            [
+              "補助・単体スキルZIP",
+              "solo"
             ]
           ]
         },

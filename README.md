@@ -20,7 +20,11 @@ OpenAI and Gemini support free page composition with four to eight panels in col
 
 [![Download the Windows local app ZIP / Windows用ローカルアプリZIPをダウンロード](docs/assets/local-download-banner.png)](https://github.com/FURUYAN1234/nano-banana-pro/archive/refs/heads/main.zip)
 
-**Local app ZIP / ローカルアプリZIP:** Extract the whole ZIP and double-click `start_app.bat` in the extracted app folder on Windows. After the first setup, use its Desktop shortcut. The launcher obtains a compatible official Node.js runtime if needed. Ordinary single-page creation needs neither the skill nor MCP control permission. API generation requires internet access and a provider key; fees are separate. Developers can use `npm ci` and `npm run dev` from the source folder. / ZIP全体を展開し、Windowsでは展開したアプリフォルダー直下の `start_app.bat` をダブルクリックします。初回導入後はデスクトップのショートカットから起動できます。必要なNode.jsはランチャーが公式配布から取得します。通常の1ページ制作にはスキル導入もMCPの操作許可も不要です。API生成にはネット接続とAPIキーが必要で、料金は別途かかります。開発時はソースフォルダーで `npm ci` と `npm run dev` を使えます。
+**One ZIP for Windows** — The app includes the local MCP server and the manga production skill. The launcher downloads and verifies the runtime on first use. You only need to download the app ZIP yourself.
+
+**Windowsで手動ダウンロードするのは本体ZIPひとつです。** MCPサーバーと単体の漫画制作スキルを同梱しています。初回起動時にランチャーが実行用パッケージを自動で取得・検証します。
+
+**Windows setup / Windowsでの導入** Extract the whole ZIP and double-click `start_app.bat` in the extracted app folder on Windows. After the first setup, use its Desktop shortcut. The launcher obtains a compatible official Node.js runtime if needed. Ordinary single-page creation needs neither the skill nor MCP control permission. API generation requires internet access and a provider key; fees are separate. Developers can use `npm ci` and `npm run dev` from the source folder. / `nano-banana-pro-main.zip` 全体を展開し、Windowsでは展開したアプリフォルダー直下の `start_app.bat` をダブルクリックします。初回導入後はデスクトップのショートカットから起動できます。必要なNode.jsはランチャーが公式配布から取得します。通常の1ページ制作にはスキル導入もMCPの操作許可も不要です。API生成にはネット接続とAPIキーが必要で、料金は別途かかります。開発時はソースフォルダーで `npm ci` と `npm run dev` を使えます。
 
 OneDrive-managed Desktop folders are supported for the managed shortcut. If shortcut creation fails, the launcher warns and continues app startup; installer path and link protections are unchanged. / OneDrive管理のデスクトップでも共通ショートカットを扱います。作成できない場合は警告して本体起動を続け、インストール先のパス・リンク保護は維持します。
 
@@ -33,13 +37,15 @@ Demo URL / デモサイト: [https://furuyan1234.github.io/nano-banana-pro/](htt
 
 ### Production skill guides / 制作スキルの説明書（PDF）
 
+The five-app skill is optional and distributed separately. / 5アプリ連携スキルは連携するときだけ別途導入します。
+
 Use the standalone skill to draft a scenario or produce pages with this app's local MCP. Use the five-app skill when you want to connect research, scripting, character reference sheets, drawing and translation. Both guides cover installation, the first request, checking accepted pages, and saving. / 台本だけの相談や漫画アプリ単体のMCP作画には単体版、題材調査・台本・人物設定・作画・翻訳をつなぐ場合は5アプリ連携版を使います。両方の説明書で、導入、最初の依頼、採用原稿の確認、保存を案内します。
 
 [![Open the standalone production skill guide PDF / 単体アプリの制作スキル説明書PDFを開く](docs/assets/manga-standalone-skill-guide-button.png)](https://furuyan1234.github.io/nano-banana-pro/downloads/manga-standalone-skill-guide-ja.pdf)
 
 [![Open the five-app production skill guide PDF / 5アプリ連携の制作スキル説明書PDFを開く](docs/assets/manga-five-app-skill-guide-button.png)](https://furuyan1234.github.io/nano-banana-pro/downloads/manga-five-app-skill-guide-ja.pdf)
 
-In the app toolbar, open either skill menu to find its ZIP and PDF. The five-app menu lists each app and its role. / アプリ上部のスキルボタンを開くと、対応するZIPとPDFへ進めます。5アプリ連携版では対象アプリと役割も確認できます。
+For manual skill installation, open either skill menu in the app toolbar to find its ZIP and PDF. The five-app menu lists each app and its role. / スキルを手動で導入する場合は、アプリ上部のスキルボタンを開くと、対応するZIPとPDFへ進めます。5アプリ連携版では対象アプリと役割も確認できます。
 
 ### Character text without reference images / 人物参照画像なしの人物設定
 
@@ -174,13 +180,20 @@ For requested G-pen work, strengthen key contours in everyday panels at reading 
 
 For a disconnected local MCP session, the AI checks the active tab and queued job, pairs again in the same tab and reloads it only if necessary after safeguarding production data. It verifies that the pending job resumes. When the AI has no control of the visible browser, it asks the reader to press the specific control. A fresh pairing link can switch away from an idle app with user approval. / ローカルMCPが切れたときは、AIが対象タブとジョブを確認して同じタブで再接続します。再読み込みが必要な場合は原稿を退避してからAIが行い、待機中のジョブが実行に入ったことを確かめます。AIが操作できない場合は本人に画面上のボタンを案内します。旧画面が待機中なら、本人の許可を得て新しいURLで切り替えられます。
 
-[![Download the manga scenario-writing skill ZIP / 漫画シナリオ制作スキルをダウンロード](docs/assets/manga-skill-download-button.png)](https://github.com/FURUYAN1234/nano-banana-pro/releases/latest/download/SuperFURU-Manga-Skill.zip)
+The app ZIP includes the MCP server and the complete standalone skill. If you already use the app, check the installed skill and MCP connection before downloading anything else. / 本体ZIPにMCPサーバーと単体スキルが入っています。導入済みの方は、起動時に表示されるスキルの配置先とMCP接続を確認してください。
 
 **Normal Windows startup / 普段のWindows起動:** Extract the whole app ZIP, run its root `start_app.bat` once, then use the single Desktop shortcut. It handles update checks, MCP service startup and opening the app together; you do not need to launch them separately. A running MCP service does not lock manual controls: **Allow AI control** enables AI operation separately. / アプリZIPを全体展開し、直下の `start_app.bat` を一度実行します。以後はデスクトップのショートカット1つで、更新確認・MCPサービス起動・アプリ表示まで進みます。別々に起動する必要はありません。MCPサービスが動いているだけでは手動操作はロックされず、「AI操作を許可」は別の操作です。
 
+<details>
+<summary>Optional download for manual skill installation / 補助ダウンロード（単体スキルだけを手動で入れる場合）</summary>
+
+[![Download the manga scenario-writing skill ZIP / 漫画シナリオ制作スキルをダウンロード](docs/assets/manga-skill-download-button.png)](https://github.com/FURUYAN1234/nano-banana-pro/releases/latest/download/SuperFURU-Manga-Skill.zip)
+
 If you downloaded only the skill ZIP, its supplementary entry is `Launch-Manga.cmd` beside `SKILL.md` in the extracted folder. This uses the same launcher; do not run both entries. / スキルZIPだけを取得した場合の補足入口は、展開先で `SKILL.md` と同じフォルダーの `Launch-Manga.cmd` です。同じランチャーを使うため、両方を押す必要はありません。
 
-**Ask Codex to install it / Codexに導入を任せる:** Attach the downloaded ZIP, or give Codex its local path, and ask: “Extract this ZIP, install the complete manga-book-production skill folder, and configure its MCP connection.” This requires a Codex environment that can access local files and MCP settings; follow any actual confirmation request. / ダウンロードしたZIPを添付するか保存場所を伝え、Codexに「このZIPを展開して、manga-book-productionをスキルとして導入し、MCP接続を設定して」と依頼できます。ローカルファイルとMCP設定を扱える環境が必要です。確認が表示された場合は内容を確認して進めます。
+</details>
+
+**Ask Codex to install it / Codexに導入を任せる:** Attach the app ZIP, or give Codex its local path, and ask: “Extract this ZIP, install the complete manga-book-production skill folder, and configure its MCP connection.” This requires a Codex environment that can access local files and MCP settings; follow any actual confirmation request. / 本体ZIPを添付するか保存場所を伝え、Codexに「このZIPを展開して、manga-book-productionをスキルとして導入し、MCP接続を設定して」と依頼できます。ローカルファイルとMCP設定を扱える環境が必要です。確認が表示された場合は内容を確認して進めます。
 
 The Windows launcher installs the complete skill for a detected client. For a manual setup, install the whole folder containing `SKILL.md`. Register the MCP connection separately. After settings reload, have Codex confirm the manga tools, connect the API in the app, and enable **Allow AI control**. Review the outline and detailed plan before approving generation; PNG/JSON are then saved through MCP. / Windowsのバッチで対応クライアントのスキル一式を導入できます。手動導入では `SKILL.md` を含むフォルダー一式を配置し、MCP接続を別途登録します。設定の再読込後に漫画ツールの認識を確認し、アプリでAPIに接続して「AI操作を許可」を有効にします。あらすじ・詳細案を確認して承認してから生成し、PNG／JSONを保存します。
 

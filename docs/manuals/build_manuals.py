@@ -56,7 +56,7 @@ SOURCES={
  'mcp':('MCPの導入・操作ガイド','https://github.com/FURUYAN1234/nano-banana-pro/blob/main/mcp/README.md'),
  'soloSkillGuide':('単体版の制作スキル説明書PDF','https://furuyan1234.github.io/nano-banana-pro/downloads/manga-standalone-skill-guide-ja.pdf'),
  'fiveSkillGuide':('5アプリ連携の制作スキル説明書PDF','https://furuyan1234.github.io/nano-banana-pro/downloads/manga-five-app-skill-guide-ja.pdf'),
- 'skillzip':('漫画シナリオ制作スキルをダウンロード','https://github.com/FURUYAN1234/nano-banana-pro/releases/latest/download/SuperFURU-Manga-Skill.zip'),
+ 'appzip':('本体ZIPをダウンロード',json.loads(Path(__file__).with_name('skill-guides-ja.json').read_text(encoding='utf-8-sig'))['urls']['windows']),
  'githubzip':('GitHub公式：CodeからZIPを取得する','https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives'),
  'node':('Node.js公式：Windows向けLTSを取得する','https://nodejs.org/en/download'),
 }
@@ -379,14 +379,14 @@ page('完成画像の確認と追加修正の書き方',
 
 SYSTEM.extend([
 page('Windowsでローカル起動する',
- ('body','1. アプリZIPを取得し、右クリックの「すべて展開」で全体を展開します。ZIP内から直接実行しません。'),
+ ('body','1. MCPと単体スキルを含む本体ZIPを取得し、右クリックの「すべて展開」で全体を展開します。ZIP内から直接実行しません。'),
  ('body','2. 展開したアプリフォルダー直下のstart_app.batを一度実行します。公式版とチェックサムを確認して導入し、必要なら公式Node.jsも取得します。初回はネット接続が必要です。'),
  ('body','3. ブラウザーにアプリが開きます。以後はデスクトップのショートカットで、更新確認・MCPサービス起動・画面表示まで進みます。起動時には、漫画スキルを導入済みのクライアントにも公式アプリと同じ版のスキルを同期します。更新があれば旧スキルを退避します。稼働中のアプリはそのまま使えます。'),
  ('box','通常の1ページ制作はそのまま手動で使えます','スキル導入やMCPの「AI操作を許可」は不要です。MCPサービスが動いているだけでは手動入力はロックされず、通常のSTEP1～4を手動で使えます。開発時はソースからnpm ciとnpm run devを使えます。'),
  ('body','AIのAPI生成にはネット接続・APIキー・利用料金が必要です。キーはアプリの接続欄へ入力し、ZIPや設定ファイルへ書き込みません。複数ページをCodexへ任せる導入手順は後半のMCPガイドを参照してください。'),
  ('body','他のAIクライアントでは、manga-book-productionフォルダー一式をそのクライアントのスキル配置先へ登録し、MCPサーバー接続を設定します。スキルに対応していないクライアントでも、MCPプロンプトmanga_book_workflowと対応リソースから手順を参照できます。'),
  ('small','登録済みのMCPクライアントは稼働中のアプリを再利用し、停止中は導入済み版を起動します。接続できない場合は画面を確認し、必要に応じて「AI操作を許可」を本人が押します。文字修正ではコマ寸法と絵の大きさ、前景は隣の場面の見え方、衣装と小道具はページ間の一貫性を確認します。完成後はSNS掲載の希望を確認します。製品ウォーターマークは初期状態で非表示です。表示する場合は対象ページを指定します。'),
- refs=('github','skillzip','mcp')),
+ refs=('github','appzip','mcp')),
 page('STEP4の待機・検査と画像の保持',
  ('body','生成開始時は一度だけ画像表示予定枠の中央へ移動します。その中央に回転アイコン・処理名・実経過時間を枠内で折り返して表示し、ログ更新で画面を動かし続けません。動作軽減設定では回転・滑らかなスクロールを止めます。'),
  ('body','前回の画像は今回の画像を受信するまでマスクします。今回取得した画像は、検査・修正中も閲覧と保存が可能です。白黒漫画は高画質網点の表示後にPNGを保存できます。編集と履歴の操作は処理中ロックし、履歴側へ重複する「生成中」は表示しません。'),
@@ -456,13 +456,13 @@ SYSTEM.append(page('自動保存の初回動作確認',
  ('box','制作情報を含むPNGの共有','生成時の台本や描画指示が画像に含まれます。他の人に渡す前に共有してよい内容か確認してください。')))
 SYSTEM.extend([
 page('制作スキルと説明書を取得する',
- ('body','画面上部の「漫画シナリオ制作スキルを取得」または「5アプリ連携 制作スキルを取得」を選びます。どちらのメニューにも制作スキルのZIPと専用の説明書PDFがあります。'),
+ ('body','画面上部の「漫画シナリオ制作スキルを取得」または「5アプリ連携 制作スキルを取得」を選びます。各メニューに説明書PDFがあります。単体スキルのZIPは手動導入用です。5アプリ連携のZIPは連携時に使います。'),
  ('box','単体アプリの制作スキル','台本だけ相談する方法と、ローカルMCPへつないで作画と保存まで進める方法を扱います。漫画アプリだけで制作する場合に使います。'),
  ('box','5アプリ連携の制作スキル','物語バズメーカー、AI Story Maker、AI Character Sheet Maker、Super FURU AI 4-koma System、AI Comic Translation Toolをつなぎます。各アプリの役割はメニューでも確認できます。'),
  ('body','メニューの一番下にある「説明書PDFをダウンロード」を押すとPDFを保存できます。ZIPの導入、最初の依頼、作画・保存、接続が止まったときの確認先は対応する説明書にあります。'),
  refs=('soloSkillGuide','fiveSkillGuide')),
 page('MCPで複数ページを制作する',
- ('download','skillzip','スキル一式（ZIP）／アプリZIPにも同梱'),
+ ('download','appzip','MCPと単体スキルを同梱。導入済みなら追加のダウンロードは不要です。'),
  ('body','ZIPを添付するか保存場所を伝え、Codexに「このZIPを展開して、manga-book-productionをスキルとして導入し、MCP接続を設定して」と依頼できます。ファイルとMCP設定を扱える環境が必要です。実際に確認が表示された場合は、内容を確認して進めます。'),
  ('box','ZIPを渡すだけで自動有効化されるわけではありません','全体を展開し、SKILL.mdがあるフォルダーを一式でスキル導入します。MCP登録は別の設定です。設定の再読込後、Codexが漫画ツールを認識したことを確認します。その後アプリでAPI接続・「AI操作を許可」、あらすじと詳細案の確認・承認、生成とPNG／JSON保存へ進みます。'),
  ('body','他のMCP対応AIには、接続を設定し「同梱のSKILL.mdを読んで、この手順で制作して」と指示できます。通常の1ページ制作にはスキルもMCP操作許可も不要です。'),
@@ -644,6 +644,14 @@ def validate_manual_scope(filename,text):
   forbidden=r'STEP[1-4]|タイトルを表示|ウオーターマーク|ウォーターマーク|コマごと|コマ修正|画風|素材画像|画像枚数|登場人物の人数|連続ループ|全自動|360°背景'
   match=re.search(forbidden,compact,re.I)
   assert not match, 'API取得マニュアルにアプリ機能説明が混入: '+(match.group(0) if match else '')
+ elif filename in ('manga-standalone-skill-guide-ja.pdf','manga-five-app-skill-guide-ja.pdf'):
+  terms=['導入','台本','MCP','作画','保存']
+  if filename=='manga-standalone-skill-guide-ja.pdf':
+   terms+=['本体ZIP','start_app.bat','manga-book-production']
+  else:
+   terms+=['5アプリ連携','物語バズメーカー','人物設定','翻訳']
+  for required in terms:
+   assert required in compact, filename+' に必要な説明がありません: '+required
  elif 'full-manual' in filename:
   for required in ['タイトルを表示','STEP1','STEP2','STEP3','STEP4','コマごと','全自動','制作情報']:
    assert required in compact, '全機能マニュアルに必要な機能がありません: '+required

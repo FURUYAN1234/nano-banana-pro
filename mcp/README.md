@@ -16,9 +16,11 @@ Opening the hosted web app does not start a local MCP server. The configuration 
 
 ## Windows launcher / Windowsの導入と更新
 
-You can give Codex the downloaded ZIP (attachment or local path) and ask: “Extract this ZIP, install manga-book-production as a complete skill, and configure the MCP connection.” Codex needs local-file and MCP-setting support; follow any actual installation confirmation. The ZIP alone is not automatically enabled. / ダウンロードしたZIPを添付するか保存場所を伝え、Codexに「このZIPを展開して、manga-book-productionをスキルとして導入し、MCP接続を設定して」と依頼できます。ファイルとMCP設定を扱える環境が必要で、導入の確認が出たら内容を確認します。ZIPだけで自動的に有効にはなりません。
+The app ZIP includes the MCP server and the complete standalone skill. If you already use the app, check the installed skill and MCP connection before downloading anything else. / 本体ZIPにMCPサーバーと単体スキルが入っています。導入済みの方は、起動時に表示されるスキルの配置先とMCP接続を確認してください。
 
-1. Download the [application ZIP](https://github.com/FURUYAN1234/nano-banana-pro/archive/refs/heads/main.zip) and extract the whole archive. / アプリZIPをダウンロードし、全体をまとめて展開します。
+You can give Codex the application ZIP (attachment or local path) and ask: “Extract this ZIP, install manga-book-production as a complete skill, and configure the MCP connection.” Codex needs local-file and MCP-setting support; follow any actual installation confirmation. The ZIP alone is not automatically enabled. / 本体ZIPを添付するか保存場所を伝え、Codexに「このZIPを展開して、manga-book-productionをスキルとして導入し、MCP接続を設定して」と依頼できます。ファイルとMCP設定を扱える環境が必要で、導入の確認が出たら内容を確認します。ZIPだけで自動的に有効にはなりません。
+
+1. Download the [application ZIP / 本体ZIP](https://github.com/FURUYAN1234/nano-banana-pro/archive/refs/heads/main.zip) and extract the whole archive. / `nano-banana-pro-main.zip` をダウンロードし、全体をまとめて展開します。
 2. Double-click `start_app.bat` at the extracted app folder root. First startup downloads and verifies the official release before installing it and prepares the required Node.js and CLIP dependencies from official sources in your user profile. Keep your internet connection available during setup. Afterwards use the Desktop shortcut for update checks, service startup and opening the app. / 展開したアプリフォルダー直下の `start_app.bat` をダブルクリックします。初回は公式配布版を取得・検証して導入し、必要なNode.jsとCLIP保存用の部品を公式配布元から取得してユーザー領域へ準備します。初回はインターネットに接続してください。以後はデスクトップのショートカット1つで更新確認・MCPサービス起動・アプリ表示まで進みます。
 3. The launcher checks the official release and its checksum, installs a verified version, then starts the local app and MCP service. / 公式リリースとチェックサムを確認し、検証済みの版を導入してローカルのアプリとMCPサービスを起動します。
 4. Check the skill destination printed by the launcher, then register the MCP connection below. Reload the client settings and confirm its manga tools. Connect the API in the app and enable **Allow AI control**; review and approve the outline/detail before generation and PNG/JSON saving. / バッチが表示したスキル配置先を確認し、下記のMCP接続を登録します。設定の再読込後に漫画ツールを確認し、アプリでAPI接続と「AI操作を許可」を有効にします。あらすじ・詳細案を確認して承認してから生成・PNG／JSON保存へ進みます。
@@ -31,7 +33,12 @@ Windowsの起動バッチは、公式パッケージの照合後、利用中の�
 
 On upgrade, the launcher keeps the entire previous client copy, including edits, in `.super-furu-skill-history` beside the skills directory. Personal files outside the managed file list are also copied into the new edition. The console shows the backup path. Recover personal changes by comparing the corresponding files or copying them back from that directory. The same release retains edits on subsequent launches. / 更新時は個人の追記を含む旧フォルダー一式をスキル一覧の隣の `.super-furu-skill-history` に退避し、追加の個人ファイルは新版にも引き継ぎます。公式ファイルに加えた独自追記は、表示された旧版と新版を比較して必要なものを戻せます。同じリリースを再起動しても個人の編集は維持されます。
 
+<details>
+<summary>Optional download for manual skill installation / 補助ダウンロード（単体スキルだけを手動で入れる場合）</summary>
+
 If you downloaded only the [skill ZIP](https://github.com/FURUYAN1234/nano-banana-pro/releases/latest/download/SuperFURU-Manga-Skill.zip), run `Launch-Manga.cmd` beside `SKILL.md` in the extracted folder. This is an alternative entry to the same launcher, not an additional startup step. / スキルZIPだけを取得した場合は、展開先で `SKILL.md` と同じフォルダーの `Launch-Manga.cmd` を使います。同じ処理への別入口なので、追加で両方を押す必要はありません。
+
+</details>
 
 A running MCP service does not itself enable AI control or lock manual controls. / MCPサービスが動いているだけでAI操作が有効になったり、手動入力がロックされたりすることはありません。
 
@@ -246,9 +253,14 @@ For a panel that follows a clue or a quick movement, record the visible subject,
 
 For an imported script, read the target page with `manga_snapshot`, then write the script in `scenario` and its character profiles in `castEditorText` using the returned revision. Reopening the page restores the profiles to STEP1 and the script to STEP2. The native `castList` field and the imported `castEditorText` represent the same text. Editing either field after a read updates the cast. An explicit empty string clears it. / 持ち込み台本は、対象ページを `manga_snapshot` で読み、その版に対して `scenario` に台本、`castEditorText` に人物設定を書き込みます。保存ページを開くとSTEP1に人物設定、STEP2に台本が戻ります。読み取った `castList` と `castEditorText` は同じ人物設定を表し、どちらからでも編集できます。空文字での明示的な削除も反映します。
 
+<details>
+<summary>Optional download for manual skill installation / 補助ダウンロード（単体スキルだけを手動で入れる場合）</summary>
+
 [**Download the production skill (ZIP) / 漫画シナリオ制作スキルをダウンロード（ZIP）**](https://github.com/FURUYAN1234/nano-banana-pro/releases/latest/download/SuperFURU-Manga-Skill.zip)
 
-The application ZIP also contains the complete skill in `mcp/skills/manga-book-production`. Use the separate ZIP when you only need the skill. Manual single-page production does not require it. / アプリZIPを展開したフォルダー内の `mcp/skills/manga-book-production` にも同じ一式を含めています。スキルだけが必要なら、上の単体ZIPを使えます。手動で1ページを制作する場合は不要です。
+</details>
+
+The application ZIP also contains the complete skill in `mcp/skills/manga-book-production`. Use the separate ZIP when you only need the skill. Manual single-page production does not require it. / アプリZIPを展開したフォルダー内の `mcp/skills/manga-book-production` にも同じ一式を含めています。スキルだけが必要なら、上の補助ダウンロードの単体ZIPを使えます。手動で1ページを制作する場合は不要です。
 
 The skill can also produce a single page through MCP. It offers this workflow first for manga requests with no chosen method, asks once, and reuses an explicit or previously accepted choice. For one page, set `totalPages: 1` and keep any requested title on that page instead of adding a cover. / スキルからMCPを使う1P漫画制作にも対応します。方法が未指定の漫画依頼ではこの方式を優先して一度確認し、明示済み・了承済みなら聞き直しません。1Pは `totalPages: 1` とし、必要なタイトルも同じページに置いて別表紙を追加しません。
 
