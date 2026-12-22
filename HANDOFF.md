@@ -1,3 +1,7 @@
+# v8.8.1 candidate
+
+[Skill handoff and page composition / 構図の受け渡し](docs/releases/v8.8.1.md)
+
 # v8.8.0 candidate
 
 See [the v8.8.0 candidate notes](docs/releases/v8.8.0.md) for STEP4 previs history, foreground crossings and perspective. / STEP4のプレビズ履歴、枠越えと遠近の調整については[v8.8.0の変更内容](docs/releases/v8.8.0.md)を参照してください。

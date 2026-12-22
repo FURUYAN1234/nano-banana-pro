@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.8.0** / 現在のソース版: **v8.8.0**
+> Current source version: **v8.8.1** / 現在のソース版: **v8.8.1**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -157,6 +157,8 @@ The skill shows the script and character sheets for confirmation. It then render
 For an outstretched hand, trace the shoulder, sleeve, wrist and base of the thumb in the rendered panel. A bent elbow can disappear behind an object if the rest of the pose makes its path clear. Read each balloon from its tail, including speech split across vertical columns, and compare the spoken line with the approved script. Use the saved PNG at reading size when checking the final lettering. / 差し出した手は、描かれた肩・袖・手首・親指の付け根を順にたどります。肘が物の陰にあっても、腕の経路が読めればそのポーズを生かせます。吹き出しはしっぽで話者を確かめ、縦書きの列をつないで台詞と文末を採用台本と照合します。終了表記は保存したPNGを掲載時の大きさで確認します。
 
 When a panel reveals a clue, an off-center subject and a smaller existing prop or reaction can lead the eye across open space while preserving the action and reading order. / 手掛かりを見せるコマでは、片側の主役から小さな小道具や反応へ、余白と明暗で視線をつなぎます。動作に必要な位置関係と読順は保ちます。
+
+For each crossing in a new story, identify the source and receiving panels and the part that passes in front. For example, let a diagonal border run behind a leaning character’s shoulders so the face overlaps an empty wall in the next panel. Use foregrounds for a large figure or breakouts for a local gesture. The skill uses Python 3 to compare the page script, applied scenario and STEP3 prompt. Open the saved PNG to verify that the silhouette continues across the gutter. / 新作で人物がコマ枠を越えるときは、どのコマからどこへ出るか、何が手前に見えるかを台本に記します。例えば、身を乗り出す人物の両肩の後ろに斜辺を通し、顔を隣のコマの空いた壁に重ねます。体を大きく見せる場合は foregrounds、腕など一部だけなら breakouts を使います。スキルは Python 3 でページ台本、適用後の台本、STEP3の最終指示を照合します。保存PNGでは人物の輪郭が枠をまたいで続いているか確認してください。
 
 Plan action across several panels. Mark which moment needs a wide or telephoto view, a high or low viewpoint, a tilted horizon, strong perspective or motion blur. Bleed and diagonal panels are available when they lead the eye to the next beat. For local motion blur, name the moving part and its on-screen direction in the panel action. Keep faces, contact points and lettering readable. Place sound effects at their source and leave room for a quiet reaction. / アクションは一連のコマで上下左右・前後の視点、望遠と広角、ダッチアングル、枠越え、強いパース、モーションブラーを割り振ります。動きと読順に合う場面ではタチキリや斜め割りを選べます。局所ブラーを使うコマでは、状況欄に動く部位と画面上の向きを書きます。顔・接点・文字は読めるように残します。擬音は音源に置き、次の反応を無音で見せる間も取ります。
 
@@ -1329,6 +1331,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.8.1 (2026-12-22)
+- **[Fix & UX]** The manga skill now checks layout and panel crossings in new scripts, applied pages and final prompts, then reviews the saved artwork. Drawing behavior is unchanged from 8.8.0. / 作画本体は8.8.0のまま、漫画制作スキルで新作のコマ割りと人物の枠越えを台本・適用後・最終作画指示で照合。保存原稿で身体のつながりを確認。
 
 ### v8.8.0 (2026-12-21)
 - **[Drawing]** For a foreground figure crossing a narrow gutter, the page and both panels now identify the exit edge, entry edge and destination. The direction keeps the face and gesture readable while preserving the scripted camera. / 白い溝をまたぐ前景人物について、ページ全体と両コマに越える辺と受け側の位置を示します。台本の画角を保ち、手前の部位だけが過大にならないよう調整しました。

@@ -44,6 +44,27 @@ def approved(record, version):
          "提示箇所、対象版、承認回答を照合してください")
 
 
+def check_composition(page, stage):
+    if page.get("cover") or page["count"] == 1:
+        return
+    from check_page_composition import check as verify
+    spec = page.get("composition")
+    need(isinstance(spec, dict), "本文の構成記録がありません。承認したページ台本と枠越えの指定を照合してください")
+    source = Path(spec["scenario"])
+    need(digest(source) == spec["sha256"], "ページ台本が承認時から変わっています")
+    script = source.read_text(encoding="utf-8-sig")
+    links = spec["cross"]
+    need(isinstance(links, list) and all(nonempty(e) for e in links), "枠越えは元と先の配列で記録してください")
+    fixed = (spec.get("fixed") or "").strip()
+    verify(script, page["count"], fixed, links)
+    if stage in ("render", "delivery"):
+        applied = Path(spec["applied"]).read_text(encoding="utf-8-sig")
+        need(script.strip() == applied.strip(), "適用された台本と承認済みページが異なります")
+        prompt = Path(spec["prompt"]).read_text(encoding="utf-8-sig")
+        need(nonempty(prompt), "最終作画指示が空です")
+        verify(applied, page["count"], fixed, links, prompt)
+
+
 def check(a, stage, folder=None):
     script = Path(a["script"])
     approved(a["scriptApproval"], digest(script))
@@ -56,6 +77,7 @@ def check(a, stage, folder=None):
     for p in pages:
         need(type(p["count"]) is int and 1 <= p["count"] <= 8 and nonempty(p["reason"])
              and p["periods"] is periods and type(p["people"]) is bool, "ページ構成・人物・句点を確認してください")
+        check_composition(p, stage)
     if stage == "script":
         return []
     sheets = a["sheets"]
@@ -120,7 +142,7 @@ def main():
             need(args.inline_dir is not None, "表示用フォルダーを指定してください")
         record = json.loads(args.record.read_text(encoding="utf-8-sig"))
         print("\n\n".join(check(record, args.stage, args.inline_dir)) or "OK")
-    except (ValueError, OSError, KeyError, TypeError, ImportError, AttributeError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, ImportError, AttributeError, IndexError) as exc:
         cli.exit(1, f"要確認 {exc}\n")
 
 
