@@ -1,47 +1,36 @@
 {
-  "format": 1,
-  "version": "8.8.1",
+  "version": "8.8.2",
   "skillSha256": "a19109f00e9b0a660e7bc8f4b4255ac1b09d95431820e4fa62ca732f6723cf21",
-  "reviewedSince": "2026-12-21T02:29:09.637Z",
-  "reviewedAt": "2026-12-22T03:14:10.004Z",
+  "format": 1,
+  "reviewedAt": "2026-12-23T05:48:12.037Z",
+  "reviewedSince": "2026-12-22T03:14:10.004Z",
   "sources": [
-    "New page scripts and final prompts from standalone and linked manga production, 2026-12-22",
-    "Saved monochrome pages with a ceiling hatch, a photographer and a server room, 2026-12-22"
+    "STEP3 Gemini four-panel pasted and generated scripts and saved pages, 2026-12-23",
+    "STEP4 Muse Web export and manual attachment workflow, 2026-12-23"
   ],
   "findings": [
     {
-      "observation": "Camera prose alone did not provide structured panel boundaries or a receiving frame.",
-      "rule": "Preserve PageComposition across the script, applied scenario and STEP3 prompt. Check the requested source, destination and slanted sides before rendering.",
-      "reason": "A later instruction about dynamic poses cannot restore a missing frame route.",
-      "disposition": "updated"
+      "observation": "Free layouts for new Gemini pages follow existing page composition guidance.",
+      "rule": "Keep the saved composition and inspect panel order and dialogue against the page.",
+      "reason": "The layout change needs no new MCP parameters or manual steps.",
+      "disposition": "already_covered"
     },
     {
-      "observation": "A visible continuation of the legs could still have a gutter drawn across the character.",
-      "rule": "Inspect the saved page along the silhouette and confirm that the gutter stops behind it. Plan the space in the receiving panel.",
-      "reason": "Prompt validation cannot certify a rendered image.",
-      "disposition": "updated"
-    },
-    {
-      "observation": "A gesture with a large hand read clearly in one office scene.",
-      "rule": "Choose the focal action and camera for the individual story.",
-      "reason": "A fixed gesture or identical diagonal across pages would restrict future work.",
+      "observation": "Muse copy and expandable UI help operate in the browser.",
+      "rule": "Keep optional Web transfer instructions in the app guide.",
+      "reason": "Manual attachment and copy controls do not participate in MCP production.",
       "disposition": "not_generalized"
     }
   ],
   "checks": [
     {
-      "name": "Story script round trip",
-      "evidence": "Six scripts retained their page composition through the story and manga parsers.",
+      "name": "Bundled production skill comparison",
+      "evidence": "Computed the normalized file hash for the entire bundled skill. It matches the prior production review. No production skill files changed.",
       "result": "passed"
     },
     {
-      "name": "Packaged skill checks",
-      "evidence": "Twelve positive and negative cases per extracted copy, covering the standalone, bundled MCP and linked skills.",
-      "result": "passed"
-    },
-    {
-      "name": "Saved-page inspection",
-      "evidence": "Observed continuous hair across the hatch gutter, the photographer overlapping a reaction panel in a history selection, and the pointing hand across the server-room gutter. Retained a failed waist overlap as a counterexample.",
+      "name": "Gemini page inspection",
+      "evidence": "Compared generated and pasted four-panel scripts with rendered pages, including reading order and nonuniform frame sizes.",
       "result": "passed"
     }
   ]

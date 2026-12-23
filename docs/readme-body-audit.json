@@ -1,32 +1,33 @@
 {
-  "manualVersion": "8.8.1",
-  "manualSourceSha256": "bbd884aa811f2e4fd5267716d9182a57370dc8fb6941e90a128b9ef299e859f9",
+  "manualVersion": "8.8.2",
+  "manualSourceSha256": "5b4eb120832ee5df90533f87dc55faa9e6c7cbc8193f593f4f53afe35903a067",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "f55900f0e0a2a29a6c300ef7853665b168244264f351f6a73e21885b6fe0c85f"
+      "sha256": "6b2143c775c820a4c4d123ff4fe43b29d4864b862a81c106086ff4fae5368c46"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "6c1888481cec4d8de60ee7da2d7f4c01878a49f2b495129457e116c2eff823ed"
+      "sha256": "811d8598428a318c638c350aa04cc7d7d00906ccd0e2b63b02027babb4109aae"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "8bcbeabbe279609a817cc7b18871379d78b12d930d5fca34ec4cdcd5e9c98234"
+      "sha256": "89add3368f34f1d9691ec901af3503b6aabc96029d97b06d16255c4827474241"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "9fc9f037342abf8a215e98dd3c32349702d80abd01277b14c1323af9daa4e00d"
+      "sha256": "ab65d607a9466dfa9bf14403b68a53bf23da34531d12d7fda9c0cc2930771f15"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "074027768fb87ea26449dd5558be0624fff2f8376f4548de1cc1f9bedb2f8074"
+      "sha256": "acc6b80e82527fcf41714d7206036ce031e5c7247e2cc109680f63edc762a735"
     }
   ],
-  "readmeSha256": "077335aba129b62f9e5a6b55071a58817b11464b639fa666bbc0eb306cc5a34f",
-  "sourceTree": "f6b5eb876f40a1ab09de8dc558440b9702e00415",
-  "publicTree": "7a1531a4dd7ea86321dac32e6ed87a0bc99c8dc3",
-  "packageSha256": "6ecae96e9e75be3d55bd9a50f2b89121e9ed6a8baa0001a0225fd369e51b0f9c",
+  "readmeSha256": "241057b23860cd5d6cd12a100e6c2182a28f485d22c63880e02d343d402e00c8",
+  "readmeLanguageGaps": [],
+  "sourceTree": "47b039e8686b5349f1ad43e33cc63720b90a171f",
+  "publicTree": "f64a577db8c2bcd72e386700d25ae4c181a64077",
+  "packageSha256": "9b8773db90864c245a1160dd8b50b04dee6486139a84de17aae44d35eacf2428",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -51,18 +52,18 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-22T02:54:36.618Z",
-  "findings": "Compared all 21 README sections to the v8.8.0 release and checked the handoff change against both skill packages, application input and STEP3 output. The drawing code, save routes, H3 workflow and API model selection are unchanged. The new instructions distinguish foreground figures and local gestures from the actual visible results.",
-  "manualFindings": "Compared all 104 PDF pages, excluding release date and version changes. Only page 5 in each skill guide differs. Both pages were rendered and inspected for legibility and placement of the added handoff instructions.",
+  "reviewedAt": "2026-12-23T05:48:12.037Z",
+  "findings": "Reviewed bilingual Muse instructions, automatic review, free Gemini layout and links. Existing instructions, installation links and release history retained. Removed the obsolete manual re-review panel instruction.",
+  "manualFindings": "Checked 104 pages across five guides. Inspected the updated layout, Muse attachment and review instructions on manual pages 21, 22 and 60. API and skill guide body text unchanged.",
   "pricingReview": {
-    "version": "8.8.1",
-    "checkedAt": "2026-12-22T02:54:36.618Z",
+    "version": "8.8.2",
+    "checkedAt": "2026-12-23T05:48:12.037Z",
     "sourceSha256": "2242599980badde69dbabbe457ffc2a543211f49926dc92e46ef536cab66da49",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Official Standard and Batch tables checked. Sunburst 2.6 image input/output per million tokens 8/30 Standard and 4/15 Batch. Nano Banana 3 image output per million tokens 30 Standard and 15 Batch. No price-card or model changes.",
+    "findings": "Checked Standard and Batch prices against the linked official tables. Sunburst image input and output 8/30 and 4/15. Nano Banana 3 image output 30 and 15 USD per million tokens. The pricing sources are unchanged.",
     "displayedDates": {
       "geminiImage": "2026-12-16",
       "geminiScenario": "2026-12-16",
