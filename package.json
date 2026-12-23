@@ -60,6 +60,7 @@
   },
   "overrides": {
     "minimatch": "11.0.10",
-    "picomatch": "file:./scripts/tool-glob"
+    "picomatch": "file:./scripts/tool-glob",
+    "domutils": "4.1.2"
   }
 }

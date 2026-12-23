@@ -27,7 +27,7 @@
   "readmeLanguageGaps": [],
   "sourceTree": "47b039e8686b5349f1ad43e33cc63720b90a171f",
   "publicTree": "f64a577db8c2bcd72e386700d25ae4c181a64077",
-  "packageSha256": "9b8773db90864c245a1160dd8b50b04dee6486139a84de17aae44d35eacf2428",
+  "packageSha256": "b348b9d19e1df72d7edc8f166f6fb9a069c9138653ad45dbce3e6eeb6458425d",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -52,12 +52,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-23T05:48:12.037Z",
+  "reviewedAt": "2026-12-23T05:53:35.937Z",
   "findings": "Reviewed bilingual Muse instructions, automatic review, free Gemini layout and links. Existing instructions, installation links and release history retained. Removed the obsolete manual re-review panel instruction.",
   "manualFindings": "Checked 104 pages across five guides. Inspected the updated layout, Muse attachment and review instructions on manual pages 21, 22 and 60. API and skill guide body text unchanged.",
   "pricingReview": {
     "version": "8.8.2",
-    "checkedAt": "2026-12-23T05:48:12.037Z",
+    "checkedAt": "2026-12-23T05:53:35.937Z",
     "sourceSha256": "2242599980badde69dbabbe457ffc2a543211f49926dc92e46ef536cab66da49",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
