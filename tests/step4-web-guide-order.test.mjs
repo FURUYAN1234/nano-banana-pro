@@ -4,6 +4,17 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
+// Nested help disclosures have their own closing tags.
+function webSection(html) {
+  const start = html.indexOf('<details class="web-prompt-disclosure">');
+  assert.notEqual(start, -1);
+  let depth = 0;
+  for (const match of html.slice(start).matchAll(/<\/?details\b[^>]*>/g)) {
+    depth += match[0].startsWith('</') ? -1 : 1;
+    if (!depth) return html.slice(start, start + match.index + match[0].length);
+  }
+  assert.fail('Web disclosure is not closed');
+}
 test('ChatGPT Web disclosure starts closed and contains every manual action, leaving API generation outside', async () => {
   const server = await createServer({ appType: 'custom', logLevel: 'silent', server: { middlewareMode: true } });
   try {
@@ -14,7 +25,7 @@ test('ChatGPT Web disclosure starts closed and contains every manual action, lea
     };
     for (const mode of [{ selectedEngine: 'openai' }, { selectedEngine: 'gemini', enableChatGPTMode: true }]) {
       const html = renderToStaticMarkup(React.createElement(Step4Panel, { ...props, ...mode }));
-      const disclosure = html.match(/<details class="web-prompt-disclosure">([\s\S]*?)<\/details>/)?.[1];
+      const disclosure = webSection(html);
       assert.ok(disclosure, 'native details has no open attribute, so it starts closed');
       assert.match(disclosure, /<summary[^>]*>ChatGPTのWebでプロンプトを貼り付け（API節約可能）／4コマ漫画を動画化(?:／1枚絵エモーショナルプロンプト／1枚絵手書き風強化プロンプト)?<\/summary>/);
       for (const text of ['ChatGPT Webへの貼り付け手順', '全文プロンプトを.txtで保存する', 'Web版生成用 制作情報JSONを保存', '制作情報JSONには、現在の素材番号・認識内容', '画像比率修正・アップスケール（web貼り付け時）', '安全基準（ポリシー）に引っかかって画像が出ない場合（web貼り付け時）']) {
@@ -32,7 +43,7 @@ test('ChatGPT Web disclosure starts closed and contains every manual action, lea
       assert.equal((html.match(/aria-controls="video-guide-content"/g) || []).length, 1);
       assert.doesNotMatch(disclosure, /aria-controls="api-settings-content"/);
       assert.equal((html.match(/aria-controls="image-help-content"/g) || []).length, 1);
-      assert.match(html.slice(html.indexOf('</details>') + '</details>'.length), /APIで新しい画像を生成する/);
+      assert.match(html.slice(html.indexOf(disclosure) + disclosure.length), /APIで新しい画像を生成する/);
       if (mode.selectedEngine === 'openai') {
         for (const [part, count] of [['1/3', '9,463'], ['2/3', '9,471'], ['3/3', '3,833']]) {
           assert.ok(disclosure.includes(`${part} をコピー（${count}文字）`));
@@ -42,7 +53,7 @@ test('ChatGPT Web disclosure starts closed and contains every manual action, lea
       }
     }
     const geminiHtml = renderToStaticMarkup(React.createElement(Step4Panel, { ...props, selectedEngine: 'gemini' }));
-    const geminiDisclosure = geminiHtml.match(/<details class="web-prompt-disclosure">([\s\S]*?)<\/details>/)?.[1];
+    const geminiDisclosure = webSection(geminiHtml);
     assert.ok(geminiDisclosure, 'Gemini manual controls also start collapsed');
     assert.ok(geminiHtml.includes('テキスト/思考出力 $7.50'));
     assert.doesNotMatch(geminiHtml, /文字・思考出力は \$3\.00/);
@@ -76,7 +87,7 @@ test('Gemini manual AI recheck stays absent; video remains reachable without an 
         assert.doesNotMatch(html, /検査のみ行います（画像再生成なし・解析API課金あり）/);
         const video = html.indexOf('aria-controls="video-guide-content"');
         const webStart = html.indexOf('<details class="web-prompt-disclosure">');
-        assert.ok(video > webStart && video < html.indexOf('</details>', webStart),
+        assert.ok(video > webStart && video < webStart + webSection(html).length,
           'video is inside Web disclosure, accessible without an API image');
         assert.equal((html.match(/aria-controls="video-guide-content"/g) || []).length, 1);
       }

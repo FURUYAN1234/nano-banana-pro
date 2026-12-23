@@ -162,8 +162,11 @@ test('single-image copy is inside the Web disclosure after video guidance with s
     assert.equal(typeof copy.props.onClick, 'function');
     assert.ok(!copy.props.className.includes('bg-white'));
   }
-  const html = renderToStaticMarkup(React.createElement(Step4Panel, { selectedEngine: 'openai', enableOpenAIApi: true, finalPrompt: 'UI fixture', genLog: [], webCopyPartLengths: [] }));
-  const disclosure = html.match(/<details class="web-prompt-disclosure">([\s\S]*?)<\/details>/)?.[1];
+  const panel = Step4Panel({ selectedEngine: 'openai', enableOpenAIApi: true, finalPrompt: 'UI fixture', genLog: [], webCopyPartLengths: [] });
+  const web = descendants(panel).filter(n => n.type === 'details' && n.props.className === 'web-prompt-disclosure');
+  assert.equal(web.length, 1);
+  const disclosure = renderToStaticMarkup(web[0]);
+  assert.ok(disclosure.includes('aria-controls="video-guide-content"'));
   assert.ok(disclosure.includes('／1枚絵エモーショナルプロンプト'));
   assert.ok(disclosure.indexOf('ChatGPT用 1枚絵') > disclosure.indexOf('aria-controls="video-guide-content"'));
   assert.match(disclosure, /style="padding-top:8px(?:;[^"]*)?"/);

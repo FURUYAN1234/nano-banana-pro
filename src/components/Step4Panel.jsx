@@ -1,6 +1,6 @@
 import './MangaDrawingControls.css';
+import MusePromptCopy from './MusePromptCopy.jsx';
 import React from 'react';
-import RepairDecisionPanel from './RepairDecisionPanel.jsx';
 import { displayableHistoryImage, isRejectedGeneration } from '../lib/generation-history.js';
 import { GEMINI_A4_LAYOUT_VERSION, inspectImageDimensions } from '../lib/manga-page-layout.js';
 import { buildRenderOptionsContract, readRenderOptions, readFooterLettering, DEFAULT_LEFT_WATERMARK, NO_PAGE_TITLE, MANGA_BACKGROUND_MODES, readMangaBackgroundMode, setMangaBackgroundMode } from '../lib/render-options.js';
@@ -434,6 +434,7 @@ export default function Step4Panel({
   finalPrompt,
   setFinalPrompt,
   copyPrompt,
+  getMangaCopyInput,
   prepareWebCopyPrompt,
   mediumReference = null,
   webCopyPartLengths,
@@ -468,7 +469,6 @@ export default function Step4Panel({
   setOpenAIImageSize,
   openAIImageVerificationWarning,
   allowImageQualityRepair,
-  reviewImageConcern,
   stopQualityRetries,
   setAllowImageQualityRepair,
   setOpenAIImageQuality,
@@ -1337,6 +1337,9 @@ No explanations. No partial results.`;
                 </button>
               )}
 
+              {getMangaCopyInput && <MusePromptCopy prompt={finalPrompt} getInput={getMangaCopyInput}
+                copyPrompt={copyPrompt} copied={copiedPartIndex === 'muse'} />}
+
               <button
                 onClick={() => copyPrompt(true)}
                 disabled={!finalPrompt}
@@ -1375,9 +1378,11 @@ No explanations. No partial results.`;
               >
                 {isMetaSaved ? '保存完了！' : '📂 Web版生成用 制作情報JSONを保存'}
               </button>
+              <details className="step-help"><summary>制作情報JSONに含まれるもの</summary>
               <p className="text-[11px] text-slate-400 leading-relaxed">
                 制作情報JSONには、現在の素材番号・認識内容・編集後の人物設定・360°背景設定と、コピーする指示文を保存します。元画像やAPIキーは含みません。{isChatGPTWebGuide ? 'ChatGPT' : 'Gemini'}へ貼り付ける必要はありません。
               </p>
+              </details>
               {webMetadataError && <p className="mt-1 text-[10px] text-red-400">{webMetadataError}</p>}
               {webSupportControls}
               {videoGuideControl}
@@ -1522,6 +1527,7 @@ No explanations. No partial results.`;
                   >
                     {OPENAI_IMAGE_SIZE_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
+                  <details className="step-help"><summary>サイズとモデルの初期設定</summary>
                   <p className="step4-help-copy mt-2 text-slate-400">
                     サイズの既定はA4漫画原稿比率の{MANGA_MANUSCRIPT_LARGE.label.replace('A4大：', '')}です。標準サイズも同じ比率です。品質とサイズの選択はリロードまで保持します。API生成は選択サイズへ正規化し、Webへコピーするプロンプトには標準・大の両方の正確な寸法を記載します。
                     大サイズは拡大・印刷向けです。手や台詞の正確さを保証する設定ではありません。
@@ -1529,6 +1535,7 @@ No explanations. No partial results.`;
                   <p className="step4-help-copy mt-2 text-slate-400">
                     初回接続時は、接続先で利用できるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.0 / high の順に初期選択します。
                   </p>
+                  </details>
                   <p className="step4-help-copy mt-2 text-slate-300">
                     モデルと品質は上のプルダウンから変更できます。生成時のエラーで自動切替・自動再送信はしません。
                   </p>
@@ -1559,10 +1566,11 @@ No explanations. No partial results.`;
                     className="step4-setting-select w-full rounded border border-white/20 bg-slate-900 text-white disabled:opacity-50">
                     {GEMINI_IMAGE_SIZE_OPTIONS.map(size => <option key={size} value={size}>{size}</option>)}
                   </select>
+                  <details className="step-help"><summary>サイズと構図の設定</summary>
                   <p className="step4-help-copy mt-2 text-slate-400">
                     APIの既定は1K・3:4と標準の推論です。漫画原稿は外周の白地を詰め、絵と枠の寸法を保ってA4縦で保存します。「構図を重視」は差し込みや人物の重なりが複雑なときに使えます。
                   </p>
-                  <p className="step4-help-copy text-slate-300">{formatGeminiImagePricingSummary(geminiImageOptions)}。品質検査と修正には実行分の料金がかかります。</p>
+                  </details>
                 </div>
               )}
                             </div>
@@ -1574,20 +1582,26 @@ No explanations. No partial results.`;
                   {historyPanel}
                 </details>
               )}
+              <details className="step-help"><summary>画像に保存する制作情報</summary>
               <p className="mt-1.5 mb-3 px-1 text-[10px] leading-snug text-slate-400">
                 生成画像には、安全化した制作情報を保存します。生成時点の素材番号・認識内容・人物設定・360°背景設定を記録し、後からの素材変更で書き換えません。APIキー・参照画像本体・解析ログは保存しません。
               </p>
+              </details>
               <label className="step4-help-copy mb-2 flex items-start gap-2 px-1 text-slate-300">
                 <input type="checkbox" checked={allowImageQualityRepair} onChange={event => setAllowImageQualityRepair(event.target.checked)} disabled={isGeneratingImage || isFixingPolicy} />
-                <span>画像検査・自動修正（追加のAPI料金あり）<br />ONでは一次検査を行い、指摘や確認対象があるときは修正要否を判定します。必要に応じて画像を最大1回修正し、修正版を再検査します。OFFでは生成画像をそのまま保存します。</span>
+                <span>画像検査・自動修正（追加のAPI料金あり）</span>
               </label>
-              <p className="step4-help-copy mb-2 px-1 text-slate-400">身体の重なり、実在物、再登場、利用者の指摘は一次検査に指摘がなくても確認対象です。判定や描き直しには追加のAPI料金がかかります。通信が切れた場合は既存の実行結果を確認してから再検査してください。</p>
+              <details className="step-help">
+                <summary>検査と自動修正の流れ</summary>
+                <p>一次検査の指摘に加え、身体の重なり、実在物、再登場などの確認対象があれば、原稿と台本を照合します。必要に応じて画像を最大1回修正し、修正版を再検査します。OFFでは生成画像をそのまま保存します。</p>
+              </details>
               {retryImageReview && (
                 <button
                   type="button"
                   onClick={retryImageReview}
                   disabled={isGeneratingImage || isFixingPolicy}
-                  className="mb-2 min-h-10 rounded-lg border border-amber-400/50 bg-amber-950/40 px-4 py-2 text-xs font-bold text-amber-100 disabled:opacity-50"
+                  style={{ display: 'block', marginBottom: '8px' }}
+                  className="min-h-10 rounded-lg border border-amber-400/50 bg-amber-950/40 px-4 py-2 text-xs font-bold text-amber-100 disabled:opacity-50"
                 >
                   同じ画像の検査をやり直す（作画なし）
                 </button>
@@ -1749,8 +1763,6 @@ No explanations. No partial results.`;
                 {printHalftone?`${PRINT_HALFTONE_WIDTH}×${PRINT_HALFTONE_HEIGHT}｜A4縦・600dpi・高画質網点`:getDisplayedImageInfo(displayedImageSize?.image === previewImage ? displayedImageSize : null, displayedHistory?.pageLayout)}
               </p>}
               {printHalftone && previewImage && <p className="field-edit-help" id="print-halftone-help">表示倍率によって網点にモアレ（縞や波模様）が見えることがあります。気になるときは、保存したPNGを100％表示で確認してください。</p>}
-              <RepairDecisionPanel key={displayedHistory?.id || generatedImage} review={displayedHistory?.qualityReview}
-                onReviewConcern={reviewImageConcern} busy={imageEditorBusy} />
               <ImageEditSection key={generatedImage} image={generatedImage}
                 busy={imageEditorBusy}
                 panelEditor={preparePanelStyleEditor && generatePanelStyleEdit && adoptPanelStyleEdit && discardPanelStyleEdit && (

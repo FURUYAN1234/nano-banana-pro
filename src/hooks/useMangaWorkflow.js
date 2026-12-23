@@ -334,8 +334,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const effectiveEngine = getEffectiveEngine(selectedEngine, enableOpenAIApi);
   const isOpenAIEngine = effectiveEngine === 'openai';
   const openAIPageModeRef = useRef(requestedExperimentalEnabled);
-  const geminiPageModeRef = useRef(false);
-  const [geminiNativePageMode, setGeminiNativePageMode] = useState(false);
+  const geminiPageModeRef = useRef(true);
+  const [geminiNativePageMode, setGeminiNativePageMode] = useState(true);
   useEffect(() => { openAIPageModeRef.current = requestedExperimentalEnabled; }, [requestedExperimentalEnabled]);
   const pageModeRef = isOpenAIEngine ? openAIPageModeRef : geminiPageModeRef;
   // 後続STEPは同じ実行で確定したコマ割りを読む。
@@ -674,8 +674,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setPolicyAutoRetrying(false);
     updateResolvedPunchlineType('');
     if (!isOpenAIEngine && !bookPageContextRef.current) {
-      const panelCount = getScenarioPanelBlocks(nextScenario).length;
-      applyPageMode(panelCount > 4 || /^\s*PageComposition\s*[:：]/mi.test(nextScenario));
+      // Imported Gemini scripts without geometry are laid out by the STEP3 planner.
+      applyPageMode(true);
       setBg360CameraWork(null);
       setBg360CroppedPanels(null);
     }
@@ -1348,6 +1348,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
       if (autoSelectPanelCount) {
         const decision = resolveAutoScenarioMode({
+          provider: isOpenAIEngine ? 'openai' : 'gemini',
           scenario: result.scenario,
           panelCountReason: result.panelCountDecision?.reason,
           fixedPanelCount
@@ -1676,7 +1677,9 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     scenarioRunEpochRef.resume = { step: 3 };
     const controller = new AbortController();
     promptAssemblyAbortRef.current = controller;
-    const scenarioValidation = validateMangaScenario(currentScenario, castList, {scenarioMode:getScenarioMode()});
+    const scenarioValidation = validateMangaScenario(currentScenario, castList, {
+      scenarioMode:getScenarioMode(), planMissingLayout: !isOpenAIEngine && !bookPageContextRef.current,
+    });
     if (scenarioValidation.structuralValid === false) {
       showStatus(isExperimentalPage() ? '実験モードには4〜8コマのシナリオが必要です。STEP2で作成してください。' : '通常モードには4コマのシナリオが必要です。STEP2で作成してください。');
       return null;
@@ -1694,7 +1697,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setIsPolicyPanelOpen(false);
     setShowPolicyChoice(false); // [v4.2.0] 選択UIリセット
     lastPolicyErrorRef.current = ""; // [v4.2.0] エラーメッセージrefリセット
-    setAssembleThought(`${assemblyQualityWarning ? `[SCENARIO QUALITY WARNING] ${assemblyQualityWarning}\n` : ''}スーパーフル・プロトコル v121.3 (Universal Master) を起動中... 全データの整合性をチェックしています...`);
+    setAssembleThought(`${assemblyQualityWarning ? `[SCENARIO QUALITY WARNING] ${assemblyQualityWarning}\n` : ''}台本と設定の整合性を確認しています…`);
 
     const effectiveProviderFamily = normalizePromptProviderFamily(
       providerFamilyOverride || getCurrentPromptProviderFamily()
@@ -1731,6 +1734,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
         promptAssemblyRunRef.completedScenario=prepared.source.scenario;
         promptAssemblyRunRef.stage=createMangaStageRecord(prepared.source.scenario,completePrompt,prepared.plan.stagePlan);
         promptAssemblyRunRef.experimentalPrepared={...prepared,approvedImagePrompt:completePrompt,images:imagesRef.current,bg360Image,groupId:crypto.randomUUID()};
+        promptAssemblyRunRef.copySource={prompt:completePrompt,scenario:prepared.source.scenario,castList:prepared.source.castList,prepared:{source:prepared.source,plan:prepared.plan}};
         setFinalPrompt(completePrompt);
         const effectNote = prepared.omittedEffectPanels.length
           ? `\n${prepared.omittedEffectPanels.join('・')}コマ目の使用できない任意演出を除外しました。` : '';
@@ -1821,6 +1825,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       promptAssemblyRunRef.completedRun = assemblyRun;
       promptAssemblyRunRef.completedScenario = assembled.scenario;
       promptAssemblyRunRef.stage=createMangaStageRecord(assembled.scenario,completePrompt);
+      promptAssemblyRunRef.copySource={prompt:completePrompt,scenario:assembled.scenario,castList};
       setFinalPrompt(completePrompt);
       setAssembleThought(prev => prev + `\n> 出力モード: ${colorMode === 'monochrome' ? '白黒漫画原稿（墨線・白地・肌や素材と影に応じたトーン）' : 'カラー'}`);
       setAssembleThought(prev => prev + `\n> ${reviewed.warning || "AI精査完了"}`);
@@ -1964,8 +1969,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setFullAutoPanelCount(null);
     setGeminiFullAutoPanelCount(null);
     setGeminiImageOptions(DEFAULT_GEMINI_IMAGE_OPTIONS);
-    geminiPageModeRef.current = false;
-    setGeminiNativePageMode(false);
+    geminiPageModeRef.current = true;
+    setGeminiNativePageMode(true);
     setIsEndlessMode(false);
     setImageEditDrafts({});
     setRecognitionDraft(null);
@@ -2116,7 +2121,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     }
   }
 
-  const copyPrompt = async (asTextFile = false, partIndex = null) => {
+  const getMangaCopyInput = () => ({prompt:finalPrompt,castList,assembly:promptAssemblyRunRef.copySource});
+  const copyPrompt = async (asTextFile = false, partIndex = null, conversion = null) => {
     if (!finalPrompt) return;
     let copiedPrompt;
     try {
@@ -2146,7 +2152,13 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       return;
     }
     let textToCopy = copiedPrompt;
-    if (partIndex !== null) {
+    if (partIndex === 'muse') {
+      if (!conversion?.ok || conversion.originalPrompt !== finalPrompt || !conversion.prompt) {
+        showStatus('Muse用のコピーを中止しました。最終プロンプトの内容を確認してください。');
+        return;
+      }
+      textToCopy = conversion.prompt;
+    } else if (partIndex !== null) {
       const parts = splitWebPromptForPaste(copiedPrompt);
       if (!Number.isInteger(partIndex) || partIndex < 0 || partIndex >= parts.length) {
         showStatus('分割したプロンプトの番号が無効です。');
@@ -2177,7 +2189,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       setShowPolicyChoice(false);
       showStatus("📋 コピーしました → Web版に貼り付けて、下の🛡️救済パネルで手動対応できます");
     } else {
-      showStatus(partIndex === null
+      showStatus(partIndex === 'muse' ? "Muse用プロンプトをコピーしました！" : partIndex === null
         ? "クリップボードにコピーしました！"
         : `${partIndex + 1}/${webCopyPartLengths.length} をコピーしました。同じChatGPT入力欄に貼り、最後まで送信しないでください。`);
     }
@@ -4451,7 +4463,9 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     reviewMcpBookPage,
     editMcpState,
     changePageMode,
-    scenarioModeValid: bookPageContext?.kind==='illustration' || !scenario || validateMangaScenario(scenario, castList, {scenarioMode:getScenarioMode()}).structuralValid !== false,
+    scenarioModeValid: bookPageContext?.kind==='illustration' || !scenario || validateMangaScenario(scenario, castList, {
+      scenarioMode:getScenarioMode(), planMissingLayout: !isOpenAIEngine && !bookPageContext,
+    }).structuralValid !== false,
     imageInputBudget,
     imageInputError,
     referenceAssets,
@@ -4489,6 +4503,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setColorMode,
     isColorModeLocked,
     copyPrompt,
+    getMangaCopyInput,
     prepareWebCopyPrompt,
     webCopyPartLengths,
     copiedPartIndex,

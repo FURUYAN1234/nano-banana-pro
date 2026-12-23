@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.8.1** / 現在のソース版: **v8.8.1**
+> Current source version: **v8.8.2** / 現在のソース版: **v8.8.2**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -20,9 +20,11 @@ OpenAI and Gemini support free page composition with four to eight panels in col
 
 [![Download the Windows local app ZIP / Windows用ローカルアプリZIPをダウンロード](docs/assets/local-download-banner.png)](https://github.com/FURUYAN1234/nano-banana-pro/archive/refs/heads/main.zip)
 
-**One ZIP for Windows** — The app includes the local MCP server and the manga production skill. The launcher downloads and verifies the runtime on first use. You only need to download the app ZIP yourself.
+**One ZIP for Windows** — The app includes the local MCP server and the manga production skill. The launcher downloads and verifies the runtime on first use. You only need to download the app ZIP yourself. / **Windowsで手動ダウンロードするのは本体ZIPひとつです。** MCPサーバーと単体の漫画制作スキルを同梱しています。初回起動時にランチャーが実行用パッケージを自動で取得・検証します。
 
-**Windowsで手動ダウンロードするのは本体ZIPひとつです。** MCPサーバーと単体の漫画制作スキルを同梱しています。初回起動時にランチャーが実行用パッケージを自動で取得・検証します。
+**Muse export / Muse用コピー** In STEP4, open the Web instructions and use the teal button below full copy. Attach reference images separately in the indicated order. This local conversion sends no data and leaves your original prompt intact. / STEP4のWeb用手順で、全文コピーの下にある青緑色のボタンを押すと、Muse用本文だけをコピーできます。変換は端末内で完結し、原文を保持します。画像は表示順に別途添付してください。[Instructions / 手順](docs/releases/v8.8.2.md)
+
+**Gemini and the workspace / Geminiと操作画面** New four-panel Gemini pages use free layouts. Existing projects retain their saved layout. Expand the short headings for more detail. Automatic checks continue in STEP4. / Geminiの新規4コマは自由なコマ割りで作成します。保存済みの原稿は従来のレイアウトで開けます。各STEPの補足は見出しを押すと開きます。STEP4の自動検査は引き続き動作します。
 
 **Windows setup / Windowsでの導入** Extract the whole ZIP and double-click `start_app.bat` in the extracted app folder on Windows. After the first setup, use its Desktop shortcut. The launcher obtains a compatible official Node.js runtime if needed. Ordinary single-page creation needs neither the skill nor MCP control permission. API generation requires internet access and a provider key; fees are separate. Developers can use `npm ci` and `npm run dev` from the source folder. / `nano-banana-pro-main.zip` 全体を展開し、Windowsでは展開したアプリフォルダー直下の `start_app.bat` をダブルクリックします。初回導入後はデスクトップのショートカットから起動できます。必要なNode.jsはランチャーが公式配布から取得します。通常の1ページ制作にはスキル導入もMCPの操作許可も不要です。API生成にはネット接続とAPIキーが必要で、料金は別途かかります。開発時はソースフォルダーで `npm ci` と `npm run dev` を使えます。
 
@@ -1004,7 +1006,7 @@ STEP3 now names why a proposed edit was rejected and states clearly when none wa
 
 Automatic correction OFF displays and saves the generated image without an automatic quality review. When enabled, the primary inspection covers the script, cast, lettering, composition, style, clothing, hands and props. STEP4 checks flagged findings and scenes involving overlapping bodies, a specific real-world object, a recurring subject or a user concern, even if the primary inspection raised no findings for those scenes. The decision adds a billable request. Only confirmed material defects are sent to the selected image model, at most once, and the corrected page is reviewed. Use free input or panel editing for remaining edits. / 自動修正OFFでは、自動品質検査を呼ばず生成画像を表示・保存します。ONでは台本・人物・文字・構図・画風・衣装・手・小道具を一次検査します。STEP4は一次検査の指摘に加え、身体の重なり、型式などを指定した実在物、別コマへの再登場、利用者から指摘された箇所を確認します。これらの対象は、一次検査に指摘がなくても追加のAPI料金がかかる修正要否の判断に進みます。根拠が確認できた重大な不具合だけを選択中の画像モデルで最大1回修正し、修正版を再検査します。残る修正は自由入力またはコマ修正で行います。
 
-A reversed order of otherwise legible speech balloons can change the exchange and warrant a repair. Keep a figure breaking the frame if its limbs, acting and lettering remain readable. If the evidence is insufficient, a request times out, or the selected model is unavailable, check the job status and the current page before retrying. To reuse the artwork, choose “同じ画像の検査をやり直す（作画なし）” when available, or open “気になる箇所を指定して再査読（作画なし）,” enter the panel, subject and reason, then submit once. Review can incur charges. / 読める吹き出しでも順番が逆で会話の意味が変われば修正対象です。身体のつながりや演技、台詞の読みやすさを保つ勢いのある枠越えは維持します。根拠不足、時間切れ、モデル利用不可のときは、再試行前に実行状態と現在の原稿を確認してください。原稿を使い続けるには、「同じ画像の検査をやり直す（作画なし）」が表示されていれば選びます。「気になる箇所を指定して再査読（作画なし）」では、コマ番号、対象と理由を記入し、1回だけ送信します。再査読にも料金がかかる場合があります。
+A reversed order of otherwise legible speech balloons can change the exchange and warrant a repair. Keep a figure breaking the frame if its limbs, acting and lettering remain readable. If the evidence is insufficient, a request times out, or the selected model is unavailable, check the job status and the current page before retrying. To reuse the artwork, choose “同じ画像の検査をやり直す（作画なし）” when available. To edit the drawing, choose the page or a panel and describe the change. Review can incur charges. / 読める吹き出しでも順番が逆で会話の意味が変われば修正対象です。身体のつながりや演技、台詞の読みやすさを保つ勢いのある枠越えは維持します。根拠不足、時間切れ、モデル利用不可のときは、再試行前に実行状態と現在の原稿を確認してください。原稿を使い続けるには、「同じ画像の検査をやり直す（作画なし）」が表示されていれば選びます。絵を直す場合はページ全体または対象のコマを選んで修正内容を入力します。再査読にも料金がかかる場合があります。
 
 The diagnostic JSON records image review outcomes in image.review, including repair failures before an API request. Failed or unverified results retain the invocation text, review findings and observed panel evidence; prompt-budget failures include the actual and allowed lengths. A repaired image remains unverified until separately checked. / 調査JSONの image.review に、API送信前の修正失敗も含めた画像検査の採否を記録します。不合格・未確認時は実行時の文章、指摘、コマの観察を保持し、送信上限の失敗には実際の文字数と上限を残します。修正画像の受信を再検査の合格とは扱いません。
 
@@ -1344,6 +1346,10 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.8.2 (2026-12-23)
+
+- [Muse export, Gemini layouts and controls / Muse用コピー、Geminiのコマ割り、操作画面の整理](docs/releases/v8.8.2.md)
 
 ### v8.8.1 (2026-12-22)
 - **[Fix & UX]** The manga skill now checks layout and panel crossings in new scripts, applied pages and final prompts, then reviews the saved artwork. Drawing behavior is unchanged from 8.8.0. / 作画本体は8.8.0のまま、漫画制作スキルで新作のコマ割りと人物の枠越えを台本・適用後・最終作画指示で照合。保存原稿で身体のつながりを確認。

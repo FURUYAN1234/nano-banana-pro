@@ -1,3 +1,7 @@
+# v8.8.2 candidate
+
+[Muse clipboard export / Muse用の変換とコピー](docs/releases/v8.8.2.md)
+
 # v8.8.1 candidate
 
 [Skill handoff and page composition / 構図の受け渡し](docs/releases/v8.8.1.md)

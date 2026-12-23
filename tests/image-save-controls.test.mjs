@@ -21,6 +21,7 @@ test('each layered save button names its contents, API cost and metadata setting
     assert.equal(without.match(/制作情報埋込無し/g)?.length, 3);
     assert.doesNotMatch(without, /制作情報埋込済/);
     const help = markup.slice(markup.lastIndexOf('</button>'));
+    assert.match(help, /<details class="manga-export-help"><summary>SVG・PSD・CLIPの保存と開き方<\/summary>[\s\S]*API不要[\s\S]*CLIP STUDIO PAINT[\s\S]*Photoshop[\s\S]*<\/details>/);
     assert.match(help, /Photoshopで「これらのレイヤーを更新しますか？」と聞かれたら/);
     assert.match(help, /「いいえ」[\s\S]*読む[\s\S]*印刷/);
     assert.match(help, /「更新」[\s\S]*台詞を書き替える[\s\S]*縦書きの改行と句読点/);

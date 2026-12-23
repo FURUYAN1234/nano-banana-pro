@@ -89,7 +89,6 @@ try {
     assert.doesNotMatch(other,/AAAA|作成中/);
     assert.equal(render({showManuscript:true,previz:null,progress:{state:'preparing'}}),'');
   });
-  const {default:Panel}=await server.ssrLoadModule('/src/components/ExperimentalMangaPanel.jsx');
   test('experimental image uses the normal metadata PNG saver with its generation-time snapshot', async()=>{
     const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6tZkAAAAASUVORK5CYII=';
     const item={id:123,image:{base64Img:png,mimeType:'image/png',usedModel:'gpt-test'},
@@ -168,6 +167,23 @@ try {
     return { sourcePanel, kind:'anchor', camera:source.panels[i%source.panels.length].camera, action:'元の出来事の反応', dialogueIds:[], breakout:null };
   }) });
   const six = planFor(6);
+  const {resolveAutoScenarioMode}=await server.ssrLoadModule('/src/lib/scenario-validation.js');
+  test('Gemini four-panel scripts use native layout, with STEP3 planning only for pasted scripts',async()=>{
+    const scenario=scenarioFor(4);
+    const auto={provider:'gemini',scenario,fixedPanelCount:4};
+    const layout={layout:'tall_right_top',reason:'最初の行動を縦長に見せる',heroPanels:[1],breakouts:[],bleed:[]};
+    assert.equal(resolveAutoScenarioMode({...auto,scenario:'PageComposition: '+JSON.stringify(layout)+'\n'+scenario}).scenarioMode,'experimental-manga');
+    assert.throws(()=>resolveAutoScenarioMode(auto),{code:'PANEL_STRUCTURE_CONTRACT'});
+    assert.equal(resolveAutoScenarioMode({...auto,provider:'openai'}).scenarioMode,'four-panel');
+    const pasted={...input,scenario,geminiVisualDirection:true};
+    assert.throws(()=>m.readExperimentalSource({...pasted,scenario:'PageComposition: {\n'+scenario}));
+    assert.throws(()=>m.readExperimentalSource({...pasted,scenario:scenario.replace('2コマ目','3コマ目')}));
+    const page=await m.prepareExperimentalManga(pasted,async prompt=>planResponse(prompt,{...planFor(4),layout:layout.layout}));
+    assert.equal(page.plan.layout,layout.layout);
+    assert.equal(page.plan.panels.length,4);
+    assert.match(page.prompt,/行動4/);
+    assert.doesNotMatch(page.prompt,/DRAW A 4-PANEL MANGA SCENE/);
+  });
   test('native STEP3 carries fixed scenery in its normal response and invalidates a substituted camera', async()=>{
     const room={id:'時計工房',anchors:[{name:'作業台',center:[0,1,0],size:[2,1,1]}]};
     const authoredFixture='場所: 時計工房\n'+scenario.replace('行動1','作業台へ進む').replace('行動2','作業台の向こうへ回る');
@@ -1954,37 +1970,14 @@ try {
     const brokenBreakout=structuredClone(six);brokenBreakout.layout='two_columns';brokenBreakout.panels[2].breakout={part:'手',into:6};
     assert.throws(()=>m.validateExperimentalPlan(brokenBreakout,source),/隣接/);
   });
-  test('shared STEP3 visibly names the selected route; switch itself exposes no automatic API action',()=>{
+  test('shared STEP3 visibly names the selected route without legacy controls',()=>{
     for(const experimentEnabled of [false,true]) {
       const html=renderToStaticMarkup(React.createElement(Step3,{currentStep:3,experimentEnabled}));
       assert.match(html,experimentEnabled?/4～8コマ用の指示文/:/4コマ用の指示文/);
     }
-    const props={currentStep:3,onModeChange:()=>{}};
-    const html=renderToStaticMarkup(React.createElement(Panel,{...props,enabled:false}));
-    assert.match(html,/role="switch" aria-checked="false"/);
-    assert.match(html,/右に切り替えると「4～8コマ生成」になり、最初から4～8コマのシナリオ/);assert.doesNotMatch(html,/左のレガシーへ戻す|乱れる場合|元の4コマ台本/);
-    assert.doesNotMatch(html,/実験画像を1枚生成/);
-    const active=renderToStaticMarkup(React.createElement(Panel,{...props,enabled:true}));
-    assert.match(active,/左のレガシーへ戻す/);assert.match(active,/乱れる場合/);
-    assert.doesNotMatch(active,/実験画像を1枚生成|実験を停止|Web貼付用プロンプトをコピー|実験プロンプトと画像/);
-    assert.doesNotMatch(active,/通常と同じSTEP4|合計120秒|60秒まで|API 2回/);
-    assert.doesNotMatch(active,/<details|<summary/);
-    assert.match(active,/動きの軌跡/);
-  });
-  test('experimental selector is available before STEP2 generation and hidden during source work',()=>{
-    for (const currentStep of [1,2,3,4,5]) {
-      for (const enabled of [false,true]) {
-        for (const phase of [{}, {isAnalyzing:true}, {isSearching:true}]) {
-          const html=renderToStaticMarkup(React.createElement(Panel,
-            {currentStep,enabled,...phase,onModeChange:()=>{}},
-            React.createElement('div',{'data-testid':'step3-content'},'STEP3')));
-          const expected=currentStep>=2&&!phase.isAnalyzing&&!phase.isSearching;
-          assert.equal(html.includes('role="switch"'),expected,JSON.stringify({currentStep,enabled,...phase}));
-          assert.equal(html.includes('step3-content'),false,'STEP3 is mounted separately from the STEP2 mode selector');
-          assert.doesNotMatch(html,/position:(?:fixed|sticky)/);
-        }
-      }
-    }
+    const page = renderToStaticMarkup(React.createElement(Step3,{currentStep:3,experimentEnabled:true}));
+    assert.doesNotMatch(page,/experimental-manga-description|横長コマ.*レガシー|実験画像を1枚生成|実験プロンプトと画像/);
+    assert.match(page,/<details class="step-help"><summary>描画指示の編集方法/);
   });
   test('experimental footer retains the scenario model attribution',()=>{
     const options={...input,showWatermarks:true,imageEngineLabel:'ChatGPT Images',scenarioModelLabel:'Scenario model'};
@@ -2012,24 +2005,6 @@ try {
       assert.equal(result.finalReview.pass,retained?oldPass:nextPass);
       assert.equal(result.validationWarning,!(retained?oldPass:nextPass));
       assert.equal(result.candidate,retained?old:next);
-    }
-  });
-  test('experimental explanation describes native STEP2 generation and retained mode contents',()=>{
-    for(const enabled of [false,true]) {
-      const html=renderToStaticMarkup(React.createElement(Panel,{enabled,currentStep:3,onModeChange:()=>{},normalBusy:false},React.createElement('button',null,'STEP3 sentinel')));
-      assert.match(html,/aria-controls="experimental-manga-description"/);
-      assert.match(html,/<div id="experimental-manga-description" style="color:#cbd5e1;font-size:11.5px">/);
-      const short='スイッチが左のときは「4コマ生成（横長コマ）レガシー」です。右に切り替えると「4～8コマ生成」になり、最初から4～8コマのシナリオを作成して、内容に合ったコマ配置で漫画にします。';
-      assert.ok(html.includes(short));
-      if(enabled) {
-        for(const sentence of ['右側は4コマでも自由なコマ割り','ページ大の人物と複数の小コマ','シナリオのコマ数・順序・カメラ・画風・台詞を保ち','左のレガシーへ戻す：','作成済みの横長4コマの台本と生成結果へ戻ります。','左の「4コマ生成（横長コマ）レガシー」に戻してご利用ください。']) assert.ok(html.includes(sentence));
-      } else {
-        assert.ok(html.includes('横長の4コマを縦一列に並べる従来の形式を厳守'));
-        assert.ok(!html.includes('左右2列'));
-        assert.ok(!html.includes('左のレガシーへ戻す：'));
-      }
-      assert.doesNotMatch(html,/STEP3 sentinel|元の4コマ台本/);
-      assert.equal((html.match(/<button/g)||[]).length,1,'no separate disclosure button');
     }
   });
   test('shared review cancellation adds no cumulative timer and rejects a late result after user stop',async t=>{

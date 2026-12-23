@@ -11,7 +11,7 @@ import {
 import { getOpenAIApiKey } from './lib/openai';
 
 // --- Refactored Imports (Phase 1-2) ---
-import { SYSTEM_VERSION, getPunchlineLabel } from './lib/constants';
+import { SYSTEM_VERSION } from './lib/constants';
 
 // --- Custom Hook (all business logic) ---
 import useMangaWorkflow from './hooks/useMangaWorkflow';
@@ -32,7 +32,6 @@ import { isEmergencyStopWorkActive } from './lib/emergency-stop-ui.js';
 import { getApiWorkSignal } from './lib/api-work-cancellation.js';
 import ControlBar from './components/ControlBar';
 import SystemHeader from './components/SystemHeader';
-import GenerationPreview from './components/GenerationPreview';
 import GenerationHistory from './components/GenerationHistory';
 import RelatedAppLink from './components/RelatedAppLink';
 import McpAssetGallery from './components/McpAssetGallery.jsx';
@@ -76,6 +75,7 @@ function App() {
     setColorMode,
     isColorModeLocked,
     copyPrompt,
+    getMangaCopyInput,
     prepareWebCopyPrompt,
     webCopyPartLengths,
     copiedPartIndex,
@@ -512,9 +512,6 @@ function App() {
         embedded
         diagnosticHost={diagnosticHost}
         connectionDialogOpen={showModal || showOpenAIKeyModal}
-        analysisModelId={analysisModelId}
-        scenarioModelId={scenarioModelId}
-        promptModelId={promptModelId}
         onNavigateToStep={handleNavigateToStep}
         currentStep={currentStep}
         activeStep={isAnalyzing || is360Analyzing ? 1 : isSearching || isEnhancing ? 2
@@ -694,20 +691,6 @@ function App() {
             /></div>
           </div>
 
-          {!isAnalyzing && !isSearching && !enhancementFocusActive && currentStep >= 3 && (
-            <>
-              <GenerationPreview
-                scenario={scenario}
-                bg360Image={bg360Image}
-                bg360Analysis={bg360Analysis}
-                bg360Enabled={bg360Enabled}
-                customLocation={customLocation}
-                customOutfit={customOutfit}
-                punchlineType={punchlineType}
-                getPunchlineLabel={getPunchlineLabel}
-              />
-            </>
-          )}
           {!isAnalyzing && !isSearching && !enhancementFocusActive && currentStep >= 3 && <ExplanationPanel value={explanation} onChange={setExplanation} notice={explanationNotice} busy={isSearching} />}
           {!isAnalyzing && !isSearching && !enhancementFocusActive && currentStep >= 3 && (
               <div ref={step3Ref} className="flex flex-col gap-4">
@@ -746,7 +729,6 @@ function App() {
           {/* 出力結果 */}
           {!enhancementFocusActive && Boolean(finalPrompt?.trim() || generatedImage) && (<div>
           {!isAnalyzing && !isSearching && !isAssembling && Boolean(finalPrompt?.trim() || generatedImage) && (<Step4Panel
-              reviewImageConcern={workflow.reviewImageConcern}
               savingFormat={savingFormat}
               embedProduction={embedProduction}
               setEmbedProduction={setEmbedProduction}
@@ -771,6 +753,7 @@ function App() {
               finalPrompt={finalPrompt}
               setFinalPrompt={setFinalPrompt}
               copyPrompt={copyPrompt}
+              getMangaCopyInput={getMangaCopyInput}
               prepareWebCopyPrompt={prepareWebCopyPrompt}
               mediumReference={getBuiltinPanelMediumReference({scenario,colorMode,styleJson,punchlineType})}
               webCopyPartLengths={webCopyPartLengths}

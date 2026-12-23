@@ -74,9 +74,9 @@ function readCaptionRoutes(panelText, count) {
   return layout.map(item => isMonologueCaptionRoute(item?.route ?? item?.tail));
 }
 
-export function readExperimentalSource({ scenario, bookMetadata, castList, colorMode, userDirection='', allowScenarioQualityWarning=false, scenarioMode='experimental-manga' }) {
+export function readExperimentalSource({ scenario, bookMetadata, castList, colorMode, userDirection='', allowScenarioQualityWarning=false, scenarioMode='experimental-manga', geminiVisualDirection=false }) {
   const composition=readPageComposition(scenario,getScenarioPanelBlocks(scenario).length);
-  const valid = validateMangaScenario(scenario, castList, {scenarioMode});
+  const valid = validateMangaScenario(scenario, castList, {scenarioMode, planMissingLayout: geminiVisualDirection && !bookMetadata});
   // 通常4コマと同じく、台詞なしの警告は原文を保持して継続する。
   // コマ構造と壊れた台詞は、警告継続が許可されていても受け付けない。
   if (!valid.structuralValid || valid.invalidDialogue.length || (!valid.ok && !allowScenarioQualityWarning)) {

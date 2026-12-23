@@ -73,7 +73,9 @@ export default function Step3Panel({
       <div className={`flex items-center gap-3 text-sm font-black uppercase tracking-widest px-2 ${currentStep === 3 ? 'text-orange-400' : 'text-slate-500'}`}>
         <Wand2 size={24} /> STEP 03: プロンプト生成（画像指示文の構築）
       </div>
+      <details className="step-help"><summary>描画指示の編集方法</summary>
       <p className="field-edit-help">ここで作る描画指示も編集できます。構築後、STEP4の「最終プロンプト」の白い欄で内容を調整してから画像を生成してください。</p>
+      </details>
 
       <fieldset disabled={controlsDisabled} className="manga-color-mode" aria-describedby="manga-color-mode-help">
         <legend>出力モード</legend>
@@ -135,8 +137,7 @@ export default function Step3Panel({
             <span>吹き出しに句点をつける</span>
           </label>
           <p id="manga-bubble-periods-help" style={{ margin: '0 0 0 19px', padding: 0, fontSize: '11px', lineHeight: 1.4, color: '#94a3b8' }}>
-            小学館の少年・青年誌では句点を付ける傾向があり、講談社・集英社の少年誌では省く例が多く見られます。
-            <br />初期設定はONです。OFFで吹き出しの「。」を省き、「！」「？」などは残します。STEP3で描画指示に反映します。
+          初期設定はONです。OFFで吹き出しの「。」を省き、「！」「？」などは残します。STEP3で描画指示に反映します。
           </p>
         </div>
       </div>

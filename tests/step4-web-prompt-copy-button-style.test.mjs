@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
+test('Muse follows full copy with one small gap and no style downloads', async () => {
+  const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
+  const guide = await readFile(new URL('../src/components/MusePromptCopy.jsx', import.meta.url), 'utf8');
+  assert.match(css, /\.web-prompt-copy-layout:has\(\+ \.muse-copy\)\s*\{[^}]*padding-bottom: 0;/);
+  assert.match(css, /\.web-prompt-disclosure \.muse-copy\s*\{[^}]*margin-top: 16px;/);
+  assert.doesNotMatch(guide, /<a\b|mediumReference|download=/);
+  assert.match(guide, /Meta AI Web.*STEP1/);
+});
+
 test('Web disclosure uses the requested pale orange button and black text', async () => {
   const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
   const rule = css.match(/\.web-prompt-disclosure-toggle\s*\{([^}]+)\}/)?.[1];

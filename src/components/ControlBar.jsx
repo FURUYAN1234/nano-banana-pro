@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Check, RefreshCw, Zap, Square, Loader2 } from 'lucide-react';
 import { AutoSaveStartDialog } from './AutoSaveGuide';
 import DiagnosticLogPanel from './DiagnosticLogPanel';
-import FallbackChainViewer from './FallbackChainViewer';
 import MangaSkillDownloadLink, { FiveAppSkillDownloadLink } from './MangaSkillDownloadLink.jsx';
 
 export function EmergencyStopButton({ isApiProcessing = false, workReady = false, savingFormat, onStopApiProcessing }) {
@@ -19,9 +18,6 @@ export default function ControlBar({
   embedded = false,
   diagnosticHost,
   connectionDialogOpen = false,
-  analysisModelId,
-  scenarioModelId,
-  promptModelId,
   controlBarRef,
   currentStep = 1,
   activeStep = 0,
@@ -45,7 +41,6 @@ export default function ControlBar({
   onAutoSaveVerified,
 }) {
   const [pendingMode, setPendingMode] = React.useState(null);
-  const [showFallbackChain, setShowFallbackChain] = React.useState(false);
   const navigationDisabled = !apiKey || activeStep > 0 || isApiProcessing || isAborting
     || isFullAutoMode || typeof onNavigateToStep !== 'function';
   const setEndless = next => {
@@ -79,8 +74,6 @@ export default function ControlBar({
         </div>
         <div className="workflow-utility-tools">
         <DiagnosticLogPanel panelHost={diagnosticHost} connectionDialogOpen={connectionDialogOpen} />
-        <button type="button" className="diagnostic-button workflow-model-chain" onClick={() => setShowFallbackChain(true)}
-          title="AIモデルフォールバックチェーンの構成を確認">⚙ Model Chain</button>
         </div>
       </nav>,document.body)}
     <div ref={controlBarRef} className={`${embedded ? 'workflow-controls-embedded' : 'fixed top-0 left-0 right-0 z-[100]'} bg-[#0f1115] border-b border-white/10 px-2 md:px-8 py-2 md:py-3 shadow-xl w-full flex flex-col gap-2 md:gap-3 overflow-x-hidden`}>
@@ -161,20 +154,20 @@ export default function ControlBar({
         </div>
 
         {/* 説明文 */}
-        <div className={`workflow-mode-help flex flex-col justify-center text-[10px] leading-relaxed text-center transition-opacity duration-300 ${!apiKey ? 'text-slate-600 opacity-40' : 'text-slate-400'}`}>
-            <span className="whitespace-normal text-slate-300 font-bold">💡 全自動モード（フルオート）の使い方：</span>
+        <details className="workflow-mode-help step-help">
+          <summary>全自動モードの使い方</summary>
+          <div className="flex flex-col">
             <span className="whitespace-normal">・全自動をONにしてキャラシートを追加するか、人物設定を貼り付けて欄の外を押すと、STEP2が始まります。素材の認識中や認識後にもONにできます。</span>
             <span className="whitespace-normal">・新しい作品はニュースから生成します。STEP2のコマ数欄で「自動」か4〜8コマを選びます。</span>
             <span className="whitespace-normal">・手動のSTEP2・3・4の実行中にONにすると、完了を待って引き継ぎます。予約中に同じボタンを押すと予約を解除できます。</span>
             <span className="whitespace-normal">・台本まであればSTEP3、プロンプトまであればSTEP4へ進みます。通信を止めた工程は再実行し、STEP2の再開では入力した題材・設定を保持します。</span>
             <span className="whitespace-normal">・1作品の完了後に再度ONにすると新しい作品を開始します。途中から新しく作り直す場合は「シナリオ（STEP2）からやり直す」を使います。</span>
             <span className="whitespace-normal">・「連続ループ生成」をONにすると、自動生成完了後に自動で次の作品（別のシナリオ）を永遠に作り続けます。</span>
-        </div>
+          </div>
+        </details>
       </div>
 
       
-      <FallbackChainViewer analysisModelId={analysisModelId} scenarioModelId={scenarioModelId} promptModelId={promptModelId}
-        isOpen={showFallbackChain} onClose={() => setShowFallbackChain(false)} />
       {pendingMode && <AutoSaveStartDialog mode={pendingMode.mode} onCancel={() => setPendingMode(null)} onConfirm={() => {
         const { mode, manualRun } = pendingMode;
         setPendingMode(null);

@@ -40,7 +40,7 @@ test('STEP1 exposes editing and copying only after recognition, preserving manua
     const textOnly=render({castList:'## 1. 葵\n外見: 黒髪\n服装: 青い服\n'+'長い人物設定\n'.repeat(100),referenceAssets:[{image:'deleted',analysisCompleted:true,items:[{kind:'character',name:'Removed',description:'古い認識'}]}]});
     assert.doesNotMatch(textOnly, /<details class="reference-material-details"[^>]*\sopen=/);
     assert.doesNotMatch(textOnly,/Removed|古い認識/);
-    assert.match(textOnly,/画像の認識結果はありません/);
+    assert.doesNotMatch(textOnly,/素材ごとの認識詳細|画像の認識結果はありません/);
     for(const html of [ready,textOnly,render({})])assert.match(html,/<textarea id="reference-recognition-editor" rows="6"/);
     assert.doesNotMatch(copy(render({ recognitionText: '手入力の人物設定' }))[1], /\sdisabled=""/);
     assert.match(copy(render({ recognitionText: '設定', referenceEditorError: 'invalid' }))[1], /\sdisabled=""/);

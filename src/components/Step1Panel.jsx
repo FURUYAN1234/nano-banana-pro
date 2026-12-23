@@ -136,7 +136,6 @@ export default function Step1Panel({
       <div className="reference-upload-primary">
         <strong>{isDragging ? (isAnalyzing ? '画像を解析中です。完了後に追加できます' : 'この枠内で放して画像を読み込む') : 'キャラクターシートをここへドロップ'}</strong>
         <p>この青い枠の内側すべてが画像のドロップ範囲です。下の白い人物情報欄の上でも受け付けます。</p>
-        <p>背景・小物のGLBはドロップとファイル選択の両方で使えます。人物設定と併用してください。自己完結のGLB 2.0を1枚の参照画像に変換します。20 MiB、頂点9万、三角形5万まで。静的な材質色に対応し、テクスチャやアニメーションは現在扱えません。</p>
         <span>または、ファイルから選択</span>
         <div className="reference-file-selection">
         <button type="button" onClick={() => materialInputRef.current?.click()} disabled={isAnalyzing}>
@@ -200,6 +199,8 @@ export default function Step1Panel({
         )}
         {images.length === 0 && !isAnalyzing && (
           <div style={{ minWidth: 0 }} className="flex-1 flex flex-col items-center justify-center text-slate-500">
+            <details className="step-help">
+              <summary>素材の種類と設定シートの見本</summary>
             <p className="text-xs font-bold text-slate-400">
               人物の表情集・三面図も、背景・小物の画像もまとめて追加できます。分類や画像番号は自動で付けます。
             </p>
@@ -215,6 +216,7 @@ export default function Step1Panel({
                 className="h-24 w-auto rounded-lg border border-white/10 opacity-50 group-hover/preview:opacity-100 transition-opacity shadow-2xl skew-x-[-2deg] hover:skew-x-0 duration-500"
               />
             </div>
+            </details>
           </div>
         )}
 
@@ -232,6 +234,7 @@ export default function Step1Panel({
       </div>
 
       <details className="reference-intake-guidance"><summary>素材の追加ルールとWebでの使用</summary>
+          <p>背景・小物のGLBはドロップとファイル選択の両方で使えます。人物設定と併用してください。自己完結のGLB 2.0を1枚の参照画像に変換します。20 MiB、頂点9万、三角形5万まで。静的な材質色に対応し、テクスチャやアニメーションは現在扱えません。</p>
         <p>画像がない場合は、Story Makerの「STEP1用」人物情報を白い欄へ貼り付けます。人物名の連番見出し・「外見:」「服装:」が必要です。人物画像がない場合はこのテキストを人物の基準とし、API生成とWeb用指示文へ反映します。背景や描法見本は人物シートの代わりには使いません。</p>
         <p>素材の追加は、下の「素材画像を選択」ボタンでも、STEP1の枠内全体へのドロップでもできます。後からの追加も同じ操作です。</p>
         <p>追加・削除・背景ON/OFF後は認識結果と人物設定を更新し、シナリオ以降を作り直します。画像をすべて外した人物は設定も削除し、差し替え画像は新たに解析します。残る人物と手入力人物の編集は保持します。Webへ貼付済みの指示文・添付画像は、新しい内容と現在の番号順に差し替えてください。</p>
@@ -254,10 +257,9 @@ export default function Step1Panel({
           <div className="reference-recognition-heading">
             <h3><label htmlFor="reference-recognition-editor">認識結果（人物・背景・小物／編集できます）</label></h3>
           </div>
-          <p className="reference-recognition-note">解析ログの結果をここに表示し、シナリオ・描画指示へ引き継ぎます。人物名欄と人物設定の名前見出しは、どちらを編集しても連動します。同じ人物の別シートにも反映します。認識できない場合や取り違える場合、今回のまんがには使用しない場合もあります。</p>
-        <details className="reference-material-details" ref={materialDetailsRef} open={hasRecognizedMaterials}>
+          {hasRecognizedMaterials && <details className="reference-material-details" ref={materialDetailsRef} open={hasRecognizedMaterials}>
           <summary>素材ごとの認識詳細：{images.flatMap(image => referenceAssets.find(asset => asset.image === image)?.items || []).map(item => REFERENCE_KIND_LABELS[item.kind] + ' ' + item.name).join(' ／ ') || '解析待ち'}</summary>
-        {!images.length && !panoramaReady && <p>画像の認識結果はありません。人物設定テキストだけを使う場合は、下の人物情報欄へ貼り付けてください。</p>}
+            <p className="reference-recognition-note">人物名欄と人物設定の名前見出しは、どちらを編集しても連動します。同じ人物の別シートにも反映します。認識結果に誤りがあれば修正してください。</p>
         {images.map((image, imageIndex) => {
           const asset = referenceAssets.find(entry => entry.image === image);
           return <div key={image} className="reference-recognition-item">
@@ -278,7 +280,7 @@ export default function Step1Panel({
           {Object.entries({location:'場所', lighting:'光', objects:'小物・設備', mood:'雰囲気'}).map(([field, label]) =>
             <label key={field}>{label}<input value={bg360Analysis[field] || ''} onChange={event => editBackground(field, event.target.value)} /></label>)}
         </div>}
-        </details>
+          </details>}
         <div className="reference-recognition-scroll" role="region" aria-label="人物設定">
         <label htmlFor="reference-recognition-editor">人物情報（画像の認識結果／Story Makerから貼り付け） <span className="editable-field-badge">✎ 編集できます</span></label>
         <p id="reference-character-input-help" className="reference-character-input-help">画像をドロップすると、認識した人物情報がここに入ります。画像がない場合はStory Makerの「STEP1用」人物情報を貼り付けてください。「## 1. 名前」の連番見出し・「外見:」「服装:」が必要です。台本はSTEP2へ貼り付けます。</p>

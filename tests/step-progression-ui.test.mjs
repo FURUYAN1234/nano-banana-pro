@@ -51,8 +51,10 @@ test('the progress header stacks progress, controls and help at every width', as
     assert.match(controls, /createPortal\(<nav className="workflow-document-tools"/);
     assert.ok(controls.includes('<MangaSkillDownloadLink />')&&controls.includes('MCP導入ガイド')&&controls.includes('使い方マニュアル'));
     assert.doesNotMatch(html,/不具合調査ログ|Model Chain/,'utility actions are in the upper portal, not the mode-only row');
-    const upper=controls.slice(controls.indexOf('createPortal(<nav'),controls.indexOf('</nav>,document.body)'));assert.ok(upper.includes('DiagnosticLogPanel')&&upper.includes('Model Chain'));
-    assert.match(html, /<\/div>\s*<div class="workflow-mode-help/);
+    const upper=controls.slice(controls.indexOf('createPortal(<nav'),controls.indexOf('</nav>,document.body)'));
+    assert.ok(upper.includes('DiagnosticLogPanel'));
+    assert.doesNotMatch(controls,/Model Chain|FallbackChainViewer/);
+    assert.match(html, /<details class="workflow-mode-help step-help"><summary>全自動モードの使い方<\/summary>/);
     assert.doesNotMatch(html, /hidden xl:block w-12/, 'the gap must not rely on an extra-large-only spacer');
     const css=await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
     assert.match(css, /\.workflow-header-row\s*\{\s*row-gap:\s*8px;/);

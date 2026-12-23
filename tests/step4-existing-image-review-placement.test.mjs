@@ -23,6 +23,9 @@ test('generated image actions expose the single PNG download without debug contr
   assert.doesNotMatch(imageArea, /固定比率画像をダウンロード/);
   assert.doesNotMatch(imageArea, /加工前の元画像をダウンロード/);
   assert.doesNotMatch(imageArea, /表示中の画像をQA再検査/);
+  assert.doesNotMatch(source, /RepairDecisionPanel|reviewImageConcern|修正版の再査読|気になる箇所を指定して再査読/);
+  assert.match(imageArea, /<ImageEditSection\b/);
+  assert.match(imageArea, /<PanelStyleEditForm\b/);
   assert.doesNotMatch(source, /AIで画像を再検査|existingImageReviewControl|reviewExisting:\s*true/);
   assert.doesNotMatch(imageArea, /検査のみ行います（画像再生成なし・解析API課金あり）/);
   assert.match(imageArea.slice(downloadIndex, backIndex), /isFourPanelPage && !hasFixedPageLayout && normalizeDisplayedPage/);

@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { createPortal } from 'react-dom';
 import { readDiagnostics, clearDiagnostics, subscribeDiagnosticErrors } from '../lib/diagnostics.js';
 
-export default function DiagnosticLogPanel({defaultOpen = false, panelHost, connectionDialogOpen = false}) {
+export default function DiagnosticLogPanel({panelHost, connectionDialogOpen = false}) {
   const [report, setReport] = useState(null);
-  const [open, setOpen] = useState(defaultOpen);
-  const [fromError, setFromError] = useState(defaultOpen);
+  const [open, setOpen] = useState(false);
+  const [fromError, setFromError] = useState(false);
   const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(defaultOpen);
+  const [busy, setBusy] = useState(false);
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const refreshing = useRef(false);
@@ -23,20 +23,13 @@ export default function DiagnosticLogPanel({defaultOpen = false, panelHost, conn
     catch { setNotice('ログを読み込めませんでした。「最新に更新」で再試行できます。'); }
     finally { refreshing.current = false; setBusy(false); }
   }, []);
-  const show = useCallback((error = false) => {
-    setFromError(error);
-    setOpen(true);
-    void refresh();
-  }, [refresh]);
-  useEffect(() => subscribeDiagnosticErrors(() => show(true)), [show]);
   useEffect(() => {
-    if (!defaultOpen) return;
-    let active = true;
-    void readDiagnostics().then(next => {
-      if (active) { setReport(next); setBusy(false); }
+    if (!open) return;
+    return subscribeDiagnosticErrors(() => {
+      setFromError(true);
+      void refresh();
     });
-    return () => { active = false; };
-  }, [defaultOpen]);
+  }, [open, refresh]);
   useEffect(() => {
     if (!open) return;
     const previousFocus = document.activeElement;
@@ -74,7 +67,7 @@ export default function DiagnosticLogPanel({defaultOpen = false, panelHost, conn
           <div className="diagnostic-content">
             <p role="status" className={fromError ? 'diagnostic-error-notice' : 'diagnostic-review-notice'}>
               {fromError
-                ? 'エラーを検出したため開きました。調査記録をJSONで保存できます。'
+                ? '新しいエラーを検出しました。調査記録をJSONで保存できます。'
                 : '確認のためにログを表示しています。エラー通知ではありません。'}
             </p>
             <p>発生時刻・操作・アプリの仕様・調査手順はログに含まれます。JSONを丸ごと調査担当のAIへ渡し、簡単な症状をひと言添えてください。</p>
@@ -102,7 +95,10 @@ export default function DiagnosticLogPanel({defaultOpen = false, panelHost, conn
           </div>
         </section>;
   return <>
-    <button type="button" onClick={() => open ? setOpen(false) : show()} aria-expanded={open} aria-controls={`${titleId}-panel`}
+    <button type="button" onClick={() => {
+      if (!open) { setFromError(false); void refresh(); }
+      setOpen(!open);
+    }} aria-expanded={open} aria-controls={`${titleId}-panel`}
       className="diagnostic-button diagnostic-trigger">不具合調査ログ</button>
     {connectionDialogOpen ? createPortal(panel, document.body) : panelHost ? createPortal(panel, panelHost) : panel}
     {open && busy && createPortal(<div className="diagnostic-loading" role="status" aria-live="polite">

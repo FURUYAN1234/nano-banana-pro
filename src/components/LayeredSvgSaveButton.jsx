@@ -220,26 +220,29 @@ export default function LayeredSvgSaveButton({
       <p>フキダシを外した絵の{separation.pixels.toLocaleString('ja-JP')}画素のうち、再合成後のRGB差が8階調を超えたのは{separation.changed}画素です。色が一致しても線や影の分類は推定です。</p>
       <p>原寸の絵を隠し、SVG・PSDでは「絵の分解（原寸）」を、CLIPでは「分解｜」の各層を表示します。「影の境界線」は任意のガイドです。</p>
     </details>}
-    <p>線の太さの推定とSVG・PSD・CLIPへの変換は端末内で行います（API不要）。
-    フキダシの裏を新しく描き足すときだけ、{provider === 'openai' ? resolveOpenAIImageOption(quality).label : 'Gemini'}の画像編集APIを使います（有料）。
-    背景に生じた透明な欠けや新しい顔を端末内で補完し、結果を検査します。同じ原稿・設定では、SVG・PSD・CLIPが復元画像を共用します。
-    {Object.values(downloads).some(item => !item.savedFilename) && ' ブラウザー経由の保存先はダウンロード設定で確認できます。'}
-    {psd && <span> PSDの編集用台詞は{psd.balloonCount}個中{psd.editableTextCount}個です。
-      {psd.balloonCount > psd.editableTextCount && '未照合の' + (psd.balloonCount - psd.editableTextCount) + '個は印刷字形で保存しました。'}</span>}</p>
-    <section className="manga-psd-open-help" aria-label="CLIP STUDIO PAINTでCLIPを開くとき">
-      <p><strong>CLIP STUDIO PAINTでCLIPを開くとき</strong></p>
-      <ul>
-        <li>各フキダシの形とセリフは、別々のレイヤーで移動・表示切替ができます。セリフは画像として保存します。</li>
-        <li>線を編集するには「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」を表示します。</li>
-      </ul>
-      {!localOutput && <p>CLIP保存はWindows版を start_app.bat から起動すると利用できます。</p>}
-    </section>
-    <section className="manga-psd-open-help" aria-label="PhotoshopでPSDを開くとき">
-      <p><strong>Photoshopで「これらのレイヤーを更新しますか？」と聞かれたら</strong></p>
-      <ul>
-        <li><strong>「いいえ」</strong>　完成した漫画を読む・そのままの見た目で印刷する場合。</li>
-        <li><strong>「更新」</strong>　台詞を書き替える・文字をベクターで出力する場合。更新後に縦書きの改行と句読点の位置を確認してください。</li>
-      </ul>
-    </section>
+    {Object.values(downloads).some(item => !item.savedFilename) && <p>ブラウザー経由の保存先はダウンロード設定で確認できます。</p>}
+    {psd && <p>PSDの編集用台詞は{psd.balloonCount}個中{psd.editableTextCount}個です。
+      {psd.balloonCount > psd.editableTextCount && '未照合の' + (psd.balloonCount - psd.editableTextCount) + '個は印刷字形で保存しました。'}</p>}
+    <details className="manga-export-help">
+      <summary>SVG・PSD・CLIPの保存と開き方</summary>
+      <p>線の太さの推定とSVG・PSD・CLIPへの変換は端末内で行います（API不要）。
+      フキダシの裏を新しく描き足すときだけ、{provider === 'openai' ? resolveOpenAIImageOption(quality).label : 'Gemini'}の画像編集APIを使います（有料）。
+      背景に生じた透明な欠けや新しい顔を端末内で補完し、結果を検査します。同じ原稿・設定では、SVG・PSD・CLIPが復元画像を共用します。</p>
+      <section className="manga-psd-open-help" aria-label="CLIP STUDIO PAINTでCLIPを開くとき">
+        <p><strong>CLIP STUDIO PAINTでCLIPを開くとき</strong></p>
+        <ul>
+          <li>各フキダシの形とセリフは、別々のレイヤーで移動・表示切替ができます。セリフは画像として保存します。</li>
+          <li>線を編集するには「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」を表示します。</li>
+        </ul>
+        {!localOutput && <p>CLIP保存はWindows版を start_app.bat から起動すると利用できます。</p>}
+      </section>
+      <section className="manga-psd-open-help" aria-label="PhotoshopでPSDを開くとき">
+        <p><strong>Photoshopで「これらのレイヤーを更新しますか？」と聞かれたら</strong></p>
+        <ul>
+          <li><strong>「いいえ」</strong>　完成した漫画を読む・そのままの見た目で印刷する場合。</li>
+          <li><strong>「更新」</strong>　台詞を書き替える・文字をベクターで出力する場合。更新後に縦書きの改行と句読点の位置を確認してください。</li>
+        </ul>
+      </section>
+    </details>
   </div></>;
 }

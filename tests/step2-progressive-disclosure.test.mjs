@@ -172,17 +172,16 @@ test('STEP2 result controls return after generation finishes', () => {
   assert.match(html, /シナリオ強化/);
 });
 
-test('STEP2 progress frame remains for pasted scenarios without inventing an API result', () => {
+test('pasted scenarios have no idle progress frame or invented API result', () => {
   const html = renderStep2({ currentStep: 4, scenario: '手入力したシナリオ', scenarioThought: '' });
-  assert.match(html, /Neural Process/);
-  assert.match(html, /STEP2を実行すると/);
+  assert.doesNotMatch(html, /Neural Process|STEP2を実行すると/);
   assert.doesNotMatch(html, /STEP2 TIME|シナリオ生成完了/);
 });
 
 test('first STEP2 keeps a pasteable editor and reveals enhancement only for usable scenario text', () => {
   const empty = renderStep2();
   assert.match(empty, /aria-label="生成されたシナリオ"/);
-  assert.match(empty, /STEP2を実行すると/);
+  assert.doesNotMatch(empty, /STEP2を実行すると|Neural Process/);
   assert.doesNotMatch(empty, /シナリオ強化/);
   const scenario = '生成済みシナリオ。人物の行動と台詞が入った台本。';
   const closed = renderStep2({ scenario });
@@ -192,10 +191,11 @@ test('first STEP2 keeps a pasteable editor and reveals enhancement only for usab
   assert.match(open, /aria-expanded="true"/);
   assert.match(open, /シナリオ強化実行/);
   assert.doesNotMatch(open, /シナリオ強化を開始しています/);
-  assert.equal((open.match(/Neural Process/g) || []).length, 1, 'no unused enhancement progress space');
+  assert.doesNotMatch(open, /Neural Process/);
   for (const activity of [{ isEnhancing: true }, { enhanceLog: '> 強化に失敗しました。元の台本は保持しています。' }]) {
     const active = renderStep2({ scenario, isEnhancePanelOpen: true, ...activity });
-    assert.equal((active.match(/Neural Process/g) || []).length, 2, 'started or failed enhancement retains progress');
+    assert.equal((active.match(/Neural Process/g) || []).length, activity.isEnhancing ? 1 : 0);
+    if (activity.enhanceLog) assert.match(active, /強化に失敗しました/);
   }
 });
 
@@ -214,18 +214,18 @@ test('automatic or active processing cannot reopen enhancement and conceal downs
   assert.equal(visible(false,true,'a'.repeat(30)),true);
 });
 
-test('STEP2 completion log and final time remain beside the generated scenario', () => {
+test('completed STEP2 shows the editor without the processing log', () => {
   const html = renderStep2({ currentStep: 3, scenario: '生成済みシナリオ',
     scenarioThought: '> シナリオ生成完了\n> [STEP2 TIME] 完了: 12.345秒' });
-  assert.match(html, /シナリオ生成完了/);
-  assert.match(html, /\[STEP2 TIME\] 完了: 12\.345秒/);
+  assert.doesNotMatch(html, /シナリオ生成完了|STEP2 TIME|Neural Process/);
   assert.match(html, /生成されたシナリオ/);
   assert.doesNotMatch(html, /STEP2を実行すると/);
 });
 
-test('preview waits for a scenario and the legacy page-mode menu remains hidden', async () => {
+test('duplicate preview and legacy switch are absent while the editable explanation remains', async () => {
   const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
-  assert.match(app, /\{!isAnalyzing && !isSearching && !enhancementFocusActive && currentStep >= 3 && \(\s*<>\s*<GenerationPreview[\s\S]*?<\/?>\s*\)\}/);
+  assert.doesNotMatch(app, /GenerationPreview/);
+  assert.match(app, /<ExplanationPanel/);
   assert.doesNotMatch(app, /<ExperimentalMangaPanel/);
   assert.doesNotMatch(app, /<\/ExperimentalMangaPanel>/);
 });

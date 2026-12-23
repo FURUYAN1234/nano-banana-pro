@@ -51,7 +51,7 @@ export default function ModelSelectionPanel({
           );
         })}
       </div>
-      <p className="model-selection-note">画像生成後の一次検査にはSTEP1の選択モデルを使います。STEP4は修正候補や、身体の重なり・実在物・再登場・利用者の指摘などの確認対象について原稿と台本を見比べます。確認対象がある場合は一次検査に指摘がなくても判断し、追加のAPI料金がかかります。描き直す場合は選択中の画像モデルを使います。</p>
+      <p className="model-selection-note">一次検査にはSTEP1のモデルを使います。STEP4の判定・再作画には追加のAPI料金がかかります。</p>
       <p className="model-selection-note">表示は{OPENAI_SCENARIO_PRICE_SNAPSHOT_DATE}時点のStandard短文単価（USD/100万トークン）。GPT-6.3 Astraは入力が272,000トークンを超えると、要求全体の入力・キャッシュが2倍、出力が1.5倍になります。</p>
     </section>
   );

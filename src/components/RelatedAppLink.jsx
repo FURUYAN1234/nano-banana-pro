@@ -1,33 +1,51 @@
 import React from 'react';
-import { ExternalLink } from 'lucide-react';
+import { BookOpen, Contact, ExternalLink, PenTool } from 'lucide-react';
 
 const RELATED_APPS = {
   character: {
     url: 'https://furuyan1234.github.io/character-sheet-maker/',
     name: 'キャラクターメーカー',
-    description: '人物の見た目をシートにします。保存した画像をSTEP1へ読み込み、漫画の人物に使えます。',
+    icon: Contact,
+    action: 'キャラの設定画を作る',
+    description: '髪型や服装を決めて、STEP1で使う設定画を作れます。',
   },
   story: {
     url: 'https://furuyan1234.github.io/story-maker/',
     name: 'Story Maker',
-    description: '物語から漫画シナリオを作ります。台本をSTEP2「生成されたシナリオ」へ、STEP1用の人物設定があればSTEP1へ貼り付けます。',
+    icon: BookOpen,
+    action: '物語や台本を練る',
+    description: 'あらすじを台本にして、STEP2に貼り付けられます。',
   },
   nazori: {
     url: 'https://furuyan1234.github.io/ai-tracer-nazori-kun/',
     name: 'AIトレーサー なぞり君',
-    description: '完成画像のペン線と色レイヤーを復元し、描画工程を動画化。原稿は端末内で処理でき、APIキーは不要です。\nWindows版はZIPを展開して start_nazori.bat を起動。初回設定後、CLIP STUDIO PAINTでベクターの線を一本ずつ編集できます。',
+    icon: PenTool,
+    action: '原稿からペン線と色を取り出す',
+    description: '漫画を線と色のレイヤーに分けて、部分ごとに描き直せます。',
   },
 };
 
-export default function RelatedAppLink({ app }) {
-  const { url, name, description } = RELATED_APPS[app];
+export default function RelatedAppLink({ app, apps = [app] }) {
   return (
-    <a className="related-app-link" href={url} target="_blank" rel="noopener noreferrer">
-      <span className="related-app-link-name">
-        {name}
-        <span className="related-app-link-external">別タブ <ExternalLink size={13} aria-hidden="true" /></span>
-      </span>
-      <span className="related-app-link-description">{description}</span>
-    </a>
+    <nav className="related-apps" aria-label="専用アプリ">
+      <div className="related-apps-heading">
+        <strong>もっとこだわるなら、専用アプリへ</strong>
+        <span>Super FURU AI 4-koma Systemだけで漫画を作れます。</span>
+      </div>
+      <div className={apps.length > 1 ? 'related-apps-key-help' : undefined}>
+        {apps.map(id => {
+          const { url, icon: Icon, name, action, description } = RELATED_APPS[id];
+          return (
+            <a key={id} className="related-app-link" href={url} target="_blank" rel="noopener noreferrer">
+              <Icon className="related-app-icon" size={20} aria-hidden="true" />
+              <strong>{action}</strong>
+              <span className="related-app-link-name">{name}</span>
+              <span className="related-app-link-description">{description}</span>
+              <ExternalLink className="related-app-link-external" size={14} aria-label="別タブで開く" />
+            </a>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

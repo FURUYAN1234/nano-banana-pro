@@ -50,7 +50,7 @@ test('scenario invalidation releases STEP3 and an old review cannot unlock or ov
   let active = false;
   let output = '';
   const context = { createMangaStageRecord, experimentalEnabled:false, scenarioMode:'four-panel', isExperimentalPage:()=>false, getScenarioMode:()=> 'four-panel',
-    bookPageContextRef:{current:null},
+    isOpenAIEngine:false, bookPageContextRef:{current:null},
     referenceEditorError: '',
     formatOpenAIImageEngineName, GEMINI_IMAGE_MODEL, openAIImageQuality: 'sunburst_max', translateApiError: error => error.message,
     beginApiWork,

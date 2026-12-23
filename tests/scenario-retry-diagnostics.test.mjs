@@ -229,7 +229,7 @@ test('STEP3 quality warnings never return early or disappear during prompt assem
   for (const scenarioMode of ['four-panel', 'experimental-manga']) {
     const statuses = [];
     const context = {
-      currentScenario: 'current scenario', castList: 'current cast', scenarioMode,
+      currentScenario: 'current scenario', castList: 'current cast', scenarioMode, isOpenAIEngine: false, bookPageContextRef: { current: null },
       getScenarioMode: () => scenarioMode, isExperimentalPage: () => scenarioMode === 'experimental-manga',
       experimentalEnabled: scenarioMode === 'experimental-manga',
       validateMangaScenario: () => ({ ok: false, structuralValid: true }),

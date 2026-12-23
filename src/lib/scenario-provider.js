@@ -582,6 +582,7 @@ export async function generateScenario({
     validateScenario: (parsedScenario) => {
       if (autoSelectPanelCount) {
         parsedScenario.panelCountDecision = resolveAutoScenarioMode({
+          provider,
           scenario: parsedScenario.scenario,
           panelCountReason: parsedScenario.panelCountReason,
           fixedPanelCount

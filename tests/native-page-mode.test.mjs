@@ -75,53 +75,32 @@ test('title changes invalidate cached prompts while retaining each mode image an
 });
 const server=await createServer({appType:'custom',logLevel:'silent',server:{middlewareMode:true}});
 try {
-  const {default:Panel}=await server.ssrLoadModule('/src/components/ExperimentalMangaPanel.jsx');
-  test('native mode describes whole-page figures and free composition even with four beats',()=>{
-    const html=renderToStaticMarkup(React.createElement(Panel,{enabled:true,currentStep:2,onModeChange:()=>{}}));
-    assert.match(html,/ページ大の人物と複数の小コマ/);
-    assert.match(html,/右側は4コマでも自由なコマ割り/);
-    assert.match(html,/シナリオのコマ数・順序・カメラ・画風・台詞を保ち/);
-  });
-  test('mode switch is available before STEP2 and explains native scenario creation in both states',()=>{
-    for(const enabled of [false,true]) {
-      const html=renderToStaticMarkup(React.createElement(Panel,{enabled,currentStep:2,onModeChange:()=>{}}));
-      assert.match(html,/role="switch"/);assert.match(html,/最初から4～8コマ/);assert.doesNotMatch(html,/元の4コマ台本|保存していた4コマ用プロンプトへ戻り/);
-    }
-    assert.equal(renderToStaticMarkup(React.createElement(Panel,{currentStep:1})), '');
-  });
-  test('mode switch labels the selected panel count and moves a fixed white thumb across a changing track',()=>{
-    const modes=[];
-    for(const enabled of [false,true]) {
-      const changes=[];
-      const element=Panel({enabled,currentStep:2,onModeChange:value=>changes.push(value)});
-      const button=React.Children.toArray(element.props.children).find(child=>child.type==='button');
-      const track=React.Children.toArray(button.props.children).find(child=>child.props?.['aria-hidden']==='true');
-      const thumb=track.props.children;
-      const html=renderToStaticMarkup(element);
-      assert.match(html,enabled?/<strong>4～8コマ生成<\/strong>/:/<strong>4コマ生成（横長コマ）レガシー<\/strong>/);
-      assert.doesNotMatch(html,/ON|OFF|実験的コマ割り/);
-      assert.equal(button.props['aria-label'],'コマ数切り替え');
-      assert.equal(button.props['aria-checked'],enabled);
-      assert.equal(button.props['aria-describedby'],'experimental-manga-description');
-      assert.ok(button.props.style.minHeight>=44,'the switch keeps a usable click target');
-      assert.equal(track.props.style.flexShrink,0,'the track cannot collapse beside its label');
-      assert.equal(thumb.props.style.width,thumb.props.style.height,'the thumb remains circular');
-      assert.equal(thumb.props.style.background,'#fff','only the track changes color');
-      button.props.onClick();
-      assert.deepEqual(changes,[!enabled]);
-      modes.push({track:track.props.style,thumb:thumb.props.style});
-    }
-    assert.equal(modes[0].track.background,'#38bdf8','four-panel mode uses a light-blue track');
-    assert.equal(modes[1].track.background,'#059669','free-page mode retains the green track');
-    assert.notEqual(modes[0].thumb.transform,modes[1].thumb.transform);
-    for(const enabled of [false,true]) {
-      const html=renderToStaticMarkup(React.createElement(Panel,{enabled,currentStep:2,normalBusy:true}));
-      assert.match(html,/<button[^>]*disabled=""/,'busy generation must still disable the switch');
+  const {default:Step2}=await server.ssrLoadModule('/src/components/Step2Panel.jsx');
+  const render = props => renderToStaticMarkup(React.createElement(Step2, {
+    currentStep:2, inputMode:'manual', categories:[], targetDate:'2026-12-23',
+    manualTopic:'', customLocation:'', customOutfit:'', punchlineType:'Auto', effectivePunchlineType:'Auto',
+    scenario:'', originalScenario:'', onFullAutoPanelCountChange(){}, ...props,
+  }));
+  test('the active STEP2 selector offers auto and 4–8 panels without the retired switch',()=>{
+    for (const isOpenAIEngine of [true,false]) for(const fullAutoPanelCount of [null,4,5,6,7,8]){
+      const html=render({isOpenAIEngine,fullAutoPanelCount});
+      const selector=html.match(/<select id="step2-auto-panel-count"[\s\S]*?<\/select>/)?.[0];
+      assert.ok(selector);
+      assert.deepEqual([...selector.matchAll(/<option value="(\d*)"/g)].map(m=>m[1]),['','4','5','6','7','8']);
+      assert.ok(selector.includes('value="'+(fullAutoPanelCount??'')+'" selected=""'));
+      assert.doesNotMatch(html,/experimental-manga-description|横長コマ.*レガシー/);
+      assert.ok(html.indexOf(selector)<html.indexOf('シナリオ作成を実行'));
     }
   });
-  test('App places the switch before STEP2 rather than wrapping STEP3',async()=>{
-    const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8');
-    assert.ok(app.indexOf('<ExperimentalMangaPanel')<app.indexOf('<Step2Panel'));
-    assert.doesNotMatch(app,/<\/ExperimentalMangaPanel>/);
+  test('STEP2 locks panel count when busy and respects the book page count',()=>{
+    assert.match(render({isFullAutoPanelCountLocked:true}),/<select id="step2-auto-panel-count"[^>]*disabled/);
+    assert.doesNotMatch(render({bookPanelCount:4}),/id="step2-auto-panel-count"/);
+    assert.doesNotMatch(render({bookPageKind:'illustration'}),/id="step2-auto-panel-count"/);
+  });
+  test('STEP2 displays progress only during a request and leaves supplemental help closed',()=>{
+    const idle=render({scenarioThought:'処理終了'});
+    assert.doesNotMatch(idle,/処理終了|Neural Process/);
+    assert.match(idle,/<details class="step-help"><summary>素材・画風・コマ割りの指定方法/);
+    assert.match(render({isSearching:true,scenarioThought:'現在処理中'}),/現在処理中/);
   });
 } finally {await server.close();}

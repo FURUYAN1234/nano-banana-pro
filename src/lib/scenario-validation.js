@@ -70,12 +70,13 @@ export const getScenarioPanelBlocks = (scenarioText, {includeRoomData = false} =
   }));
 };
 
-const inspectPanelStructure = (scenarioText, scenarioMode, composition) => {
+const inspectPanelStructure = (scenarioText, scenarioMode, composition, planMissingLayout = false) => {
   const headers = findPanelHeaders(stripThoughtBlocks(scenarioText));
   const panelCountRange = getScenarioPanelCountRange(scenarioMode);
   const structuralValid = headers.length >= panelCountRange[0] && headers.length <= panelCountRange[1]
     && headers.every((header, index) => header.num === index + 1)
-    && (scenarioMode!=='experimental-manga'||headers.length!==4||Boolean(composition===undefined?readPageComposition(scenarioText,4):composition));
+    && (scenarioMode !== 'experimental-manga' || headers.length !== 4 || planMissingLayout
+      || Boolean(composition === undefined ? readPageComposition(scenarioText, 4) : composition));
   const expectedCount = Math.min(panelCountRange[1], Math.max(panelCountRange[0], headers.length));
   return {
     structuralValid,
@@ -98,7 +99,7 @@ export const assertScenarioPanelStructure = (scenarioText, { scenarioMode = 'fou
 };
 
 // 自動選択の根拠と実際の台本を同じ境界で検証する。推測や既定値で補完しない。
-export const resolveAutoScenarioMode = ({ scenario, panelCountReason, fixedPanelCount } = {}) => {
+export const resolveAutoScenarioMode = ({ scenario, panelCountReason, fixedPanelCount, provider } = {}) => {
   const panelCount = getScenarioPanelBlocks(scenario).length;
   if (fixedPanelCount != null && panelCount !== fixedPanelCount) {
     const error = new Error(`指定は全${fixedPanelCount}コマですが、台本に${panelCount}コマあります。`);
@@ -112,7 +113,7 @@ export const resolveAutoScenarioMode = ({ scenario, panelCountReason, fixedPanel
     error.code = 'AUTO_PANEL_CHOICE';
     throw error;
   }
-  const scenarioMode = panelCount === 4 && !readPageComposition(scenario,panelCount) ? 'four-panel' : 'experimental-manga';
+  const scenarioMode = provider !== 'gemini' && panelCount === 4 && !readPageComposition(scenario,panelCount) ? 'four-panel' : 'experimental-manga';
   assertScenarioPanelStructure(scenario, { scenarioMode });
   return { scenarioMode, panelCount, reason };
 };
@@ -180,11 +181,11 @@ export const assertGeneratedScenarioStyleContract = (scenarioText, options = {})
   throw error;
 };
 
-export const validateMangaScenario = (scenarioText, castList = '', { scenarioMode = 'four-panel' } = {}) => {
+export const validateMangaScenario = (scenarioText, castList = '', { scenarioMode = 'four-panel', planMissingLayout = false } = {}) => {
   const panels = getScenarioPanelBlocks(scenarioText);
   let composition = null, compositionError = null;
   try { composition = readPageComposition(scenarioText, panels.length); } catch(error) { compositionError = error.message; }
-  const structure = inspectPanelStructure(scenarioText, scenarioMode, composition);
+  const structure = inspectPanelStructure(scenarioText, scenarioMode, composition, planMissingLayout && !compositionError);
   const invalidDialogue = [];
   const hasDialogue = new Map(panels.filter(panel => panel.found).map(panel => {
     try {

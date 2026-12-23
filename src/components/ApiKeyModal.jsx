@@ -194,10 +194,7 @@ const ApiKeyModal = ({ isOpen, onSave, onClose, provider = "google" }) => {
             </nav>
             <p>画像の読み込みから編集・漫画生成まで、接続前でも確認できます。別タブで開きます。</p>
           </div>
-          <nav className="related-apps-key-help" aria-label="人物・シナリオを準備するアプリ">
-            <RelatedAppLink app="character" />
-            <RelatedAppLink app="story" />
-          </nav>
+          <RelatedAppLink apps={['character', 'story']} />
         </div>
       </div>
     </div>

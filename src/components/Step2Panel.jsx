@@ -34,6 +34,12 @@ import {
 /**
  * STEP 02: シナリオ構築設定パネル
  */
+function ProcessingWarnings({ log }) {
+  const messages = String(log || '').split('\n').filter(line =>
+    /^\s*(?:>\s*)?(?:\[(?:WARNING|ERROR|SCENARIO QUALITY WARNING|システムエラー)\]|強化に失敗)/.test(line));
+  return messages.length ? <p role="alert" className="manga-drawing-warning">{messages.join('、')}</p> : null;
+}
+
 export default function Step2Panel({
   bookPanelCount,
   bookPageKind,
@@ -281,7 +287,9 @@ export default function Step2Panel({
             <div className="text-xs font-bold text-purple-300 text-center">
               ▼ 自由入力：描きたいテーマや、ニュースのURLを自由に入力してください (<span className="text-blue-400">URLからの自動読み込みに対応</span>)
             </div>
+            <details className="step-help"><summary>素材・画風・コマ割りの指定方法</summary>
             <p className="material-direction-help">素材名や現在の画像番号で、使う・使わない、誰が持つ・何をするかを指定できます。画風も「通常・POP・水彩・劇画・スケッチ・ちびギャグ」をコマごとに指定できます（例：2コマ目はPOP、4コマ目は劇画）。<br />通常の漫画制作は4～8コマで、未指定なら内容に合わせて決めます。複数ページ制作では承認したページごとの1～8コマ指定を引き継ぎます。大コマ・縦長・タチキリ・自然な枠越えも、指定されたページと物語に合わせて使えます。<br />AIが希望をできる範囲で反映し、指定のない部分は内容に合わせて調整します。</p>
+            </details>
             <div className="speech-dictation-field">
               <textarea
                 key={MANUAL_TOPIC_FIELD_ID}
@@ -370,9 +378,11 @@ export default function Step2Panel({
                   className="w-full p-2 rounded border border-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-sm font-mono placeholder-gray-600"
                   placeholder="例: 港の就航式会場、雨上がりの駅前広場...（空欄ならAIが内容から設計）"
                 />
+          <details className="step-help"><summary>場所と背景の扱い</summary>
                 <p className="text-[10px] text-slate-500 leading-relaxed">
                   場所だけ指定できます。背景はLocationと明示された時刻・天候の整合だけを保ち、人物の手・腕・小道具と吹き出しの正確さを優先します。
                 </p>
+          </details>
               </div>
             )}
           </div>
@@ -471,9 +481,10 @@ export default function Step2Panel({
       {/* RESULT & LOG AREA */}
       <div className="space-y-4 mt-6">
         {/* Log */}
-        <div ref={scenarioProgressRef} className="mt-4">
-          <ThinkingLog thought={scenarioThought} placeholder="> STEP2を実行すると、進捗と終了時間をここに表示します。" />
-        </div>
+        {!isSearching && <ProcessingWarnings log={scenarioThought} />}
+        {isSearching && <div ref={scenarioProgressRef} className="mt-4">
+          <ThinkingLog thought={scenarioThought} placeholder="シナリオを作成しています…" />
+        </div>}
 
         {!isSearching && (
           <>
@@ -546,10 +557,11 @@ export default function Step2Panel({
 
           {isEnhancePanelOpen && scenario && scenario.length > 20 && (
             <div className="p-4 bg-orange-950/10 space-y-3">
-              <p className="text-[11px] text-orange-200/70 leading-relaxed">
-                選択した項目を部分編集し、元の台本と比較します。人物・画風・話の退行や改善不足を確認し、改善できなければ元の台本を保持します。候補作成と比較に文章APIを使い、追加料金がかかります。比較結果は下のログで確認できます。<br/>
-                <span className="text-orange-300 font-bold">💡 「セリフ書換」は実際の発話を変更し、「{isSeriousEnhancementMode ? 'シリアス演出' : 'ギャグ演出'}」はセリフを保ったまま{isSeriousEnhancementMode ? '緊張・間・結末' : '間とリアクション'}を整えます。</span>
-              </p>
+              <p className="text-[11px] text-orange-200/70 leading-relaxed">候補作成と比較に文章APIを使い、追加料金がかかります。</p>
+              <details className="step-help"><summary>強化する内容と比較方法</summary>
+                <p>選択した項目を部分編集し、元の台本と比較します。人物・画風・話の退行や改善不足を確認し、改善できなければ元の台本を保持します。</p>
+                <p>「セリフ書換」は実際の発話を変更し、「{isSeriousEnhancementMode ? 'シリアス演出' : 'ギャグ演出'}」はセリフを保ったまま{isSeriousEnhancementMode ? '緊張・間・結末' : '間とリアクション'}を整えます。</p>
+              </details>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <label className={`relative flex items-center justify-center p-3 rounded-xl cursor-pointer border-2 border-b-4 transition-all duration-100 group overflow-hidden select-none active:border-b-2 active:translate-y-0.5 ${
@@ -726,7 +738,8 @@ export default function Step2Panel({
                 </button>
               </div>
 
-              {(isEnhancing || enhanceLog) && <div ref={scenarioEnhanceProgressRef}>
+            {!isEnhancing && <ProcessingWarnings log={enhanceLog} />}
+            {isEnhancing && <div ref={scenarioEnhanceProgressRef}>
                 <ThinkingLog thought={enhanceLog} placeholder="> シナリオ強化を開始しています..." />
               </div>}
             </div>
