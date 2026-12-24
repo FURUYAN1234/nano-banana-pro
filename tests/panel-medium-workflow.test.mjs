@@ -348,6 +348,15 @@ test('OpenAI referenced color states the approved visual slope after compaction 
   assert.match(sent,/主役を縮めず、指定斜辺を保持/);
   const protectedLines=/^(?:rect=|Camera:|Dialogue:|PAGE FOREGROUND|FRAME MEDIUM P2 — WATERCOLOR:)[^\r\n]+/gm;
   assert.deepEqual(sent.match(protectedLines),prompt.match(protectedLines));
+  const figure=prompt.replace('PAGE FOREGROUND F1: 左脚, owned by P3, extends into P4 across P3.bottom.',
+    'PAGE DOMINANT FIGURE F1: ユウ, source=P3, overlapping P4. P3.bottom → P4.top。腕と袖を大きく重ねる。');
+  const layered=applyReferencedColorMangaInk(figure);
+  assert.match(layered,/P3下辺・P4上辺は右上がり/);
+  assert.match(layered,/自然な境界調整を許容/);
+  assert.match(layered,/前景の背後だけ枠線と白溝を中断/);
+  assert.doesNotMatch(layered,/その白溝もcornersどおり/);
+  assert.deepEqual(layered.match(protectedLines),figure.match(protectedLines));
+  assert.equal(applyReferencedColorMangaInk(layered),layered);
   assert.equal(applyReferencedColorMangaInk(sent),sent);
   const gemini=applyReferencedColorMangaInk(prompt,{gemini:true});
   assert.doesNotMatch(gemini,/指定コマ境界（非印字）|明るい袖・手にも短く太く入り/);

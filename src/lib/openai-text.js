@@ -178,7 +178,37 @@ const requestOpenAIWebSearch = async ({ modelId, prompt, systemInstruction, time
     }
 };
 
-export const requestOpenAIChatCompletion = async ({modelId, messages, apiKey, timeoutMs, signal, onThinkingUpdate, outputTokenLimit = getTextOutputTokenLimit(modelId), responseFormat, outputProfile, retryNetwork = false}) => {
+// The local relay can buffer SSE. Require the same terminal markers for
+// buffered and direct transfers before passing text to the calling parser.
+async function readChatStream(response, modelId) {
+    const incomplete = () => { throw createApiError('分割応答が不完全です。', {provider:'openai', model:modelId, code:'INCOMPLETE_RESPONSE'}); };
+    const message = {role:'assistant', content:''};
+    let finish, usage, done = false;
+    for (const line of (await response.text()).split(/\r?\n/)) {
+        if (!line.startsWith('data:')) continue;
+        if (done) incomplete();
+        const payload = line.slice(5).trim();
+        if (payload === '[DONE]') { done = true; continue; }
+        let part;
+        try { part = JSON.parse(payload); } catch { incomplete(); }
+        if (part?.error || !Array.isArray(part?.choices)) incomplete();
+        if (part.usage) usage = part.usage;
+        for (const choice of part.choices) {
+            if (choice?.index !== 0 || finish) incomplete();
+            const delta = choice.delta;
+            if (delta?.content != null) {
+                if (typeof delta.content !== 'string') incomplete();
+                message.content += delta.content;
+            }
+            if (delta?.refusal) message.refusal = (message.refusal || '') + delta.refusal;
+            if (choice.finish_reason) finish = choice.finish_reason;
+        }
+    }
+    if (!done || !['stop','length','content_filter'].includes(finish)) incomplete();
+    return {choices:[{index:0, message, finish_reason:finish}], usage};
+}
+
+export const requestOpenAIChatCompletion = async ({modelId, messages, apiKey, timeoutMs, signal, onThinkingUpdate, outputTokenLimit = getTextOutputTokenLimit(modelId), responseFormat, outputProfile, streamText = false, retryNetwork = false}) => {
     const responseFormatConfig = getChatResponseFormat(responseFormat);
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -198,6 +228,7 @@ export const requestOpenAIChatCompletion = async ({modelId, messages, apiKey, ti
                 model: modelId,
                 messages,
                 ...(responseFormatConfig ? { response_format: responseFormatConfig } : {}),
+                ...(outputProfile === 'image-quality-review' || streamText ? {stream:true, stream_options:{include_usage:true}} : {}),
                 ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
                 ...(usesModernChatParameters
                     ? {max_completion_tokens: outputTokenLimit}
@@ -219,7 +250,9 @@ export const requestOpenAIChatCompletion = async ({modelId, messages, apiKey, ti
             response = await send();
         }
         reportTiming('HTTP応答受信', 'receiving_body');
-        const data = await readApiJson(response, {provider:'openai', model:modelId});
+        const data = response.ok && response.headers?.get('content-type')?.includes('text/event-stream')
+            ? await readChatStream(response, modelId)
+            : await readApiJson(response, {provider:'openai', model:modelId});
         reportTiming('本文受信完了', 'completed');
         return {response, data};
     } catch (error) {
@@ -376,7 +409,7 @@ export const callOpenAIText = async (prompt, images = null, systemInstruction = 
             const {data} = await requestOpenAIChatCompletion({
                 modelId, messages, apiKey, timeoutMs, signal:options.signal, onThinkingUpdate,
                 outputTokenLimit, responseFormat:options.responseFormat, outputProfile:options.outputProfile,
-                retryNetwork: attemptIndex === 1 && options.outputProfile === undefined,
+                streamText: !vision && modelId === 'gpt-6-luna', retryNetwork: attemptIndex === 1 && options.outputProfile === undefined,
             });
 
             const choice = data.choices?.[0];

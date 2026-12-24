@@ -1,3 +1,7 @@
+# v8.8.3 candidate
+
+[Character overlap, camera continuity and review / 人物の枠越え、画角と査読](docs/releases/v8.8.3.md)
+
 # v8.8.2 candidate
 
 [Muse clipboard export / Muse用の変換とコピー](docs/releases/v8.8.2.md)

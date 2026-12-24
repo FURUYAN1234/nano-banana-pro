@@ -1,4 +1,4 @@
-import { ACTION_STAGING_DIRECTION, EXPERIMENTAL_VISUAL_EFFECTS, READING_FLOW_DIRECTION } from './experimental-manga.js';
+import { ACTION_PERSPECTIVE, ACTION_STAGING_DIRECTION, EXPERIMENTAL_VISUAL_EFFECTS, READING_FLOW_DIRECTION } from './experimental-manga.js';
 import { assertImagePromptBudget, normalizeImagePromptForMultipart, OPENAI_IMAGE_PROMPT_MAX_CHARS } from './image-prompt-budget.js';
 import { isMonochromePrompt, MONOCHROME_FOCAL_READABILITY, MONOCHROME_INK_ECONOMY, MONOCHROME_RENDERING_LOCK, MONOCHROME_RENDERING_LOCK_COMPACT } from './manga-render-mode.js';
 import { OPENAI_MONOCHROME_REFERENCE_FINISH, usesOpenAIImageMultipart } from './openai-image-references.js';
@@ -43,7 +43,7 @@ const compactLines = new Map([
     '撮影と動作（必須・非印字）: Cameraの左右/前後/高さを厳守。アオリ・フカン=下面・上面、広角/望遠=遠近強調/圧縮、ダッチ=光軸回り。指定の動く輪郭だけにブラー。指定部位は指定辺から受入枠まで一続きに越境。台本と照合。'],
   ['PANEL CUTS: 各コマを独立したカットとして撮影し、床・棚・壁・背景の透視線や効果線をそれぞれの枠の位置で止める。枠越えは元のCameraと身体の長さを保つ一続きの前景。別カットを先に描き、その空いた部分の手前に前景を重ね、輪郭の背後だけ枠と溝を隠す。接触指定がない枠越えでは受け側の顔・手・道具から間をあけ、接触に見える接線を避ける。指定のない接触・受け渡し・動作の続きは作らない。',
     'PANEL CUTS: 各枠は別カット。背景透視・効果線は各枠で止める。越境は元Camera・身体寸法のまま、受け側の空間に重ね輪郭の背後だけ枠/溝を隠す。必要な顔/手/道具を避け、指定のない接触・受け渡し・動作の続きは禁止。'],
-  [ACTION_STAGING_DIRECTION, 'ACTION STAGING: Camera/レンズ固定。表情と身振りを主役に自然な比率と短縮。誇張は表情と動作が主役の範囲まで。手前の拳・膝は本人の頭幅程度まで、腰・太ももの大写しを避ける。高速の山場は姿勢・軌道で、接点まで一続きに。指定の効果線/残像/描き文字は動線に沿わせ、分身なし。主役・接点に描き込み、静止と動きを対比。'],
+  [ACTION_STAGING_DIRECTION, 'ACTION STAGING: Camera/レンズ固定。表情と身振りを主役に自然な比率と短縮。' + ACTION_PERSPECTIVE + '高速の山場は姿勢・軌道で、接点まで一続きに。指定の効果線/残像/描き文字は動線に沿わせ、分身なし。主役・接点に描き込み、静止と動きを対比。'],
   [MONOCHROME_FOCAL_READABILITY, 'FOCAL READABILITY: Camera・頭向・可視範囲固定。後姿は頭/肩/重心。媒体別に輪郭の太細と顔/手の細線・白抜き、接触/道具/文字は鮮明。同じ奥行は同じ焦点。非焦点を抑え、場の遠近・光・斜線・視線・眼鏡・余白を保つ。発光なし。'],
   ['場面内の隣接/前後/向かい/席位置を移動/転換の根拠なく入替えない。画面左右の固定ではない。俯瞰/アオリ/切返し/アップ/望遠の奥行圧縮/寄引き/遮蔽と自然な移動を許容。登場指定を守り、全員を毎回横一列にしない。',
     '隣接/席順・向かい関係は保ち、画面左右は固定しない。指定の移動・アオリ/フカン・切返し・寄引き・望遠圧縮・遮蔽を保つ。登場指定を守り横一列にしない。'],

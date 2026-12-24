@@ -42,7 +42,9 @@ def directions(script):
         for clause in re.split(r"[。！？!?\]]", line):
             if re.search(r"(?:枠越え|コマ枠を(?:突き破|越え|超え)|隣のコマに(?:張り出|はみ出)|cross-panel breakout)", clause, re.I):
                 if not re.search(r"(?:枠越え|枠を越え)(?:は|を|させ|し|さ)?(?:しない|させない|ない|禁止|不要|なし|無し|避け)|no breakout|枠越えしません", clause, re.I):
-                    hits.add(panel)
+                    # A receiving panel can describe an incoming figure from an earlier cut.
+                    incoming = re.search(r"([1-8一二三四五六七八])コマ目から(?:続く|の|飛び出)", clause)
+                    hits.add(int(unicodedata.numeric(incoming[1])) if incoming else panel)
     return hits
 
 
@@ -108,7 +110,13 @@ def check(script, count, fixed=None, crossing=None, prompt=None):
         require(1 <= src <= count and 1 <= dst <= count and src != dst and part, "枠越え元・先・部位を確認してください。")
         links.add((src, dst))
         if prompt is not None:
-            require(f"{part} of P{src} crosses into P{dst}" in prompt and
+            # STEP3 has compact, full Web and overflow variants. Pair the exact
+            # part with its source and destination, then check the receiving edge.
+            variants = (f"{part} of P{src} crosses into P{dst}.",
+                        f"Intentional border breakout: {part} of a character in P{src} crosses into adjacent P{dst}.",
+                        f"{part}はP{src}の身体/描法のままP{dst}へ。")
+            require(any(line.removeprefix("REQUIRED BREAKOUT: ").startswith(variants)
+                        for line in prompt.splitlines()) and
                     f"INCOMING FROM P{src}: P{dst}." in prompt, f"P{src}→P{dst}の部位・送り側・受け側を再確認してください。")
     for f in plan.get("foregrounds", []):
         src, over, name = f["panel"], f["over"], f["character"].strip()
@@ -118,7 +126,14 @@ def check(script, count, fixed=None, crossing=None, prompt=None):
         links.update((src, n) for n in over)
         if prompt is not None:
             targets = ", ".join(f"P{n}" for n in over)
-            require(f"{name}, source=P{src}, overlapping {targets}." in prompt and f["placement"].strip() in prompt, "前景の人物と重なり先が一致しません。")
+            placement = f["placement"].strip()
+            placement = re.sub(r"((?:胴体?|上半身|肩)[^。！？、]{0,15}の輪郭を)([上下左右]{1,2}へ)(?:大きく)?伸ばし(?=、)",
+                               r"\1保ち、人物全体の位置を\2寄せ", placement)
+            chunks = re.split(r"(?m)^\s*\[\s*[1-8一二三四五六七八]\s*コマ目", unicodedata.normalize("NFKC", script))
+            camera = re.search(r"(?im)^\s*\[Camera:\s*([^\]]+)", chunks[src])
+            if camera and re.search(r"全身(?:ショット|寄り|像|を|の|。|$)|full[- ]body", camera[1], re.I):
+                placement = re.sub(r"(?<![上下])半身(?=[。、「がをの])", "全身のうち枠をまたぐ部分", placement)
+            require(f"{name}, source=P{src}, overlapping {targets}." in prompt and placement in prompt, "前景の人物と重なり先が一致しません。")
     require(intent <= {a for a, _ in links}, "本文の枠越えに対応する送り元・受け先がありません。")
     for edge in crossing or []:
         require(tuple(map(int, edge.split(">"))) in links, f"指定した枠越え {edge} がありません。")
@@ -127,7 +142,19 @@ def check(script, count, fixed=None, crossing=None, prompt=None):
                 "最終プロンプトの枠数・順序が一致しません。")
         for i, frame in enumerate(frames, 1):
             if frame.get("corners") and free_shape([frame]) and not (frame.get("insetOf") or frame.get("borders")):
-                require(f"SLANTED FRAME P{i}:" in prompt, f"P{i}の斜辺がありません。")
+                # The compact API request retains rect.corners inside the matching cut.
+                header = re.search(rf"(?m)^\[PAGE FRAME P{i}\b.*$", prompt)
+                rect = None
+                if header:
+                    section = re.split(r"(?m)^\[(?:END )?PAGE FRAME P", prompt[header.end():], maxsplit=1)[0]
+                    row = re.search(r"(?m)^rect=(\{.*?\});", section)
+                    if row:
+                        rect = json.loads(row[1])
+                if rect is not None:
+                    require(all(rect.get(k) == frame[k] for k in ("x", "y", "w", "h", "corners")),
+                            f"P{i}の斜辺の座標が一致しません。")
+                else:
+                    require(f"SLANTED FRAME P{i}:" in prompt, f"P{i}の斜辺がありません。")
 
 
 def main():

@@ -51,6 +51,8 @@ try {
           assert.match(body,/超広角でアオリ、ダッチアングル/);
           assert.match(body,/枠越えは人物全体の位置と枠の重なりで作り/);
           assert.match(body,/頭幅程度/);
+          assert.match(body,/強い遠近指定ではレンズに従い近景を大胆に大きく/);
+          assert.doesNotMatch(body,/頭幅程度まで|頭幅程度を上限|調整。。/);
           assert.doesNotMatch(body,/頭が数個|極端な短縮|手前の部位を大きく|strong near\/far size contrast/);
           assert.ok(body.split('[PAGE FRAME P1 |')[0].includes(route+(frames[into-1].w===1?'（紙面の下段全幅）':'（紙面の下段右）')));
           for(const n of [panel,into]) assert.ok(body.split(`[PAGE FRAME P${n} |`)[1].split(`[END PAGE FRAME P${n}]`)[0].includes(route));
@@ -633,6 +635,15 @@ Dialogue: SILENT
     const issues=m.experimentalRepairIssues(review,plan);
     assert.equal(issues.length,1);
     assert.equal(issues[0].receivingInset,4);
+    const retained=structuredClone(review);
+    retained.evidence[0].breakout='人物の肩と胴はP3内に留まり、P4左辺の白縁は連続して見える。';
+    retained.evidence[1].breakout='P3の人物がこの枠へ連続して入る様子はなく、枠左辺も手前の身体に隠れず全体が見える。';
+    assert.equal(m.experimentalRepairIssues(retained,plan)[0]?.receivingInset,4);
+    retained.evidence[1].breakout='左辺は肩で隠れ、枠線が両側に続いている。';
+    assert.deepEqual(m.experimentalRepairIssues(retained,plan),[]);
+    retained.evidence[0].breakout='身体はP4内に留まり、前のコマから続いている。';
+    retained.evidence[1].breakout='小枠の左辺が隠れず全体が見える。';
+    assert.deepEqual(m.experimentalRepairIssues(retained,plan),[]);
     assert.match(issues[0].correction,/姿勢と関節から先端までの輪郭を保ち、P4の受け側の一辺をその既存の指定部位の背後に寄せ/);
     const bothChecks=structuredClone(review);
     bothChecks.evidence[0].breakout='前脚は差し込み左枠まで届かず、その境界を越えていない。';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {planImageRepairDecision,requestImageRepairDecision} from '../src/lib/image-repair-decision.js';
-import {runPageImageQuality} from '../src/lib/image-quality-failsafe.js';
+import {buildImageQualityRepairPrompt,runPageImageQuality} from '../src/lib/image-quality-failsafe.js';
 import {DEFAULT_OPENAI_STEP1_MODEL_ID,DEFAULT_OPENAI_SCENARIO_MODEL_ID,DEFAULT_OPENAI_STEP3_MODEL_ID,
   DEFAULT_OPENAI_STEP4_MODEL_ID} from '../src/lib/openai-model-routes.js';
 
@@ -269,4 +269,74 @@ test('an uncertain crossing removal does not discard a separate genuine repair',
   assert.equal(result.status,'repair');
   assert.deepEqual(result.decisions.map(({decision})=>decision),['unverified','repair']);
   assert.deepEqual(result.repairs.map(({panel,type})=>({panel,type})),[{panel:5,type:'bubble_order'}]);
+});
+test('a named figure over an inset is inspected even without a shared gutter or prior findings',async()=>{
+  const composition={layout:'free',frames:[
+    {x:.55,y:.02,w:.43,h:.19},{x:.04,y:.02,w:.46,h:.19},{x:.04,y:.24,w:.94,h:.72},
+    {x:.60,y:.29,w:.36,h:.28,insetOf:3},{x:.64,y:.62,w:.30,h:.30,insetOf:3}],
+    reason:'大きな演技と反応を同時に見せる。',heroPanels:[3],breakouts:[],bleed:[],
+    foregrounds:[{panel:3,character:'ユウ',over:[4],placement:'肩と胴が小コマの左辺を越える。'}]};
+  const script='PageComposition: '+JSON.stringify(composition)+'\n'+
+    [1,2,3,4,5].map(n=>'['+n+'コマ目]\n'+(n===3?'ユウが走る。':'静かな室内。')).join('\n');
+  const opts={candidate:original,scenario:script,panelCount:5,castList:'',issues:[],provider:'openai'};
+  const targets=planImageRepairDecision(opts);
+  assert.equal(targets.length,1);
+  assert.equal(targets[0].panel,3);
+  assert.match(targets[0].subject,/ユウ.*P3.*P4/);
+  const mixed=planImageRepairDecision({...opts,scenario:script.replace('ユウが走る','ユウが手綱を握る')});
+  assert.ok(mixed.some(t=>t.panel===3&&!t.crossing));
+  assert.deepEqual(mixed.filter(t=>t.crossing).map(t=>t.crossing.receiver),[4]);
+  for(const decision of ['keep','repair','unverified']){
+    const result=await requestImageRepairDecision({...opts,request:async prompt=>{
+      assert.match(prompt,/uninterrupted border/);
+      assert.match(prompt,/preserve a continuous crossing/i);
+      return {text:JSON.stringify({decisions:[{id:1,decision,type:'story_integrity',
+        evidence:'Observed border and clothing.',reason:'Observed staging.'}]})};
+    }});
+    assert.equal(result.status,decision);
+    if(decision!=='repair'){assert.deepEqual(result.repairs,[]);continue;}
+    assert.equal(result.repairs[0].receivingInset,4);
+    for(const flags of [{},{compact:true},{compact:true,concise:true}]){
+      const prompt=buildImageQualityRepairPrompt({...flags,issues:result.repairs,sourceMode:'source-image',panelCount:5});
+      assert.match(prompt,/INSET EDGE OVERRIDE P4/);
+      assert.match(prompt,/P3のユウ/);
+      assert.doesNotMatch(prompt,/the original page geometry|元の構図\/枠を保持/);
+    }
+  }
+});
+
+test('an authored foreground across two regular frames can move only their facing edges',async()=>{
+  const layout={layout:'free',frames:[
+    {x:.55,y:.02,w:.43,h:.19},{x:.04,y:.02,w:.46,h:.19},{x:.30,y:.24,w:.68,h:.71},
+    {x:.03,y:.30,w:.25,h:.29},{x:.03,y:.62,w:.25,h:.33}],
+    reason:'前景と反応を重ねる。',heroPanels:[3],breakouts:[],bleed:[],
+    foregrounds:[{panel:3,character:'ユウ',over:[4],placement:'肩と胴を左隣の右辺に重ねる。'}]};
+  const scenario='PageComposition: '+JSON.stringify(layout)+'\n'+
+    [1,2,3,4,5].map(n=>'['+n+'コマ目]\n'+(n===3?'ユウが走る。':'静かな室内。')).join('\n');
+  const result=await requestImageRepairDecision({candidate:original,scenario,panelCount:5,castList:'',issues:[],provider:'openai',
+    request:async()=>({text:JSON.stringify({decisions:[{id:1,decision:'repair',type:'story_integrity',
+      evidence:'Only a balloon covers the border.',reason:'The full shoulder is within P3.'}]})})});
+  assert.equal(result.status,'repair');
+  assert.equal(result.repairs[0].subject,'foreground:P3:P4');
+  for(const flags of [{},{compact:true},{compact:true,concise:true}]){
+    const build=issues=>buildImageQualityRepairPrompt({...flags,issues,sourceMode:'source-image',panelCount:5});
+    const prompt=build(result.repairs);
+    assert.match(prompt,/FOREGROUND EDGE P3→P4/);
+    assert.match(prompt,/人物と手持ちの道具を一緒に/);
+    assert.match(prompt,/白溝と二本の枠線/);
+    assert.doesNotMatch(prompt,/moving only the indicated|smallest coherent edit|指摘箇所だけ最小限|枠の辺と溝だけ移動可|姿勢を保ち、指定した二コマの向かい合う辺と白溝だけ/);
+    assert.doesNotMatch(prompt,/the panel rectangles and reading order|元の構図\/枠を保持|数\/コマ配置\/読順|INSET EDGE OVERRIDE/);
+    for(const change of [{type:'anatomy'},{panel:2},{subject:'foreground:P3:P6'},{subject:'foreground:P3:P3'},{subject:'hero:P3'}]){
+      assert.doesNotMatch(build([{...result.repairs[0],...change}]),/FOREGROUND EDGE/);
+    }
+  }
+  const reported={type:'page_composition',panel:3,subject:'foreground:P3',reason:'Only the prop overlaps.',correction:'Preserve the catch.'};
+  const same=await requestImageRepairDecision({candidate:original,scenario,panelCount:5,castList:'',issues:[reported],provider:'openai',
+    request:async()=>({text:JSON.stringify({decisions:[
+      {id:1,decision:'keep',type:'story_integrity',evidence:'Duplicate of finding 2.',reason:'Handled separately.'},
+      {id:2,decision:'repair',type:'page_composition',subject:'foreground:P3 自由記述のP5',evidence:'Only the prop overlaps.',reason:'Move the edge.'}
+    ]})})});
+  assert.equal(same.repairs[0].receivingPanel,4);
+  assert.equal(same.repairs[0].subject,'foreground:P3:P4');
+  assert.match(buildImageQualityRepairPrompt({issues:same.repairs,sourceMode:'source-image',panelCount:5}),/FOREGROUND EDGE P3→P4/);
 });

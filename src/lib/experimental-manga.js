@@ -43,7 +43,8 @@ export const EXPERIMENTAL_PROMPT_REVISION = 84;
 const EXPERIMENTAL_INSPECTION_VERSION = 12;
 const EXPERIMENTAL_PROMPT_SOFT_TARGET_CHARS = 15000;
 export const READING_FLOW_DIRECTION = `READING FLOW WITH ACTING: preserve camera strength, drawing quality, style, expression and dramatic energy. 最初の吹き出し→主動作/反応→次コマへ、場面に根拠のある視線・身振り・道具の向き・奥行き・明暗・余白で誘導。矢印、強制左向き整列、同一ポーズは禁止。読みやすさのために遠近や演技を弱めず、後ろ姿を振り向かせず、必要人物/道具を消さず、全コマを静かにしない。焦点の大胆な強調と明瞭なコマ間を両立。{cameraRule}Characters never look at the viewer or camera lens; 視線は場面内の人/物/出来事へ。正面顔だけでカメラ目線と判定せず、動機のある首向き/表情、隠れた目、手元接写を保持。任意の誘導が物語と競合したら誘導を省き、物語の勢いは残す。`;
-export const ACTION_STAGING_DIRECTION = 'ACTION STAGING: 主役は表情と身振りが一目で読める大きさに。顔から手足まで自然な比率と短縮を保つ。遠近の誇張は表情と全身の動きが主役に見える範囲まで。手前の拳や膝の幅は同じ人物の頭幅程度を上限の目安に、腰や太ももだけを大写しにしない。高速の見せ場は姿勢・軌道と背景の奥行きで勢いを出す。必要な接点と元の身体のつながりを明瞭にする。視点やレンズは台本の指定を保つ。効果線・残像・衝撃の描き文字は動線と同じ向きの補助に使う。残像は動く輪郭や物体の軌跡として描き、独立した身体を増やさない。描き込みは主役・接点へ集め、非焦点は明暗の大きな面と余白で抜く。静止の間と素早い山場の差を出し、頼まれていない会話・静止へ速度効果を足さない。';
+export const ACTION_PERSPECTIVE = '通常の拳・膝は頭幅程度が目安。強い遠近指定ではレンズに従い近景を大胆に大きく。顔・動作・接点を隠さない。';
+export const ACTION_STAGING_DIRECTION = 'ACTION STAGING: 主役は表情と身振りが一目で読める大きさに。顔から手足まで自然な比率と短縮を保つ。' + ACTION_PERSPECTIVE + '高速の見せ場は姿勢・軌道と背景の奥行きで勢いを出す。必要な接点と元の身体のつながりを明瞭にする。視点やレンズは台本の指定を保つ。効果線・残像・衝撃の描き文字は動線と同じ向きの補助に使う。残像は動く輪郭や物体の軌跡として描き、独立した身体を増やさない。描き込みは主役・接点へ集め、非焦点は明暗の大きな面と余白で抜く。静止の間と素早い山場の差を出し、頼まれていない会話・静止へ速度効果を足さない。';
 export const EXPERIMENTAL_VISUAL_EFFECTS = Object.freeze({
   hero_scale: {label:'見せ場を大きく',instruction:'HERO SCALE: use the allocated frame generously for the decisive gesture and expression, with depth from the scripted lens, pose and overlapping planes. Scale the whole figure together; keep facial acting legible. Preserve required full-body crops and every scripted prop; never enlarge a face by replacing the required Camera.'},
   foreground_depth: {label:'手前・奥の対比',instruction:'FOREGROUND DEPTH: useful nonessential near/far planes visibly defocused; focal acting sharp. Keep Camera/Action, setting shapes, ownership, required text/contact/reactions; deep focus/abstraction wins. Never invent props.'},
@@ -1031,13 +1032,23 @@ export function buildScriptRedrawPrompt({scenario,castList,finalPrompt,colorMode
 // may repeat its compositing note, so keep that note only in PageComposition.
 function withoutRepeatedForeground(text, figures) {
   if (!text) return text;
-  return text.split(/(?<=[、。！？!?])|(?<=\n)/u).filter(clause => {
+  // Keep a short receiving-edge prefix with its verb, so removing the
+  // compositing note cannot leave "左の枠線には、" attached to local acting.
+  const clauses=text.split(/(?<=[、。！？!?])|(?<=\n)/u);
+  const groups=[];
+  for(const clause of clauses){
+    if(/^(?:画面)?[上下左右]?(?:側)?の?(?:背景と)?枠線(?:には|に|は|を)、$/u.test(groups.at(-1)||''))groups[groups.length-1]+=clause;
+    else groups.push(clause);
+  }
+  return groups.filter(clause => {
     if (/[「『"]/u.test(clause)) return true;
-    const overlay = /(?:(?:一部|輪郭|腕|手|脚|靴|膝|頭|肩|胴|衣装)[^、。！？\n]{0,24}前景|共有辺|枠|溝|コマ)[^、。！？\n]{0,28}(?:重な|越|はみ出|またぐ)|\b(?:border|gutter|panel)\b.{0,26}\b(?:cross(?:es|ing)?|overlap(?:s|ping)?)\b/iu;
+    const overlay = /(?:(?:一部|輪郭|腕|手|脚|靴|膝|頭|肩|胴|衣装)[^、。！？\n]{0,24}前景|共有辺|枠|溝|コマ)[^、。！？\n]{0,28}(?:重な|重ね|越|はみ出|またぐ)|\b(?:border|gutter|panel)\b.{0,26}\b(?:cross(?:es|ing)?|overlap(?:s|ping)?)\b/iu;
     if (!overlay.test(clause)) return true;
     // Receiver prose may reserve empty room for the same silhouette.
     if (/(?:余白|空間|場所|位置)(?:を|は)[^、。！？\n]{0,24}(?:空け|確保|残す)|\b(?:reserve|leave|keep)\b.{0,42}\b(?:room|space|margin|area)\b/iu.test(clause)) return true;
-    return !figures.some(({panel,character}) => clause.includes(character)
+    return !figures.some(({panel,character,aliases}) => clause.includes(character)
+      || (/(?:コマ|枠).{0,16}(?:から|より)(?:続く|連なる|伸びる)/u.test(clause)
+        && aliases.some(alias=>clause.includes(alias+'の')))
       || clause.includes('P'+panel+'から') || clause.includes(panel+'コマ目から'));
   }).join('').trim();
 }
@@ -1045,7 +1056,14 @@ function withoutRepeatedForeground(text, figures) {
 function stripReceivingForegroundProse(plan,source) {
   const foregrounds=plan.composition?.foregrounds;
   if (!foregrounds?.length) return {plan,source};
-  const receivers=panel=>foregrounds.filter(figure=>figure.over.includes(panel));
+  const cast=collectCastNameEntries(source.castList);
+  const figures=foregrounds.map(figure=>{
+    const owners=cast.filter(entry=>entry.aliases.includes(figure.character));
+    const aliases=owners.length===1?owners[0].aliases.filter(alias=>
+      !cast.some(other=>other!==owners[0]&&other.aliases.includes(alias))):[];
+    return {...figure,aliases};
+  });
+  const receivers=panel=>figures.filter(figure=>figure.over.includes(panel));
   const sourcePanels=source.panels.map(panel=>{
     const incoming=receivers(panel.id);
     if (!incoming.length) return panel;
@@ -1177,7 +1195,7 @@ function buildExperimentalImagePromptBase(plan, source, { colorMode, providerFam
     : '';
   const authoredStaging=[geminiStaging,artDirection,actionStaging].filter(Boolean).map(rule=>`\n${rule}`).join('');
   const overflowStaging=[geminiStaging,artDirection,actionStaging&&
-    'ACTION STAGING: 指定視点/レンズ、表情と身振りを主役に自然な比率と短縮。誇張は表情と動作が主役の範囲まで。手前の拳・膝は本人の頭幅程度まで、腰・太ももの大写しを避ける。姿勢と軌道で勢いを出し、接点と身体のつながりは明瞭。効果線/残像/衝撃の描き文字は動線に沿う補助。残像を別の身体にしない。主役と接点に描き込みを集め、他は明暗の面/余白で抜く。静止と速度の差を出し、未指定の静止/会話に速度効果を足さない。'
+    'ACTION STAGING: 指定視点/レンズ、表情と身振りを主役に自然な比率と短縮。' + ACTION_PERSPECTIVE + '姿勢と軌道で勢いを出し、接点と身体のつながりは明瞭。効果線/残像/衝撃の描き文字は動線に沿う補助。残像を別の身体にしない。主役と接点に描き込みを集め、他は明暗の面/余白で抜く。静止と速度の差を出し、未指定の静止/会話に速度効果を足さない。'
   ].filter(Boolean).map(rule=>'\n'+rule).join('');
   const openBorders=plan.composition?.frames?.some(f=>Object.values(f.borders||{}).includes('open'));
   const activeOutfit=readExplicitOutfit(source.context);
@@ -1563,7 +1581,10 @@ function hasMissingInsetCrossing(figure, plan, evidence) {
   const inset=evidence.find(entry=>entry?.panel===figure.over[0]);
   const stopsShort=/(?:枠|境界)(?:の)?手前で(?:止ま|終わ)|(?:枠|境界)(?:まで|に)届(?:かず|かない|いていない)|(?:stops?|ends?) short of (?:the )?(?:inset|border|edge)|(?:does not|doesn't) reach (?:the )?(?:inset|border|edge)/iu;
   const uninterrupted=/(?:枠線|白溝|境界)[^。\n]{0,22}(?:途切れず|途切れていない|連続して|隠れず)|(?:frame line|border|gutter)[^.;\n]{0,28}(?:unbroken|uninterrupted|continuous)/iu;
-  return stopsShort.test(source?.breakout??'')&&uninterrupted.test(inset?.breakout??'');
+  const sourceBound=new RegExp(`(?:身体|人物|肩|胴|脚|腕|膝|手|足|頭)(?:は|が)(?:P${figure.panel}|元コマ|親コマ)(?:の)?内に(?:留ま|とどま|収ま|収まっ)`, 'u');
+  const exposedEdge=/(?:枠の?[左右上下]辺|[左右上下]枠|白縁)[^。\n]{0,20}隠れず(?:に)?(?:全体|全長|端から端まで)が?見え/u;
+  return (stopsShort.test(source?.breakout??'')||sourceBound.test(source?.breakout??''))
+    &&(uninterrupted.test(inset?.breakout??'')||exposedEdge.test(inset?.breakout??''));
 }
 
 function unboundNamedBreakoutIssues(review,plan) {

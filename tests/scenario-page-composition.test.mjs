@@ -11,6 +11,22 @@ try {
   const {buildScenarioDraftPrompt}=await server.ssrLoadModule('/src/lib/scenario-provider.js');
   const {buildMangaPrompt}=await server.ssrLoadModule('/src/lib/prompt-assembler.js');
   const renderOptions=await server.ssrLoadModule('/src/lib/render-options.js');
+  test('a tall foreground scene keeps stacked reaction panels in the adjacent column',()=>{
+    for(const left of [true,false]){
+      const tall=left ? .02 : .36, small=left ? .66 : .02;
+      const frames=[{x:tall,y:.22,w:.62,h:.75},{x:small,y:.23,w:.32,h:.32},{x:small,y:.58,w:.32,h:.38}];
+      const composition={layout:'free',frames,bleed:[],breakouts:[],reason:'駆け込む',heroPanels:[1],
+        foregrounds:[{panel:1,character:'ユウ',over:[2],placement:'胴と肩を隣のコマに重ねる'}]};
+      for(const compact of [true,false]){
+        const out=c.pageCompositionRendering({composition},{compact});
+        assert.ok(out.includes('P1は'+(left?'左':'右')+'の縦長一枚'));
+        assert.ok(out.includes((left?'右':'左')+'に上からP2、P3'));
+        assert.ok(out.includes('小道具だけ'));
+        assert.doesNotMatch(c.pageCompositionRendering({composition:{...composition,foregrounds:[]}},{compact}),/縦長一枚/);
+        assert.doesNotMatch(c.pageCompositionRendering({composition:{...composition,frames:frames.slice(0,2)}},{compact}),/縦長一枚/);
+      }
+    }
+  });
   test('separate lateral steps land inside the receiver without enlarging shoes or changing contact gestures',()=>{
     const rects=[{x:.5,y:0,w:.5,h:1},{x:0,y:0,w:.5,h:1}];
     const part='右脚と黒い作業靴';
@@ -66,6 +82,67 @@ try {
     }
   });
 
+  test('stage the body across a slanted gutter, with the same landing on both cuts',()=>{
+    const a={x:.32,y:.22,w:.68,h:.48,corners:[[.1,0],[1,0],[.88,1],[0,1]]};
+    const b={x:0,y:.43,w:.28,h:.24};
+    const f={panel:1,character:'ユウ',over:[2],placement:'大きな半身。肩から胴が左辺を越え、隣の背景に重なる。'};
+    const composition={foregrounds:[f],breakouts:[]};
+    const [out,into]=c.breakoutFrameDirections(composition,[a,b],[{},{}]);
+    for(const line of [out.outgoing,into.incoming[0]]){
+      assert.match(line,/ユウ P1.left → P2.right/);
+      assert.match(line,/肩から胴/);
+      assert.match(line,/右辺/);
+    }
+    const alternate={...f,placement:'前傾した胴と両肩の輪郭を左辺から大きく越境させる。'};
+    const alt={...composition,foregrounds:[alternate]};
+    const [sent,received]=c.breakoutFrameDirections(alt,[a,b],[{},{}]);
+    assert.match(sent.outgoing,/胴と両肩/);
+    assert.match(received.incoming[0],/胴と両肩/);
+    const blocked=c.breakoutFrameDirections(composition,[a,b,{x:.28,y:.43,w:.03,h:.24}],[{},{}]);
+    assert.equal(blocked[0].outgoing,'');
+    const inset=c.breakoutFrameDirections(composition,[a,{...b,insetOf:1}],[{},{}]);
+    assert.match(inset[1].incoming[0],/差し込み.*肩から胴/);
+    assert.doesNotMatch(inset[1].incoming[0],/P1\.left/);
+    for (const action of ['左端をまたいで差し込み内に重ねる','左枠の上に重ねる','左辺を跨いで見せる']) {
+      const placement='滑り込む胴と近い肩の輪郭を右上へ大きく伸ばし、隣の'+action+'。奥の人の顔を保つ。';
+      const frames=[{x:0,y:0,w:1,h:1},{x:.6,y:.1,w:.35,h:.35,insetOf:1}];
+      const [source,target]=c.breakoutFrameDirections({foregrounds:[{...f,placement}],breakouts:[]},frames,[{},{}]);
+      assert.match(source.outgoing,/胴と近い肩/);
+      assert.match(target.incoming[0],/胴と近い肩/);
+      assert.match(source.outgoing,/小枠の一辺を寄せる/);
+      assert.match(target.incoming[0],/背後に見える場面だけ/);
+      const foreground=c.pageCompositionForeground({count:2,layout:'free',
+        composition:{...composition,frames,foregrounds:[{...f,placement}]}},{panels:[{},{}]});
+      assert.match(foreground,/人物全体の位置を右上へ寄せ/);
+      assert.doesNotMatch(foreground,/輪郭を右上へ大きく伸ばし/);
+    }
+  });
+
+  test('a broad crossing is staged as body mass, separate from fingertips or a contact gesture',()=>{
+    const rects=[{x:0,y:0,w:.5,h:1},{x:.5,y:0,w:.5,h:1}];
+    const directions=part=>c.breakoutFrameDirections({breakouts:[{panel:1,into:2,part}]},rects,[{},{}]);
+    assert.match(directions('ユウの頭・肩・上胴')[0].outgoing,/髪先.*肩/);
+    assert.match(directions('ユウの肩・胴・曲げた脚')[0].outgoing,/P2の左辺から内側へ.*幅の約1\/4/);
+    assert.doesNotMatch(directions('ユウの指先')[0].outgoing,/髪先|約1\/4/);
+    const vertical=c.breakoutFrameDirections({breakouts:[{panel:1,into:2,part:'上胴'}]},[{x:0,y:0,w:1,h:.5},{x:0,y:.5,w:1,h:.5}],[{},{}]);
+    assert.match(vertical[0].outgoing,/P2の上辺から内側へ.*高さの約1\/4/);
+  });
+
+  test('a named foreground spans even a flush seam and keeps the crop and direction',()=>{
+    const frames=[{x:.02,y:.3,w:.68,h:.68},{x:.7,y:.6,w:.28,h:.38}];
+    const placement='手前で型を振る大きな半身。右肩・胴・腰の輪郭が共有する右辺を越える。';
+    const composition={foregrounds:[{panel:1,character:'ユウ',over:[2],placement}],breakouts:[]};
+    const [out,into]=c.breakoutFrameDirections(composition,frames,[{},{}]);
+    for(const text of [out.outgoing,into.incoming[0]]){
+      assert.match(text,/ユウ P1.right → P2.left.*右肩・胴・腰/);
+      assert.doesNotMatch(text,/白い溝/);
+    }
+    const plan={count:2,layout:'free',composition:{...composition,frames:[{x:.3,y:0,w:.7,h:1},{x:0,y:0,w:.3,h:1}]}};
+    const prompt=camera=>c.pageCompositionForeground(plan,{panels:[{camera},{}]});
+    assert.doesNotMatch(prompt('全身ショット、ローアングル'),/大きな半身/);
+    assert.match(prompt('腰上の寄り'),/大きな半身/);
+  });
+
   test('editing incomplete composition remains invalid without throwing and restores unchanged for 1–8 panels',()=>{
     for(let count=1;count<=8;count++){
       const composition={layout:'free',reason:'動作と読順を維持する',frames:Array.from({length:count},(_,i)=>({x:0,y:i/count,w:1,h:1/count})),heroPanels:[1],foregrounds:[],breakouts:[],bleed:[]};
@@ -100,6 +177,44 @@ try {
   const body=Array.from({length:5},(_,i)=>`[${i+1}コマ目]\n[Camera: 斜め上から俯瞰]\n[EMOTION: NORMAL]\n状況: ユウが幕を支える。\nユウ「確認${i+1}」`).join('\n');
   const inputFor=(c=composition)=>({enabled:true,scenarioMode:'experimental-manga',castList:'## ユウ',colorMode:'monochrome',scenario:(c?`PageComposition: ${JSON.stringify(c)}\n`:'')+body});
   const planFor=source=>({count:5,layout:'two_columns',reason:'全体の動作を読む',panels:source.panels.map(p=>({sourcePanel:p.id,kind:'anchor',camera:p.camera,action:'ユウが幕を支える。',dialogueIds:p.dialogueIds,breakout:null,visualEffects:[]}))});
+
+  test('a broad inset crossing uses the edge the script names, not a nearby direction or a protected margin',()=>{
+    const frames=[{x:0,y:0,w:1,h:1},{x:.6,y:.1,w:.35,h:.35,insetOf:1}];
+    const draw=(placement,camera='')=>c.pageCompositionForeground({count:2,layout:'free',composition:{
+      ...composition,frames,breakouts:[],foregrounds:[{panel:1,character:'ユウ',over:[2],placement}]
+    }},{panels:[{camera},{}]});
+    for(const [edge,label] of [['左端','左辺から内側へ小コマの幅'],['右枠','右辺から内側へ小コマの幅'],['上辺','上辺から内側へ小コマの高さ'],['下辺','下辺から内側へ小コマの高さ']]){
+      const result=draw('胴と近い肩の輪郭を右上へ寄せ、差し込みの'+edge+'をまたいで背景に重ねる。右側の顔は隠さない。');
+      assert.ok(result.includes('P2の'+label+'の約1/4'),result);
+    }
+    assert.doesNotMatch(draw('左手の指先が左端を越える。'),/約1\/4/);
+    assert.doesNotMatch(draw('肩と胴を差し込みに重ねる。右辺の顔を避ける。'),/約1\/4/);
+    const full=draw('机へ身を乗り出す大きな半身。肩と胴の輪郭が差し込み2の上辺を越え、奥の書類は隠さない。','広角の全身寄り。画面を18度ダッチさせる。');
+    assert.match(full,/P2の上辺から内側へ小コマの高さの約1\/4を目安に、肩と胴/);
+    assert.match(full,/18度ダッチは枠とは独立/);
+  });
+
+  test('an inset stages a continued silhouette once, outside the reaction shot',async()=>{
+    const frames=[{x:.55,y:.02,w:.43,h:.19},{x:.04,y:.02,w:.46,h:.19},
+      {x:.04,y:.24,w:.94,h:.72},{x:.6,y:.29,w:.36,h:.28,insetOf:3},{x:.64,y:.62,w:.3,h:.3,insetOf:3}];
+    const placement='野上ユウの肩と胴が4コマ目の左辺を越えて重なる。';
+    const staged={...composition,layout:'free',frames,breakouts:[],bleed:[],foregrounds:[{panel:3,character:'野上ユウ',over:[4],placement}]};
+    const layer='前の大コマから続くユウの肩と胴が重なり、';
+    const acting='係員は右側で眉を上げて幕を見る。';
+    for(const [colorMode,providerFamily,imageReferenceCount] of [['color','chatgpt',1],['color','chatgpt',0],['monochrome','chatgpt',1],['color','gemini',0]]){
+      const input={...inputFor(staged),colorMode,providerFamily,imageReferenceCount,castList:'## 野上ユウ（ユウ）\n## 係員'};
+      input.scenario=input.scenario.replace('状況: ユウが幕を支える。\nユウ「確認4」','状況: '+acting+'左の枠線には、'+layer+'係員の顔は見通せる。\n係員「危ない！」');
+      const source=m.readExperimentalSource(input),reply=planFor(source);
+      reply.panels[3].action=acting+'3コマ目から続くユウの肩と胴を左の枠線に重ねるが、係員の顔を隠さない。';
+      const {prompt}=await m.prepareExperimentalManga(input,async()=>JSON.stringify(reply));
+      const frame=n=>prompt.split('[PAGE FRAME P'+n+' |')[1].split('[END PAGE FRAME P'+n+']')[0];
+      assert.ok(frame(4).includes(acting)&&frame(4).includes('危ない！'),frame(4));
+      assert.ok(!frame(4).includes(layer)&&!frame(4).includes(reply.panels[3].action));
+      assert.ok(prompt.includes(placement)&&frame(4).includes('係員の顔'));
+      assert.doesNotMatch(frame(4),/左の枠線には、係員|3コマ目から続くユウの肩/);
+      assert.ok(frame(5).includes('ユウが幕を支える。'));
+    }
+  });
 
   test('a generated breakout cannot invent a physical target across the border',()=>{
     const link={panel:3,into:1,part:'ユウの右手',timing:'same_action',contact:'取っ手'};

@@ -859,7 +859,10 @@ export const readOffscreenCast = (source, castList, extraNames = []) => {
 
 function hasPhysicalCastMention(text, name) {
   const actor = escapeRegex(name);
-  const referentialMentions = new RegExp(`${actor}(?:の(?:跳躍|走行|移動|進行|退避)方向|への(?:連携|合図|指示)|(?:は|が)[^。！？、\\n]{0,30}(?:だとしても|たとしても|としても|かもしれない))`, 'gu');
+  // “Xの反応コマの空きへ” labels the receiving scene. Ignore just this
+  // reference, leaving independent local action and speech in the cast.
+  const reactionTarget = 'の(?:反応|リアクション)(?:小)?コマ(?:の?[上下左右](?:側|辺|端)?)?(?:の?(?:空き(?:背景|スペース)?|余白|背景))?(?=へ|に)';
+  const referentialMentions = new RegExp(`${actor}(?:${reactionTarget}|の(?:跳躍|走行|移動|進行|退避)方向|への(?:連携|合図|指示)|(?:は|が)[^。！？、\\n]{0,30}(?:だとしても|たとしても|としても|かもしれない))`, 'gu');
   return text.replace(referentialMentions, '').includes(name);
 }
 
@@ -2059,6 +2062,18 @@ const screenOnlyCast = (panelText, castList, candidates) => {
     const depicted=new RegExp(`(?:${device}(?:の画面)?(?:内|の中)[^。！？\\n]{0,24}${n}|${n}${title}の(?:別個の|別の)?(?:記者)?会見映像|${n}の(?:映像|動画|写真|肖像)|(?:映像内|写真内${screenContext})の${n}|(?:映像|動画)に切り替わ[りる]、?\\s*${n}${title}(?:は|が))`,'u');
     const positive=clauses.some(clause=>depicted.test(clause)
       &&!/(?:描かない|映さない|表示しない|文字だけ|名前だけ)/u.test(clause));
+    // A phone photo can be described in a separate sentence. Account for
+    // every mention so a person also standing beside the viewer stays live.
+    if(!positive && screenContext){
+      const photo=new RegExp(`写真(?:の中|内)(?:では?|には?|の)[^。！？\\n]{0,60}?${n}の(?:顔|姿|上半身|全身)(?=が|は|を|だけ|も)`,'u');
+      const caption=new RegExp(`写真の(?:顔|人物|姿)(?:は|が)${n}本人`,'u');
+      const mentions=clauses.filter(clause=>clause.includes(name));
+      if(mentions.some(clause=>photo.test(clause))){
+        return mentions.every(clause=>clause.split(name).length===2
+          && (photo.test(clause)||caption.test(clause))
+          && !/(?:写っていな|写さな|写らな|描かな|映さな|表示しな|文字だけ|名前だけ|画面の外|現場で)/u.test(clause));
+      }
+    }
     const live=new RegExp(`${n}(?:は|が)[^。！？\\n]{0,14}(?:モニターの(?:横|隣|前)|画面の外|現場で|実際に登場)`,'u');
     return positive&&!clauses.some(clause=>live.test(clause));
   });
@@ -2289,9 +2304,19 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
       const fromSource=/(?:コマ|パネル|枠|panel|frame|gutter)[^。！？\n、]{0,40}(?:越える|越えた|はみ出す|はみ出した|越境する|越境した)\s*$/iu.test(before);
       const ownedPart=/^(?:自身|自分)?の(?:同じ|一続きの|大きな|小さな|右|左)*(?:身体|体|全身|半身|頭|顔|肩|腕|手|指|胴|腰|胸|脚|足|(?:[黒白金赤茶銀]|前|後ろ)?髪|輪郭|シルエット)(?:首|先|元|のひら)?(?=[はがのへをにでもとや、・\s]|から|だけ|$)/u.test(ownAction);
       const crossing=/(?:コマ|パネル|枠|panel|frame|gutter)/iu.test(clause)
-        &&(ownedPart||/(?:コマ|パネル|枠|panel|frame|gutter)/iu.test(ownAction))&&/(?:越え|はみ出|越境|extends? into|cross(?:es|ing)?)/iu.test(ownAction);
-      const overlapsBorder=ownedPart
-        && /(?:差し込み|コマ|パネル|枠)[^、。！？\n]{0,20}(?:端|縁|線|境)[^、。！？\n]{0,12}(?:重な|覆|隠|かか)/u.test(ownAction);
+        &&(ownedPart||/(?:コマ|パネル|枠|panel|frame|gutter)/iu.test(ownAction))&&/(?:越え|はみ出|越境|extends? into|cross(?:es|ing)?)|(?:コマ|パネル|枠)[0-9０-９]*から(?:連続して|続いて)重な/iu.test(ownAction);
+      // A reaction may describe watching/filming the foreground. Scope these
+      // references to the incoming actor only. Keep other mentions and speech.
+      const watchingOverlay=/(?:目|視線|顔|カメラ|レンズ)(?:を|は|が|も)\s*$/u.test(before)
+        && /^(?:へ|に)(?:向け|向き|向く|視線を送)/u.test(ownAction)
+        || /^の[^、。！？\n]{1,12}(?:方向|方角)(?:へ|に)/u.test(ownAction)
+        || /^の(?:動き|演技|動作|キャッチ|ジャンプ|プレー|走り|飛び込み)を(?:撮|映|追|見守)/u.test(ownAction);
+      // Japanese may put the receiving edge before the incoming actor. Require
+      // both a frame reference and an actual overlap, not just a previous beat.
+      const overlapsBorder=ownedPart && (
+        /(?:差し込み|コマ|パネル|枠)[^、。！？\n]{0,20}(?:端|縁|線|境)[^、。！？\n]{0,12}(?:重な|覆|隠|かか)/u.test(ownAction)
+        || (/(?:コマ|パネル|枠)(?:から|より)(?:一続きで)?(?:続く|連なる|伸びる|伸びた)\s*$|(?:差し込み|コマ|パネル|枠)[^、。！？\n]{0,12}(?:端|縁|線|境)(?:に|を|へ)は?[、\s]*$/u.test(before)
+          && /^[^、。！？\n]{1,23}(?:が|は|だけ|で)(?:重な|覆|隠|かか)/u.test(ownAction)));
       // Naming a stationary belonging identifies the prop, not a visible actor.
       const stationaryProperty=!ownedPart
         && /^の[^、。！？\n「」]{1,24}?(?:は|が)[^、。！？\n「」]{0,18}(?:置かれ|残され|置いてある|載っている|転がっている)/u.test(ownAction);
@@ -2300,7 +2325,7 @@ export const extractCastLimitRule = (fullPanelText, castList, options = {}) => {
       const priorTransfer=/^から(?:手)?渡された|^から(?:受け取った|借りた|預かった|もらった)/u.test(ownAction);
       const heldProperty=!ownedPart&&/^の[^、。！？\n]{1,32}を/u.test(ownAction)
         &&/(?:受け取|受けと|受取|受け継|取り上げ|渡され|掲げ|見せ|差し出|握|持[つちっ]|調べ)/u.test(ownAction);
-      if(stationaryProperty||adjacentReference||(pageCast.has(name)&&(fromSource||crossing||overlapsBorder||priorTransfer||heldProperty)))
+      if(stationaryProperty||adjacentReference||(pageCast.has(name)&&(fromSource||crossing||watchingOverlay||overlapsBorder||priorTransfer||heldProperty)))
         local=local.slice(0,mention.index)+' '.repeat(mention[0].length)+local.slice(end);
     }
     return local;

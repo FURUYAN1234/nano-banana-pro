@@ -26,6 +26,29 @@ const payload = (web, { text = '', limited = false, refusal = false } = {}) => w
   usage: { prompt_tokens: 20000, completion_tokens: 32768, completion_tokens_details: { reasoning_tokens: 32000 } },
 };
 
+test('page review streams one complete choice, keeps usage and never accepts partial text', async () => {
+  const event = choice=>'data: '+JSON.stringify({choices:[{index:0,...choice}]})+'\r\n\r\n';
+  const body = event({delta:{content:'あ'}})+event({delta:{content:'い'}})+event({delta:{},finish_reason:'stop'});
+  const end = 'data: [DONE]\n\n';
+  const opts={modelId:'gpt-6-luna',messages:[],apiKey:'test',timeoutMs:3000,outputProfile:'image-quality-review'};
+  let stream=body+'data: {"usage":{"completion_tokens":42},"choices":[]}\n\n'+end;
+  globalThis.fetch=async (_,init)=>{
+    const sent=JSON.parse(init.body);
+    assert.equal(sent.stream,true);
+    assert.equal(sent.stream_options.include_usage,true);
+    assert.equal(sent.reasoning_effort,'high');
+    return new Response(stream,{headers:{'Content-Type':'text/event-stream; charset=utf-8'}});
+  };
+  const {data}=await client.requestOpenAIChatCompletion(opts);
+  assert.equal(data.choices[0].message.content,'あい');
+  assert.equal(data.usage.completion_tokens,42);
+  for (stream of [body, event({delta:{content:'{}'}})+end, body+'data: {"error":{}}\n\n'+end, body+'data: broken\n\n'+end]) {
+    await assert.rejects(client.requestOpenAIChatCompletion(opts),e=>e.code==='INCOMPLETE_RESPONSE');
+  }
+  stream=event({delta:{content:'partial'},finish_reason:'length'})+end;
+  assert.equal((await client.requestOpenAIChatCompletion(opts)).data.choices[0].finish_reason,'length');
+});
+
 test('STEP3 retries the selected model once when fetch fails before the first HTTP response', async () => {
   const bodies = [], logs = [];
   globalThis.fetch = async (_url, init) => {
@@ -35,6 +58,7 @@ test('STEP3 retries the selected model once when fetch fails before the first HT
   };
   const result = await run(false, logs);
   assert.deepEqual(bodies.map(body => body.model), ['gpt-6-luna', 'gpt-6-luna']);
+  assert.equal(bodies[0].stream,true);
   assert.deepEqual(bodies[1], bodies[0]);
   assert.equal(result.model, 'gpt-6-luna');
   assert.equal(result.text, 'recovered drawing prompt');

@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.8.2** / 現在のソース版: **v8.8.2**
+> Current source version: **v8.8.3** / 現在のソース版: **v8.8.3**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -21,6 +21,8 @@ OpenAI and Gemini support free page composition with four to eight panels in col
 [![Download the Windows local app ZIP / Windows用ローカルアプリZIPをダウンロード](docs/assets/local-download-banner.png)](https://github.com/FURUYAN1234/nano-banana-pro/archive/refs/heads/main.zip)
 
 **One ZIP for Windows** — The app includes the local MCP server and the manga production skill. The launcher downloads and verifies the runtime on first use. You only need to download the app ZIP yourself. / **Windowsで手動ダウンロードするのは本体ZIPひとつです。** MCPサーバーと単体の漫画制作スキルを同梱しています。初回起動時にランチャーが実行用パッケージを自動で取得・検証します。
+
+**Crossing panel borders / 人物の枠越え** In STEP2, specify which part of the character crosses into which panel. Keep the neighboring face and speech balloon visible. Check the overlap in STEP4. / STEP2で「右の大ゴマから主人公の腕が左上の小ゴマに入る」と指定し、隣の人物の顔と吹き出しを空けます。STEP4で枠をまたぐ輪郭を確認します。[Example / 指定例](docs/releases/v8.8.3.md)
 
 **Muse export / Muse用コピー** In STEP4, open the Web instructions and use the teal button below full copy. Attach reference images separately in the indicated order. This local conversion sends no data and leaves your original prompt intact. / STEP4のWeb用手順で、全文コピーの下にある青緑色のボタンを押すと、Muse用本文だけをコピーできます。変換は端末内で完結し、原文を保持します。画像は表示順に別途添付してください。[Instructions / 手順](docs/releases/v8.8.2.md)
 
@@ -1346,6 +1348,10 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v8.8.3 (2026-12-24)
+
+- [Foreground continuity, camera direction and review / 枠を越える人物の連続性、撮影方向と査読](docs/releases/v8.8.3.md)
 
 ### v8.8.2 (2026-12-23)
 

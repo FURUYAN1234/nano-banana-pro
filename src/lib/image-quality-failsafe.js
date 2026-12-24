@@ -354,14 +354,25 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
     const receivingInsets = [...new Set(issues.filter(issue=>issue.type==='page_composition'
       && Number.isInteger(issue.receivingInset) && issue.receivingInset>=1 && issue.receivingInset<=panelCount)
       .map(issue=>`P${issue.receivingInset}`))];
+    // Only a pair bound to an authored foreground can relax the two facing edges.
+    // The model's free-form reason alone cannot authorize a change to the layout.
+    const foregroundPairs = [...new Set(issues.filter(({type,panel,receivingPanel,subject}) =>
+      compositionRepair && type==='page_composition' && panel!==receivingPanel
+      && [panel,receivingPanel].every(n=>Number.isInteger(n)&&n>=1&&n<=panelCount)
+      && subject===`foreground:P${panel}:P${receivingPanel}`)
+      .map(({panel,receivingPanel})=>`P${panel}→P${receivingPanel}`))];
+    const moveFacingEdges = foregroundPairs.length>0;
     const countStaging = panelCountRepair
       ? '余分な分割の枠線と白溝を取り除き、二つに割れた同じ場面の絵を承認済みの一つの枠へ配置する。分割で増えた身体は整理する。台本にある独立した場面・人物・台詞は保持する。'
       : '';
-    const pageReflow = boundaryRepair
+    const baseReflow = boundaryRepair
       ? 'PAGE REFLOW FIRST: 承認済みrectへ枠を置き、移動対象とadjacent panelsを再構図してから局所修正。誤った溝位置は保持しない。各時点/Camera/人数/全台詞/書体/画風を保ち、ページ全体の拡縮や人物・文字の切落としで合わせない。'
       : receivingInsets.length
         ? `INSET EDGE OVERRIDE ${receivingInsets.join('/')}: 先に修正元の画像で、指定部位を付け根から先端まで一つだけたどる。その身体の姿勢・関節・手足の本数を保つ。差し込みの既存の枠位置より、指定部位の輪郭を横切る位置を優先する。受け側の辺をそこへ移し、線と溝は既存の身体の背後で隠して輪郭の両側で再開する。必要な分だけ差し込み内の対象物をずらして読めるようにし、差し込みの内容・画角・読順と他のコマを保つ。`
         : '';
+    const pageReflow = moveFacingEdges && !boundaryRepair
+      ? [baseReflow,`FOREGROUND EDGE ${foregroundPairs.join('/')}: この二コマを再構図。先に受け側の場面を広げ、境界に白溝と二本の枠線を引く。次に人物と手持ちの道具を一緒に受け側へ大きく移し、人物の指定部位が線をまたぐ位置に置く。道具が先に当たるときは、手の接触を保ったまま道具の向きと身体のひねりを変え、指定部位を前に出す。身体の輪郭が横切る区間だけ線を隠し、その両端から同じ傾きの白溝をはっきり見せる。溝を消して二場面を合体させない。背景と人物の元の位置は変更可。元のレンズ、アングル、局所ブラー、演技、相手の顔と台詞、他コマを保つ。`].filter(Boolean).join('\n')
+      : baseReflow;
     // Edits must start with the requested change, not the original 20k+ "Create
     // a page" task. Keep the complete approved contract as a reference appendix.
     const breakoutStaging = compositionRepair && issues.some(issue => issue.type === 'page_composition' && /^breakout:P\d+$/.test(issue.subject))
@@ -410,14 +421,14 @@ export const buildImageQualityRepairPrompt = ({ originalPrompt = '', issues = []
       }
       if (issue.type === 'panel_layout') return [compact
         ? `Panel ${issue.panel} FRAME CONTENT OVERRIDE: recompose inside the ${boundaryRepair ? 'corrected' : 'unchanged'} panel rectangle. Do not preserve the reported defective crop. Preserve explicit intentional crops and breakouts. 指摘された頭/髪/手足/道具の欠けを直す。配置前に枠との明瞭な余白を予約し、必要な内部構図変更を許容。指定Camera/動作を弱めず、${boundaryRepair ? '修正後の枠へ収める' : 'ページ溝は動かさない'}。全人物/台詞/対象外コマを保持。`
-        : `Panel ${issue.panel} FRAME CONTENT OVERRIDE: when the reported defect is clipping or a severed contour, recompose inside the ${boundaryRepair ? 'corrected' : 'unchanged'} panel rectangle to restore the specifically required head, hair, limb or prop contour with visible clearance from the border. Do not preserve the reported defective crop. Reserve that clearance before placing the actors; shift the internal framing as needed without flattening the approved camera${boundaryRepair ? ' or shrinking the action into a static pose' : ', shrinking the action into a static pose, or moving page gutters'}. Preserve explicit intentional crops and breakouts, all required cast and dialogue, and ${boundaryRepair ? 'the content of adjacent panels in their corrected frames' : 'every unaffected panel'}.`];
+        : `Panel ${issue.panel} FRAME CONTENT OVERRIDE: when the reported defect is clipping or a severed contour, recompose inside the ${boundaryRepair ? 'corrected' : 'unchanged'} panel rectangle to restore the specifically required head, hair, limb or prop contour with visible clearance from the border. Do not preserve the reported defective crop. Reserve that clearance before placing the actors; shift the internal framing as needed without flattening the approved camera${boundaryRepair || moveFacingEdges ? ' or shrinking the action into a static pose' : ', shrinking the action into a static pose, or moving page gutters'}. Preserve explicit intentional crops and breakouts, all required cast and dialogue, and ${boundaryRepair ? 'the content of adjacent panels in their corrected frames' : 'every unaffected panel'}.`];
       return [];
     }).join('\n');
     const sourceLayout = effectiveMode === 'single-image'
       ? 'Edit the same single illustration. Do not introduce panels, a comic page, a collage, additional scenes, unrequested characters, or a new setting.'
       : panelCountRepair
         ? `Restore exactly ${panelCount} visible panels in the approved reading order. Merge only erroneous splits of the same approved scene. Preserve every distinct approved scene, inset, and dialogue line.`
-        : `Edit the same manga page. Preserve exactly ${panelCount} separate visible panels and ${boundaryRepair ? 'the approved panel topology, allowing the reported boundary corrections and adjacent reflow' : receivingInsets.length ? 'their reading order and frame topology; allow only the specified inset edge to move behind the existing connected figure' : compositionRepair ? 'the panel rectangles and reading order; the targeted whole-figure position, crossing silhouette and authored bleed margins may change' : 'the original page geometry'}. Do not merge, omit, duplicate, or reorder panels.`;
+        : `Edit the same manga page. Preserve exactly ${panelCount} separate visible panels and ${boundaryRepair ? 'the approved panel topology, allowing the reported boundary corrections and adjacent reflow' : moveFacingEdges ? 'their reading order and topology. Recompose the indicated pair: relocate the entire figure with its props AND the facing edges so an unmistakable section of the body overlaps the neighboring scene' : receivingInsets.length ? 'their reading order and frame topology; allow only the specified inset edge to move behind the existing connected figure' : compositionRepair ? 'the panel rectangles and reading order; the targeted whole-figure position, crossing silhouette and authored bleed margins may change' : 'the original page geometry'}. Do not merge, omit, duplicate, or reorder panels.`;
     const approvedCount = panelCountRepair ? `指定の${panelCount}コマに戻す。${countStaging}` : '';
     if(concise)return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1を修正。${effectiveMode==='single-image'?'一枚絵（コマ/別場面追加禁止）':approvedCount||`${panelCount}コマ（統合/欠落/重複/並替え禁止）`}。
 ${pageReflow}
@@ -429,8 +440,8 @@ ${letteringRules}
 ${anatomyRepair}
 ${bubbleOrderRepair}
 ${bubbleMoves}
-承認仕様を優先。指摘と必要な接触・遮蔽・影だけ修正。${boundaryRepair?'指定境界と隣接コマは再構図。':receivingInsets.length?'指定の身体を保ち、差し込みの受け側だけ移動可。':compositionRepair?'指定した一身体・連続輪郭・タチキリ余白と、枠をまたぐ輪郭を分断する元コマ内の遮蔽物の配置を必要な範囲で変更可。元の接触と道具の所属を保つ。':'元の構図/枠を保持。'}正しい全台詞・話者・尾、同一性・人数・衣装・演技・表情、Camera・画角・書体・画風・仕上げを保持。${isMonochromePrompt(originalPrompt)?'墨・網点を守り、指摘された色・灰色だけ除去。':'色を保持。'}描き直し、参照シート転載、余分な印字は禁止。欠員は指定人物のみ一人復元。手足・道具の所属、印字面と天地、修正外を照合。指定の非現実表現と前後関係を保持。${approvedReference}`;
-    if (compact) return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1は修正元。${effectiveMode==='single-image'?'同じ一枚絵、コマ/別場面を追加しない。':approvedCount||`同じ${panelCount}コマ、数/${boundaryRepair?'分割構造':'コマ配置'}/読順を保持。統合/欠落/重複/並替え禁止。`}
+承認仕様を優先。指摘と必要な接触・遮蔽・影だけ修正。${boundaryRepair?'指定境界と隣接コマは再構図。':moveFacingEdges?'対象の二コマは人物・道具・境界を再配置。人物と道具の接触を保つ。':receivingInsets.length?'指定の身体を保ち、差し込みの受け側だけ移動可。':compositionRepair?'指定した一身体・連続輪郭・タチキリ余白と、枠をまたぐ輪郭を分断する元コマ内の遮蔽物の配置を必要な範囲で変更可。元の接触と道具の所属を保つ。':'元の構図/枠を保持。'}正しい全台詞・話者・尾、同一性・人数・衣装・演技・表情、Camera・画角・書体・画風・仕上げを保持。${isMonochromePrompt(originalPrompt)?'墨・網点を守り、指摘された色・灰色だけ除去。':'色を保持。'}描き直し、参照シート転載、余分な印字は禁止。欠員は指定人物のみ一人復元。手足・道具の所属、印字面と天地、修正外を照合。指定の非現実表現と前後関係を保持。${approvedReference}`;
+    if (compact) return `IMAGE QUALITY CORRECTION ATTEMPT ${attempt}/${maxAttempts}: 添付1は修正元。${effectiveMode==='single-image'?'同じ一枚絵、コマ/別場面を追加しない。':approvedCount||`同じ${panelCount}コマ、数/${boundaryRepair||moveFacingEdges?'分割構造':'コマ配置'}/読順を保持。統合/欠落/重複/並替え禁止。`}
 ${pageReflow}
 ${breakoutStaging}
 ${structuralOverrides}${screenRepair}
@@ -440,7 +451,7 @@ ${letteringRules}
 ${anatomyRepair}
 ${bubbleOrderRepair}
 ${bubbleMoves}
-指定は誤った元画像より優先。${boundaryRepair?'修正後の枠へ絵を再構図し、必要な隣接コマの変更を許容。':'指摘箇所だけ最小限に直し、ページを描き直さず、'}参照シートの配置を転載しない。既に正しい全台詞/話者/尾/人物同一性/人数/衣装/動作/表情/Camera/画角/書体/画風/仕上げを保持。${isMonochromePrompt(originalPrompt)?'白黒・正しい墨と網点を維持し、指摘された色/灰色/全体の色被りだけを除去。':'正しい色を保持。'}${boundaryRepair?'新しい枠内で接触/遮蔽/影を再構成し、':'修正に必要な接触/遮蔽/局所影だけ整合させ、'}衣装修正で演技や構図を平坦化しない。欠員の指摘がある場合だけ指定人物を指定枠へ一人戻し、他の人物を追加しない。修正箇所と全ての台詞/話者/人数/手足・道具の所有/Camera/変更外の絵を検証。物と人体の遮蔽境界、印字の実面・天地を辿り、文字を画布へ直立させない。脚本のシュールな出来事と正しい隣接面を保持。話者ラベル/メタデータ/翻訳/注釈/余計な文字を描かない。${approvedReference}`;
+指定は誤った元画像より優先。${boundaryRepair?'修正後の枠へ絵を再構図し、必要な隣接コマの変更を許容。':moveFacingEdges?'指定した二コマは人物と境界を再配置。':'指摘箇所だけ最小限に直し、ページを描き直さず、'}参照シートの配置を転載しない。既に正しい全台詞/話者/尾/人物同一性/人数/衣装/動作/表情/Camera/画角/書体/画風/仕上げを保持。${isMonochromePrompt(originalPrompt)?'白黒・正しい墨と網点を維持し、指摘された色/灰色/全体の色被りだけを除去。':'正しい色を保持。'}${boundaryRepair?'新しい枠内で接触/遮蔽/影を再構成し、':'修正に必要な接触/遮蔽/局所影だけ整合させ、'}衣装修正で演技や構図を平坦化しない。欠員の指摘がある場合だけ指定人物を指定枠へ一人戻し、他の人物を追加しない。修正箇所と全ての台詞/話者/人数/手足・道具の所有/Camera/変更外の絵を検証。物と人体の遮蔽境界、印字の実面・天地を辿り、文字を画布へ直立させない。脚本のシュールな出来事と正しい隣接面を保持。話者ラベル/メタデータ/翻訳/注釈/余計な文字を描かない。${approvedReference}`;
     return `IMAGE QUALITY CORRECTION ATTEMPT (bounded candidate ${attempt}/${maxAttempts}):
   SOURCE IMAGE TO EDIT: the first attached image is the current retained candidate, not a character sheet.
   ${sourceLayout}
@@ -449,7 +460,7 @@ ${bubbleMoves}
 ${breakoutStaging}
   ${structuralOverrides}${screenRepair}
   CHANGE:
-  Correct only the concrete visible defects listed below, using the smallest coherent edit:
+  ${moveFacingEdges?'Restage the indicated pair to resolve the following defects. Preserve all unrelated panels.':'Correct only the concrete visible defects listed below, using the smallest coherent edit:'}
   ${concreteIssues || '- No concrete issue was supplied; do not introduce any change.'}
   ${letteringRules}
   ${anatomyRepair}
@@ -460,7 +471,7 @@ ${breakoutStaging}
   Approved requirements take priority over incorrect source pixels: preservation never locks the reported defect. The listed corrections override source preservation only for their identified targets; everything else remains protected.
   Keep the original as the visual baseline. ${boundaryRepair ? 'Recompose the affected and adjacent panels into the corrected frame scaffold; preserve their complete content and visual finish. Do not copy the reference-sheet layout.' : 'Never redraw the page from scratch or copy the reference-sheet layout.'}
   Keep correct acting, expressions, camera dynamism and visual finish; a costume correction must not flatten poses or staging.
-  ${boundaryRepair ? 'Reconstruct contacts, overlaps and shadows within the corrected panel rectangles; do not retain the source gutter positions.' : 'Allow only necessary local contact and shadow changes caused by fixing the listed defect; do not freeze the defective geometry itself.'}
+  ${boundaryRepair ? 'Reconstruct contacts, overlaps and shadows within the corrected panel rectangles; do not retain the source gutter positions.' : moveFacingEdges ? 'Rebuild the two backgrounds, contact and occlusion around the newly placed actor. Keep the gutter visible on both sides of the crossing.' : 'Allow only necessary local contact and shadow changes caused by fixing the listed defect; do not freeze the defective geometry itself.'}
   VERIFY:
   Check the corrected defect against the approved prompt and reference sheets. Check every dialogue line, its speaker, cast identity, hand and prop ownership, camera and unchanged regions for regressions.
   Trace repaired object/body occlusion boundaries and text alignment to the actual printed face. Keep source-supported surreal events; do not straighten text to the canvas or alter correct neighboring surfaces.

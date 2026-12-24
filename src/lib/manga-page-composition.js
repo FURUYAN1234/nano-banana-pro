@@ -604,17 +604,74 @@ function figureGutter(source, target, rects) {
     const start=Math.max(Math.min(p[axis],q[axis]),Math.min(r[axis],s[axis]));
     const end=Math.min(Math.max(p[axis],q[axis]),Math.max(r[axis],s[axis]));
     if (end-start<=.001) continue;
-    const from=p[normal], to=r[normal];
-    const gap=(to-from)*(side===1||side===2?1:-1);
-    if (gap<=1e-6 || gap>.06 || Math.abs(q[normal]-from)>1e-6 || Math.abs(s[normal]-to)>1e-6) continue;
-    const strip=[[start,from],[end,from],[end,to],[start,to]].map(point=>axis ? point.reverse() : point);
+    // Measure the actual facing edges, including the narrow end of a tapered gutter.
+    const at=(u,v,n)=>u[normal]+(v[normal]-u[normal])*(n-u[axis])/(v[axis]-u[axis]);
+    const gap=n=>(at(r,s,n)-at(p,q,n))*(side===1||side===2?1:-1);
+    const near=Math.min(gap(start),gap(end)), far=Math.max(gap(start),gap(end));
+    if (near< -1e-6 || far<=1e-6 || near>.06 || far>.12) continue;
+    const strip=[[start,at(p,q,start)],[end,at(p,q,end)],[end,at(r,s,end)],[start,at(r,s,start)]]
+      .map(point=>axis ? point.reverse() : point);
     if (rects.some(frame=>frame!==source && frame!==target && polygonsOverlap(strip,polygon(frame),1e-6))) continue;
     const x=target.x+target.w/2, y=target.y+target.h/2;
     const column=target.w>=.95?'全幅':x<.45?'左':x>.55?'右':'中央';
     const row=y<.35?'上段':y>.65?'下段':'中段';
-    return {exit:FRAME_SIDES[side], entry:FRAME_SIDES[opposite], location:row+column};
+    return {exit:FRAME_SIDES[side], entry:FRAME_SIDES[opposite], location:row+column,axis,start,end};
   }
   return null;
+}
+
+const sideName={left:'左辺',right:'右辺',top:'上辺',bottom:'下辺'};
+
+function figurePlacement(figure,camera='') {
+  // Placement describes the overlap, not a second camera crop.
+  // Keep the silhouette intact when the staging asks for a torso to reach an inset.
+  const placement=(figure.placement||'').replace(
+    /((?:胴体?|上半身|肩)[^。！？、]{0,15}の輪郭を)([上下左右]{1,2}へ)(?:大きく)?伸ばし(?=、)/gu,
+    '$1保ち、人物全体の位置を$2寄せ');
+  return /全身(?:ショット|寄り|像|を|の|。|$)|full[- ]body/i.test(camera)
+    ? placement.replace(/(?<![上下])半身(?=[。、「がをの])/gu,'全身のうち枠をまたぐ部分')
+    : placement;
+}
+
+// Repeat only the anatomical cue at the two cuts, never the whole staging paragraph.
+function figureCue(placement) {
+  const parts=/(?:[左右両]?(?:上半身|下半身|上胴|胴体|胴|肩|腰|前腕|腕|手(?!前)|頭|膝|脚|足|長靴|靴|肘|袖|髪))/gu;
+  const crossing=/越|重[なね]|張り出|(?:また|跨)[ぐぎいがげ]|はみ出/u;
+  const clause=placement?.split(/[。！？]/u).find(line=>crossing.test(line));
+  const prefix=clause?.split(crossing)[0];
+  const matches=[...(prefix?.matchAll(parts)||[])];
+  if(!matches.length)return '指定部位';
+  const last=matches.at(-1);
+  let start=last.index;
+  for(let i=matches.length-2;i>=0;i--){
+    const end=matches[i].index+matches[i][0].length;
+    if(!/^(?:から|と|・|、|曲げた|手前の|近い)+$/u.test(prefix.slice(end,start)))break;
+    start=matches[i].index;
+  }
+  return prefix.slice(start,last.index+last[0].length);
+}
+
+function figureLanding(crossing,target) {
+  const {axis,start,end,entry}=crossing;
+  const offset=((start+end)/2-(axis?target.y:target.x))/(axis?target.h:target.w);
+  const where=offset<.35?(axis?'上寄り':'左寄り'):offset>.65?(axis?'下寄り':'右寄り'):'中央付近';
+  return sideName[entry]+where;
+}
+
+// A torso occupies a band across the seam. A single point reads as a fingertip.
+function bodyOverlap(part, into, entry) {
+  if(!/上胴|胴体|(?:^|の|[・と、]|から)胴|肩から腰|頭[・と、]肩|肩[から・と、]+胴|torso/i.test(part))return '';
+  const span=entry==='left'||entry==='right'?'幅':'高さ';
+  return `P${into}の${sideName[entry]}から内側へ小コマの${span}の約1/4を目安に、${part}を大きくかぶせる。枠の延長線が身体の中を通り、両側に同じ衣装の面が見える構図。顔・台詞・動作を避けて深さを調整。`;
+}
+
+// An inset sits inside its parent. Its receiving edge cannot be inferred
+// from a shared gutter, or from the direction of the actor's gesture.
+function insetBodyOverlap(placement, into) {
+  const edge=placement.match(/([上下左右])(?:辺|端|枠)(?:の上)?(?:を|に|から)(?:また[ぐぎいがげ]|跨|越|超え|重ね|重な|はみ出)/u);
+  if(!edge)return '';
+  const side={上:'top',下:'bottom',左:'left',右:'right'}[edge[1]];
+  return bodyOverlap(figureCue(placement),into,side);
 }
 
 // 同じ一点でも、幅の異なるコマでは枠内の座標が異なる。両側に同じ通過点を渡す。
@@ -673,8 +730,12 @@ export function breakoutFrameDirections(composition, rects, panels) {
     const reflection=/水たまり|水溜[ま]?り|水面|映り込|鏡面|鏡の中|鏡に映|反射像|\b(?:puddles?|mirrors?|reflect(?:ion|ed|ing)s?)\b/i
       .test([sourceScene?.camera,sourceScene?.action,sourceScene?.text].join(' '))
       && !/映[るっり]|鏡像|反射|映像|\b(?:reflection|reflected|mirror image)\b/i.test(b.part);
+    const broad=!contact && bodyOverlap(b.part,b.into,receivingEdge);
+    const position=broad
+      ? '髪先だけで済ませず、肩や胴ごと境をまたぐ。'+broad
+      : '元の長さを保ち、先端は共有辺の先のP'+b.into+'内へ入れる。';
     const physicalEdge=reflection?'実物の輪郭が枠線を隠す位置に境界を通し、付け根から先端まで一つに描く。反射像は反射面の内側に留め、枠外に同じ部位を複製しない。':'';
-    directions[b.panel-1].outgoing=`P${b.panel}.${edge} ${local(source)} 付近に${b.part}の通過点。元の画角のまま身体を辺の近くに構え、元の長さを保ち、先端は共有辺の先のP${b.into}内へ入れる。${landing?landing+'付近まで一続き。':''}${anatomy}${physicalEdge}`;
+    directions[b.panel-1].outgoing=`P${b.panel}.${edge} ${local(source)} 付近に${b.part}の通過点。元の画角のまま身体を辺の近くに構え、${position}${landing?landing+'付近まで一続き。':''}${anatomy}${physicalEdge}`;
     const timing=moment==='same_action' && contact
       ? `この一動作は越えてくる部位が一度だけ演じる。${contact?`「${contact}」をその先端に置く。`:''}このコマのCameraは周囲の奥行き・見える対象に使う。`
       : moment==='separate_moment'
@@ -687,12 +748,32 @@ export function breakoutFrameDirections(composition, rects, panels) {
   for (const [index,figure] of (composition?.foregrounds||[]).entries()) {
     const {panel,character}=figure;
     for (const into of figure.over||[]) {
-      const crossing=figureGutter(rects[panel-1],rects[into-1],rects);
-      if (!crossing) continue;
-      const route=`F${index+1} ${character} P${panel}.${crossing.exit} → P${into}.${crossing.entry}`;
+      const from=rects[panel-1],target=rects[into-1];
+      const cue=figure.over.length===1?figureCue(figure.placement):'この辺の指定部位';
+      const name=`F${index+1} ${character}`;
       const sender=directions[panel-1];
-      sender.outgoing=[sender.outgoing,`${route}: 指定部位を両枠線と白い溝の手前に通し、${crossing.location}のP${into}内まで一続きに。`].filter(Boolean).join('\n');
-      directions[into-1].incoming.push(`${route}: ${crossing.location}。同じ輪郭の背後で枠線と溝を止める。小コマの人物はその脇へ。`);
+      const send=line=>{sender.outgoing=[sender.outgoing,line].filter(Boolean).join('\n');};
+      if (target?.insetOf===panel && figure.placement) {
+        const torso=/肩|胴|上半身/.test(cue);
+        const anchor=torso?'首・肩・胸から腰までひとつながりの服を描き、その服の途中を横切る位置へ小枠の一辺を寄せる。両腕は元の動作に使う二本だけ。':'';
+        send(`${name} → 差し込みP${into}: ${cue}の輪郭の下に差し込みを敷く。${anchor}`);
+        directions[into-1].incoming.push(`差し込みP${into}の手前はP${panel}の${name}。${cue}が枠を隠す。${torso?'手前の人物は既に完成している。ここで描くのは背後に見える場面だけ。肩や袖の描き足し、位置のずれた残像は不要。':''}`);
+        continue;
+      }
+      const seam=figure.placement && from && target && !from.insetOf && !target.insetOf && sharedFrameEdge(from,target);
+      if (seam) {
+        const entry=breakoutEdge(target,from);
+        const route=`${name} P${panel}.${seam.edge} → P${into}.${entry}`;
+        send(`${route}: ${cue}の幅の途中を共有辺が通るように置き、P${into}の絵の中まで大きく突き出す。輪郭の両端まで罫線を隠す。`);
+        directions[into-1].incoming.push(`${route}: ${cue}のために${sideName[entry]}の内側を広く空け、奥の人物・道具・台詞を脇に置く。手前の身体は元の画角のまま。`);
+        continue;
+      }
+      const crossing=figureGutter(from,target,rects);
+      if (!crossing) continue;
+      const route=`${name} P${panel}.${crossing.exit} → P${into}.${crossing.entry}`;
+      const landing=`${crossing.location}のP${into}内、${figureLanding(crossing,target)}`;
+      send(`${route}: ${landing}を目安に、${cue}を両枠線と白い溝の手前に通し、奥の絵に大きく重ねる。`);
+      directions[into-1].incoming.push(`${route}: ${landing}。同じ輪郭の背後で枠線と溝を止める。${cue}のために小コマの人物と台詞は反対側に寄せる。`);
     }
   }
   return directions;
@@ -706,6 +787,29 @@ export function pageContactGuide(plan,panels) {
   return strokes.length?{frames:rects.map(polygon),strokes}:null;
 }
 
+// Preserve the column beside a tall foreground. A late close-up can otherwise
+// expand to a full-width row and shorten the action before the crossing.
+function foregroundColumnNotes(c) {
+  const frames=c.frames||[];
+  return [...new Set((c.foregrounds||[]).flatMap(figure=>{
+    const main=frames[figure.panel-1];
+    if(!main||main.insetOf)return [];
+    return ['left','right'].flatMap(side=>{
+      const stack=frames.map((frame,i)=>({frame,id:i+1})).filter(({frame})=>
+        frame!==main&&!frame.insetOf&&frame.h<main.h&&frame.y>=main.y-.015&&
+        frame.y+frame.h<=main.y+main.h+.015&&figureGutter(main,frame,frames)?.exit===side
+      ).sort((a,b)=>a.frame.y-b.frame.y);
+      if(stack.length<2||!stack.some(({id})=>figure.over.includes(id)))return [];
+      if(stack.some(({frame},i)=>i&&stack[i-1].frame.y+stack[i-1].frame.h>frame.y+.001))return [];
+      const panels=stack.map(({id})=>'P'+id).join('、');
+      const left=side==='left';
+      const body=/肩|胴|上半身|腕|袖|手首/.test(figure.placement||'')
+        ?'指定した体の輪郭の途中に小コマの境界を通す。小道具がある場合は握りや接点を保ち、小道具だけが越えて身体が枠内に収まる構図を避ける。':'';
+      return ['P'+figure.panel+'は'+(left?'右':'左')+'の縦長一枚。その'+(left?'左':'右')+'に上から'+panels+'を縦に積む。小コマの横線は縦長の絵に延ばさず、最下段も同じ列幅。'+body+'\n'];
+    });
+  }))].join('');
+}
+
 export function pageCompositionRendering(plan,{compact=false}={}) {
   const c=plan.composition;
   if(!c)return '';
@@ -715,6 +819,7 @@ export function pageCompositionRendering(plan,{compact=false}={}) {
   // Each authored field is rendered in its own execution block below. Repeating
   // the entire JSON here wastes the image API budget and competes with the prose.
   return `AUTHORED PAGE COMPOSITION: layout=${c.layout}; hero scenes=${c.heroPanels.map(p=>`P${p}`).join(', ')||'none'}. Story emphasis: ${c.reason}${c.restraintReason?` Restraint: ${c.restraintReason}`:''}. ${pageLock}\n`
+    +foregroundColumnNotes(c)
     +(c.bleed.length?`FULL BLEED RULE: 指定辺の絵を実際の画布端まで連続させ、白余白と外枠線を除く。他の辺の余白は保持。内部の読順と区切りは明確にし、主役の輪郭に合わせ境界を調整。顔・必要な手/道具・台詞・題字は安全域で読めるようにし、背景や非重要の輪郭は端へ続けてよい。Footer credits may overlay artwork or remain hidden/clipped; 絵を縮める理由にしない。Title/footer zonesは文字の安全域で、コマ境界ではない。top/bottom artworkは文字の背後まで連続。No full-width blank band. ページ全体の拡大・裁切りは禁止。\n`: '')
     +c.bleed.map(b=>`FULL BLEED P${b.panel}: on ${b.edges.join(', ')} ONLY; apply the shared rule.\n`).join('')
     +(c.frames||[]).flatMap((f,i)=>[
@@ -748,12 +853,35 @@ export function pageCompositionForeground(plan,source) {
   if(!plan.composition)return '';
   const rects=pageCompositionRects(plan);
   const dominant=(plan.composition.foregrounds||[]).map((f,i)=>{
+    const placement=figurePlacement(f,source.panels[f.panel-1].camera);
+    // Inside a parent there is only the inset border, not two adjacent frames.
+    if(f.over.length===1 && rects[f.over[0]-1]?.insetOf===f.panel){
+      // Crop wording may itself say "枠をまたぐ". Extract anatomy from the script.
+      const into=f.over[0], overlap=insetBodyOverlap(f.placement||'',into);
+      if(overlap){
+        const camera=source.panels[f.panel-1].camera||'';
+        const roll=camera.match(/(?:\d+(?:\.\d+)?度\s*ダッチ|ダッチ(?:アングル)?\s*\d+(?:\.\d+)?度)/u);
+        const tilt=roll?'P'+f.panel+'の'+roll[0]+'は枠とは独立に、人物と背景の地面・垂直線を同じ角度で傾ける。':'';
+        return `PAGE DOMINANT FIGURE F${i+1}: ${f.character}, source=P${f.panel}, overlapping P${into}. ${overlap} ${placement} P${f.panel}の人物を最前面に一度だけ大きく置く。P${into}は奥の一部が人物に隠れた小窓。身体と小窓の間に背景の隙間を作らず、遮られた枠線だけを消す。元の画角・姿勢・SOURCE MEDIUM ${source.panels[f.panel-1].style||'reference style'}を保つ。${tilt}小窓の人物・道具・台詞は見える側に置く。`;
+      }
+    }
     const routes=f.over.flatMap(into=>{
-      const crossing=figureGutter(rects[f.panel-1],rects[into-1],rects);
+      const from=rects[f.panel-1],target=rects[into-1];
+      if(f.over.length===1 && !from.insetOf && !target.insetOf){
+        const seam=sharedFrameEdge(from,target);
+        const entry=seam && breakoutEdge(target,from);
+        const mass=entry && bodyOverlap(figureCue(f.placement),into,entry);
+        if(mass)return [`P${f.panel}.${seam.edge} → P${into}.${entry}。${mass}`];
+      }
+      const crossing=figureGutter(from,target,rects);
+      if (crossing && f.over.length===1) {
+        const mass=bodyOverlap(figureCue(f.placement),into,crossing.entry);
+        if(mass)return [`P${f.panel}.${crossing.exit} → P${into}.${crossing.entry}（紙面の${crossing.location}）。${mass}`];
+      }
       return crossing ? [`P${f.panel}.${crossing.exit} → P${into}.${crossing.entry}（紙面の${crossing.location}）`] : [];
     });
-    if (routes.length) return `PAGE DOMINANT FIGURE F${i+1}: ${f.character}, source=P${f.panel}, overlapping ${f.over.map(n=>`P${n}`).join(', ')}. ${routes.join('、')}。最初にページの手前に、枠で切らない大きな一人を置く。${f.placement} 指定部位が重なる位置に奥のコマを潜り込ませる。指定部位は両枠線と白溝を隠し、奥にあるコマの空いた絵の中にもはっきり続く。輪郭の外から枠線を再開。小コマはその背後に置く。元のCamera・姿勢・道具・SOURCE MEDIUM ${source.panels[f.panel-1].style||'reference style'}を保ち、別時点の人物や道具とは接触させない。小コマ自身の人物・動作・台詞は空いた側に残す。前景の台詞は元場面の一回だけ。`;
-    return `PAGE DOMINANT FIGURE F${i+1}: ${f.character}, source=P${f.panel}, overlapping ${f.over.map(n=>`P${n}`).join(', ')}. ${f.placement} 指定部位の輪郭は枠と溝を越え、奥にあるコマの空いた絵の中にもはっきり続く。全身や半身の見せ場を髪先や指先だけの越境に縮めず、元のCameraで人物全体の位置と遠近を決める。共有辺のすぐ内外で、同じ部位の輪郭と向きを一本ずつたどれるように描く。腰から膝・靴へ続くなら、その脚の輪郭を元コマ内から溝の先へつなげる。机・道具・衣装の遮蔽は、辺をまたぐ輪郭を隠さない配置にする。重なりは紙面上の前後関係として描き、奥の別場面の人や物との指差し・接触・受け渡しは作らない。ページの主役となる大きな一続きの身体を最初に配置し、周囲に小コマと台詞を収める。元場面のCamera・姿勢・道具とSOURCE MEDIUM ${source.panels[f.panel-1].style||'reference style'}を保持。身体と表情を大きく見せ、小コマと明確な大小差を作る。越える脚も元の同じ身体の左右二本に含め、受け側で別の脚・靴を描き足さない。局所ブラーは動く部位に沿う流れで示し、離れた位置に靴の形をもう一つ置かない。枠線と溝は身体の背後で止め、その先で再開。越境部分もP${f.panel}の身体で、受入場面の新たな人物ではない。脚本上の別時点の再登場は独立した場面として残す。小コマの動作・顔・必要な道具・吹き出しを読めるように保つ。前景の台詞は元場面の発話一回だけ。境界や重なり量は自然に調整してよく、大きく一続きの人物と読みやすい物語を優先する。`;
+    if (routes.length) return `PAGE DOMINANT FIGURE F${i+1}: ${f.character}, source=P${f.panel}, overlapping ${f.over.map(n=>`P${n}`).join(', ')}. ${routes.join('、').replace(/。$/u,'')}。最初にページの手前に、枠で切らない大きな一人を置く。${placement} 指定した身体の幅の一部を隣の絵に入れ、残りを元コマに置く。髪先・指先だけで半身や胴の越境を代用しない。指定部位は両枠線と白溝を隠し、奥にあるコマの空いた絵の中にもはっきり続く。輪郭の外から枠線を再開。小コマはその背後に置く。元のCamera・姿勢・道具・SOURCE MEDIUM ${source.panels[f.panel-1].style||'reference style'}を保ち、別時点の人物や道具とは接触させない。小コマ自身の人物・動作・台詞は空いた側に残す。前景の台詞は元場面の一回だけ。`;
+    return `PAGE DOMINANT FIGURE F${i+1}: ${f.character}, source=P${f.panel}, overlapping ${f.over.map(n=>`P${n}`).join(', ')}. ${placement} 指定部位の輪郭は枠と溝を越え、奥にあるコマの空いた絵の中にもはっきり続く。全身や半身の見せ場を髪先や指先だけの越境に縮めず、元のCameraで人物全体の位置と遠近を決める。共有辺のすぐ内外で、同じ部位の輪郭と向きを一本ずつたどれるように描く。腰から膝・靴へ続くなら、その脚の輪郭を元コマ内から溝の先へつなげる。机・道具・衣装の遮蔽は、辺をまたぐ輪郭を隠さない配置にする。重なりは紙面上の前後関係として描き、奥の別場面の人や物との指差し・接触・受け渡しは作らない。ページの主役となる大きな一続きの身体を最初に配置し、周囲に小コマと台詞を収める。元場面のCamera・姿勢・道具とSOURCE MEDIUM ${source.panels[f.panel-1].style||'reference style'}を保持。身体と表情を大きく見せ、小コマと明確な大小差を作る。越える脚も元の同じ身体の左右二本に含め、受け側で別の脚・靴を描き足さない。局所ブラーは動く部位に沿う流れで示し、離れた位置に靴の形をもう一つ置かない。枠線と溝は身体の背後で止め、その先で再開。越境部分もP${f.panel}の身体で、受入場面の新たな人物ではない。脚本上の別時点の再登場は独立した場面として残す。小コマの動作・顔・必要な道具・吹き出しを読めるように保つ。前景の台詞は元場面の発話一回だけ。境界や重なり量は自然に調整してよく、大きく一続きの人物と読みやすい物語を優先する。`;
   });
   const layerOrder=dominant.length>1?'FOREGROUND LAYER ORDER: F1 is nearest, then F2 and later figures. Keep each figure one connected body owned by its own scene and Camera. If layers overlap, retain distinct silhouettes, contacts and dialogue; do not imply a new encounter between different moments.':'';
   const insetStaging=(plan.composition.foregrounds||[]).flatMap(f=>f.over
@@ -925,7 +1053,7 @@ function pageCompositionBorderReview(plan) {
 }
 
 function pageCompositionReviewContract(plan) {
-  return `${pageCompositionRendering(plan)}\nThese authored effects are REQUIRED; optional-effect waivers do not apply. Return compositionChecks with one {id,status:pass|fail|uncertain,observed:concrete Japanese visual evidence,materialImpact:material|minor_variation|none|uncertain,impactReason:concrete visible effect on readability/story or creative hierarchy} for EACH of ${JSON.stringify(requiredCompositionChecks(plan))}. Observe actual artwork, not this metadata. Judge the whole page before local details: readable story, strong large/small contrast, one coherent dominant body. Foreground checks need a visibly dominant connected figure spanning the intended group of small frames; a small character contained in one box fails. When the plan calls for a broad overlap, look for a substantial connected body contour inside the receiving artwork beyond the gutter, such as a planted knee and shoe, rather than a tip barely covering the border. Trace the same visible outer contour immediately on both sides of each planned crossing. A receiving fragment that starts under a table, at a separate position, or below an uninterrupted strip of gutter without a visible matching source contour does not establish continuity. Identify the two endpoints and the visible gap. Allow natural occlusion away from the crossing. Count each solid limb once across the source and receiving panels as one body. A separate additional foot or leg attached to the same source body is a material anatomy defect. Distinguish directional blur with no second solid limb from a duplicate limb. Compare the requested visual hierarchy to the actual composition. Natural shifts in silhouette or overlap amount are allowed. Never demand exact coordinates or overlap percentages. Hero checks need the character/action's visible size and contrast with smaller neighboring frames, not merely a large empty background. Breakout checks need a visible connected silhouette crossing the assigned internal edge: describe which of the authored parts actually cross and which remain inside. A hair tip or one raised hand does not satisfy an authored whole head/shoulder crossing; assess the requested extent, never infer hidden connections. The crossing keeps its source panel's medium and body owner. A silhouette alone is sufficient. Do not require an object or pointing gesture in the receiving frame. Check for a visibly overlong limb or a reversed wrist against the source pose and perspective; allow coherent foreshortening and natural occlusion. For required breakouts and page foregrounds, locate any frame line or gutter visibly drawn over the crossing anatomy or clothing. Pass only if the covered line and gutter disappear behind the body and resume outside its contour. Describe the actual intersection and its impact; distinguish the panel edge from seams, hatching and ordinary crops. Slant checks need a visible diagonal FRAME edge distinct from an in-panel perspective line. Inset checks need an independently visible bordered small story beat inside the parent, read directly after it, with separate intact story and lettering; report the observed parent number. Treat natural shifts in angle, size and placement as minor when both scenes and their order read cleanly. Bleed checks need artwork reaching that actual canvas edge without white margin/outer frame, including through any title/footer zone on the specified edge. Authorized bleed is NOT an accidental page crop; missing faces, essential props, dialogue or a required title still fail their own checks; footer visibility follows the allowed overlap/occlusion policy. Report effect compliance separately from material impact. A missing required effect is repairable when concrete visual evidence warrants materialImpact=material. When the named part visibly stays inside its sender and the assigned shared edge is uninterrupted, a completely missing authored breakout is a material staging omission even if the two individual scenes still read. For an authored named body part crossing into its own inset, complete separation of the body and a continuously visible receiving border is a material omission of that action staging, even if both scenes remain legible. Record the visible gap and uninterrupted edge in the source and inset breakout observations. If a coherent version of the requested crossing is visible along a slightly different edge or amount, preserve it. Harmless margin/bleed differences, a natural change of crossing body part or edge, and coherent overlap shifts remain minor_variation while their compliance status stays honest; do not fabricate harm from metadata or demand another paid edit. Optional unrequested effects may be absent without failure. Do not infer compliance from a layout ID.`;
+  return `${pageCompositionRendering(plan)}\nThese authored effects are REQUIRED; optional-effect waivers do not apply. Return compositionChecks with one {id,status:pass|fail|uncertain,observed:concrete Japanese visual evidence,materialImpact:material|minor_variation|none|uncertain,impactReason:concrete visible effect on readability/story or creative hierarchy} for EACH of ${JSON.stringify(requiredCompositionChecks(plan))}. Observe actual artwork, not this metadata. Judge the whole page before local details: readable story, strong large/small contrast, one coherent dominant body. For each target identify the named body part inside that specific scene. A hand at another border or hair alone cannot establish a requested torso crossing. Accept natural variations that preserve the intended impact. Foreground checks need a visibly dominant connected figure spanning the intended group of small frames; a small character contained in one box fails. When the plan calls for a broad overlap, look for a substantial connected body contour inside the receiving artwork beyond the gutter, such as a planted knee and shoe, rather than a tip barely covering the border. Trace the same visible outer contour immediately on both sides of each planned crossing. A receiving fragment that starts under a table, at a separate position, or below an uninterrupted strip of gutter without a visible matching source contour does not establish continuity. Identify the two endpoints and the visible gap. Allow natural occlusion away from the crossing. Count each solid limb once across the source and receiving panels as one body. A separate additional foot or leg attached to the same source body is a material anatomy defect. Distinguish directional blur with no second solid limb from a duplicate limb. Compare the requested visual hierarchy to the actual composition. Natural shifts in silhouette or overlap amount are allowed. Never demand exact coordinates or overlap percentages. Hero checks need the character/action's visible size and contrast with smaller neighboring frames, not merely a large empty background. Breakout checks need a visible connected silhouette crossing the assigned internal edge: describe which of the authored parts actually cross and which remain inside. A hair tip or one raised hand does not satisfy an authored whole head/shoulder crossing; assess the requested extent, never infer hidden connections. The crossing keeps its source panel's medium and body owner. A silhouette alone is sufficient. Do not require an object or pointing gesture in the receiving frame. Check for a visibly overlong limb or a reversed wrist against the source pose and perspective; allow coherent foreshortening and natural occlusion. For required breakouts and page foregrounds, locate any frame line or gutter visibly drawn over the crossing anatomy or clothing. Pass only if the covered line and gutter disappear behind the body and resume outside its contour. Describe the actual intersection and its impact; distinguish the panel edge from seams, hatching and ordinary crops. Slant checks need a visible diagonal FRAME edge distinct from an in-panel perspective line. Inset checks need an independently visible bordered small story beat inside the parent, read directly after it, with separate intact story and lettering; report the observed parent number. Treat natural shifts in angle, size and placement as minor when both scenes and their order read cleanly. Bleed checks need artwork reaching that actual canvas edge without white margin/outer frame, including through any title/footer zone on the specified edge. Authorized bleed is NOT an accidental page crop; missing faces, essential props, dialogue or a required title still fail their own checks; footer visibility follows the allowed overlap/occlusion policy. Report effect compliance separately from material impact. A missing required effect is repairable when concrete visual evidence warrants materialImpact=material. When the named part visibly stays inside its sender and the assigned shared edge is uninterrupted, a completely missing authored breakout is a material staging omission even if the two individual scenes still read. For an authored named body part crossing into its own inset, complete separation of the body and a continuously visible receiving border is a material omission of that action staging, even if both scenes remain legible. Record the visible gap and uninterrupted edge in the source and inset breakout observations. If a coherent version of the requested crossing is visible along a slightly different edge or amount, preserve it. Harmless margin/bleed differences, a natural change of crossing body part or edge, and coherent overlap shifts remain minor_variation while their compliance status stays honest; do not fabricate harm from metadata or demand another paid edit. Optional unrequested effects may be absent without failure. Do not infer compliance from a layout ID.`;
 }
 
 
@@ -979,7 +1107,9 @@ export function experimentalLayout(count, layout=[4,8].includes(count)?'two_colu
 const BASE_SCENARIO_PAGE_COMPOSITION = `【ページ全体から設計する4〜8コマ】台詞を書く前に、一ページで最も大きく見せたい人物の表情・登場・動作と、小コマで伝える準備・発見・反応・オチを決める。通常入力でもページを支配する一人の大きな姿と小さな場面の明確な対比を設計する。人物が小さい均等な枠を並べ、最後に髪先だけを出す設計にしない。穏やかな笑顔や読書、食事の表情も大きな見せ場になる。大胆さを無関係な戦闘・事故・大げさな感情に置き換えない。元の物語、同一性、Camera、画風、台詞、読順を保持する。
 単一ページの自由配置では、利用者が明示した枠を除き、格子状を禁止。幅だけ異なる水平段や全幅コマを挟む構成も格子状なので、斜め枠、段をまたぐ大コマ、差し込み、開放辺から台本に自然な形を選び、座標やcornersで表す。
 【主役と小コマを同時に配置】見せ場の動作・表情と、その前後を読む流れに合わせて人物の大きな全身や半身を置く。横へ伸びる動作や複数人の関係は幅のある大コマ、上下の動作や立ち姿は縦長、溜めからの解放は中段や下段の大きな領域など、物語から形と位置を選ぶ。大コマの位置も小コマの並びも毎回同じ型へ固定しない。横長の見せ場でも小コマとの明確な面積差を取り、身体や表情を大胆に大きく描く。一人の大きな身体を複数の小コマや溝の手前へ重ねてよい。重なる相手は一コマに限定しない。小コマの重要な人物・道具・台詞を隠さず、大きな人物の身体を各小コマへ別々に描き足さない。見せ場の後に小コマでオチを回収してよい。見せ場を枠へ縮めて押し込まず、周囲の枠と台詞の空間を先に設計する。踏み込み・跳躍・ひねりが山場なら、重心の移動が見える全身か大きな半身を先に置く。身体全体の勢いを見せる枠越えには、胴・肩・腰・脚など動作を運ぶ輪郭を使い、手先だけの越境で代用しない。外周へ接する主役や背景にはタチキリを合わせ、絵を実際の画布端まで続ける。下部ウォーターマークは絵の上・一部隠れ・切れを許容し、人物を縮める理由にしない。タイトルと物語の文字は読める位置に保つ。
-【大胆な前景の置き方】踏み込み・乗り出し・飛び込みが山場なら、まず大ゴマの人物を紙面上で大きく置く。元のCameraで奥の頭や肩から手前の胴・膝・靴まで一つの姿として描き、姿勢に沿う辺から大きく出す。例えば頭と肩が上辺、手前へ踏み出す膝から靴が下辺を越え、隣の場面の空いた背景にまで重なる。左右の動きなら横へ使い、部位や辺の組合せは毎回選ぶ。髪先や指先を少し出すだけでは、全身の動きの見せ場を代用できない。複数のコマに重ねる場合はforegroundsのoverに対象をすべて入れ、placementに部位・越える辺・空ける背景を記す。重なる場面の顔・台詞・必要な道具は輪郭の外に置き、元コマの人物と道具の接触はその場面で完結させる。共有辺の内外で同じ輪郭が見える場所を先に確保する。例えば前脚なら腰から膝・靴へ向かう輪郭が元コマ内から途切れず枠をまたぐ。机や作業物がその経路を隠す場合は、元コマ内で接触を保てる範囲で台との画面上の位置を分けるか、元の演技と画角に合う別の部位・辺を選び、placementにその経路を書く。
+【前景人物の照合】foregrounds.characterと同じ正式名を元コマの状況欄でも動作の主語として明記。人物設定にない略称を地の文に使わない。台詞は原文を保つ。胴や肩の輪郭は伸ばさず、自然な姿の人物の背後に小コマの辺を通す。
+【身体と枠線の交点】肩・胴を大きく出すなら、受ける小コマをその肩・胴が写る高さに置く。足元にしか接しない小コマなら踏み出す膝や足を選ぶ。点で示すbreakouts.atは両枠が接する区間の始点を0、終点を1とし、本文の通過位置に合わせる。別角度で同じ人の次の演技を見せるオチがある場合、越境先は本人がいない反応コマにする。受け手の状況とCameraにはその場面だけを書き、越える身体の演技は元のコマだけに書く。
+【大胆な前景の置き方】placementと元コマのCameraは同じ撮影範囲にする。受け側のCameraで前景人物を別角度に撮り直したり、同じ身体に次の瞬間の動作やオチを演じさせない。次の場面で本人をもう一度描く必要があるときは、その場面とは別のコマへ越境する。越える部位と受け側の辺を一組ずつ決め、そこを背景にし、受け側の人物・台詞・道具は反対側に置く。踏み込み・乗り出し・飛び込みが山場なら、まず大ゴマの人物を紙面上で大きく置く。元のCameraで奥の頭や肩から手前の胴・膝・靴まで一つの姿として描き、姿勢に沿う辺から大きく出す。例えば頭と肩が上辺、手前へ踏み出す膝から靴が下辺を越え、隣の場面の空いた背景にまで重なる。左右の動きなら横へ使い、部位や辺の組合せは毎回選ぶ。髪先や指先を少し出すだけでは、全身の動きの見せ場を代用できない。複数のコマに重ねる場合はforegroundsのoverに対象をすべて入れ、placementに部位・越える辺・空ける背景を記す。重なる場面の顔・台詞・必要な道具は輪郭の外に置き、元コマの人物と道具の接触はその場面で完結させる。共有辺の内外で同じ輪郭が見える場所を先に確保する。例えば前脚なら腰から膝・靴へ向かう輪郭が元コマ内から途切れず枠をまたぐ。机や作業物がその経路を隠す場合は、元コマ内で接触を保てる範囲で台との画面上の位置を分けるか、元の演技と画角に合う別の部位・辺を選び、placementにその経路を書く。
 【形式】Scenario:直後、最初のコマ見出しより前に PageComposition: の1行JSONを置く。特定の配置を基本形にしない。必須キーは layout（通常は"free"）、frames（各コマの{x,y,w,h}の配列）、reason（今回の山場と読順を支える理由）、heroPanels（大きく見せるコマ番号の配列）、foregrounds、breakouts、bleed。foregroundsの要素は{panel,character,over,placement}、breakoutsの要素は{panel,part,into}、bleedの要素は{panel,edges}。番号・座標は数値で記す。heroPanelsには山場のコマ番号を必ず入れ、foregroundsかbreakoutsの少なくとも一方を具体的な要素で満たす。状況・reasonに「はみ出す」と書くだけで両配列を[]にしてはいけない。使用しない側と不要なbleedだけを[]にする（原文の明示制約によるrestraintReasonがある場合を除く）。配置・コマ比率・見せ場番号・重なる先は今回の物語から設計する。
 framesは漫画領域内の0〜1座標（x左、y上、w幅、h高さ）をコマ数だけ右→左、上→下の読順で指定する。主コマ同士の絵の領域は重ねない。斜め枠には任意のcorners:[[x,y],[x,y],[x,y],[x,y]]を足し、外接矩形の内側を0〜1として左上→右上→右下→左下の凸四角形を指定する。大ゴマの内側に独立した小コマを重ねる場合は、小コマのinsetOfに親コマの番号を指定し、親の枠内に四辺を収め、読順では親の直後に置く。複数の差し込みは右→左、上→下で並べる。差し込みの中へさらに差し込まない。差し込みの位置と縦横比は親コマの空きと小コマに映る形から選ぶ。左右・上中下を比較し、縦長・横長・正方形に近い枠を使い分ける。読順だけを理由に右側や右下の横長へ寄せない。親コマの顔、決めの動作、枠を越える身体、台詞を覆わず、明示された配置は保つ。人物の重なりはforegroundsで表す。縦長の大コマに小コマを沿わせる場合も、上下の広い大コマに小コマの段を組み合わせる場合も、場面の先後が自然に読める配置にする。細い溝・軽い斜辺・境界の自然な調整は描画時に許容し、数値一致は目的にしない。foregroundsの各要素は一人の連続した姿を表す。panelはその人物が演技する元コマ、characterは人物設定の正式名、overは重なる別コマ番号、placementは全身または大きな半身と受入余白を具体的に書く。元コマ内にも同じ身体を重ねて描く別の立ち絵ではない。元コマのCamera・描法・姿勢を一続きに保つ。受入コマのCamera・状況には、その場面自身の人物・行動だけを書く。送り元の身体がどう重なるかはplacementに一度だけ書く。前景の重なりを理由に同じ人物を新たな登場人物として列挙しない。別時点としてその人物が再登場する小コマは、その独立した動作を明記してよい。重なりの順は手前が元コマから続く身体、奥が受け側の枠線と絵。差し込みを受け側にする場合も、身体は枠線を手前から遮って差し込みの内側へ自然に続き、枠線は輪郭の外で再開する。前景に重なる情報は小コマ内の空きへ置く。
 【別の構図】ページ大の前景より一つの動作の枠越えが物語に適する場合はforegroundsを[]にして、breakouts:[{"panel":番号,"part":"人物名と頭・肩・腕など","into":辺を共有する隣接コマ番号}]を用いる。framesは溝を除いた設計座標なので、隣接する辺は同じ座標にする（矩形では上コマのy+h=下コマのy、または左コマのx+w=右コマのx。斜め枠では共有する直線の区間をページ座標で一致させる）。実際の白い溝は描画時に加える。角だけで接するコマや離れたコマへbreakoutsを指定しない。複数の小コマに一続きの人物を重ねる演出はforegroundsのover配列で表す。胸→首→頭、肩→腕→手、腰→膝→足の接続を元の画角で決め、元の身体を共有辺の近くに配置する。受け渡しは同時の接触か次の時点の所持かを区別し、別の時点まで手足を伸ばさない。見せゴマでは、動きや表情が強く伝わる手・足・頭や一続きの姿が枠外にも読めるよう、どの部位を出すかと受け側の余白を決める。身体の向きと遠近は元コマのCameraに合わせる。直立した全身の肩を下辺から出すなど、身体と共有辺が逆の配置は不可。受入側に同じ人物の肩越しや別ポーズを足して越境に見せかけない。頭・肩の指定を髪先や手だけで代用しない。ただし絵として自然な接続・強い見せ場・読みやすさが成立すれば位置や越境量の微差は許容する。

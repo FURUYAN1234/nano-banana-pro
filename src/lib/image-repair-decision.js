@@ -29,6 +29,11 @@ export function planImageRepairDecision({ scenario, castList, panelCount, issues
   const repeats = names.filter(name => script.filter(panel => panel.text.includes(name)).length > 1);
   const panels = script.length ? script : [{num:panelCount===1?1:0,text:scenario}];
   const targets = [];
+  // Inset frames and panels separated by a white gutter have no shared edge.
+  // Check visual continuity independently of isolated-object removal checks.
+  let composition;
+  try { composition=readPageComposition(scenario,panelCount); }
+  catch { /* A legacy script without valid geometry still gets its ordinary review. */ }
   for (const {num, text} of panels) {
     if (num < 0 || num > panelCount) continue;
     const observations = panelEvidence.find(entry => entry.panel === num);
@@ -40,6 +45,15 @@ export function planImageRepairDecision({ scenario, castList, panelCount, issues
     if (factualObject.test(scene) || references.some(ref => ref.role === 'prop' && ref.label && text.includes(ref.label))) grounds.push('real-world geometry');
     if (reappearance.test(scene) || repeats.some(name => text.includes(name))) grounds.push('reappearance');
     if (grounds.length) targets.push({panel:num, kind:'independent', subject:grounds.join(', ')});
+    // Keep each edge separate. A prop or costume finding in this same panel
+    // must never authorize a layout change. Only the script supplies frame IDs.
+    for (const f of composition?.foregrounds??[]) {
+      if (f.panel!==num) continue;
+      for (const receiver of f.over) targets.push({
+        panel:num, kind:'independent', subject:`foreground continuity: ${f.character} P${num} → P${receiver}`,
+        crossing:{receiver,character:f.character,inset:composition.frames[receiver-1]?.insetOf===num},
+      });
+    }
   }
   for (const item of concerns) {
     if (!Number.isInteger(item.panel) || item.panel < 0 || item.panel > panelCount || !clean(item.reason)) continue;
@@ -249,6 +263,9 @@ export async function requestImageRepairDecision({ candidate, scenario, castList
       'Trace each visible shoulder to elbow and hand, and each animal torso to leg and hoof separately. Keep ordinary riding, occlusion, perspective and intentional gutter crossings. Check hand/prop ownership. For a real item compare the actual model/era, levels, window rows and doors using the approved references. Recheck small appearances and adjacent panels. Transcribe missing or swapped speech from visible speech and tails. Never use expected details as pixel evidence.',
       `Return exactly ${targets.length} decisions: one per supplied target ID, including separate targets for the same panel. Copy each integer id exactly. Independently describe the observed parts or lettering in evidence, and state what material story, identity, anatomy or required factual detail would change in reason. Keep harmless variation. Use unverified when pixels or reference evidence are insufficient. Never guess missing limbs or object details. A distinct independently found defect uses its matched audit target once.`,
       'Return one JSON object with a decisions array. Each item has id, decision (repair, keep or unverified), subject, evidence and reason. Provide evidence for repair and keep, and a reason for every decision. Add type for a newly identified repair: anatomy, cast_count, object_geometry, prop_ownership, wardrobe_continuity, story_integrity, bubble_text, bubble_speaker or bubble_order. Prior findings already have a type.',
+      ...(audit.some(t=>t.kind==='independent'&&t.subject.includes('foreground continuity:'))?[
+        'For foreground continuity, trace the same figure across its assigned inset or gutter on the intact page. Describe which border segments disappear behind which body part. A fully uninterrupted border with the entire figure confined to its source, or a disconnected copy of clothing in the receiver, defeats the required action staging even when the dialogue still reads. If clearly visible, request one story_integrity repair to place the receiving edge behind the existing figure. Retain the source camera, foreshortening, local motion blur, action and legible receiver. Never add a limb. Preserve a continuous crossing even when its exact part, depth or position varies. If uncertain use unverified.',
+      ]:[]),
       ...(crossings.length?[
         `Authored incoming gutter crossings (locations to inspect, never pixel evidence): ${JSON.stringify(crossings)}. A part in a receiving panel can be the same body or prop from its source panel, even in a separate story moment. Before removing any apparently stray object on a receiving edge, trace the visible contour from the source panel across the actual gutter in the intact page, also using corresponding crops if attached. A disconnected appearance in a receiver crop alone is insufficient.`,
         'For a proposed isolated-object removal, give ordinary visual evidence first. At the end of that same evidence string append a newline followed by OBJECT_REMOVAL: and one valid JSON object: {action:"remove_isolated_object",location:[the edge name(s) in the receiving panel, or "interior" or "unknown"],crossings:[{sourcePanel,edge,verdict:"separate"|"connected"|"uncertain",sourceEvidence,receivingEvidence}]}. JSON-escape this suffix as part of the evidence string. For every applicable incoming edge give two distinct observations of the visible contours on both sides of the gutter. Use unverified if the seam or either contour cannot be traced. Use separate only when the candidate object has its own visible boundary or gap independent of the neighboring silhouette. A visibly connected authorized crossing does not need removal.',
@@ -269,7 +286,25 @@ export async function requestImageRepairDecision({ candidate, scenario, castList
     outputTokens=response?.usage?.completion_tokens ?? response?.usage?.output_tokens;
     const decisions=readRepairDecisions(response,targets,crossings);
     const repairs = decisions.filter(item => item.decision === 'repair').map(item => {
-      const original = targets[item.id-1].issue;
+      const {issue:original,crossing} = targets[item.id-1];
+      if (crossing && item.type==='story_integrity') {
+        const {receiver,character,inset}=crossing;
+        return {type:'page_composition',panel:item.panel,subject:`foreground:P${item.panel}:P${receiver}`,
+          ...(inset?{receivingInset:receiver}:{receivingPanel:receiver}),
+          reason:`${item.reason}（画像の根拠: ${item.evidence}）`,
+          correction:`P${item.panel}の${character}を一度だけ描いたままP${receiver}の手前に重ねる。${inset?'差し込みの近い辺を、元の身体との間の空白を超え、身体の輪郭より内側まで移動する。':'元の身体と接触を保ち、指定された二つの枠の向かい合う辺と溝を、その身体の輪郭の後ろまで寄せる。'}受け側に分離した複製があればその断片だけを背景に戻す。元の身体が枠と白溝を完全に隠し、両端でのみ線が再開する。動作、強い遠近、傾き、局所ブラーと受け側の演技を保つ。`};
+      }
+      // The reviewer may select the original foreground finding instead of
+      // the duplicate independent check. Bind both to the same script edge.
+      if (original?.type==='page_composition' && item.type==='page_composition'
+        && original.subject===`foreground:P${item.panel}`) {
+        const edges=targets.filter(t=>t.crossing && t.panel===item.panel);
+        if (edges.length===1 && !edges[0].crossing.inset) {
+          const {receiver}=edges[0].crossing;
+          return {...original,receivingPanel:receiver,subject:`foreground:P${item.panel}:P${receiver}`,
+            reason:`${item.reason}（画像の根拠: ${item.evidence}）`};
+        }
+      }
       return {...original,type:item.type,panel:item.panel||null,subject:item.subject,
         reason:`${item.reason}（画像の根拠: ${item.evidence}）`};
     });

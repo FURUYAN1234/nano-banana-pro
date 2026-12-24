@@ -6,6 +6,27 @@ import {extractCastLimitRule} from '../src/lib/panel-utils.js';
 const names=rule=>[...(rule.match(/CAST COUNT:[^\n]*/)?.[0]||'').matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]).sort();
 const cast='## ユウ\n## ナオ\n## ケイ';
 
+test('filming or looking toward the incoming action does not require a second actor',()=>{
+  const text='状況: ナオがユウのキャッチを撮り続ける。目はユウへ向き、胴もユウの飛び込む方向へ傾く。コマ右側の空きにユウの胴と肩がコマ3から連続して重なり、ナオの顔は隠さない。';
+  const count=value=>names(extractCastLimitRule(value,cast,{compact:true,overlayCast:['ユウ']}));
+  assert.deepEqual(count(text),['ナオ']);
+  assert.deepEqual(count('状況: ナオは目をユウへ向け、口を開く。'),['ナオ']);
+  assert.deepEqual(count(text+'別時点のユウは隣に立つ。'),['ナオ','ユウ']);
+  assert.deepEqual(count('状況: ナオがユウの顔を撮る。ユウは椅子に座る。'),['ナオ','ユウ']);
+});
+
+test('an incoming contour after the border phrase belongs to its source, including a short name',()=>{
+  const people='## 野上修平（修平）\n## ナオ';
+  const options={compact:true,overlayCast:['野上修平']};
+  const count=(text,opts=options)=>names(extractCastLimitRule('状況: ナオが驚く。'+text+'\nセリフなし',people,opts));
+  const text='画面左側の背景と枠線には、前の大コマから続く修平の肩と胴が重なり、ナオの顔は見通せる。';
+  assert.deepEqual(count(text),['ナオ']);
+  assert.deepEqual(count('小コマの左端に、野上修平の肩が重なる。'),['ナオ']);
+  assert.deepEqual(count(text+'別の時点の修平がこちらを向く。'),['ナオ','野上修平']);
+  assert.deepEqual(count('前のコマから続く修平の肩の痛みをナオが診る。'),['ナオ','野上修平']);
+  assert.deepEqual(count(text,{compact:true}),['ナオ','野上修平']);
+});
+
 test('a silent inset shows the object and one continuous incoming silhouette',()=>{
   const panel='[Camera: 机の真上から札に寄る。人物の映り込みなし。]\n'
     +'状況: ナオの札は机上に置かれたまま。札は誰も触らない。ユウの肩と黒髪だけが差し込みの左端に重なる。\nセリフなし';
@@ -78,4 +99,29 @@ test('longer registered names are not masked or counted as a shorter foreign own
     assert.deepEqual(names(extractCastLimitRule('状況: '+foreign+longer+'は椅子で手を振る。\nナオ「開いた」',castList,options)),['ナオ',longer].sort());
     assert.deepEqual(names(extractCastLimitRule('状況: '+foreign+longer+'は椅子で手を振る。\nユウ「帰ろう」\nナオ「開いた」',castList,options)),['ナオ','ユウ',longer].sort(),'actual local speech still establishes the short-name actor');
   }
+});
+
+test('a named reaction panel is a destination, not a second physical actor in the action shot',()=>{
+  const count=text=>names(extractCastLimitRule('状況: ユウが跳ぶ。'+text,cast,{compact:true,scriptedNames:['ユウ']}));
+  const crossing='胴と肩の輪郭が左辺を越え、ナオの反応コマの空きへ続く。';
+  assert.deepEqual(count(crossing),['ユウ']);
+  assert.deepEqual(count('前腕がナオのリアクションコマ右側の余白へ飛び出す。'),['ユウ']);
+  assert.deepEqual(count('手がナオの反応コマへはみ出す。'),['ユウ']);
+  assert.deepEqual(count('ナオは奥で撮影する。'+crossing),['ナオ','ユウ']);
+  assert.deepEqual(count(crossing+'\nナオ「待って」'),['ナオ','ユウ']);
+  assert.deepEqual(count('ナオの反応コマでナオが顔を上げる。'),['ナオ','ユウ']);
+  assert.deepEqual(count('ナオの反応を見てユウが笑う。'),['ナオ','ユウ']);
+});
+
+test('a face described inside a photo is not a second physical body in the reaction shot',()=>{
+  const rule=scene=>extractCastLimitRule('状況: ナオがスマホで写真を確認する。'+scene,cast,{compact:true,scriptedNames:['ユウ']});
+  const photo='写真の中では、大きな飾りの間にユウの顔がすっぽり入り、両腕まで写っている。写真の顔はユウ本人の笑顔だ。';
+  assert.deepEqual(names(rule(photo)),['ナオ']);
+  assert.match(rule(photo),/SCRIPTED DEPICTED FIGURES: \[ユウ\]/);
+  assert.deepEqual(names(rule('写真の中ではユウの顔が写っていない。ユウは隣にいる。')),['ナオ','ユウ']);
+  assert.deepEqual(names(rule('写真の中ではユウの顔が見えるが、ユウは隣にもいる。')),['ナオ','ユウ']);
+  assert.doesNotMatch(rule('写真の中ではユウの顔が写っていない。'),/SCRIPTED DEPICTED FIGURES: \[ユウ\]/);
+  assert.deepEqual(names(rule(photo+'ユウは隣で笑っている。')),['ナオ','ユウ']);
+  assert.deepEqual(names(rule('写真の中ではケイの顔が写る。ユウが隣で手を振る。')),['ナオ','ユウ']);
+  assert.deepEqual(names(rule('写真の中では、ユウが写真を持ち、ナオの顔を見る。ユウは現場で笑う。')),['ナオ','ユウ']);
 });
