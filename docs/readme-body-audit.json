@@ -1,33 +1,33 @@
 {
-  "manualVersion": "8.8.2",
-  "manualSourceSha256": "5b4eb120832ee5df90533f87dc55faa9e6c7cbc8193f593f4f53afe35903a067",
+  "manualVersion": "8.8.3",
+  "manualSourceSha256": "3af149d200ec97ae00c2f42350bf96c5495b94be38ad2f57e7ce17e5388e44c9",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "6b2143c775c820a4c4d123ff4fe43b29d4864b862a81c106086ff4fae5368c46"
+      "sha256": "850d830c41001574350f13a82ae511c8bec52552589338f23a2cc003ad4627b1"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "811d8598428a318c638c350aa04cc7d7d00906ccd0e2b63b02027babb4109aae"
+      "sha256": "a39a99b9f2d69e60374be3ace7f0dd5b3d8d9cd39be3fd0e9ccd28a9d894d2ac"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "89add3368f34f1d9691ec901af3503b6aabc96029d97b06d16255c4827474241"
+      "sha256": "587182881cafb35cadf16e324d7e70aa10708ad1fda9fd5a261c0477270f2c5c"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "ab65d607a9466dfa9bf14403b68a53bf23da34531d12d7fda9c0cc2930771f15"
+      "sha256": "87d9ce4cc85bfd5afedd00eafbff5ef8899af60b70e1601e30e55f346f798cee"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "acc6b80e82527fcf41714d7206036ce031e5c7247e2cc109680f63edc762a735"
+      "sha256": "3c8061e557c48567e879fa0041f9be50a336eb83a6c23dbee5b2e6d061b116f8"
     }
   ],
-  "readmeSha256": "241057b23860cd5d6cd12a100e6c2182a28f485d22c63880e02d343d402e00c8",
+  "readmeSha256": "9cf9160cc3c50472d7d2b95eade0a2986a2697eeb13d6f220f5787063ff49a42",
   "readmeLanguageGaps": [],
-  "sourceTree": "47b039e8686b5349f1ad43e33cc63720b90a171f",
-  "publicTree": "f64a577db8c2bcd72e386700d25ae4c181a64077",
-  "packageSha256": "b348b9d19e1df72d7edc8f166f6fb9a069c9138653ad45dbce3e6eeb6458425d",
+  "sourceTree": "005088b3fb46bfe6bcb3da2cbedd542a095e6150",
+  "publicTree": "88ca046ea06e56cf287487ab0f16494970b45af7",
+  "packageSha256": "4cdf29c870339575996d3809c2c6e3bc27d5ab224c262416eda6024afa2420a3",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -52,12 +52,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-23T05:53:35.937Z",
-  "findings": "Reviewed bilingual Muse instructions, automatic review, free Gemini layout and links. Existing instructions, installation links and release history retained. Removed the obsolete manual re-review panel instruction.",
-  "manualFindings": "Checked 104 pages across five guides. Inspected the updated layout, Muse attachment and review instructions on manual pages 21, 22 and 60. API and skill guide body text unchanged.",
+  "reviewedAt": "2026-12-24T08:41:13.443Z",
+  "findings": "Reviewed the bilingual foreground direction, actor ownership, camera continuity, Web reference order, current installation and review instructions against the render and validation paths.",
+  "manualFindings": "Checked five versioned PDFs, page counts and rendered opening pages. The updated full manual page 15 shows how to direct the arm across the border and protect the neighboring action.",
   "pricingReview": {
-    "version": "8.8.2",
-    "checkedAt": "2026-12-23T05:53:35.937Z",
+    "version": "8.8.3",
+    "checkedAt": "2026-12-24T08:41:13.443Z",
     "sourceSha256": "2242599980badde69dbabbe457ffc2a543211f49926dc92e46ef536cab66da49",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
