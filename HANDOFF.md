@@ -1,3 +1,9 @@
+# v9.0.1 candidate
+
+Switch paper in STEP4 at both desktop and narrow widths. Check that the artwork remains visible and the lettering scales with the placed image. Compare the exported panel edges with the planned inner frame. A narrow grey seam along a blank canvas margin should disappear in framed layouts. Preserve artwork touching the edge, original-size pages, bleed and the option to keep the outer border.
+
+STEP4で用紙を変更し、広い画面と狭い画面の両方で原画が表示され、台詞の大きさが原画の倍率に追従することを確認します。保存後は実際のコマ枠と基本枠を照合します。白い余白の端に続く灰色の細線を除いた場合も、端に触れる絵や題字が欠けていないか点検します。原寸、断ち切り、飾り枠を残す指定も確認します。
+
 # v9.0.0 candidate
 
 [Print layouts, lettering and multipage output / 原稿用紙・台詞・複数ページ出力](docs/releases/v9.0.0.md)
