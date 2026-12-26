@@ -180,8 +180,32 @@ export function suggestPanelFrame({data,width,height}) {
         const k=(y*width+x)*4;
         if(data[k+3]>160&&Math.min(data[k],data[k+1],data[k+2])<220){clearAbove=false;break;}
       }
-      if(clearAbove&&max<y2-pad&&max-min>height*.025)
+      if(clearAbove&&max<y2-pad&&max-min>height*.025){
         found.heading={x:group.start-pad,y:min-pad,w:group.end-group.start+1+pad*2,h:max-min+1+pad*2};
+        // A title close to the decorative rule interrupts the ordinary
+        // edge scan. Check both blank margins independently. This extra
+        // strip may only be cleaned when the title itself is moved.
+        const box=found.contentBox,head=found.heading;
+        if(min<=box.y+pad&&head.x>box.x&&head.x+head.w<box.x+box.w){
+          const edge=Math.min(box.y+3*pad,top.start);
+          for(let y=box.y;y<edge;y++){
+            let both=true;
+            for(const [a,b] of [[box.x,head.x],[head.x+head.w,box.x+box.w]]){
+              let pale=0;
+              for(let x=a;x<b;x++){
+                const k=4*(y*width+x);
+                if(data[k+3]<160)continue;
+                const lo=Math.min(data[k],data[k+1],data[k+2]);
+                if(lo<240||Math.max(data[k],data[k+1],data[k+2])-lo>8){both=false;break;}
+                if(lo<250)pale++;
+              }
+              if(pale<=(b-a)/2)both=false;
+            }
+            if(!both)break;
+            head.paperTop=y+1;
+          }
+        }
+      }
     }
   }
   return found;

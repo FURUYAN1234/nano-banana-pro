@@ -217,6 +217,10 @@ def _art(source, size, options, texts, clip):
         spec = options["titleFit"]
         src, old, dest = (spec[k] for k in ("source", "original", "target"))
         tile = image.crop((src["x"], src["y"], src["x"]+src["w"], src["y"]+src["h"]))
+        if spec.get("eraseBand"):
+            end = spec["eraseBand"]["height"]
+            _check(type(end) is int and 0 < end <= options["alignment"]["anchor"]["top"], "invalid-frame")
+            page.paste("white", (0, 0, page.width, end))
         page.paste("white", (old["left"], old["top"], old["left"]+old["width"], old["top"]+old["height"]))
         page.paste(tile.resize((dest["width"], dest["height"]), Image.Resampling.LANCZOS),
                    (dest["left"], dest["top"]))

@@ -43,6 +43,16 @@ test('a separated heading near the wrapper fits the safe area without lifting co
   assert.deepEqual(found.heading,{x:148,y:5,w:265,h:50});
   const g=getGeometry({...printDefaults,profile:'shogakukan-a'},{width,height,...found,fit:'match'});
   assert.ok(g.titleFit.target.top>=g.guides.find(v=>v.kind==='safe').top);
+  for(let x=10;x<550;x++)if(x<148||x>=413)
+    data.fill(245,4*(7*width+x),4*(7*width+x)+3);
+  const echo=detect();
+  assert.equal(echo.heading.paperTop,8);
+  const place=extra=>getGeometry({...printDefaults,profile:'shogakukan-a'},{width,height,...echo,fit:'match',...extra});
+  assert.ok(place({}).titleFit.eraseBand.height>0);
+  assert.equal(place({keepBorder:true}).titleFit.eraseBand,undefined);
+  assert.equal(place({fitHeading:false}).titleFit,undefined);
+  data[4*(7*width+60)]=203;
+  assert.equal(detect().heading.paperTop,undefined);
   mark(150,5);mark(150,6);
   assert.equal(detect().heading,undefined);
 });

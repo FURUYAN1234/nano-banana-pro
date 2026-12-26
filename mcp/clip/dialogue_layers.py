@@ -116,6 +116,17 @@ def split_balloons(page, options):
         spec = editable_spec(row["text"], row["vertical"], x0+l, y0+t, x1-x0, y1-y0)
         if not spec:
             continue
+        # On white balloon paper the JPEG/scan fringe may extend past
+        # the letter mask. Move these neutral tones with the glyph cache
+        # so toggling it off leaves clean paper. Preserve art, tinted
+        # backgrounds, outlines and pixels already owned by another cut.
+        box = np.s_[y0:y1, x0:x1]
+        rgb = area[box][:, :, :3]
+        paper = covered[box] & ~ink[box]
+        if paper.any():
+            low = rgb.min(axis=2)
+            if np.median(low[paper]) >= 247:
+                ink[box] |= paper & (low >= 220) & (rgb.max(axis=2)-low <= 6)
         pixels = np.zeros((y1-y0, x1-x0, 4), np.uint8)
         glyph = ink[y0:y1,x0:x1]
         gray = np.asarray(Image.fromarray(area[y0:y1,x0:x1]).convert("L"))

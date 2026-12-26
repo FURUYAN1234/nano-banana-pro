@@ -197,7 +197,8 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
       z.object({projectId:id}).strict(),a=>printing.inspect(a),true);
     register('plan_print_export','Local print plan, no generation. Omit formats for all supported formats, including on one page. pages="all" uses project order, automatically adding an EX book for multiple CLIPs. For selected pages, spreads or publisher frame matching specify ordered page objects. For fit match confirm panelFrame in source pixels, any crop and stretch. For full bleed use cover. See manga_capabilities.printExport.profiles. Options: profile, formats png/tif/svg/psd/clip, color rgb/gray/mono/halftone, mode original/editable, variant with/without/both, binding right/left, start left/right, book boolean, font, keepGlyphs. Framed PSD and CLIP include a hidden crop mark layer when space permits. flatPsd omits layers, tiffMarks permanently stamps TIFF only. For text confirm white boxes in normalized source coordinates, size in source px, page checked. Review plan before starting.',
       z.object({projectId:id,options:settings.optional(),pages:z.union([z.literal('all'),z.array(z.object({id,sha256:printHash.optional(),spread:z.boolean().optional(),
-        panelFrame:printRect.optional(),contentBox:printRect.optional(),heading:printRect.optional(),
+        panelFrame:printRect.optional(),contentBox:printRect.optional(),
+        heading:printRect.extend({paperTop:z.number().int().positive().optional()}).optional(),
         keepBorder:z.boolean().optional(),fitHeading:z.boolean().optional(),
         panelConfirmed:z.boolean().optional(),stretchApproved:z.boolean().optional(),strokePx:z.number().optional(),
         fit:z.enum(['contain','cover','inner','match']).optional(),

@@ -332,6 +332,7 @@ function Editor({output,close:closeDialog,initial}) {
               {show?(settings.variant!=='without'&&settings.mode==='editable'?r.text:''):i+1}</div>)}
           </div>
           {titleFit&&<>
+            {titleFit.eraseBand&&<div className="pr-heading" style={paperBox(titleFit.eraseBand)} />}
             <div className="pr-heading" style={paperBox(titleFit.original)} />
             <div className="pr-heading" style={paperBox(titleFit.target)}>
               <img alt="" draggable="false" src={page.img} style={{filter:imageFilter,...fitBox({

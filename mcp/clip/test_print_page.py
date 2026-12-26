@@ -53,6 +53,26 @@ class PrintPageTest(unittest.TestCase):
         self.assertEqual(print_page._art(self.input, image.size, self.options, [], False).tobytes(),
                          image.tobytes())
 
+    def test_title_escapes_top_echo_mask_without_moving_panel_or_balloon(self):
+        page = Image.new("RGB", (121, 85), "white")
+        page.paste((244,)*3, (0, 5, 121, 7))
+        page.paste("black", (45, 5, 74, 10))
+        page.paste("red", (87, 8, 96, 16))
+        page.paste("black", (10, 21, 111, 23))
+        page.save(self.input)
+        title = dict(source=dict(x=45, y=5, w=29, h=5),
+                     original=dict(left=45, top=5, width=29, height=5),
+                     target=dict(left=45, top=13, width=29, height=5), eraseBand=dict(height=7))
+        opts = dict(self.options, fit="match", contentBox=dict(x=5, y=5, w=111, h=75), titleFit=title,
+                    alignment=dict(rect=dict(x=10, y=21, w=101, h=55),
+                                   anchor=dict(left=10, top=21, width=101, height=55)))
+        for clip in (False, True):
+            out = print_page._art(self.input, page.size, opts, [], clip).convert("RGB")
+            self.assertTrue((np.asarray(out)[:7] == 255).all())
+            self.assertEqual(out.getpixel((45, 13)), (0, 0, 0))
+            self.assertEqual(out.getpixel((87, 8)), (255, 0, 0))
+            self.assertEqual(out.getpixel((10, 21)), (0, 0, 0))
+
     def test_book_preview_uses_whole_mip_levels_and_keeps_print_canvas(self):
         for size, expected in [((6071, 8598), (1518, 2150)), ((12142, 8598), (3036, 2150)),
                                ((1200, 1600), (1200, 1600))]:
@@ -102,6 +122,30 @@ class PrintPageTest(unittest.TestCase):
                     self.assertTrue(np.array_equal(art[:, :, :3], np.asarray(original)))
             finally:
                 doc.db.close()
+
+    def test_white_balloon_hides_neutral_letter_halos_without_cleaning_art(self):
+        from dialogue_layers import split_balloons
+        mask = Image.new("L", (42, 52), 128)
+        mask.paste(255, (10, 11, 13, 43))
+        mask.paste(255, (28, 11, 31, 43))
+        buf = io.BytesIO()
+        mask.save(buf, format="PNG")
+        row = dict(sourceWidth=121, sourceHeight=85, x=5, y=10, w=42, h=52,
+                   mask=base64.b64encode(buf.getvalue()).decode("ascii"), vertical=True, text="札")
+        opts = dict(self.options, placement=dict(left=0, top=0, width=121, height=85), balloons=[row])
+        for paper in (255, 224):
+            page = Image.new("RGB", (121, 85), (paper,)*3)
+            page.paste("black", (15, 21, 18, 53))
+            page.paste("black", (33, 21, 36, 53))
+            page.paste((233, 234, 233), (20, 27, 22, 37))
+            page.putpixel((26, 32), (233, 249, 245))
+            page.putpixel((27, 33), (0, 0, 0))
+            page.putpixel((6, 32), (236,)*3)
+            _, body, letters = split_balloons(page, opts)
+            self.assertEqual(len(letters), 1)
+            self.assertTupleEqual(tuple(body[32, 20, :3]), (255,)*3 if paper == 255 else (233, 234, 233))
+            for point in ((26, 32), (27, 33), (6, 32)):
+                self.assertTupleEqual(tuple(body[point[1], point[0], :3]), page.getpixel(point))
 
     def test_touching_balloon_rims_are_shared_and_duplicate_ink_is_not_moved_twice(self):
         from dialogue_layers import split_balloons

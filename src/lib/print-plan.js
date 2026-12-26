@@ -171,6 +171,11 @@ export function getGeometry(settings, page, side=settings.start) {
         const dw=Math.round(tw*scale),dh=Math.round(th*scale);
         titleFit={source:{x,y,w:tw,h:th},original:org,target:{left:anchor.left+Math.round((anchor.width-dw)/2),
           top:safe.top+Math.round((anchor.top-safe.top-dh)/2),width:dw,height:dh}};
+        if(contentBox&&integer(heading.paperTop,contentBox.y+1,
+          Math.min(rect.y,contentBox.y+3*Math.max(2,Math.ceil(w*.002))))){
+          const end=anchor.top+Math.round((heading.paperTop-rect.y)*Y);
+          if(end>0)titleFit.eraseBand={left:0,top:0,width,height:end};
+        }
       }
     }
   }

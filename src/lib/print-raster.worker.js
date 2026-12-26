@@ -40,6 +40,7 @@ async function render(source,g,color){
         if(y<top+n&&y+dh>top)ctx.drawImage(bitmap,x,y-top,dw,dh);
       if(g.titleFit){
         const {original:o,source:s,target:d}=g.titleFit;
+        if(g.titleFit.eraseBand)ctx.fillRect(0,-top,width,g.titleFit.eraseBand.height);
         ctx.fillRect(o.left,o.top-top,o.width,o.height);
         ctx.drawImage(image,s.x,s.y,s.w,s.h,d.left,d.top-top,d.width,d.height);
       }
