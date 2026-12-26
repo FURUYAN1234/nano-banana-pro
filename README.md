@@ -933,6 +933,10 @@ On a Shogakukan A left page, the inner frame is 25 mm from both trim edges. The 
 
 When a separate decorative frame encloses a page, automatic alignment can exclude narrow, uneven ink attached to the left, right and bottom panel rules. Check the result for intentional overhangs. 「外側の飾り枠も残す」 restores the source margins. / 飾り枠とコマ枠を別々に検出できた原稿では、左右と下の枠線に沿ってわずかにはみ出した墨も自動調整の対象です。枠を越える演出はプレビューで確認してください。「外側の飾り枠も残す」で元の余白を含めて配置できます。
 
+When a title is fitted separately, zoom in on the white space to its left and right. The app can remove a faint horizontal trace of the outer border when both sides contain only pale, neutral paper. Check that the title and any artwork extending beyond the panels remain intact. / 題字を独立して収めたときは、左右の余白を拡大してください。両側が白地で薄い無彩色の線だけが続く場合は、外側の飾り枠の跡を取り除きます。題字やコマからはみ出した絵が欠けていないかも確認してください。
+
+Before editing a matched line in CLIP STUDIO PAINT, hide its original lettering and inspect the empty balloon at actual size. The app groups faint neutral marks around letters on white paper with the original lettering. Turn on the editable text with the same number and check its direction, line breaks and fit. / クリスタで台詞を打ち直す前に「元の字形」を隠し、空の吹き出しを等倍で確認します。白地の文字の周囲に残る薄い無彩色の跡は、元の字形と一緒に隠れるように処理します。同じ番号の「編集用文字」を表示し、縦書き・横書き、改行位置、吹き出しからのはみ出しを確認してください。
+
 **Bleed / 断ち切りのページ**
 
 Choose the full-bleed fit for that page and review the pixel counts to be cut off. In the app, red marks bleed, blue marks trim, purple marks the inner frame and green marks the safe area. Extend scenery to the red line. Keep important faces and dialogue within the inner frame where possible. For Shueisha, the publisher preset guide specifically recommends the inner frame for important information. / 該当ページだけ「断ち切り · 用紙を埋める」を選び、用紙から切れる四辺の画素数を確認します。プレビューでは赤が裁ち落とし、青が仕上がり、紫が基本枠（内枠）、緑がセーフラインです。背景は赤まで延ばし、顔や台詞はできるだけ基本枠に収めます。特に集英社の公式手順では、重要な情報を基本枠に収めるよう案内しています。原画全体を残す場合は「全体を用紙に収める」を選びます。

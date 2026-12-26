@@ -23,9 +23,9 @@
       "sha256": "bdd52b66307da4f0229e8777f881bed8344b3a8473fe75733ee3deec51c47682"
     }
   ],
-  "readmeSha256": "ae5dee05219b58d569f4f2ddde5e93bbc7163708b11b938753525bdf8c670b5d",
+  "readmeSha256": "5ef678204ffacd36ef754f602091fa60a5d43b036faa54471d7e7c672a5508e8",
   "readmeLanguageGaps": [],
-  "sourceTree": "7f27161d771489b66c801b9b5a2a455bbcf493e5",
+  "sourceTree": "428d46d1940e1cc3220859fe7cecb5d05a4aae1e",
   "publicTree": "1b33b834fd4a0f160256beb5b660be3e25d3850c",
   "packageSha256": "447dd29b2b2d1a82c1c7b7d38bec096860b1408313fc18d1400b85b9692f649e",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
@@ -52,8 +52,8 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-26T09:36:49.127Z",
-  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths.",
+  "reviewedAt": "2026-12-26T10:36:39.083Z",
+  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths. Rechecked the heading fit, white balloon cleanup and the lettering visibility instructions against the preview, raster worker and Windows exporter. Verified that both new bilingual paragraphs preserve the previous text, examples, links and section order.",
   "manualFindings": "Reviewed five v9.0.0 PDF guides, 109 pages in total. Updated the contents page, history placement and the distinction between the purple inner frame and green safe area. Checked effective dpi, the separate production JSON and reopening the CLIP pages. Checked the rendered pages and text bounds.",
   "pricingReview": {
     "version": "9.0.0",
