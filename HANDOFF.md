@@ -1,5 +1,13 @@
 # v9.0.1 candidate
 
+Move a dark vector stroke on a coloured area in an individual CLIP. Check the exposed underdrawing at 100%, save a copy and reopen it. Verify that paper stays white and that the original raster and separated materials are unchanged.
+
+個別CLIPの色面に重なる黒いペン線を動かし、元の位置を100％表示で確認します。試験用コピーの保存と再読込後も移動結果が保たれ、白地や原寸の絵、分解層に影響がないか照合します。
+
+Check Muse copy on a legacy six-panel prompt and a page with an automatic 3D guide. Compare credits, camera, dialogue, speakers and attachment order. A conflicting cast or dialogue ID must still be reported.
+
+旧形式の6コマと自動3Dガイド付き原稿でMuse用コピーを確認します。クレジット・カメラ・台詞・話者・添付順を照合し、人数や台詞IDが矛盾する場合は警告やエラーが出ることも確認します。
+
 Change the font of several matched lines in STEP4, save CLIP, and reopen the result. Verify the visible text and balloon layer, the hidden original glyphs and the hidden crop marks at the top. Compare the composite against the corresponding flattened output. Also check pages without marks and without matched dialogue.
 
 STEP4で複数の台詞の書体を変更し、保存したCLIPを開き直します。文字と吹き出しが表示され、元の字形の控えと最上段のトンボが非表示かを確認します。合成結果を同じ条件の統合画像と比較し、トンボがない用紙や台詞を照合できない場合も点検します。

@@ -14,6 +14,9 @@ const castNames = list => collectCastNameEntries(list || '').map(c=>c.displayNam
 
 function attachments(text, warnings) {
   return [...text.matchAll(/^Image (\d+): (.+)$/gm)].map(([,index,line])=>{
+    // Only the generated previz instruction, not a user-supplied background sheet.
+    const previz=line.match(/^3D background positions\/depth only; top to bottom (P[1-9]\d*(?:, P[1-9]\d*)+)\. Do not copy the guide, boxes, grids, cast, style or text\. Use the same camera, horizon and vanishing points for characters and setting; match perspective and ground contact\. Script camera, composition, action, blur and frame crossings prevail\.$/);
+    if(previz)return {order:Number(index),automaticPreviz:previz[1].split(', ').map(label=>Number(label.slice(1)))};
     const entries = [...line.matchAll(/(\w+) REFERENCE\. Visual data: (\{(?:[^"{}]|"(?:\\.|[^"\\])*")*\})/g)];
     const items = entries.map(([,kind,data])=>({role:kind.toLowerCase(),...JSON.parse(data)}));
     if (!items.length) {
@@ -23,15 +26,21 @@ function attachments(text, warnings) {
       const medium = line.match(/描法見本 (WATERCOLOR|POP_ART|GEKIGA)/)?.[1];
       items.push({role, name: ({WATERCOLOR:'水彩', POP_ART:'ポップアート', GEKIGA:'劇画'})[medium]});
     }
-    return {order:Number(index),items,automaticMedium:/^STYLE ONLY 描法見本 /.test(line)};
+    return {order:Number(index),items,automaticMedium:/^STYLE ONLY 描法見本(?: |。人物参照\/STEP1素材\/修復・編集元ではなくM番号なし。見本位置: )/.test(line)};
   });
+}
+
+// Older exports put layout instructions before the quoted pair. Keep this compatibility local to Muse.
+function legacyFooter(text) {
+  const pair=text.match(/^FOOTER ONLY, below the last panel:(?:[^"\r\n]*。)?[ \t]*(Bottom-left [^\r\n]*)$/m)?.[1];
+  return pair ? readFooterLettering('FOOTER ONLY: '+pair) || {} : null;
 }
 
 function pageInfo(text, scenario, warnings) {
   const options=readRenderOptions(text);
   const title = literal(text.match(/(?:Top title EXACTLY |Top page: .*?text title: )("(?:\\.|[^"\\])*")/i)?.[1])
     || text.match(/^- Title: (.+)$/m)?.[1] || (scenario && extractScenarioTitle(scenario));
-  const footer = options.showWatermarks ? readFooterLettering(text) || {
+  const footer = options.showWatermarks ? readFooterLettering(text) || legacyFooter(text) || {
     left:literal(text.match(/(?:Bottom-left watermark EXACTLY |on the left: )("(?:\\.|[^"\\])*")/)?.[1]),
     right:literal(text.match(/(?:Bottom-right watermark EXACTLY |on the right: )("(?:\\.|[^"\\])*")/)?.[1]),
   } : {};
@@ -98,6 +107,16 @@ function fromAssembly(text, {scenario,castList='',prepared}, info) {
     strips:!plan || plan.layout==='strips',colorMode:source?.colorMode||info.page.colorMode}};
 }
 
+// A compiler SOLO line is redundant only when both cast contracts independently agree.
+function confirmedSolo(contract) {
+  const lines=contract.split('\n').filter(line=>/^(?:CAST LIMIT|CAST COUNT|ANTI-CLONE REMINDER|SOLO):/i.test(line));
+  if(lines.length!==3)return;
+  const solo=contract.match(/^SOLO: only \[([^\]\r\n]+)\]; no other people or second copy\.$/m)?.[1];
+  if(!solo || !lines.includes('CAST LIMIT: required cast ['+solo+']; focus follows Camera/Action.'))return;
+  const counted=contract.match(/^CAST COUNT: \[([^\]\r\n]+)\](?:=[A-Z_0-9]+)? each EXACTLY ONCE(?:; no named-character duplicates)?\.$/m)?.[1];
+  if(solo===counted)return solo;
+}
+
 function parseFrames(text, errors, warnings) {
   const frames=[...text.matchAll(/^\[PAGE FRAME P(\d+)\b[^\n]*\]\n([\s\S]*?)^\[END PAGE FRAME P\1\]/gm)];
   const regular=[...text.matchAll(/^## Panel (\d+)[ \t]*\n([\s\S]*?)(?=^## Panel \d+[ \t]*\n|$(?![\s\S]))/gm)];
@@ -110,16 +129,31 @@ function parseFrames(text, errors, warnings) {
     return blocks.map(b=>({...scriptPanel(b.text,'',readRenderOptions(text)),...layoutFields(plan||{},b.num-1,rects)}));
   }
   if((text.match(/^\[PAGE FRAME P\d+/gm)||[]).length!==frames.length)errors.push('コマの終端を確認できません。');
+  const hasSourceDialogue=frames.length && /^SOURCE PRIORITY: .*source-dialogue IDはDialogue原文を参照。$/m.test(text);
+  let dialogueOffset=0;
   return (frames.length?frames:regular).map(([,n,body],i)=>{
     if(Number(n)!==i+1)errors.push('コマの順番または連番が不正です。');
     const fields=body.match(/Camera: (.*?); Style: (.*?); Action: (.*)/);
     const camera=(fields?.[1]||body.match(/^Camera:[ \t]*(.+)$/m)?.[1])
       ?.replace(/;?\s*\(NEVER draw text of camera names:[\d.]+\)\.?\s*$/i,'').trim();
     const styleId=fields?.[2]||body.match(/^(?:MONOCHROME )?PANEL STYLE LOCK:\s*([^;\n]+)/m)?.[1] || (/NORMAL PANEL RENDERING|SERIOUS PANEL ACTING ONLY|MONOCHROME PANEL/i.test(body)?'NORMAL':'');
-    const action=fields?.[3]||body.match(/^Action(?: \([^\n]*?\))?:[ \t]*([^\n]*)/mi)?.[1]?.replace(/^\(Outfit assignment: [^)]*\)\s*/,'');
+    let action=fields?.[3]||body.match(/^Action(?: \([^\n]*?\))?:[ \t]*([^\n]*)/mi)?.[1]?.replace(/^\(Outfit assignment: [^)]*\)\s*/,'');
     const shared=[...text.matchAll(/^Applies only to ([^:]+): (.+)$/gm)].filter(m=>m[1].split(', ').includes('P'+n)).map(m=>m[2]);
     const contract=[body,...shared].join('\n');
     const dialogue=extractBubbleContracts('## Panel '+n+'\n'+contract)[0]?.bubbles || [];
+    // Monochrome source beats carry an additional speaker/ID pair instead of the spoken text.
+    // Only consume an exact local binding. Broken IDs or mismatched speakers must still fail.
+    if(hasSourceDialogue && action && new RegExp('; source beat='+n+'; kind=anchor;').test(body)){
+      dialogue.forEach(({speaker,text},j)=>{
+        if(!speaker||!text)return;
+        const marker=speaker+'「<source-dialogue:'+(dialogueOffset+j)+'>」';
+        const start=action.indexOf(marker);
+        const end=start+marker.length;
+        if(start<0 || (start && !/\s/.test(action[start-1])) || (end<action.length && !/\s/.test(action[end])))return;
+        action=(action.slice(0,start)+action.slice(end)).trim();
+      });
+    }
+    dialogueOffset+=dialogue.length;
     const speech=body.match(/^Dialogue[^\n]*$/m)?.[0] || '';
     const count=[...speech.matchAll(/\bB\d+\s*=\s*"/g)].length;
     if((count && dialogue.length!==count)||(!dialogue.length&&!/SILENT|no (?:dialogue|speech)|なし/i.test(speech)))errors.push(n+'コマ目の台詞を確認できません。');
@@ -128,9 +162,10 @@ function parseFrames(text, errors, warnings) {
     const bleed=text.match(new RegExp('^FULL BLEED P'+n+': on ([a-z, ]+) ONLY','m'))?.[1];
     const crossing=body.match(/Intentional border breakout: (.+?) of a character in P\d+ crosses into adjacent P(\d+)|(?:REQUIRED BREAKOUT: )?([^\n]+?)はP\d+の身体\/描法のままP(\d+)へ/);
     const figure=[...text.matchAll(/^PAGE DOMINANT FIGURE F\d+: (.+?), source=P(\d+), overlapping (P\d+(?:, P\d+)*)/gm)].find(m=>m[2]===n);
-    const unknown=body.split(/^Dialogue[: (]/m)[0].split('\n').filter(l=>/^[A-Z][A-Z_ ]+:/i.test(l)&&! /^(?:NORMAL PANEL|SERIOUS PANEL|MONOCHROME PANEL|PROPORTION OVERRIDE|FG:|BG:|VFX:|CRITICAL CAST|FOREGROUND|BACKGROUND|Camera|Style|Action|Dialogue|FRAME |PANEL |CAST |TAIL |SHOT |COMPOSITION|ANTI-|ABSENT|NO OTHER|MONOLOGUE|BALLOON|INCOMING|CROSSING|REQUIRED|OFFSCREEN|ACTOR|EYE|FUNCTIONAL|OBJECT|HAND|LENS)/i.test(l));
+    const soloActor=confirmedSolo(contract);
+    const unknown=body.split(/^Dialogue[: (]/m)[0].split('\n').filter(l=>!(soloActor && l.startsWith('SOLO:'))&&/^[A-Z][A-Z_ ]+:/i.test(l)&&! /^(?:NORMAL PANEL|SERIOUS PANEL|MONOCHROME PANEL|PROPORTION OVERRIDE|FG:|BG:|VFX:|CRITICAL CAST|FOREGROUND|BACKGROUND|Camera|Style|Action|Dialogue|FRAME |PANEL |CAST |TAIL |SHOT |COMPOSITION|ANTI-|ABSENT|NO OTHER|MONOLOGUE|BALLOON|INCOMING|CROSSING|REQUIRED|OFFSCREEN|ACTOR|EYE|FUNCTIONAL|OBJECT|HAND|LENS)/i.test(l));
     if(unknown.length)warnings.push(n+'コマ目の未解析指定を確認してください。'+unique(unknown.map(l=>l.split(':')[0])).join('、'));
-    return {camera,styleId,action:action?.replace(/。\.$/,'。'),dialogue,captions:lettering(body),rect:rect?JSON.parse(rect):undefined,
+    return {...(soloActor?{soloActor}:{}),camera,styleId,action:action?.replace(/。\.$/,'。'),dialogue,captions:lettering(body),rect:rect?JSON.parse(rect):undefined,
       bleedEdges:bleed?.split(/,\s*/),breakout:crossing?{part:crossing[1]||crossing[3],into:Number(crossing[2]||crossing[4])}:null,
       foreground:figure?{character:figure[1],over:figure[3].match(/\d+/g).map(Number)}:null,
       outfit:body.match(/^FRAME OUTFIT: (.+)$/m)?.[1],actors:names(contract.match(/^CAST LIMIT: (.*)$/m)?.[1]),
@@ -153,7 +188,7 @@ export function readMangaInput(input, report) {
       if(!q)return;
       if(q.dialogue.length===p.dialogue.length) p.dialogue=q.dialogue.map((d,j)=>({...p.dialogue[j],...d,speaker:d.speaker||p.dialogue[j].speaker}));
       else report.errors.push((i+1)+'コマ目の台詞数が台本と一致しません。');
-      for(const key of ['camera','styleId','outfit','actors','counted'])if(q[key]?.length)p[key]=q[key];
+      for(const key of ['camera','styleId','outfit','actors','counted','soloActor'])if(q[key]?.length)p[key]=q[key];
       if(q.action && !assembly.prepared)p.action=q.action;
     });
     return result;

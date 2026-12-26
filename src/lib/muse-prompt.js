@@ -20,11 +20,22 @@ function referenceText(ref,i,report) {
 
 function normalize(ir,report,options) {
   const {page,panels,cast=[]}=ir;
+  // Expand valid frame IDs only in direction prose. Leave literals and unknown IDs to validation.
+  const direction = text => text?.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"(?:\\.|[^"\\])*"|\bP([1-9]\d*)\b/g,
+    (token,n)=>n && Number(n)<=panels.length ? n+'コマ目' : token);
+  page.layoutSummary=direction(page.layoutSummary);
   ir.references ||= [];
   if(ir.references.every(ref=>ref.order))ir.references.sort((a,b)=>a.order-b.order);
+  // STEP1 does not contain the API-generated 3D guide. Preserve its staging directions.
+  for(const ref of ir.references)if(ref.automaticPreviz){
+    const ids=ref.automaticPreviz;
+    if(new Set(ids).size!==ids.length || ids.some(n=>!Number.isInteger(n)||n<1||n>panels.length))
+      report.errors.push('背景プレビズの対象コマを確認してください。');
+    else (ir.globalConstraints ||= []).push(ids.join('・')+'コマ目は人物と背景の視点・地平線・消失点を合わせ、位置・奥行きと足元の接地を保つ。台本のカメラ・構図・動き・ブラー・枠越えを優先');
+  }
   // Automatic API swatches are described in each panel. Preserve user-supplied style sheets.
-  if(ir.references.some(ref=>ref.automaticMedium)){
-    ir.references=ir.references.filter(ref=>!ref.automaticMedium)
+  if(ir.references.some(ref=>ref.automaticMedium||ref.automaticPreviz)){
+    ir.references=ir.references.filter(ref=>!ref.automaticMedium&&!ref.automaticPreviz)
       .map((ref,i)=>ref.order?{...ref,order:i+1}:ref);
   }
   if(!panels.length||panels.length!==page.panelCount)report.errors.push('指定コマ数と本文が一致しません。');
@@ -44,6 +55,7 @@ function normalize(ir,report,options) {
   panels.forEach((p,i)=>{
     const label=(i+1)+'コマ目';
     p.index=i+1;
+    for(const field of ['camera','action','staging'])if(p[field])p[field]=direction(p[field]);
     p.dialogue ||= [];
     const geometry=frameLabels(p.rect,panels.length);
     for(const [key,value] of Object.entries(geometry)){
@@ -66,6 +78,8 @@ function normalize(ir,report,options) {
       if(line.members)for(const member of line.members)if(!actors.includes(member))actors.push(member);
     }
     if(!actors.length && p.counted?.length)actors.push(...p.counted);
+    if(p.soloActor && (actors.length!==1||actors[0]!==p.soloActor))
+      report.warnings.push(label+'のSOLO指定と本文の登場人物が一致しません。');
     if((p.counted?.length && (actors.length!==p.counted.length||p.counted.some(n=>!actors.includes(n))))||
       (p.castCount!=null && actors.length!==p.castCount))report.conflicts.push(label+'は人数指定より本文の実名を優先。');
     p.actors=actors.map(name=>{

@@ -13,7 +13,7 @@ export default function MusePromptCopy({ prompt, getInput, copyPrompt, copied })
       source: prompt,
       error: result.report.errors[0],
       warning: warnings[0],
-      attachments: result.references.map(item => item.replace('画風のみ（人物・構図は写さない）／', '').replace('人物設定／', '')).join('、'),
+      attachments: result.references.map(item => item.replace(/(＝|、)(?:画風のみ（人物・構図は写さない）|人物設定)／/g, '$1')),
     });
     copyPrompt(false, 'muse', result);
   }
@@ -26,7 +26,8 @@ export default function MusePromptCopy({ prompt, getInput, copyPrompt, copied })
     </button>
     <div className="muse-guide"><strong>Meta AI Web</strong>　「画像を作成」に貼り付け、STEP1の元画像を番号順に添付してください。画風の見本は不要です。</div>
     {current?.error ? <p role="alert">{current.error}</p> : <>
-      {current?.attachments && <p>画像の添付順　{current.attachments}</p>}
+      {current?.attachments.length > 0 && <p>画像の添付順{current.attachments.map((item, i) =>
+        <span key={i} style={{display:'inline-block', maxWidth:'100%', overflowWrap:'anywhere'}}>　{item}</span>)}</p>}
       {current?.warning && <p role="status">{current.warning}</p>}
     </>}
   </div>;

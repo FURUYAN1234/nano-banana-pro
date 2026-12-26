@@ -52,6 +52,21 @@ class ClipPageTests(unittest.TestCase):
             np.testing.assert_array_equal(clean[:10], self.art[:10])
             np.testing.assert_array_equal(clean[-8:], self.art[-8:])
 
+    def test_colour_under_movable_ink_does_not_bleed_to_paper(self):
+        art = np.full((300, 96, 4), 255, np.uint8)
+        owners = np.ones(art.shape[:2], np.uint8)
+        art[:, :48, :3] = (235, 160, 117)
+        owners[:, :48] = 8
+        art[255:258, 5:90, :3] = 0
+        owners[255:258, 5:90] = 2
+        before = art.copy()
+        lines, clean = editable_ink(art, owners)
+        self.assertTrue(lines)
+        np.testing.assert_array_equal(clean[256, 20], (235, 160, 117, 255))
+        np.testing.assert_array_equal(clean[256, 71], (255, 255, 255, 255))
+        np.testing.assert_array_equal(clean[owners != 2], before[owners != 2])
+        np.testing.assert_array_equal(art, before)
+
     def test_paper_only(self):
         self.art.fill(255)
         self.owners.fill(1)

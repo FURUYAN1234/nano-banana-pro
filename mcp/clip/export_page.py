@@ -123,6 +123,38 @@ def read_production(document):
     return b""
 
 
+def _restore_ink_colour(art, owners, clean):
+    """Fill fully lifted dark strokes from nearby colour in the editing copy only."""
+    # Bound scratch space on large pages. A halo keeps strip edges seamless.
+    radius = 5
+    for top in range(0, len(art), 256):
+        end = min(len(art), top + 256)
+        start = max(0, top - radius)
+        band = slice(start, end + radius)
+        core = slice(top - start, end - start)
+        rgb = art[band, :, :3]
+        roles = owners[band]
+        colour = (roles >= 8) & (np.ptp(rgb, axis=2) >= 18)
+        if not colour.any():
+            continue
+        target = clean[top:end, :, :3]
+        # Keep paper, retained ink, pale strokes and the original material stack intact.
+        lifted = ((roles[core] == 2) & (rgb[core].max(axis=2) <= 64)
+                  & (target.min(axis=2) == 255))
+        if not lifted.any():
+            continue
+        size = 2 * radius + 1
+        def mean(values):
+            return ndimage.uniform_filter(values, size=size, mode="constant", output=np.float32)[core]
+        support = mean(colour)
+        # Avoid bleeding isolated specks over the paper or across a panel gutter.
+        fill = lifted & (support >= 0.10) & (support > mean(roles == 1))
+        if fill.any():
+            for c in range(3):
+                channel = mean(rgb[:, :, c] * colour)
+                target[:, :, c][fill] = np.rint(channel[fill] / support[fill]).clip(0, 255)
+
+
 def editable_ink(art, materials):
     """Build a separate editing pair. Never modify source or archived material layers."""
     if materials is None or not np.all(art[:, :, 3] == 255):
@@ -194,6 +226,7 @@ def editable_ink(art, materials):
             target[rows][take] = composite[take]
     pen = owners == 2
     clean[pen, :3] = 255 - residual[pen, None]
+    _restore_ink_colour(art, owners, clean)
     return lines, clean
 
 

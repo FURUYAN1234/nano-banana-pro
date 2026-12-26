@@ -28,6 +28,8 @@ OpenAI and Gemini support free page composition with four to eight panels in col
 
 **Muse export / Muse用コピー** In STEP4, open the Web instructions and use the teal button below full copy. Attach reference images separately in the indicated order. This local conversion sends no data and leaves your original prompt intact. / STEP4のWeb用手順で、全文コピーの下にある青緑色のボタンを押すと、Muse用本文だけをコピーできます。変換は端末内で完結し、原文を保持します。画像は表示順に別途添付してください。[Instructions / 手順](docs/releases/v8.8.2.md)
 
+Muse keeps the camera and depth instructions from an automatic 3D guide. Only attach the user references listed after copying. For older prompts, check the restored footer, speakers and dialogue before pasting. / 自動生成の3D背景ガイドは、視点や奥行きの指示を本文に引き継ぎます。貼り付け先にはコピー後に表示された順で手元の資料だけを添えます。以前のプロンプトを使う場合は、末尾のクレジット、話者、台詞を確認してください。
+
 **Gemini and the workspace / Geminiと操作画面** New four-panel Gemini pages use free layouts. Existing projects retain their saved layout. Expand the short headings for more detail. Automatic checks continue in STEP4. / Geminiの新規4コマは自由なコマ割りで作成します。保存済みの原稿は従来のレイアウトで開けます。各STEPの補足は見出しを押すと開きます。STEP4の自動検査は引き続き動作します。
 
 **Windows setup / Windowsでの導入** Extract the whole ZIP and double-click `start_app.bat` in the extracted app folder on Windows. After the first setup, use its Desktop shortcut. The launcher obtains a compatible official Node.js runtime if needed. Ordinary single-page creation needs neither the skill nor MCP control permission. API generation requires internet access and a provider key; fees are separate. Developers can use `npm ci` and `npm run dev` from the source folder. / `nano-banana-pro-main.zip` 全体を展開し、Windowsでは展開したアプリフォルダー直下の `start_app.bat` をダブルクリックします。初回導入後はデスクトップのショートカットから起動できます。必要なNode.jsはランチャーが公式配布から取得します。通常の1ページ制作にはスキル導入もMCPの操作許可も不要です。API生成にはネット接続とAPIキーが必要で、料金は別途かかります。開発時はソースフォルダーで `npm ci` と `npm run dev` を使えます。
@@ -815,6 +817,8 @@ With D = 0.60 and V = 0.50, the underdrawing needs only 0.20. Leaving 0.60 under
 
 Transparent pages and older inputs without material data use centerline extraction and brush calibration without white-paper refinement. Broad fills and unmatched details can remain raster. Keep the original visible for faithful viewing. For editing, switch to the two editing layers described above and zoom in before selecting a strand. If conversion reports excessive complexity, keep the original and save a layered PSD or SVG as well. / 透過原稿や分解情報のない旧データでは、中心線の抽出とブラシ補正を使い、白地を前提とする濃度調整を省きます。広いベタや線にできない細部はラスターに残ります。元の見た目を確認するときは原寸の絵を表示し、線を直すときは前述の編集用2層に切り替えて拡大します。複雑さの上限に達した場合は原稿を保持し、レイヤー付きPSDやSVGも保存してください。
 
+When you move a dark stroke in an individual colour CLIP, the exposed part of the editing underdrawing may use an estimate from nearby colours. Inspect the result at 100% and retouch complex patterns if needed. The original raster and separated materials stay intact. / カラーの個別CLIPでは、濃いペン線を抜いた編集用下絵の一部に周囲の色を補います。線を動かしたら100％表示で元の位置を確認し、模様や網点が途切れた部分は下絵で調整してください。原寸の絵と分解層は保持されます。
+
 **制作情報を保存する** starts checked. The four individual buttons embed the record in the file. CLIP stores it in a hidden layer. The paper export button instead writes one separate production JSON for the displayed page. Clear the checkbox before saving if you want neither. The combined PNG and previs button then shows **制作情報埋込なし**. / 「制作情報を保存する」は初期状態でオンです。個別のPNG・SVG・PSD・CLIPには制作情報を埋め込み、CLIPでは非表示レイヤーに格納します。用紙に合わせる保存では、表示中の1枚につき制作情報JSONを1つ、原稿とは別に作ります。オフなら埋め込みも別の制作情報JSONも省きます。「プレビズも保存」がオンなら、ボタンには「制作情報埋込なし」と表示されます。
 
 The SVG, PSD and CLIP buttons warn of a possible image API charge. A charge applies only when the app sends the page and mask to the selected provider for a new background edit. All three layered formats reuse the available reconstruction for the same page, provider and settings. The browser traces the SVG and matches dialogue. The Windows helper fits the CLIP brush strokes and reopens the file locally. / SVG・PSD・CLIPの「API料金あり」は、フキダシの裏を新しく描き足すときの料金です。選択中の画像APIに原稿と編集範囲を送ります。同じ原稿・プロバイダー・設定で補完済みの絵があれば、3形式で共用します。SVGのトレースと台詞の照合はブラウザー内で、CLIPの筆線補正とファイルの再読込検査はWindowsのローカル処理で行います。
@@ -1452,6 +1456,8 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 ## 📋 ChangeLog / 更新履歴
 
 ### v9.0.1 (2026-12-27)
+
+- **[Fix]** Moving a pen stroke in an individual CLIP can reveal the nearby colour instead of a white gap. Muse copy now handles older panel references and credits and distinguishes automatic guides from attachments. / 個別CLIPで濃いペン線を動かした跡が白く抜ける現象を軽減しました。Muse用コピーでは旧形式のコマ参照とクレジットを読み取り、自動生成ガイドを添付枚数から外します。
 - **[Fix & UX]** The STEP4 preview keeps the artwork visible when switching paper and scales lettering with it. Framed layouts suppress a thin grey seam along the canvas edge when white space separates it from the panels. Original-size and bleed exports are unchanged. / STEP4で用紙を切り替えた後も配置プレビューに原画を表示し、台詞の大きさを表示倍率に合わせます。コマ枠の外に白い余白がある場合、画像端に連続する細い灰色の線が拡大されて残るのを防ぎます。原寸保存と断ち切りは従来どおりです。
 
 ### v9.0.0 (2026-12-26)
