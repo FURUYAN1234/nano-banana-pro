@@ -126,7 +126,11 @@ def split_balloons(page, options):
         if paper.any():
             low = rgb.min(axis=2)
             if np.median(low[paper]) >= 247:
-                ink[box] |= paper & (low >= 220) & (rgb.max(axis=2)-low <= 6)
+                # Near white, colour subsampling can leave a slight
+                # violet or blue cast even around neutral black strokes.
+                chroma = rgb.max(axis=2)-low
+                ink[box] |= paper & (((low >= 220) & (chroma <= 6)) |
+                                     ((low >= 240) & (chroma <= 12)))
         pixels = np.zeros((y1-y0, x1-x0, 4), np.uint8)
         glyph = ink[y0:y1,x0:x1]
         gray = np.asarray(Image.fromarray(area[y0:y1,x0:x1]).convert("L"))

@@ -138,13 +138,16 @@ class PrintPageTest(unittest.TestCase):
             page.paste("black", (15, 21, 18, 53))
             page.paste("black", (33, 21, 36, 53))
             page.paste((233, 234, 233), (20, 27, 22, 37))
+            page.putpixel((27, 30), (246, 242, 252))
+            page.putpixel((27, 31), (241, 255, 242))
             page.putpixel((26, 32), (233, 249, 245))
             page.putpixel((27, 33), (0, 0, 0))
             page.putpixel((6, 32), (236,)*3)
             _, body, letters = split_balloons(page, opts)
             self.assertEqual(len(letters), 1)
             self.assertTupleEqual(tuple(body[32, 20, :3]), (255,)*3 if paper == 255 else (233, 234, 233))
-            for point in ((26, 32), (27, 33), (6, 32)):
+            self.assertTupleEqual(tuple(body[30, 27, :3]), (255,)*3 if paper == 255 else (246, 242, 252))
+            for point in ((26, 32), (27, 31), (27, 33), (6, 32)):
                 self.assertTupleEqual(tuple(body[point[1], point[0], :3]), page.getpixel(point))
 
     def test_touching_balloon_rims_are_shared_and_duplicate_ink_is_not_moved_twice(self):
