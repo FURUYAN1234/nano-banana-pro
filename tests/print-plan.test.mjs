@@ -42,6 +42,29 @@ test('dark art touching a narrow rule is distinct from a solid block or full ble
   ink(0,0,width,height);
   assert.equal(frame(),null);
 });
+test('a narrow uneven panel rule can meet the frame without clipping overhangs or detached ink',()=>{
+  const width=1100,height=1500,data=new Uint8Array(width*height*4).fill(255);
+  const fill=(x,y,w,h,color=[0,0,0])=>{
+    for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)data.set(color,4*(j*width+i));
+  };
+  function box(x,y,w,h){
+    fill(x,y,w,4);fill(x,y+h-4,w,4);fill(x,y,4,h);fill(x+w-4,y,4,h);
+  }
+  box(6,6,1088,1488);
+  box(25,126,1050,1348);
+  fill(23,450,2,300);fill(1075,900,2,260);fill(180,1474,150,1);
+  const detect=()=>suggestPanelFrame({width,height,data});
+  const a=detect();
+  assert.deepEqual(a.panelFrame,{x:25,y:126,w:1050,h:1348});
+  assert.equal(a.contentBox.x,25);
+  assert.equal(a.contentBox.x+a.contentBox.w,1075);
+  assert.equal(a.contentBox.y+a.contentBox.h,1474);
+  assert.ok(a.contentBox.y<100);
+  // Protect a coloured dot, a detached dark stroke and an intentional overhang.
+  fill(24,440,1,1,[211,21,7]);fill(1076,400,1,5);fill(600,1474,9,6);
+  const b=detect().contentBox;
+  assert.ok(b.x<=24&&b.x+b.w>1076&&b.y+b.h>=1480);
+});
 test('a title and a decorative border do not move the four actual panel edges',()=>{
   const width=560,height=790,data=new Uint8Array(width*height*4).fill(255);
   function box(x,y,w,h){

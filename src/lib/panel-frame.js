@@ -88,7 +88,40 @@ export function suggestPanelFrame({data,width,height}) {
     const v=y+fringe(y*width+x,width,x2-x,1,top.start-y);
     const endX=x2-fringe(y*width+x2-1,-1,y2-y,width,x2-right.end);
     const endY=y2-fringe((y2-1)*width+x,-width,x2-x,1,y2-bottom.end);
-    found.contentBox={x:u,y:v,w:endX-u,h:endY-v};
+    // A generated rule can bulge by a couple of pixels along only part
+    // of its length. Keep the measured straight edge when the entire
+    // margin contains only neutral ink attached to that rule. Reject
+    // detached marks, colour, wider overhangs and isolated short marks.
+    const limit=Math.min(3,Math.floor(found.strokePx/2));
+    function ruleEdge(first,along,outward,length,space){
+      if(!limit||!space)return false;
+      let joined=0,solid=0;
+      const dark=k=>data[k+3]>=160&&data[k]*3+data[k+1]*6+data[k+2]<1600;
+      for(let i=0;i<length;i++){
+        const base=4*(first+i*along);
+        let ink=false,attached=dark(base);
+        for(let j=1;j<=space;j++){
+          const k=base+j*outward*4;
+          const low=Math.min(data[k],data[k+1],data[k+2]);
+          if(data[k+3]<160||low>=240){attached=false;continue;}
+          if(Math.max(data[k],data[k+1],data[k+2])-low>12)return false;
+          if(low<160){
+            if(!attached||j>limit)return false;
+            ink=true;
+          }
+          attached=attached&&low<160;
+        }
+        if(ink){
+          joined++;
+          if(dark(base-outward*4))solid++;
+        }
+      }
+      return joined>=length*.03&&solid>=joined*.98;
+    }
+    const x0=ruleEdge(v*width+left.start,width,-1,endY-v,left.start-u)?left.start:u;
+    const x1=ruleEdge(v*width+right.end-1,width,1,endY-v,endX-right.end)?right.end:endX;
+    const y1=ruleEdge((bottom.end-1)*width+x0,1,width,x1-x0,endY-bottom.end)?bottom.end:endY;
+    found.contentBox={x:x0,y:v,w:x1-x0,h:y1-v};
   }
   // A centred heading surrounded by white paper can be fitted independently.
   // Ignore the page border, and never move a balloon touching the first row.

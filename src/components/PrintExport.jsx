@@ -56,7 +56,7 @@ function Editor({output,close:closeDialog,initial}) {
   const [frameStatus,setFrameStatus]=useState('');
   const [previousFrame,setPreviousFrame]=useState(null);
   const filterId=React.useId().replace(/[^a-z0-9_-]/gi,'');
-  const [guides,setGuides]=useState(true),[show,setShow]=useState(false);
+  const [guideChoice,setGuideChoice]=useState(null),[show,setShow]=useState(false);
   const [fonts,setFonts]=useState([]),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
   const [draftName,setDraftName]=useState('');
   const [profiles,setProfiles]=useState(()=>{
@@ -94,7 +94,10 @@ function Editor({output,close:closeDialog,initial}) {
   const reset=()=>setNotice('');
   const setting=patch=>{
     reset();
-    if(patch.profile)patch={...patch,formats:availablePrintFormats(patch.profile,Boolean(output))};
+    if(patch.profile){
+      patch={...patch,formats:availablePrintFormats(patch.profile,Boolean(output))};
+      setGuideChoice(null);
+    }
     if(patch.custom||patch.formats&&!patch.formats.includes('tif'))patch={...patch,tiffMarks:false};
     if(patch.profile||patch.custom||patch.fit||patch.start||patch.binding)
       setPage(resetPlacement);
@@ -178,6 +181,9 @@ function Editor({output,close:closeDialog,initial}) {
   const side=settings.start;
   try {geometry=getGeometry(settings,page,side);}catch { /* displayed below */ }
   const placement=geometry?.placement,alignment=geometry?.alignment;
+  const guideMode=guideChoice??(framed?'inner':'all');
+  const paperFrame=geometry?.frame;
+  const trimInset=paperFrame?.safe?Number(((paperFrame.trimWidth-paperFrame.innerWidth)/2).toFixed(3)):null;
   const titleFit=geometry?.titleFit;
   const interior=geometry?.contentBox;
   const clipPath=interior?`inset(${100*interior.y/page.height}% ${100*(page.width-interior.x-interior.w)/page.width}% ${100*(page.height-interior.y-interior.h)/page.height}% ${100*interior.x/page.width}%)`:undefined;
@@ -220,7 +226,7 @@ function Editor({output,close:closeDialog,initial}) {
               onClick={()=>writeProfiles(profiles.filter(p=>p.name!==draftName.trim()))}>この用紙設定を削除</button>}
           </div>
         </>}
-        {settings.profile!=='original'&&<><Choice label="このページの配置" value={fit} onChange={fit=>update({fit,...clearPlacement})}
+        {settings.profile!=='original'&&<><Choice label="このページの配置" value={fit} onChange={fit=>{setGuideChoice(null);update({fit,...clearPlacement});}}
           values={{match:'全コマ枠あり · 四辺を内枠に合わせる',inner:'縦横比を保って内枠に収める',contain:'全体を用紙に収める',cover:'断ち切り · 用紙を埋める'}}/>
           {geometry?.frame&&<small>仕上がり {geometry.frame.trimWidth} × {geometry.frame.trimHeight} mm · 内枠 {geometry.frame.innerWidth} × {geometry.frame.innerHeight} mm · 裁ち落とし {geometry.frame.bleed} mm
             {profile?.innerOffsetY>0&&<> · 内枠を中央から下へ {profile.innerOffsetY} mm</>}</small>}
@@ -292,9 +298,16 @@ function Editor({output,close:closeDialog,initial}) {
       </div>
       <div>
         <div className="pr-preview-title"><h3>配置プレビュー</h3>
-          {settings.profile!=='original'&&<button type="button" aria-pressed={guides} onClick={()=>setGuides(!guides)}>
-            {guides?'ガイドを隠す':'ガイドを表示'}</button>}
+          {geometry?.bounds&&<div className="pr-guide-modes" role="group" aria-label="プレビューのガイド表示">
+            <button type="button" aria-pressed={guideMode==='inner'} onClick={()=>setGuideChoice('inner')}>{profile?.innerOnly?'版面のみ':'内枠のみ'}</button>
+            {paperFrame&&<button type="button" aria-pressed={guideMode==='all'} onClick={()=>setGuideChoice('all')}>全ガイド</button>}
+            <button type="button" aria-pressed={guideMode==='off'} onClick={()=>setGuideChoice('off')}>ガイドなし</button>
+          </div>}
         </div>
+        {paperFrame?.safe&&!page.spread&&<div className="pr-guide-distances">
+          <span>仕上がりから内枠まで　左右とも {trimInset} mm</span>
+          <span>緑のセーフラインまで　左 {side==='left'?paperFrame.safe.outer:paperFrame.safe.spine}・右 {side==='left'?paperFrame.safe.spine:paperFrame.safe.outer} mm</span>
+        </div>}
         {geometry&&<p>{geometry.width} × {geometry.height} px · {geometry.dpi} dpi · 原画の実効解像度 {geometry.effectiveDpi} dpi</p>}
         {geometry&&geometry.effectiveDpi<geometry.dpi&&<small>原画を拡大します。用紙の解像度を上げても原画の細部は増えません。線と文字を原寸で確認してください。</small>}
         {settings.color==='halftone'&&<small>網点の配置はグレーでプレビューします。保存時に2値の網点に変換します。</small>}
@@ -326,21 +339,22 @@ function Editor({output,close:closeDialog,initial}) {
                 w:page.width/titleFit.source.w,h:page.height/titleFit.source.h})}}/>
             </div>
           </>}
-          {guides&&geometry?.guides.map((g,i)=><i key={i} className={'guide g-'+g.kind}
+          {guideMode!=='off'&&geometry?.guides.filter(g=>guideMode==='all'||g.kind==='inner').map((g,i)=><i key={i} className={'guide g-'+g.kind}
             style={fitBox({x:g.left/geometry.width,y:g.top/geometry.height,w:g.width/geometry.width,h:g.height/geometry.height})}/>)}
         </div>
-        {guides&&geometry?.bounds&&<>
+        {guideMode!=='off'&&geometry?.bounds&&<>
           <small className="pr-guide-key">
             <span className="inner">紫　{profile?.innerOnly?'版面':'基本枠（内枠）'}</span>
-            {geometry.frame?.safe&&<span className="safe">緑　セーフライン</span>}
-            {geometry.frame&&<><span className="trim">青　仕上がり</span><span className="bleed">赤　裁ち落とし</span></>}
+            {guideMode==='all'&&geometry.frame?.safe&&<span className="safe">緑　セーフライン</span>}
+            {guideMode==='all'&&geometry.frame&&<><span className="trim">青　仕上がり</span><span className="bleed">赤　裁ち落とし</span></>}
             ガイドは印刷されません。
           </small>
           {alignment&&page.panelFrame&&<small>用紙の端から{profile?.innerOnly?'版面':'内枠'}まで　左 {alignment.anchor.left}・右 {geometry.width-alignment.anchor.left-alignment.anchor.width}・下 {geometry.height-alignment.anchor.top-alignment.anchor.height} px</small>}
         </>}
         {geometry?.frame?.safe&&<>
           <small>{page.spread?'見開き':side==='left'?'左ページ':'右ページ'}の安全域　天 {profile.safe.top}・地 {profile.safe.bottom}・ノド {profile.safe.spine}・小口 {profile.safe.outer} mm</small>
-          <small>コマ枠は基本枠に合わせます。セーフラインは綴じる側の余白が広く、左右非対称です。{profile.id==='shueisha'?'顔や台詞は基本枠に収めてください。':'断ち切りでは顔や台詞を安全域に収めてください。'}</small>
+          <small>{fit==='match'?'コマの外枠を基本枠に合わせます。':''}緑の線は綴じる側の余白が広くなります。{profile.id==='shueisha'?'顔や台詞は基本枠に収めてください。':'断ち切りでは顔や台詞を安全域に収めてください。'}</small>
+          {settings.formats.includes('clip')&&<small>ここでの切替はプレビュー専用です。クリスタでは［表示］から［トンボ・基本枠］と［セーフライン］を個別に隠せます。</small>}
         </>}
         {needText&&<>
           <Check on={show} change={setShow}>置き換えの目安を表示（実際の字形・位置とは差があります）</Check>

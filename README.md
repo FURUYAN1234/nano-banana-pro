@@ -923,6 +923,16 @@ Select the outer-frame fit and inspect the orange rectangle. Correct the four ed
 
 At 600 dpi the inner frame starts at x = 909, y = 1,169 px and measures 4,252 × 6,378 px. Its centre is 2.5 mm below the paper centre. The 25 mm spine clearance changes sides on facing pages. / 600dpiでは内枠の左上が左から909px、上から1,169px。幅4,252px、高さ6,378pxで、用紙の中心から下へ2.5mmずれています。ノドは本を綴じる側で、25mmの安全域が左右のページで入れ替わります。
 
+**Reading the guides / コマ枠が片側へ寄って見えるとき**
+
+In STEP4, select 「内枠のみ」 to compare the panel edges with the inner frame, 「全ガイド」 to check the trim, bleed and safe lines, or 「ガイドなし」 to inspect the art. The switch only changes the preview. In CLIP STUDIO PAINT, toggle Crop marks/Default border and Safety margin separately in the View menu. The black panel strokes belong to the artwork. The independent crop-mark layer starts hidden.
+
+STEP4の「用紙・配置・書き出し設定を変更」で「内枠のみ」を選ぶと、コマの外周を紫の基本枠に重ねて確認できます。「全ガイド」では仕上がり・裁ち落とし・セーフラインも表示し、「ガイドなし」で絵だけを確認できます。プレビューの切り替えで原画や書き出し位置は変わりません。
+
+小学館マンガ誌Aの左ページでは、仕上がりから基本枠まで左右とも25mmです。緑のセーフラインまでは左14mm、右25mmなので、緑から基本枠まで左に11mm、右に0mmの差が見えます。右ページは逆です。クリスタで見比べるには［表示］→［セーフライン］で緑だけを隠します。薄い基本枠は［表示］→［トンボ・基本枠］で切り替えます。どちらも原稿の画素には含まれません。黒いコマ線は「原稿」に描かれ、印刷用の「トンボ」は別レイヤーで初期状態は非表示です。
+
+When a separate decorative frame encloses a page, automatic alignment can exclude narrow, uneven ink attached to the left, right and bottom panel rules. Check the result for intentional overhangs. 「外側の飾り枠も残す」 restores the source margins. / 飾り枠とコマ枠を別々に検出できた原稿では、左右と下の枠線に沿ってわずかにはみ出した墨も自動調整の対象です。枠を越える演出はプレビューで確認してください。「外側の飾り枠も残す」で元の余白を含めて配置できます。
+
 **Bleed / 断ち切りのページ**
 
 Choose the full-bleed fit for that page and review the pixel counts to be cut off. In the app, red marks bleed, blue marks trim, purple marks the inner frame and green marks the safe area. Extend scenery to the red line. Keep important faces and dialogue within the inner frame where possible. For Shueisha, the publisher preset guide specifically recommends the inner frame for important information. / 該当ページだけ「断ち切り · 用紙を埋める」を選び、用紙から切れる四辺の画素数を確認します。プレビューでは赤が裁ち落とし、青が仕上がり、紫が基本枠（内枠）、緑がセーフラインです。背景は赤まで延ばし、顔や台詞はできるだけ基本枠に収めます。特に集英社の公式手順では、重要な情報を基本枠に収めるよう案内しています。原画全体を残す場合は「全体を用紙に収める」を選びます。

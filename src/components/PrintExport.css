@@ -79,6 +79,11 @@
 .print-export footer>.pr-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
 .pr-preview-title,.pr-format-row,.pr-format-choices{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
 .pr-preview-title{justify-content:space-between}
+.pr-guide-modes{display:flex;flex-wrap:wrap;gap:4px}
+.print-export .pr-guide-modes button{font-size:12px;line-height:1.5;padding:4px 8px;border-radius:6px}
+.print-export .pr-guide-modes button[aria-pressed=true]{color:#071c23;background:#81e5d3;border-color:#81e5d3;font-weight:700}
+.pr-guide-distances{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:7px;font-size:12px;line-height:1.5;color:#d7b4ff}
+.pr-guide-distances span+span{color:#84edbd}
 .pr-preview-title h3,.print-export .pr-format-row h3{margin:0}
 .pr-options:not(:empty){border-top:1px solid #34455f;margin-top:12px}
 .print-export .pr-formats{margin-top:16px;border:1px solid #3e807f;border-radius:8px;background:#112e38;padding:10px 14px}
