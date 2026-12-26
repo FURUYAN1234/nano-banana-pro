@@ -45,6 +45,14 @@
 .manga-drawing-help,
 .manga-drawing-warning { margin: 4px 0 0; font-size: 12px; overflow-wrap: anywhere; }
 .manga-drawing-help { color: #b9c5d5; }
+.manga-background-field { container-type: inline-size; }
+#manga-background-mode-help { white-space: nowrap; }
+@container (max-width: 389px) {
+  #manga-background-mode-help span:last-child { display: none; }
+}
+@container (max-width: 229px) {
+  #manga-background-mode-help span:first-child { display: none; }
+}
 .manga-drawing-warning { grid-column: 1 / -1; color: #fcd68a; }
 
 @media (max-width: 600px) {

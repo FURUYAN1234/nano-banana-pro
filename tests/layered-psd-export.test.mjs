@@ -8,6 +8,8 @@ import {buildClipPayload, buildMangaPsd} from '../src/lib/manga-psd.js';
 initializeCanvas(() => { throw Error('Unexpected canvas'); },
   (width, height) => ({width, height, data: new Uint8ClampedArray(width * height * 4)}));
 
+import {addPreciseInk} from '../src/lib/precise-ink.js';
+
 const width = 24, height = 20;
 const raster = new Uint8Array(width * height * 4).fill(254);
 raster.set([164, 81, 22, 17], 0);
@@ -34,6 +36,30 @@ async function reopen(withBubble, withLive, mask = false) {
   const result = buildMangaPsd(input(withBubble, withLive, mask), transparentPreview);
   return {result, document: readPsd(await result.file.arrayBuffer(), {useImageData: true})};
 }
+
+test('precise outlines round-trip through SVG and editable PSD with the original composite intact',async()=>{
+  const source=new Blob([input(true,true)],{type:'image/svg+xml'});
+  const stroke={d:'M2 1L6 1A1 1 0 0 0 6 3L2 3Z',center:'M2 2L6 2',widths:[1.5,2],opacity:.75};
+  const data={width,height,paths:[stroke]};
+  const output=await (await addPreciseInk(source,data)).text();
+  assert.match(output,/id="precise-ink"[^>]*style="display:none"/);
+  const result=buildMangaPsd(output,transparentPreview);
+  const psd=readPsd(await result.file.arrayBuffer(),{useImageData:true});
+  const extra=psd.children[1].children.at(-1);
+  assert.equal(psd.linkedFiles.length,3);
+  assert.ok(extra.hidden);
+  assert.equal(extra.placedLayer.type,'vector');
+  const embedded=psd.linkedFiles.find(f=>f.id===extra.placedLayer.id);
+  assert.equal(embedded.name,'precise-ink.svg');
+  const svg=new TextDecoder().decode(embedded.data);
+  assert.match(svg,/data-ink-widths="1.5 2"/);
+  assert.match(svg,/data-ink-center="M2 2L6 2"/);
+  assert.ok(svg.includes(stroke.d));
+  assert.doesNotMatch(svg,/display:none|base64/);
+  assert.deepEqual(psd.imageData.data,(await reopen(true,true)).document.imageData.data);
+  await assert.rejects(addPreciseInk(source,{...data,width:2}));
+  await assert.rejects(addPreciseInk(source,{...data,paths:[{...stroke,d:'"/><script/>'}]}));
+});
 
 test('PSD knots preserve translated quadratic tangents, closing controls and counters', () => {
   const {paths} = photoshopShape('M0 0Q6 0 6 6Q6 9 0 0ZM1 1h2v2h-2z', 'translate(2 3)');

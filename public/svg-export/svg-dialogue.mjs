@@ -14,9 +14,9 @@ export function matchWords(observed,expected) {
   observed.forEach((cols,b)=>{
     const visible=normalize(cols.join(''));
     if(!visible)return;
-    expected.forEach(({text},k)=>{
+    expected.forEach(({text,exactOnly},k)=>{
       const actual=normalize(text);
-      if(!actual)return;
+      if(!actual || (exactOnly && visible!==actual))return;
       const sim=1-distance(visible,actual)/Math.max(visible.length,actual.length);
       if(sim>=.53 && (Math.min(visible.length,actual.length)>=4 || visible===actual))pairs.push({b,k,sim});
     });
@@ -68,10 +68,11 @@ export function textElement(words,observed,lines,vertical,x,y){
   });
   return '<text xml:space="preserve" font-family="Yu Mincho, Noto Serif JP, serif" font-weight="bold" font-size="'+size.toFixed(2)+'"'+(vertical?' writing-mode="tb" style="writing-mode:vertical-rl;text-orientation:mixed"':'')+'>'+spans.join('')+'</text>';
 }
-export async function readPrintedDialogue(bubbles,pixels,width,expected,assets,onProgress) {
+export async function readPrintedDialogue(bubbles,pixels,width,expected,assets,onProgress,readLocal) {
   if(!expected.length || !bubbles.length) return new Map();
   const {createOCREngine,supportsFastBuild}=await import('./runtime/tesseract.mjs');
   async function bytes(name){
+    if(readLocal)return readLocal(name);
     const response=await fetch(new URL(name,assets));
     if(!response.ok)throw Error('文字認識素材を取得できません。');
     return new Uint8Array(await response.arrayBuffer());
@@ -89,7 +90,7 @@ export async function readPrintedDialogue(bubbles,pixels,width,expected,assets,o
       const lines=vertical?columns:rows, seen=[];
       for(const box of lines){
         const border=16, w=box.w+2*border,h=box.h+2*border;
-        const bitmap=new ImageData(w,h);bitmap.data.fill(255);
+        const bitmap={width:w,height:h,data:new Uint8ClampedArray(w*h*4)};bitmap.data.fill(255);
         for(let y=0;y<box.h;y++)for(let x=0;x<box.w;x++){
           const global=(y+box.y)*width+x+box.x;
           const src=global*4,dst=((y+border)*w+x+border)*4;

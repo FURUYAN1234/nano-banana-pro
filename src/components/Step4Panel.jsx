@@ -26,6 +26,7 @@ import Panorama360Viewer from './Panorama360Viewer';
 import ImageEditForm, { ImageEditSection } from './ImageEditForm';
 import PanelStyleEditForm from './PanelStyleEditForm';
 import LayeredSvgSaveButton from './LayeredSvgSaveButton';
+import PrintExport, {CurrentPaper} from './PrintExport';
 import { hasConfiguredPrevizDirectory, createGeneratedImageNames, prepareGeneratedImageSave, saveImageToChosenLocation, saveImageWithPreviz, shouldPreparePrintHalftone } from '../lib/generated-image-save.js';
 import { selectMangaPrevizExport } from '../lib/manga-previz-export.js';
 import { preparePrintHalftone } from '../lib/save-print-halftone.js';
@@ -496,6 +497,7 @@ export default function Step4Panel({
   images = [],
   generationHistory = [],
   historyPanel = null,
+  manuscripts,
   normalizeDisplayedPage,
   normalizeDisplayedGeminiPage,
   editGeneratedImage,
@@ -606,7 +608,7 @@ export default function Step4Panel({
       };
       const result=saveWithPreviz
         ? await saveImageWithPreviz({...options,previz})
-        : await saveImageToChosenLocation(options);
+        : await saveImageToChosenLocation({...options,picker:null});
       if (result === 'cancelled') reportIssue('保存をキャンセルしました。');
     } catch (error) {
       reportIssue(session.signal.aborted ? 'PNGの保存を中止しました。'
@@ -1178,15 +1180,16 @@ No explanations. No partial results.`;
 
           {Boolean(finalPrompt?.trim()) && !isImportedManga && (
             <div className="manga-drawing-controls">
-              <div className="manga-drawing-field">
+              <div className="manga-drawing-field manga-background-field">
                 <label htmlFor="manga-background-mode">背景の描き込み</label>
                 <select id="manga-background-mode"
                   value={readMangaBackgroundMode(finalPrompt)} disabled={imageEditorBusy} aria-describedby="manga-background-mode-help"
                   onChange={event=>updateDrawingOption(()=>setMangaBackgroundMode(finalPrompt,event.target.value))}>
                   {Object.entries(MANGA_BACKGROUND_MODES).map(([key,label])=><option key={key} value={key}>{label}</option>)}
                 </select>
-                <p id="manga-background-mode-help" className="manga-drawing-help">
-                  「AIおまかせ」は場面や動きに必要な背景を残し、会話や間では余白を活かします。台本の指定、人物、必要な文字や道具はどの設定でも保持します。
+                <p id="manga-background-mode-help" className="manga-drawing-help"
+                  title="「AIおまかせ」は動きに必要な背景を残し、会話では余白を活かします。どの設定でも台本の指定・人物・文字・道具は保ちます。">
+                  <span>「AIおまかせ」は</span>背景と余白を自動調整<span>し、台本の指定を保ちます。</span>
                 </p>
               </div>
               <MangaPrevizSetting enabled={previzEnabled} onChange={setPrevizEnabled} disabled={imageEditorBusy} />
@@ -1762,6 +1765,7 @@ No explanations. No partial results.`;
               {previewImage && <p style={{ fontSize: '11px', lineHeight: 1.6 }} className="text-slate-400">
                 {printHalftone?`${PRINT_HALFTONE_WIDTH}×${PRINT_HALFTONE_HEIGHT}｜A4縦・600dpi・高画質網点`:getDisplayedImageInfo(displayedImageSize?.image === previewImage ? displayedImageSize : null, displayedHistory?.pageLayout)}
               </p>}
+              {generationHistory.length>0&&historyPanel&&<div className="step4-current-history">{historyPanel}</div>}
               {printHalftone && previewImage && <p className="field-edit-help" id="print-halftone-help">表示倍率によって網点にモアレ（縞や波模様）が見えることがあります。気になるときは、保存したPNGを100％表示で確認してください。</p>}
               <ImageEditSection key={generatedImage} image={generatedImage}
                 busy={imageEditorBusy}
@@ -1810,10 +1814,15 @@ No explanations. No partial results.`;
               )}
 
               <div className="w-full px-8">
+                <CurrentPaper manager={manuscripts} busy={imageEditorBusy} item={displayedHistory} source={generatedImage}/>
+                {manuscripts&&<div className="ms-ordinary">
+                  <strong className="ms-heading">保存</strong>
+                  <small>個別保存は原稿用紙の設定を使いません。PNGは{printHalftone?'A4白黒600dpiで保存':'作画時のサイズ・コマ枠を保持'}します。</small>
+                </div>}
                 <label className="manga-save-metadata">
                   <input type="checkbox" checked={embedProduction} disabled={Boolean(savingFormat)}
                     onChange={event => setEmbedProduction?.(event.target.checked)} />
-                  制作情報を画像ファイルに埋め込む
+                  制作情報を保存する（個別保存は画像に埋め込み、用紙に合わせる場合は別のJSONに保存）
                 </label>
                 {previz && <label className="manga-save-metadata">
                   <input type="checkbox" checked={saveWithPreviz} disabled={Boolean(savingFormat)}
@@ -1845,6 +1854,8 @@ No explanations. No partial results.`;
                   appVersion={SYSTEM_VERSION} embedProduction={embedProduction}
                   castList={castList} provider={isOpenAIImageMode ? 'openai' : 'gemini'} quality={openAIImageQuality} busy={imageEditorBusy}
                   beginImageSave={beginImageSave} finishImageSave={finishImageSave} />
+                <PrintExport manager={manuscripts} source={generatedImage} item={displayedHistory} busy={imageEditorBusy}
+                  includeProduction={embedProduction} appVersion={SYSTEM_VERSION}/>
 
                 {!printHalftone && canFitGeminiPage && normalizeDisplayedGeminiPage && <button type="button" disabled={imageEditorBusy} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedGeminiPage}>A4に整えてPNGを保存（追加課金なし）</button>}
                 {!printHalftone && isFourPanelPage && !hasFixedPageLayout && normalizeDisplayedPage && !canFitGeminiPage && <button type="button" disabled={isGeneratingImage} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedPage}>ページ比率を揃える（追加課金なし）</button>}
@@ -1882,7 +1893,7 @@ No explanations. No partial results.`;
           )}
         </div>
       </section>)}
-      {hasImageActivity && historyPanel}
+      {hasImageActivity && !generatedImage && historyPanel}
 
     </div>
   );

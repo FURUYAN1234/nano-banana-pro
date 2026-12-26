@@ -415,7 +415,7 @@ test('STEP4 uses one PNG button and waits for halftone only on monochrome comic 
     const options=result.match(/<button[^>]*class="[^"]*manga-png-save[^"]*"[^>]*>/g);
     assert.equal(options?.length,1);
     assert.equal(options[0].includes('disabled=""'),waits);
-    assert.match(result,/制作情報を画像ファイルに埋め込む/);
+    assert.match(result,/制作情報を保存する（個別保存は画像に埋め込み、用紙に合わせる場合は別のJSONに保存）/);
     assert.doesNotMatch(result,/高画質網点PNGとして保存|AIで3D舞台|見取り図から3D舞台/);
   }
 });
@@ -534,7 +534,7 @@ test('the previz ZIP name and manuscript follow the current production metadata 
       finishImageSave:session=>finished.push(session),
     }));
     return {
-      embed:nodes.find(node=>node.type==='label'&&node.props.children.includes('制作情報を画像ファイルに埋め込む'))?.props.children[0],
+      embed:nodes.find(node=>node.type==='label'&&node.props.children.includes('制作情報を保存する（個別保存は画像に埋め込み、用紙に合わせる場合は別のJSONに保存）'))?.props.children[0],
       checkbox:nodes.find(node=>node.type==='label'&&node.props.children.includes('プレビズも保存'))?.props.children[0],
       download:nodes.find(node=>node.type==='button'&&node.props.className?.includes('manga-png-save')),
       zipNote:nodes.find(node=>node.props?.id==='previz-save-help'),

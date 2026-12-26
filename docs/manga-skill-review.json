@@ -1,36 +1,42 @@
 {
-  "version": "8.8.3",
-  "skillSha256": "cea3b30d98e865abbc332a5ac64052c013798d66b00505a30c08f4a43e51f4d1",
+  "version": "9.0.0",
+  "skillSha256": "6332743ee30a981b5b24508a91e437e59ee6f28349e448185676f7efad4951eb",
   "format": 1,
-  "reviewedAt": "2026-12-24T08:41:13.443Z",
-  "reviewedSince": "2026-12-23T05:53:35.937Z",
+  "reviewedAt": "2026-12-26T07:21:09.883Z",
+  "reviewedSince": "2026-12-24T08:41:13.443Z",
   "sources": [
-    "Foreground continuity tests for adjacent panels",
-    "Visual comparison of the rendered pages and the numbered character references"
+    "Reopened full-resolution single-page exports and compared panel frame bounds with the print plan",
+    "Exercise of ordered page exports with the installed local conversion runtime and MCP stdio"
   ],
   "findings": [
     {
-      "observation": "A character mentioned to locate a neighboring scene could be counted as a local actor.",
-      "rule": "Distinguish the foreground actor crossing a panel boundary from the receiving cast.",
-      "reason": "The same arm must be continuous while the observer remains in the receiving scene.",
+      "observation": "A single page can be exported to a new paper size while the approved original stays unchanged.",
+      "rule": "Use the approved source, inspect its outer panel rules and check the chosen paper, effective resolution and trim before export.",
+      "reason": "A page border around a title is different from the outermost panel rule.",
       "disposition": "updated"
     },
     {
-      "observation": "The number and identity of reference sheets vary by story.",
-      "rule": "Follow the numbered character references for the actual page.",
-      "reason": "A fixed cast size would constrain unrelated stories.",
-      "disposition": "not_generalized"
+      "observation": "A layered document can contain both the original letter shapes and an editable text layer.",
+      "rule": "Keep matched original lettering visible and the editable text hidden until replacing the original. Check the result after reopening.",
+      "reason": "Displaying both copies creates duplicate text. Raster lettering has no reliable font metadata.",
+      "disposition": "updated"
+    },
+    {
+      "observation": "A multipage CLIP project references the numbered pages.",
+      "rule": "Export all approved pages in order and retain the CMC together with the CLIP files. Respect explicit format selections.",
+      "reason": "A standalone CMC does not include the page artwork.",
+      "disposition": "updated"
     }
   ],
   "checks": [
     {
-      "name": "Composition validator",
-      "evidence": "tests/test_manga_page_composition.py, five positive and negative checks",
+      "name": "Real print conversion and book ordering",
+      "evidence": "MANGA_PRINT_REAL=1 and MANGA_PRINT_LARGE=1, mcp/test/print-export.test.mjs, four tests including single output, complete books and the Windows manual session.",
       "result": "passed"
     },
     {
-      "name": "Actor ownership and transport",
-      "evidence": "Node tests for foreground-local-cast and openai-manga-prompt-transport",
+      "name": "Windows skill synchronization",
+      "evidence": "mcp/test/client-skill-update.test.mjs, all five tests including first launch from an older bootstrap.",
       "result": "passed"
     }
   ]

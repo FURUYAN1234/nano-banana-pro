@@ -164,17 +164,22 @@ def halve(rgba: np.ndarray) -> np.ndarray:
     Output size is ceil(h/2) x ceil(w/2)."""
     h, w = rgba.shape[:2]
     nh, nw = (h + 1) // 2, (w + 1) // 2
-    f = rgba.astype(np.float64)
-    a = f[..., 3:4] / 255.0
-    prem = np.concatenate([f[..., :3] * a, f[..., 3:4]], axis=2)
-    pad = np.zeros((nh * 2, nw * 2, 4))
-    pad[:h, :w] = prem
-    cnt = np.zeros((nh * 2, nw * 2))
-    cnt[:h, :w] = 1.0
-    sums = pad.reshape(nh, 2, nw, 2, 4).sum(axis=(1, 3))
-    cnts = cnt.reshape(nh, 2, nw, 2).sum(axis=(1, 3))
-    alpha = sums[..., 3] / cnts
-    asum = sums[..., 3:4]
-    rgb = np.where(asum > 0, sums[..., :3] / np.maximum(asum, 1e-12), 0.0)
-    out = np.concatenate([rgb, alpha[..., None]], axis=2)
-    return np.clip(np.rint(out), 0, 255).astype(np.uint8)
+    out = np.empty((nh, nw, 4), dtype=np.uint8)
+    # Keep scratch storage bounded on high-DPI spreads. Both numerator
+    # and denominator use *byte* alpha, so opaque white stays white.
+    for top in range(0, h, 64):
+        band = rgba[top:top + 64]
+        dest = out[top // 2:top // 2 + 32]
+        sums = np.zeros(dest.shape, dtype=np.uint32)
+        count = np.zeros(dest.shape[:2], dtype=np.uint8)
+        for dy in (0, 1):
+            for dx in (0, 1):
+                src = band[dy::2, dx::2]
+                rows, cols = src.shape[:2]
+                part = sums[:rows, :cols]
+                part[..., :3] += np.multiply(src[..., :3], src[..., 3:4], dtype=np.uint32)
+                part[..., 3] += src[..., 3]
+                count[:rows, :cols] += 1
+        dest[..., :3] = np.rint(sums[..., :3] / np.maximum(sums[..., 3:4], 1))
+        dest[..., 3] = np.rint(sums[..., 3] / count)
+    return out

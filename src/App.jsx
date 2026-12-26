@@ -33,6 +33,8 @@ import { getApiWorkSignal } from './lib/api-work-cancellation.js';
 import ControlBar from './components/ControlBar';
 import SystemHeader from './components/SystemHeader';
 import GenerationHistory from './components/GenerationHistory';
+import {ManuscriptManager, PaperStrip} from './components/PrintExport';
+import {useManuscripts} from './hooks/useManuscripts';
 import RelatedAppLink from './components/RelatedAppLink';
 import McpAssetGallery from './components/McpAssetGallery.jsx';
 import McpControlPanel from './components/McpControlPanel.jsx';
@@ -245,6 +247,7 @@ function App() {
     targetDate,
     toggleCategory,
   } = workflow;
+  const manuscripts=useManuscripts(generatedImage,castList,generationHistory);
   const beginImageSave = format => {
     if (imageSaveRef.current || isAborting || mcpControlState?.claimed) return null;
     if (format !== 'png' && isApiProcessing) return null;
@@ -494,6 +497,7 @@ function App() {
   return (
     <div inert={savingFormat ? true : undefined} className="app-shell min-h-screen bg-[#0a0c10] text-slate-100 font-sans selection:bg-blue-500/30">
       <ApiKeyModal isOpen={showModal} onSave={handleSetKey} provider="google" />
+      <ManuscriptManager manager={manuscripts}/>
       <ApiKeyModal 
         isOpen={showOpenAIKeyModal} 
         onSave={handleSetKey}
@@ -576,6 +580,7 @@ function App() {
             />
           )}
           {!mcpControlState?.claimed&&<aside className="workflow-edit-notice"><strong>✎ 白い入力欄は、生成後も編集できます</strong><p>人物情報・台本・描画指示に手を入れてから次のSTEPへ進めます。自動処理を使う場合は「緊急停止」で止めてから編集してください。</p></aside>}
+          <PaperStrip manager={manuscripts.defaults} busy={isApiProcessing||isGeneratingImage||Boolean(mcpControlState?.claimed)}/>
           <div  className="grid grid-cols-1 md:grid-cols-2 gap-8">
 
             <SampleCharacterSheetsButton processFiles={processFiles} disabled={workflowScrollBusy || policyAutoRetrying || pendingAutomaticWork} />
@@ -729,6 +734,7 @@ function App() {
           {/* 出力結果 */}
           {!enhancementFocusActive && Boolean(finalPrompt?.trim() || generatedImage) && (<div>
           {!isAnalyzing && !isSearching && !isAssembling && Boolean(finalPrompt?.trim() || generatedImage) && (<Step4Panel
+              manuscripts={manuscripts}
               savingFormat={savingFormat}
               embedProduction={embedProduction}
               setEmbedProduction={setEmbedProduction}

@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {changePaper,resetPlacement} from '../src/lib/manuscript-selection.js';
+import {printDefaults,planPrintExport} from '../src/lib/print-plan.js';
+import {readFileSync} from 'node:fs';
+const candidates=['first','second'].map((img,i)=>({img,id:String(i),width:800,height:1200}));
+test('normal UI chooses the displayed page only and never asks for an import or a book',()=>{
+  const source=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8');
+  const ui=source('components/PrintExport.jsx');
+  const history=source('components/GenerationHistory.jsx');
+  assert.doesNotMatch(ui+history,/ページを管理|＋ 原稿|履歴から原稿を追加|BookLayout|onDrop=|onPaste=|原稿をドロップ|開始面|原稿・ページ管理|複数ページをまとめる/);
+  assert.match(ui,/一旦決めた用紙サイズもSTEP4で変更できます。/);
+  assert.match(ui,/表示中の画像の原稿用紙/);
+  assert.match(ui,/現在の原稿書式/);
+  assert.match(ui,/原画をドラッグして囲み直す/);
+  assert.match(ui,/数値を入力して修正/);
+  assert.match(ui,/<PaperField manager=\{manager\}/);
+  assert.match(ui,/用紙・配置・書き出し設定を変更/);
+  const editor=ui.slice(ui.indexOf('function Editor('),ui.indexOf('function paperInfo('));
+  assert.match(editor,/設定を保存して閉じる/);
+  assert.match(editor,/closeDialog\(\{page:printPage,settings\}\)/);
+  assert.doesNotMatch(editor,/downloadPrint|writePrintFiles|manager\.save\(|原稿をダウンロード/);
+  assert.match(ui,/planPrintExport\(\[printPage\],settings\)/);
+  assert.match(source('lib/manual-print.js'),/pages:\[\{\.\.\.values,\.\.\.info\}\]/);
+  assert.match(history,/setGeneratedImage\(historyItem.img\)/);
+  const step4=source('components/Step4Panel.jsx');
+  const order=['alt="Generated Result"','className="step4-current-history"','<ImageEditSection','>保存</strong>','<LayeredSvgSaveButton','<PrintExport manager='].map(s=>step4.indexOf(s));
+  assert.ok(order.every((pos,i)=>pos>=0&&(!i||order[i-1]<pos)),String(order));
+  assert.doesNotMatch(ui,/この画像の用紙を確認して保存|['"]保存内容を確認['"]|>保存内容を確認</);
+  assert.equal(ui.match(/manager\.editOne\(/g)?.length,1);
+  assert.ok(ui.indexOf('aria-label="保存形式"')>ui.indexOf('配置プレビュー'));
+  assert.ok(ui.indexOf('aria-label="保存形式"')>ui.indexOf('aria-label="変更する範囲の確認"'));
+  assert.doesNotMatch(ui,/外枠の四辺を確認した|変わることを確認した|全形式を選択|同じ画像を別の設定で保存/);
+  assert.match(ui,/onClick=\{close\}>キャンセル/);
+  assert.match(ui,/manager\.save\(\{\.\.\.item,img:source\},includeProduction,appVersion\)/);
+  assert.match(step4,/includeProduction=\{embedProduction\}/);
+  assert.doesNotMatch(ui+step4,/>通常保存<|>原稿保存</);
+  assert.match(ui,/制作情報JSON付き/);
+  assert.match(ui,/全形式で保存/);
+  const save=ui.slice(ui.indexOf('export default function PrintExport'));
+  assert.match(save,/<button[^>]*className="ms-primary"[\s\S]*ms-save-sheet[\s\S]*ms-save-formats[\s\S]*<\/button>/);
+  assert.match(save,/制作情報なし/);
+  assert.doesNotMatch(save,/<small>\{paperInfo/);
+  const css=source('components/PrintExport.css');
+  assert.match(css,/\.pr-launch>button\.ms-primary\{[^}]*width:100%/);
+  assert.doesNotMatch(css,/\.pr-launch>button\.ms-primary\{[^}]*300px/);
+  assert.match(source('components/LayeredSvgSaveButton.jsx'),/className="manga-save-metadata"[^<]*<input[^>]*[\s\S]*高精細ペン線を追加/);
+});
+test('changing an output preset preserves the drawing default and clears placement confirmations',()=>{
+  const base=changePaper(printDefaults,'kodansha-a');
+  const selected=changePaper(base,'shogakukan-a');
+  assert.equal(base.profile,'kodansha-a');
+  const page=resetPlacement({...candidates[0],panelConfirmed:true,cropApproved:true,stretchApproved:true});
+  assert.equal(page.img,'first');
+  assert.throws(()=>planPrintExport([page],selected),{code:'PRINT_PANEL'});
+  assert.equal(page.cropApproved,false);
+  assert.equal(page.stretchApproved,false);
+});
+test('a single choice drives the paper selector and print planner including award rules',()=>{
+  const award=changePaper({...printDefaults,book:true},'shincomi');
+  assert.equal(award.book,false);
+  assert.deepEqual(award.formats,['tif']);
+  assert.equal(award.variant,'both');
+  const magazine=changePaper(printDefaults,'shogakukan-a');
+  const output=planPrintExport([{...candidates[0],panelConfirmed:true}],magazine);
+  assert.equal(output.pages[0].geometry.dpi,600);
+  assert.equal(output.pages[0].geometry.width,6071);
+  assert.equal(output.pages[0].geometry.height,8598);
+  assert.equal(printDefaults.profile,'original');
+});
+
+test('paper choice keeps the requested ink and never adds marks to the ordinary PNG',()=>{
+  for(const color of ['rgb','gray','mono','halftone']){
+    const choice=changePaper({...printDefaults,color},'kodansha-b');
+    assert.equal(changePaper(choice,'a4').color,color);
+  }
+  const award=changePaper({...printDefaults,tiffMarks:true},'shincomi');
+  assert.equal(award.color,'mono');
+  assert.equal(award.tiffMarks,false);
+  assert.equal(changePaper(award,'commercial').color,'rgb');
+  const step4=readFileSync(new URL('../src/components/Step4Panel.jsx',import.meta.url),'utf8');
+  assert.match(step4,/saveImageToChosenLocation\(\{\.\.\.options,picker:null\}\)/);
+});

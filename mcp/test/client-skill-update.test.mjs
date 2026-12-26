@@ -128,6 +128,8 @@ test('the first launch from an older Windows bootstrap synchronizes the freshly 
   await fs.cp(path.join(repo,'mcp/src'),path.join(app,'mcp/src'),{recursive:true});
   await fs.cp(path.join(repo,'src/lib'),path.join(app,'src/lib'),{recursive:true});
   await fs.cp(path.join(repo,'src/config'),path.join(app,'src/config'),{recursive:true});
+  // The local service loads the shared balloon detector at startup.
+  await fs.cp(path.join(repo,'public/svg-export'),path.join(app,'public/svg-export'),{recursive:true});
   await fs.copyFile(path.join(repo,'mcp/package.json'),path.join(app,'mcp/package.json'));
   for(const dir of ['node_modules','mcp/node_modules']){
     await fs.symlink(path.join(repo,dir),path.join(app,dir),'junction');

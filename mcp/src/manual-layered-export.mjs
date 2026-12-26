@@ -1,7 +1,8 @@
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
-import {linkSync, lstatSync, promises as fs} from 'node:fs';
+import {linkSync, lstatSync, promises as fs, copyFileSync, constants, openSync, fsyncSync, closeSync, fstatSync, readSync, unlinkSync} from 'node:fs';
 import path from 'node:path';
 import {createClipConverter, verifyClip} from './clip-converter.mjs';
+import {printService} from './print-export.mjs';
 import {decode as decodePng} from 'fast-png';
 import {resolveDownloadsDirectory} from './exports.mjs';
 import {extractGeneratedImageMetadata} from '../../src/lib/generated-image-metadata.js';
@@ -114,6 +115,8 @@ const plainStyles = new Set(['display:none', 'writing-mode:vertical-rl;text-orie
 const paints = new Set(['fill', 'stroke', 'stop-color', 'clip-path', 'mask']);
 
 function safeSvgAttribute(tag, name, value) {
+  if(name==='data-ink-center')return tag==='path'&&/^[MLACQZ0-9eE.,+ \-]+$/.test(value);
+  if(name==='data-ink-widths')return tag==='path'&&/^[0-9eE.,+ \-]+$/.test(value);
   if (Object.hasOwn(namespaces, name)) return value === namespaces[name];
   if (name === 'style') return plainStyles.has(value);
   if (paints.has(name)) return /^[a-z]+$|^#[0-9a-f]{3,8}$|^url\(#[\w-]+\)$/i.test(value);
@@ -204,6 +207,30 @@ function svgInspector(embedProduction) {
       if (!started || !ended || stack.length || layers.size || record !== embedProduction || !raster) throw invalid();
     },
   };
+}
+
+// Network shares such as WSL's Windows file provider cannot publish a hard
+// link. Keep exclusive creation and verify the copied bytes before receipt.
+function publishExport(temp, destination, digest) {
+  try { linkSync(temp, destination); return; }
+  catch (error) { if (!['ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'].includes(error.code)) throw error; }
+  copyFileSync(temp, destination, constants.COPYFILE_EXCL);
+  let handle, identity;
+  try {
+    handle = openSync(destination, 'r+');
+    identity = fstatSync(handle);
+    if (!sameFile(lstatSync(destination), identity)) throw problem(503, 'EXPORT_DESTINATION_UNAVAILABLE');
+    fsyncSync(handle);
+    const hash = createHash('sha256'), buffer = Buffer.allocUnsafe(1024 * 1024);
+    let count;
+    while ((count = readSync(handle, buffer)) !== 0) hash.update(buffer.subarray(0, count));
+    if (hash.digest('hex') !== digest || !sameFile(lstatSync(destination), identity))
+      throw problem(500, 'EXPORT_READBACK_FAILED');
+  } catch (error) {
+    if (handle !== undefined) { closeSync(handle); handle = undefined; }
+    if (identity && sameFile(lstatSync(destination), identity)) unlinkSync(destination);
+    throw error;
+  } finally { if (handle !== undefined) closeSync(handle); }
 }
 
 export function createManualLayeredExports(store, jobs) {
@@ -299,7 +326,7 @@ export function createManualLayeredExports(store, jobs) {
         try {
           // The check and atomic exclusive publish cannot be interleaved
           // by stop, session expiry, another request, or socket close.
-          linkSync(temp, path.join(downloads, filename));
+          publishExport(temp, path.join(downloads, filename), sha256);
           operation.receipt = {id: operation.id, format, requestedName: name, filename, bytes, sha256};
           return operation.receipt;
         } catch (error) {
@@ -356,6 +383,11 @@ export function createManualLayeredExports(store, jobs) {
       const sessionToken = secret();
       sessions.set(sessionToken, {expires: Date.now() + 8 * 60 * minute, operations: new Map(), abort: new AbortController()});
       return {token: sessionToken};
+    }
+    if (url.pathname.startsWith('/local-export/print/')) {
+      const session = sessions.get(token);
+      if (!session) throw problem(401, 'EXPORT_SESSION_REQUIRED');
+      return printService(store,jobs).manual(req,session,url.pathname.slice('/local-export/print/'.length));
     }
     if (url.pathname === '/local-export/clip') {
       const session = sessions.get(token);

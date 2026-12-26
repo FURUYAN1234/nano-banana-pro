@@ -101,6 +101,20 @@ export function createLocalLayeredOutput(browser) {
     return response;
   };
   return {
+    async print(action, body, signal) {
+      const token = await waitForSession(session, signal);
+      if (!token) throw sessionExpired();
+      if (!['fonts','source','ink','plan','start','status','cancel','resume'].includes(action)) throw unconfirmed();
+      const response = await request('/local-export/print/' + action, token, {
+        signal, method: action === 'fonts' ? 'GET' : 'POST',
+        ...(action !== 'fonts' && {body: ['source','ink'].includes(action) ? body : JSON.stringify(body),
+          headers: {'Content-Type': action === 'ink' ? 'application/vnd.furu.clip-layers' : action === 'source' ? 'image/png' : 'application/json'}}),
+      });
+      const value = await response.json();
+      if (response.status === 401) throw sessionExpired();
+      if (!response.ok) throw Object.assign(new Error('印刷用の変換を完了できませんでした。'), {code:value?.error?.code});
+      return value;
+    },
     async ensureClipReady(signal) {
       const response = await callClip('GET', signal);
       if (!(await response.json()).ready) throw new Error('Windows版のCLIP保存を利用できません。');

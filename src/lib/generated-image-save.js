@@ -110,7 +110,7 @@ const pairEntries=saved=>{
 };
 const saveFolderName = saved => safeSaveName(saved.folderName || saved.filename.replace(/\.png$/i,''),140);
 // ZIP STORE keeps the output PNGs byte-identical.
-function buildStoredArchive(entries, basename) {
+export function buildStoredArchive(entries, basename) {
  const chunks=[],central=[];let offset=0;
  const crc=bytes=>{let c=0xffffffff;for(const byte of bytes){c^=byte;for(let bit=0;bit<8;bit++)c=(c>>>1)^((c&1)?0xedb88320:0);}return(c^0xffffffff)>>>0;};
  for(const [file,bytes] of entries){const name=new TextEncoder().encode(file),header=new Uint8Array(30+name.length),view=new DataView(header.buffer),sum=crc(bytes);view.setUint32(0,0x04034b50,true);view.setUint16(4,20,true);view.setUint16(6,0x800,true);view.setUint32(14,sum,true);view.setUint32(18,bytes.length,true);view.setUint32(22,bytes.length,true);view.setUint16(26,name.length,true);header.set(name,30);chunks.push(header,bytes);

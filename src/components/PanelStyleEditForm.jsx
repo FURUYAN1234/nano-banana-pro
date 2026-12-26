@@ -134,9 +134,11 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
           </label>
           {prepared.frames.length > 0 && <p style={copyStyle}>原稿の上を押してもコマを選べます。</p>}
           {prepared.needsOutline && <p style={copyStyle}>枠の途切れや重なりがあり、自動でコマを切り出せませんでした。画像から輪郭を解析するか、修正範囲を囲んでください。</p>}
-          {(prepared.needsOutline || ['rules','manual','vision'].includes(prepared.selectionMethod)) &&
-            <button type="button" style={actionStyle} disabled={locked} onClick={()=>chooseOutline('vision')}>画像からコマをAI解析（追加課金あり）</button>}
-          <button type="button" style={actionStyle} disabled={locked} onClick={()=>startDrawing(frame?.panelNumber || 1)}>画像上で修正範囲を囲む</button>
+          <div className="panel-outline-actions">
+            {(prepared.needsOutline || ['rules','manual','vision'].includes(prepared.selectionMethod)) &&
+              <button type="button" style={actionStyle} disabled={locked} onClick={()=>chooseOutline('vision')}>画像からコマをAI解析（追加課金あり）</button>}
+            <button type="button" style={actionStyle} disabled={locked} onClick={()=>startDrawing(frame?.panelNumber || 1)}>画像上で修正範囲を囲む</button>
+          </div>
         </div>}
         {prepared && !candidate && drawing && <PanelOutlinePicker image={image} page={prepared} count={count}
           overlayHost={visible ? overlayHost : null} disabled={locked} panelNumber={drawing} onNumberChange={startDrawing}

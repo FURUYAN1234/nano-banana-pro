@@ -1,3 +1,5 @@
+import {printService} from './print-export.mjs';
+import {printProfiles,printFormats} from '../../src/lib/print-plan.js';
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
@@ -47,6 +49,9 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
     const client = jobs?.connectedClient;
     return {
       contractVersion: MCP_CONTRACT_VERSION, totalPagesIncludesCover: true,
+      ...(jobs&&{printExport:{profiles:printProfiles.filter(p=>!p.pending),formats:printFormats,
+        allPages:'Use pages="all" for all accepted pages in reading order. Missing or unaccepted pages block the book.',
+        inspection:'inspect_print_pages',plan:'plan_print_export',start:'start_print_export',resume:'resume_print_export'}}),
       bookPanelCountsByProvider: { openai: [1, 2, 3, 4, 5, 6, 7, 8], gemini: [1, 2, 3, 4, 5, 6, 7, 8] }, ordinaryPageCountsUnchanged: true,
       ordinaryPanelCountsByProvider: { openai: [4, 5, 6, 7, 8], gemini: [4, 5, 6, 7, 8] },
       bookPanelPlanning:{openaiMultiPageDefault:'auto',geminiMultiPageDefault:'auto',phase:'outline',explicitCount:'manga_page_update.panelCount',decision:'plan.outline.pages[].panelCountReason'},
@@ -180,6 +185,28 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
       return {projectId:project.id,job};
     },false,{openWorld:true});
     register('manga_run', 'Queue an application operation and return its job ID. The paired application must advertise the operation. review_saved_pages reviews the saved images in input.pageIds without generating. It accepts optional input.reviewConcerns entries with pageId, panel (1–8), subject and reason for supported browsers.', z.object({ ...mutation, pageId: id.optional(), operation: z.enum(['read_state', 'apply_page', 'plan_story', 'recognition', 'scenario', 'enhance', 'prompt', 'image', 'image_edit', 'generate_assets', 'render_book', 'review_saved_pages']), input: z.record(z.string(), z.unknown()).optional() }).strict(), a => jobs.submit(a),false,{openWorld:true});
+    const printing=printService(store,jobs);
+    const printHash=z.string().regex(/^[a-f0-9]{64}$/);
+    const printRect=z.object({x:z.number().int(),y:z.number().int(),w:z.number().int(),h:z.number().int()}).strict();
+    const region=z.object({
+      x:z.number(),y:z.number(),w:z.number(),h:z.number(),confirmed:z.boolean(),text:z.string().max(2000),
+      original:z.string().max(2000).optional(),font:z.string().max(128).optional(),size:z.number().optional(),
+      vertical:z.boolean().optional(),erase:z.boolean().optional(),newText:z.boolean().optional(),
+    }).strict();
+    register('inspect_print_pages','Read project order, accepted PNG hashes, dimensions and suggested outer panel rectangles in pixels. Check proposals against artwork before using them. No writes or AI calls.',
+      z.object({projectId:id}).strict(),a=>printing.inspect(a),true);
+    register('plan_print_export','Local print plan, no generation. Omit formats for all supported formats, including on one page. pages="all" uses project order, automatically adding an EX book for multiple CLIPs. For selected pages, spreads or publisher frame matching specify ordered page objects. For fit match confirm panelFrame in source pixels, any crop and stretch. For full bleed use cover. See manga_capabilities.printExport.profiles. Options: profile, formats png/tif/svg/psd/clip, color rgb/gray/mono/halftone, mode original/editable, variant with/without/both, binding right/left, start left/right, book boolean, font, keepGlyphs. Framed PSD and CLIP include a hidden crop mark layer when space permits. flatPsd omits layers, tiffMarks permanently stamps TIFF only. For text confirm white boxes in normalized source coordinates, size in source px, page checked. Review plan before starting.',
+      z.object({projectId:id,options:settings.optional(),pages:z.union([z.literal('all'),z.array(z.object({id,sha256:printHash.optional(),spread:z.boolean().optional(),
+        panelFrame:printRect.optional(),contentBox:printRect.optional(),heading:printRect.optional(),
+        keepBorder:z.boolean().optional(),fitHeading:z.boolean().optional(),
+        panelConfirmed:z.boolean().optional(),stretchApproved:z.boolean().optional(),strokePx:z.number().optional(),
+        fit:z.enum(['contain','cover','inner','match']).optional(),
+        cropApproved:z.boolean().optional(),continuousTone:z.boolean().optional(),checked:z.boolean().optional(),
+        dialogue:z.array(region).max(256).optional()}).strict()).min(1).max(9999)])}).strict(),a=>printing.plan(a),true);
+    register('start_print_export','Commit a reviewed print plan to a new Downloads subfolder. Reuse requestId for retries. Track with manga_job_get/list/cancel.',
+      z.object({planId:id,fingerprint:printHash,requestId:id}).strict(),a=>printing.start(a));
+    register('resume_print_export','Resume interrupted local export after verifying adopted inputs and completed files.',
+      z.object({jobId:id,fingerprint:printHash}).strict(),a=>printing.resume(a));
     register('manga_job_get', 'Read asynchronous job status. Failed, cancelled or unknown completion is never success.', z.object({ jobId: id }).strict(), a => jobs.summary(jobs.get(a.jobId)), true);
     register('manga_job_list', 'List job statuses, oldest to newest within the latest page. Pass nextCursor as cursor with the same project filter to read older pages; null means the beginning of the history. Use manga_job_get for results and diagnostic details.', z.object({ projectId: id.optional(), limit: z.number().int().min(1).max(100).default(20), cursor: id.optional() }).strict(), a => jobs.list(a), true);
     register('manga_job_cancel', 'Cancel queued work or request the existing application stop boundary for active work, retaining partial state.', z.object({ jobId: id }).strict(), a => jobs.cancel(a.jobId));

@@ -48,8 +48,7 @@ async function clipPythonCandidates(local) {
   ]);
 }
 
-export function createClipConverter() {
-  let active = false;
+export function createClipRuntime() {
   let verified;
   async function runtime(signal) {
     const local = process.env.LOCALAPPDATA;
@@ -71,6 +70,12 @@ export function createClipConverter() {
     return null;
   }
 
+  return runtime;
+}
+
+export function createClipConverter() {
+  let active = false;
+  const runtime = createClipRuntime();
   return async (req, res, session) => {
     if (!['GET', 'POST'].includes(req.method)) throw problem(405, 'METHOD_NOT_ALLOWED');
     const controller = new AbortController();

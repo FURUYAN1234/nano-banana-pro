@@ -49,7 +49,7 @@ export default function GenerationHistory({
         </button>
       </div>
       <details className="step-help"><summary>履歴の画像を保存する方法</summary>
-        <p>履歴の画像を選ぶとSTEP4に表示されます。「PNGを保存」を押すと、チェックボックスの設定に従ってその画像を保存できます。</p>
+        <p>履歴の画像を選ぶとSTEP4に表示されます。その1枚を別の原稿に変換するには、STEP4の「原稿用紙」を選びます。通常の「PNGを保存」を押すと、チェックボックスの設定に従ってその画像を保存できます。</p>
       </details>
       <p style={{ fontSize: '11px', lineHeight: 1.6, marginBottom: '12px' }} className="text-slate-400">
         履歴は直近10件までです。11件目を追加すると最も古い画像が履歴から外れます。残したい画像は先にダウンロードしてください。
@@ -66,10 +66,11 @@ export default function GenerationHistory({
             }`}
           >
             <button type="button" className="w-full h-full focus-visible:outline-offset-[-3px] disabled:cursor-default"
+              aria-pressed={generatedImage===historyItem.img}
               disabled={isRejectedGeneration(historyItem) || isGenerating}
               aria-label={isRejectedGeneration(historyItem) ? '不採用の画像' : `履歴の画像${generationHistory.length-index}を表示`}
               onClick={() => setGeneratedImage(historyItem.img)}>
-              <img src={historyItem.img} className="w-full h-full object-cover" alt="" />
+              <img src={historyItem.img} className="w-full h-full object-contain" alt="" />
               {isRejectedGeneration(historyItem) && <span className="absolute inset-x-0 bottom-0 bg-black/85 text-xs text-white">不採用</span>}
             </button>
             {generatedImage === historyItem.img && (

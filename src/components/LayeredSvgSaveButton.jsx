@@ -13,6 +13,8 @@ import { beginApiWork, getApiWorkSignal } from '../lib/api-work-cancellation.js'
 import { getDiagnosticContext, endDiagnosticRun } from '../lib/diagnostics.js';
 import { resolveOpenAIImageOption } from '../lib/openai-image-settings.js';
 import { getLocalLayeredOutput } from '../lib/local-layered-output.js';
+import {addPreciseInk} from '../lib/precise-ink.js';
+import {layeredDialogueCandidates} from '../lib/print-plan.js';
 
 const layers = '絵のラスター＋絵のベクター＋フキダシのベクター';
 const idle = { kind: 'idle', elapsed: 0 };
@@ -22,8 +24,7 @@ function savedDialogue(item,castList) {
   const scenario=metadata.scenario||'';
   const panels=getScenarioPanelBlocks(scenario);
   const fromScript=panels.flatMap(panel=>extractDialogueOnly(panel.text,castList||'',{asEntries:true}));
-  if(fromScript.length)return fromScript;
-  return readBubbleTextValues(metadata.finalPrompt||'').map(({text})=>({text}));
+  return layeredDialogueCandidates(fromScript, readBubbleTextValues(metadata.finalPrompt||''));
 }
 function releaseDownloads(downloads) {
   // A browser may still be reading the Blob after accepting the download.
@@ -37,11 +38,12 @@ export default function LayeredSvgSaveButton({
   const active = React.useRef(null);
   const cache = React.useRef(null);
   const resetTimer = React.useRef(null);
-  const identity = React.useMemo(() => ({source, provider, quality}), [source, provider, quality]);
   const expected = React.useMemo(() => savedDialogue(historyItem, castList), [historyItem, castList]);
   const signature = JSON.stringify(expected);
-  const outputIdentity = React.useMemo(() => ({historyItem, signature, appVersion, embedProduction}),
-    [historyItem, signature, appVersion, embedProduction]);
+  const [precise,setPrecise]=React.useState(false);
+  const identity = React.useMemo(() => ({source, provider, quality,signature}), [source, provider, quality,signature]);
+  const outputIdentity = React.useMemo(() => ({historyItem, signature, appVersion, embedProduction, precise}),
+    [historyItem, signature, appVersion, embedProduction, precise]);
   const helpId = React.useId();
   const [report, setReport] = React.useState(null);
   const [ready, setReady] = React.useState(null);
@@ -51,7 +53,7 @@ export default function LayeredSvgSaveButton({
   const separation = Object.values(downloads).find(item => item.separation)?.separation;
   const running = status.kind === 'working';
   const localOutput = getLocalLayeredOutput();
-  const outputKey = (embedProduction ? 'tagged:' : 'plain:') + (historyItem?.id ?? source);
+  const outputKey = (precise?'precise:':'')+(embedProduction ? 'tagged:' : 'plain:') + (historyItem?.id ?? source)+signature;
 
   React.useEffect(() => () => {
     const session = active.current;
@@ -97,7 +99,10 @@ export default function LayeredSvgSaveButton({
         onProgress('CLIPの実行環境を確認中');
         await localOutput.ensureClipReady(signal);
       }
-      if (!retained && (!page.file || page.outputIdentity !== outputIdentity)) {
+      // A CLIP-first save uses the native converter directly. A later SVG/PSD
+      // in the same session still needs the optional vector outline.
+      if (!retained && (!page.file || page.outputIdentity !== outputIdentity ||
+          (precise && format !== 'clip' && !page.precise))) {
         const metadata = embedProduction && await prepareGeneratedImageProductionMetadata({...historyItem, img: source}, appVersion, signal);
         const workerUrl = new URL(import.meta.env.BASE_URL + 'svg-export/manga-svg-worker.mjs', document.baseURI);
         if (!page.rawFile) {
@@ -116,8 +121,18 @@ export default function LayeredSvgSaveButton({
           page.separation = prepared.separation;
         }
         signal.throwIfAborted();
-        const taggedFile = metadata ? await attachProductionMetadataToSvg(page.rawFile, metadata)
-          : await removeMetadataFromLayeredSvg(page.rawFile);
+        let raw=page.rawFile;
+        if(precise&&format!=='clip'&&localOutput) {
+          if(!page.precise) {
+            onProgress('高精細ペン線を抽出中');
+            const payload=await prepareLayeredPsd(raw,{signal,onProgress,format:'clip'});
+            const ink=await localOutput.print('ink',payload.file??payload,signal);
+            page.precise=await addPreciseInk(raw,ink);
+          }
+          raw=page.precise;
+        }
+        const taggedFile = metadata ? await attachProductionMetadataToSvg(raw, metadata)
+          : await removeMetadataFromLayeredSvg(raw);
         signal.throwIfAborted();
         releaseDownloads(page.downloads);
         page.downloads = {};
@@ -183,7 +198,10 @@ export default function LayeredSvgSaveButton({
     }
   };
 
-  return <>{['svg', 'psd', 'clip'].map(format => {
+  return <>{localOutput&&<label className="manga-save-metadata">
+    <input type="checkbox" checked={precise} disabled={running||busy}
+      onChange={event=>setPrecise(event.target.checked)}/>SVG・編集用PSDに高精細ペン線を追加（非表示）</label>}
+    {['svg', 'psd', 'clip'].map(format => {
     const current = status.format === format ? status : idle;
     const type = format.toUpperCase();
     const working = current.kind === 'working';
@@ -231,7 +249,8 @@ export default function LayeredSvgSaveButton({
       <section className="manga-psd-open-help" aria-label="CLIP STUDIO PAINTでCLIPを開くとき">
         <p><strong>CLIP STUDIO PAINTでCLIPを開くとき</strong></p>
         <ul>
-          <li>各フキダシの形とセリフは、別々のレイヤーで移動・表示切替ができます。セリフは画像として保存します。</li>
+          <li>フキダシの形と台詞は別レイヤーです。台本などと照合できた台詞は「元の字形（ベクター）」を表示し、「編集用文字」を隠して保存します。</li>
+          <li>打ち替えるときは、同じ番号の元の字形を隠して編集用文字を表示し、テキストツールで直します。照合できなかった文字は原画の字形を使います。</li>
           <li>線を編集するには「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」を表示します。</li>
         </ul>
         {!localOutput && <p>CLIP保存はWindows版を start_app.bat から起動すると利用できます。</p>}

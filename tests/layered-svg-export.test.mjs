@@ -9,7 +9,32 @@ import { correctionArea } from '../public/svg-export/local-background-repair.mjs
 import { maskOutline, pressureStroke, splitInk } from '../public/svg-export/vector-geometry.mjs';
 import { bubbleMasks, balloonShape, printedPaths } from '../public/svg-export/manga-regions.mjs';
 import { matchWords } from '../public/svg-export/svg-dialogue.mjs';
+import { layeredDialogueCandidates } from '../src/lib/print-plan.js';
+import { readBubbleTextValues } from '../src/lib/bubble-text.js';
 import { balloonRemovalInstruction } from '../src/lib/svg-background-edit.js';
+
+test('legacy layers check inserted print lines against the actual lettering and do not transfer speakers', () => {
+  const script=[{speaker:'姉',text:'待って。'},{speaker:'弟',text:'うん。'}];
+  const prompt=readBubbleTextValues('B1="待って。"; B2="鍵を持ってきて。"; B3="うん。"; B4="うん。"');
+  const candidates=layeredDialogueCandidates(script,prompt);
+  assert.deepEqual(candidates.map(c=>c.text),prompt.map(c=>c.text));
+  const recognized=matchWords([['待って。'],['鍵を持って','きて。'],['うん。'],['うん。']],candidates);
+  assert.equal(recognized.size,4);
+  assert.equal(recognized.get(1).speaker,undefined);
+  assert.equal(matchWords([['傘を持ってきて。']],candidates).size,0);
+});
+
+test('conflicting or deleted print lines never restore an old script from a fuzzy match', () => {
+  const script=[{speaker:'姉',text:'学校まで帰ろう。'},{text:'削除した台詞。'}];
+  const print=[{text:'学校まで走ろう。'},{text:''}];
+  const candidates=layeredDialogueCandidates(script,print);
+  assert.equal(matchWords([['学校まで帰ろう。'],['削除した台詞。']],candidates).size,0);
+  assert.equal(matchWords([['学校まで走ろう。']],candidates).get(0).text,print[0].text);
+  assert.deepEqual(layeredDialogueCandidates(script,[]),script);
+  assert.deepEqual(layeredDialogueCandidates([],print),[{text:print[0].text}]);
+  assert.deepEqual(layeredDialogueCandidates(script,script),script);
+  assert.notDeepEqual(layeredDialogueCandidates(script,print),layeredDialogueCandidates(script,[]));
+});
 
 test('transparent colored washes preserve alpha as editable SVG geometry', () => {
   const rgba = new Uint8ClampedArray(6 * 8 * 4);

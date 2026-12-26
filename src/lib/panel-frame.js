@@ -1,0 +1,146 @@
+// A proposal only. Long, interrupted rules at opposite sides are evidence of
+// a framed page. A dark background or a line at the canvas edge is ambiguous.
+export function suggestPanelFrame({data,width,height}) {
+  if(width<48||height<48||width*height>32e6||data.length!==width*height*4)return null;
+  const cols=new Uint32Array(width),rows=new Uint32Array(height);
+  for(let y=0,k=0;y<height;y++)for(let x=0;x<width;x++,k+=4) {
+    if(data[k+3]>=160&&data[k]*3+data[k+1]*6+data[k+2]<950){cols[x]++;rows[y]++;}
+  }
+  function candidates(counts,length) {
+    const n=counts.length;
+    const bands=[];
+    for(let i=0;i<n;i++){
+      if(counts[i]<length*.38)continue;
+      const start=i;
+      let peak=counts[i];
+      while(i+1<n&&counts[i+1]>=length*.38){i++;peak=Math.max(peak,counts[i]);}
+      if(start<1||i>=n-1||peak<length*.49)continue;
+      if(i-start+1>Math.max(4,n*.027)){
+        // A dark drawing may join the outer rule. Keep only a narrow peak
+        // at the paper-facing edge, and require a drop inside the picture.
+        const left=start<n*.3;
+        if((!left&&i<=n*.7)||peak<length*.70)continue;
+        const step=left?1:-1,edge=left?start:i;
+        const limit=Math.max(3,Math.round(n*.013));
+        let k=edge;
+        while(Math.abs(k-edge)<limit&&counts[k]<peak*.81)k+=step;
+        if(Math.abs(k-edge)>Math.max(1,Math.round(n*.002)))continue;
+        while(Math.abs(k-edge)<limit&&counts[k]>=peak*.72)k+=step;
+        const size=Math.abs(k-edge);
+        if(!size||size>=limit||counts[k]>peak*.7)continue;
+        bands.push({start:left?start:k+1,end:left?k:i+1,peak,thickness:size});
+        continue;
+      }
+      bands.push({start,end:i+1,peak,thickness:i-start+1});
+    }
+    const a=bands.find(b=>b.start<n*.3);
+    const b=bands.findLast(b=>b.end>n*.7);
+    if(!a||!b||b.start-a.end<n*.43)return null;
+    // A page ornament can enclose both the title and the panel grid. Only
+    // prefer a second pair when all four sides of the wrapper are continuous
+    // and there is another long, narrow rule on each side of the artwork.
+    const inside=bands.filter(band=>band.start>a.end&&band.end<b.start);
+    return {outer:[a,b],inner:[inside[0],inside.at(-1)],continuous:Math.min(a.peak,b.peak)>=.91*length};
+  }
+  const horizontal=candidates(rows,width),vertical=candidates(cols,height);
+  if(!vertical||!horizontal)return null;
+  const [l,r]=vertical.inner,[t,b]=horizontal.inner;
+  const [lo,ro]=vertical.outer,[to,bo]=horizontal.outer;
+  const gap=(a,b,n)=>b.start>a.end&&b.start-a.end<=n*.035;
+  // One side can be interrupted by an inset or a figure. Require all four
+  // rules (>=49% from candidates) and strong evidence on the other three.
+  // A displaced short stroke alone must not override a plain page frame.
+  const supported=l&&t&&[l.peak/height,r.peak/height,t.peak/width,b.peak/width]
+    .filter(fraction=>fraction>=.63).length>=3;
+  const nested=vertical.continuous&&horizontal.continuous&&l&&t&&l!==r&&t!==b&&
+    supported&&gap(lo,l,width)&&gap(r,ro,width)&&gap(b,bo,height)&&t.start-to.end<height*.18&&
+    r.end-l.start>width*.68&&b.end-t.start>height*.65;
+  const [left,right]=nested?vertical.inner:vertical.outer,[top,bottom]=nested?horizontal.inner:horizontal.outer;
+  const panelFrame={x:left.start,y:top.start,w:right.end-left.start,h:bottom.end-top.start};
+  const widths=[left,right,top,bottom].map(b=>b.thickness).sort((a,b)=>a-b);
+  const found={panelFrame,strokePx:(widths[1]+widths[2])/2};
+  if(nested){
+    // A second, continuous rectangle is a page ornament, not a crop mark.
+    // Stop inside its stroke and antialias fringe, before the actual panels.
+    // Leave the title band and any art extending past the panel rules intact.
+    const pad=Math.max(1,Math.ceil(Math.min(width,height)*.002));
+    const inset=(outer,inner)=>Math.min(pad,Math.floor((inner.start-outer.end)/2));
+    const x=lo.end+inset(lo,left),y=to.end+inset(to,top);
+    const x2=ro.start-inset(right,ro),y2=bo.start-inset(bottom,bo);
+    // Remove a faint parallel echo left by a scanned or generated border.
+    // Only a contiguous strip of nearly neutral blank paper qualifies.
+    // Even a single coloured or inked pixel stops the scan before that row.
+    function fringe(start,step,span,stride,space){
+      let cut=0;
+      for(let n=0;n<Math.min(space,pad*3);n++){
+        let pale=0;
+        for(let k=(start+n*step)*4,end=k+span*stride*4;k<end;k+=stride*4){
+          if(data[k+3]<160)continue;
+          const low=Math.min(data[k],data[k+1],data[k+2]);
+          if(low<240||Math.max(data[k],data[k+1],data[k+2])-low>8)return cut;
+          if(low<250)pale++;
+        }
+        if(pale>span*.5)cut=n+1;
+      }
+      return cut;
+    }
+    const u=x+fringe(y*width+x,1,y2-y,width,left.start-x);
+    const v=y+fringe(y*width+x,width,x2-x,1,top.start-y);
+    const endX=x2-fringe(y*width+x2-1,-1,y2-y,width,x2-right.end);
+    const endY=y2-fringe((y2-1)*width+x,-width,x2-x,1,y2-bottom.end);
+    found.contentBox={x:u,y:v,w:endX-u,h:endY-v};
+  }
+  // A centred heading surrounded by white paper can be fitted independently.
+  // Ignore the page border, and never move a balloon touching the first row.
+  if(nested&&top.start-to.end>height*.045){
+    const pad=Math.max(2,Math.ceil(width*.002));
+    const x1=left.end+pad,x2=right.start-pad,y1=to.end+pad,y2=top.start-pad;
+    const ink=new Uint32Array(width);
+    let min=y2,max=y1;
+    for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++){
+      const k=(y*width+x)*4;
+      if(data[k+3]>160&&Math.min(data[k],data[k+1],data[k+2])<190)ink[x]++;
+    }
+    const runs=[];
+    for(let x=x1;x<x2;x++)if(ink[x]){
+      if(!runs.length||x-runs.at(-1).end>width*.035)runs.push({start:x,end:x});
+      runs.at(-1).end=x;
+    }
+    const group=runs.find(({start,end})=>start<width*.42&&end>width*.58&&start>width*.12&&end<width*.88);
+    if(group){
+      for(let y=y1;y<y2;y++)for(let x=group.start;x<=group.end;x++){
+        const k=(y*width+x)*4;
+        if(data[k+3]>160&&Math.min(data[k],data[k+1],data[k+2])<190){
+          min=Math.min(min,y);max=Math.max(max,y);
+        }
+      }
+      if(min>=y1+pad&&max<y2-pad&&max-min>height*.025)
+        found.heading={x:group.start-pad,y:min-pad,w:group.end-group.start+1+pad*2,h:max-min+1+pad*2};
+    }
+  }
+  return found;
+}
+
+// Move the selected edges in source pixels. The opposite edge stays fixed
+// even if the pointer crosses it or travels outside the displayed page.
+export function adjustPanelFrame(frame,handle,dx,dy,width,height) {
+  const clamp=(v,max)=>Math.max(0,Math.min(Math.round(v),max));
+  const right=frame.x+frame.w,bottom=frame.y+frame.h;
+  const x=handle.includes('w')?clamp(frame.x+dx,right-2):frame.x;
+  const y=handle.includes('n')?clamp(frame.y+dy,bottom-2):frame.y;
+  const x2=handle.includes('e')?Math.max(x+2,clamp(right+dx,width)):right;
+  const y2=handle.includes('s')?Math.max(y+2,clamp(bottom+dy,height)):bottom;
+  return {x,y,w:x2-x,h:y2-y};
+}
+
+export async function detectPanelFrame(source) {
+  if(!/^(blob:|data:image\/(?:png|jpeg|webp);base64,)/i.test(source))return null;
+  const bitmap=await createImageBitmap(await (await fetch(source)).blob());
+  try {
+    const {width,height}=bitmap;
+    if(width*height>32e6||width>16384||height>16384)return null;
+    const ctx=new OffscreenCanvas(width,height).getContext('2d');
+    ctx.drawImage(bitmap,0,0);
+    return suggestPanelFrame(ctx.getImageData(0,0,width,height));
+  } finally {bitmap.close();}
+}

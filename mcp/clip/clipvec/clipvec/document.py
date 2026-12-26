@@ -568,7 +568,8 @@ class ClipDocument:
             self._drop_external(as_bytes(ext))
             self.con.execute("update Offscreen set BlockData=? where MainId=?", (new_external_id(), mid))
 
-    def save(self, path: str) -> None:
+    def flush_vectors(self) -> None:
+        """Serialize changed paths before attaching their original-size ink previews."""
         for lid in sorted(self._dirty_layers):
             layer = self._layers[lid]
             self._ensure_vector_object(layer)
@@ -583,6 +584,9 @@ class ClipDocument:
             for (fid,) in self.con.execute("select MainId from Layer where LayerFolder<>0").fetchall():
                 self._invalidate_render_cache(fid)
         self._dirty_layers.clear()
+
+    def save(self, path: str) -> None:
+        self.flush_vectors()
         self.db.commit()
         tmp = path + ".tmp"
         self.clip.save(tmp)

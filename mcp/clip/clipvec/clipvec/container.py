@@ -154,10 +154,18 @@ def _rewrite_external_offsets(db_bytes: bytes, ext_offsets: dict[bytes, int]) ->
 
 
 class _TempDB:
-    """Opens SQLite bytes in a temp file (sqlite3.deserialize is not available
-    everywhere) and allows dumping back to bytes."""
+    """Keep the embedded DB private, even when TEMP is a network share."""
 
     def __init__(self, data: bytes):
+        self.path = None
+        if hasattr(sqlite3.Connection, "deserialize") and hasattr(sqlite3.Connection, "serialize"):
+            self.con = sqlite3.connect(":memory:")
+            try:
+                self.con.deserialize(data)
+            except Exception:
+                self.con.close()
+                raise
+            return
         fd, self.path = tempfile.mkstemp(suffix=".sqlite")
         with os.fdopen(fd, "wb") as f:
             f.write(data)
@@ -174,19 +182,26 @@ class _TempDB:
 
     def dump_bytes(self) -> bytes:
         self.con.commit()
-        self.con.close()
-        self.con = None
-        with open(self.path, "rb") as f:
-            return f.read()
+        try:
+            if self.path is None:
+                return self.con.serialize()
+            self.con.close()
+            self.con = None
+            with open(self.path, "rb") as f:
+                return f.read()
+        finally:
+            self.close()
 
     def close(self):
         if self.con is not None:
             self.con.close()
             self.con = None
-        try:
-            os.remove(self.path)
-        except OSError:
-            pass
+        if self.path is not None:
+            try:
+                os.remove(self.path)
+            except OSError:
+                pass
+            self.path = None
 
 
 class ClipDB:

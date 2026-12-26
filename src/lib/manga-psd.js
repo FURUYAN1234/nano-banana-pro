@@ -202,7 +202,12 @@ export function buildClipPayload(source, render) {
     for (const [label, group] of [['セリフ', lettering], ['形', body]]) {
       const shapes = Array.from(group.getElementsByTagName('path'))
         .map(node => nativeShape(node, '', render, width, height)).filter(Boolean);
-      if (shapes.length) renders.push({name: name + '｜' + label, ...compositeShapes(shapes)});
+      if (shapes.length) {
+        const live = group === lettering && group.getElementsByTagName('text')[0];
+        const text = live && Array.from(live.getElementsByTagName('tspan'), span => span.textContent).join('\n');
+        const dialogue = text && text.length <= 400 ? {text, vertical: live.getAttribute('writing-mode') === 'tb'} : undefined;
+        renders.push({name: name + '｜' + label, ...compositeShapes(shapes), dialogue});
+      }
     }
     if (renders.length === countBefore) throw Error(name + 'を保存用のレイヤーに変換できませんでした。');
   }
@@ -210,7 +215,7 @@ export function buildClipPayload(source, render) {
     ...imageData, data: new Uint8Array(imageData.data.buffer, imageData.data.byteOffset, imageData.data.byteLength),
     depth: 8, channels: 4,
   }));
-  const records = renders.map(({name, left, top}, i) => ({name, left, top, bytes: images[i].byteLength}));
+  const records = renders.map(({name, left, top, dialogue}, i) => ({name, left, top, dialogue, bytes: images[i].byteLength}));
   const materials = clipMaterials(groups, base);
   const manifest = new TextEncoder().encode(JSON.stringify({width, height, records, ...(materials.length && {materialBytes: materials.length}), productionBytes: production ? new TextEncoder().encode(serializeGeneratedImageMetadata(production)).length : 0}));
   const header = new DataView(new ArrayBuffer(4));
@@ -241,6 +246,16 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
     objects.push({name, imageData: render(vector), placedLayer: {id: objectId, type: 'vector',
       width, height, transform: [0, 0, width, 0, width, height, 0, height],
       resolution: {units: 'Density', value: 72}}});
+  }
+  const ink=groups.find(g=>g.getAttribute('id')==='precise-ink');
+  if(ink) {
+    const copy=ink.cloneNode(true);
+    copy.removeAttribute('style');
+    const vector=svg(width,height,xml(copy));
+    const id=crypto.randomUUID();
+    linkedFiles.push({id,name:'precise-ink.svg',type:'svg ',data:new TextEncoder().encode(vector)});
+    objects.push({name:'高精細ペン線（CLIPと共通の抽出）',hidden:true,imageData:render(vector),placedLayer:{
+      id,type:'vector',width,height,transform:[0,0,width,0,width,height,0,height],resolution:{units:'Density',value:72}}});
   }
   const vectors = {name: '絵（ベクター・フキダシなし）', children: objects, hidden: true, opened: false,
     blendMode: 'normal', ...artOpacity(art, base)};

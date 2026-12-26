@@ -22,7 +22,7 @@ from clipvec.raster import layer_render
 from clipvec.vector import Point, Stroke
 
 
-def read_page(stream):
+def read_page(stream, lettering=None):
     size, = struct.unpack("<I", stream.read(4))
     if not 0 < size <= 32_768:
         raise ValueError("invalid-image")
@@ -51,6 +51,11 @@ def read_page(stream):
                     or (i == 0 and (left, top, w, h) != (0, 0, width, height))):
                 raise ValueError("invalid-image")
             rgba = np.asarray(image.convert("RGBA"))
+        if lettering is not None and i and "dialogue" in record:
+            item = record["dialogue"]
+            if not isinstance(item, dict) or not isinstance(item.get("text"), str) or type(item.get("vertical")) is not bool:
+                raise ValueError("invalid-image")
+            lettering.append(item)
         yield width, height, name, left, top, rgba
     material_size = manifest.get("materialBytes", 0)
     if type(material_size) is not int or not 0 <= material_size <= width*height*2 + 65536:
@@ -194,7 +199,8 @@ def editable_ink(art, materials):
 
 def export_page(source, destination):
     with source.open("rb") as stream:
-        records = read_page(stream)
+        pending, letters = [], []
+        records = read_page(stream, pending)
         width, height, name, _, _, art = next(records)
         document = ClipDocument.new(width, height)
         # Stack the visible balloons above the original and the hidden editing pair.
@@ -208,6 +214,13 @@ def export_page(source, destination):
                 production, materials = end.value
                 break
             h, w = pixels.shape[:2]
+            if pending:
+                from dialogue_layers import editable_spec
+                item = pending.pop()
+                spec = editable_spec(item["text"], item["vertical"], x, y, w, h)
+                if spec and (pixels[:, :, 3] >= 100).any() and np.ptp(pixels[:, :, :3], axis=2).max() <= 22:
+                    letters.append((spec, pixels))
+                    continue
             canvas = np.zeros_like(art)
             canvas[y:y+h, x:x+w] = pixels
             below = document.add_raster_layer(layer_name, canvas, below=below)
@@ -236,7 +249,6 @@ def export_page(source, destination):
         document.set_layer_props(raster, visible=False)
         vector = document.add_vector_layer("編集用のペン線（ベクター）", above=raster)
         document.set_layer_props(vector, visible=False)
-        document.remove_layer(empty)
         brush = document.default_brush_id()
         strokes = []
         for line in lines:
@@ -249,13 +261,22 @@ def export_page(source, destination):
         document.con.execute("update BrushStyle set AntiAlias=?", (1,))
         if production:
             embed_production(document, production, art.shape, below=raster)
+        lettering = []
+        if letters:
+            from dialogue_layers import add_lettering
+            lettering = add_lettering(document, empty, letters)
+        document.remove_layer(empty)
         document.save(str(destination))
         with_readback = ClipDocument.load(str(destination))
         actual_names = {layer["LayerName"] for _, layer, _ in with_readback.layer_tree()}
         if (with_readback.canvas["width"], with_readback.canvas["height"]) != (width, height):
             raise ValueError("readback-failed")
-        if not set(expected_layers).issubset(actual_names) or len(with_readback.vector_layers()[0].strokes) != len(strokes):
+        if not set(expected_layers).issubset(actual_names) or len(with_readback.vector_layer(vector).strokes) != len(strokes):
             raise ValueError("readback-failed")
+        for (vector_id, text_id, count), (spec, _) in zip(lettering, letters, strict=True):
+            text, visible = with_readback.con.execute("SELECT TextLayerString,LayerVisibility FROM Layer WHERE MainId=?", (text_id,)).fetchone()
+            if visible or text != spec["text"].encode() or len(with_readback.vector_layer(vector_id).strokes) != count:
+                raise ValueError("readback-failed")
         if read_production(with_readback) != production:
             raise ValueError("readback-failed")
         print(len(strokes))

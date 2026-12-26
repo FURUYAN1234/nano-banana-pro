@@ -1,3 +1,11 @@
+# v9.0.0 candidate
+
+[Print layouts, lettering and multipage output / 原稿用紙・台詞・複数ページ出力](docs/releases/v9.0.0.md)
+
+STEP4 and the book production skill share the print planner. Check the Windows build stamp, run the print-plan and print-export tests, and use MANGA_PRINT_REAL=1 for the local converter. MANGA_PRINT_LARGE=1 adds a B4 book. Compare the outer panel rules against the inner frame and verify both the original lettering and the editable layer on reopening.
+
+STEP4と複数ページ制作スキルは原稿の配置と保存計画を共用します。実行ビルドを照合し、通常テストのほかにWindowsで実変換とB4の一冊を確認します。外側のコマ枠と内枠を比較し、保存後に原画の文字と再編集用文字を開き直して点検します。
+
 # v8.8.3 candidate
 
 [Character overlap, camera continuity and review / 人物の枠越え、画角と査読](docs/releases/v8.8.3.md)

@@ -270,11 +270,16 @@ export function encodePrintHalftonePng(gray, width, height) {
     width:PRINT_HALFTONE_WIDTH, height:PRINT_HALFTONE_HEIGHT,
     data:renderPrintHalftone(gray,width,height), channels:1, depth:1,
   });
+  return addPrintResolution(png,PRINT_HALFTONE_DPI);
+}
+
+// Input is a freshly encoded PNG, with no existing pHYs chunk.
+export function addPrintResolution(png,dpi) {
   const physicalSize = new Uint8Array(21);
   const view = new DataView(physicalSize.buffer);
   view.setUint32(0,9);
   physicalSize.set([112,72,89,115],4); // pHYs
-  const pixelsPerMetre = Math.round(PRINT_HALFTONE_DPI / .0254);
+  const pixelsPerMetre = Math.round(dpi / .0254);
   view.setUint32(8,pixelsPerMetre);
   view.setUint32(12,pixelsPerMetre);
   physicalSize[16] = 1; // Metre

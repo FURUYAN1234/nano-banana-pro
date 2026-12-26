@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v8.8.3** / 現在のソース版: **v8.8.3**
+> Current source version: **v9.0.0** / 現在のソース版: **v9.0.0**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -21,6 +21,8 @@ OpenAI and Gemini support free page composition with four to eight panels in col
 [![Download the Windows local app ZIP / Windows用ローカルアプリZIPをダウンロード](docs/assets/local-download-banner.png)](https://github.com/FURUYAN1234/nano-banana-pro/archive/refs/heads/main.zip)
 
 **One ZIP for Windows** — The app includes the local MCP server and the manga production skill. The launcher downloads and verifies the runtime on first use. You only need to download the app ZIP yourself. / **Windowsで手動ダウンロードするのは本体ZIPひとつです。** MCPサーバーと単体の漫画制作スキルを同梱しています。初回起動時にランチャーが実行用パッケージを自動で取得・検証します。
+
+**Print and editable pages / 原稿用紙と編集用ファイル** Pick a paper size in STEP1. STEP4 keeps the current sheet beside the selected image. The four single-format buttons use the original layout. The button below them fits the page to the selected paper. [See the print settings, dpi and formats](docs/releases/v9.0.0.md). / STEP1の初期値はオリジナル（原寸）です。STEP4では画像のすぐ下にある生成履歴から1枚を選び、「現在の原稿書式」で保存先の用紙を確認します。個別の4ボタンは作画時の構図を残します。その下のボタンで、設定した用紙に合わせて書き出せます。[原稿用紙・解像度・保存形式の使い分け](docs/releases/v9.0.0.md)
 
 **Crossing panel borders / 人物の枠越え** In STEP2, specify which part of the character crosses into which panel. Keep the neighboring face and speech balloon visible. Check the overlap in STEP4. / STEP2で「右の大ゴマから主人公の腕が左上の小ゴマに入る」と指定し、隣の人物の顔と吹き出しを空けます。STEP4で枠をまたぐ輪郭を確認します。[Example / 指定例](docs/releases/v8.8.3.md)
 
@@ -612,7 +614,7 @@ Trace the limb from the figure across the white gutter. Check that it reaches th
 
 After API drawing, the STEP4 progress pane keeps the numbered previews above the scrolling log. Select another manuscript in the history to see its own references. If it has no recorded previs, the pane hides the thumbnails. / API作画が終わっても、STEP4の進捗窓ではログの上に使用コマ番号とプレビズの縮小画像が残ります。履歴から別の原稿を選ぶと、その原稿のプレビズに切り替わります。プレビズの記録がない原稿では縮小画像は表示されません。
 
-In STEP4, **Also save previs** appears only when the selected image used a 3D background reference that can be saved. It starts unchecked. The other checkbox, **制作情報を画像ファイルに埋め込む** (embed production metadata), starts on. With previs saving selected, the button reads **PNG（制作情報埋込あり）とプレビズを保存** when metadata is on, or **PNG（制作情報埋込なし）とプレビズを保存** when it is off. This choice affects only the manuscript PNG inside the ZIP. Both options include the reference sheet and layout. Click the button to download one ZIP. Extract it to find the manuscript PNG alongside a `プレビズ` folder containing the exact reference sheet (`参照.png`) and panel layout (`配置.json`). The usual automatic PNG download in the app does not include the previs. When MCP saves a work, used references and their matching JSON are saved automatically in the work folder’s `プレビズ` subfolder. / STEP4の「プレビズも保存」は、表示中の原稿の作画に使った簡易3D背景資料を保存できるときだけ表示されます。初期値はオフです。「プレビズも保存」をオンにすると、その上の「制作情報を画像ファイルに埋め込む」（初期オン）に応じて、ボタン名が「PNG（制作情報埋込あり）とプレビズを保存」か「PNG（制作情報埋込なし）とプレビズを保存」に変わります。制作情報の有無が変わるのはZIP内の原稿PNGです。埋め込みを外しても参照画像と配置データは残ります。ボタンを押すとZIPを1つダウンロードします。展開すると、原稿PNGの横に「プレビズ」フォルダーがあり、中に作画に使った「参照.png」とコマごとの「配置.json」が入っています。アプリの通常のPNG自動保存は原稿1枚です。MCPで作品を保存する場合は、実際に使った参照画像と対応するJSONも作品フォルダー内の「プレビズ」に保存します。
+In STEP4, **Also save previs** appears only when the selected image used a 3D background reference that can be saved. It starts unchecked. The other checkbox, **制作情報を保存する** (embed production metadata), starts on. With previs saving selected, the button reads **PNG（制作情報埋込あり）とプレビズを保存** when metadata is on, or **PNG（制作情報埋込なし）とプレビズを保存** when it is off. This choice affects only the manuscript PNG inside the ZIP. Both options include the reference sheet and layout. Click the button to download one ZIP. Extract it to find the manuscript PNG alongside a `プレビズ` folder containing the exact reference sheet (`参照.png`) and panel layout (`配置.json`). The usual automatic PNG download in the app does not include the previs. When MCP saves a work, used references and their matching JSON are saved automatically in the work folder’s `プレビズ` subfolder. / STEP4の「プレビズも保存」は、表示中の原稿の作画に使った簡易3D背景資料を保存できるときだけ表示されます。初期値はオフです。「プレビズも保存」をオンにすると、その上の「制作情報を保存する」（初期オン）に応じて、ボタン名が「PNG（制作情報埋込あり）とプレビズを保存」か「PNG（制作情報埋込なし）とプレビズを保存」に変わります。制作情報の有無が変わるのはZIP内の原稿PNGです。埋め込みを外しても参照画像と配置データは残ります。ボタンを押すとZIPを1つダウンロードします。展開すると、原稿PNGの横に「プレビズ」フォルダーがあり、中に作画に使った「参照.png」とコマごとの「配置.json」が入っています。アプリの通常のPNG自動保存は原稿1枚です。MCPで作品を保存する場合は、実際に使った参照画像と対応するJSONも作品フォルダー内の「プレビズ」に保存します。
 
 In STEP1, you can add a self-contained static GLB 2.0 model as a background or prop reference. The app renders a still locally and processes it as an image reference. Use a GLB up to 20 MiB, with at most 90,000 vertices and 50,000 triangles. Static material colors are supported. External files, image textures, compressed meshes, skinning and animation are unsupported. After import, check the rendered image before generating. / STEP1では、外部ファイルに依存しない静的なGLB 2.0の背景や小物を資料にできます。端末内で静止画にして画像資料として処理します。上限は20 MiB、頂点9万、三角形5万です。静的な材質色に対応し、外部ファイル・画像テクスチャ・圧縮メッシュ・スキン・アニメーションは扱えません。取り込み後は表示された資料画像を確認してから作画してください。
 
@@ -708,7 +710,7 @@ If the connection drops before the first OpenAI Chat Completions request receive
 
 GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol can be selected in STEP1–3. Astra 6.2 can fall back to Sol 6.2, followed by the existing Sol 6.1 route. Sol 6.2 starts its fallback at Sol 6.1. Existing selections and automatic routes keep their original order. / STEP1〜3でGPT-6.3 Astra、GPT-6.2 Astra、GPT-6.2 Solを選べます。6.2 Astraを選ぶと、失敗時は6.2 Sol、次に6.1 Solの経路へ進みます。6.2 Solの次は6.1 Solです。既存の選択と自動経路は従来の順序を保ちます。
 
-| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-20） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
+| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-26） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
 | --- | ---: | ---: | ---: |
 | `gpt-6.3-astra` | $8 | $0.40 | $40 |
 | `gpt-6.2-astra` | $8 | $0.40 | $40 |
@@ -771,7 +773,7 @@ Select a finished page in STEP4. The SVG button sits directly below PNG and show
 
 On Windows, extract the entire distribution ZIP and double-click \`start_app.bat\`. First startup downloads, verifies and installs the official app release and prepares CLIP export in your user profile. If needed, it downloads the verified Python runtime and dependencies from official sources, so stay connected during setup. Setup needs no administrator access or manual Python or Python Launcher installation. The launcher reuses an existing Python environment if it passes the CLIP export check. This includes the runtime prepared by Nazori-kun. If a download fails, restore your connection and open \`start_app.bat\` again. / Windowsでは配布ZIP全体を展開し、\`start_app.bat\` をダブルクリックしてください。初回起動で公式配布版を取得・検証して導入し、ユーザー領域にCLIP保存の環境を準備します。必要なPythonと依存ライブラリは公式配布元から取得して検証するため、初回はインターネットに接続してください。管理者権限やPython・Python Launcherの手動インストールは不要です。CLIP保存の動作確認を通った既存のPythonを再利用します。なぞり君が用意したCLIP保存用の環境も使えます。通信が途切れた場合は、接続を確認して \`start_app.bat\` を開き直してください。
 
-In STEP4, choose **CLIPを保存** below PSD. In Clip Studio Paint, each balloon has separate raster layers for its shape and printed lettering. Select one layer to move it independently, or select both to move the whole balloon. The default artwork is a full-resolution raster with the balloons removed. To edit individual strokes, hide the original artwork layer and show both the editable underdrawing and native vector pen layers. Use the editable text in PSD or SVG to retype dialogue. / STEP4でPSDの下の「CLIPを保存」を押します。クリスタでは、フキダシごとに「形」と「セリフ」が別々のラスターレイヤーになります。片方だけを動かす場合はそのレイヤーを、フキダシごと動かす場合は両方を選びます。通常表示はフキダシを除去した原寸の絵です。線を一本ずつ編集するときは「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」の両方を表示します。「セリフ」レイヤーには印刷字形を保存します。文字の打ち替えにはPSDの編集用テキストかSVGのテキストを使えます。
+In STEP4, choose **CLIPを保存** under PSD. In CLIP STUDIO PAINT, matched dialogue has visible vector lettering and hidden editable text. To retype a line, hide its **元の字形** layer and show **編集用文字** with the same number. Move both with the balloon shape to keep them aligned. Unmatched lettering retains its printed appearance. For individual pen strokes, hide the full-resolution artwork and show the editable underdrawing and native vector pen layers together. / STEP4でPSDの下の「CLIPを保存」を押します。クリスタでは、台本や印字指示と照合できた台詞は「元の字形（ベクター）」が表示、「編集用文字」が非表示です。打ち替えるときは同じ番号の元の字形を隠し、編集用文字を表示してテキストツールで直します。吹き出しを動かすときは形と、非表示の文字を含む対応レイヤーを一緒に選びます。照合できなかった文字は元の字形で確認してください。絵の線を一本ずつ直すには「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」を表示します。
 
 #### Moving one strand of hair / 前髪を一本だけ動かす
 
@@ -811,7 +813,7 @@ With D = 0.60 and V = 0.50, the underdrawing needs only 0.20. Leaving 0.60 under
 
 Transparent pages and older inputs without material data use centerline extraction and brush calibration without white-paper refinement. Broad fills and unmatched details can remain raster. Keep the original visible for faithful viewing. For editing, switch to the two editing layers described above and zoom in before selecting a strand. If conversion reports excessive complexity, keep the original and save a layered PSD or SVG as well. / 透過原稿や分解情報のない旧データでは、中心線の抽出とブラシ補正を使い、白地を前提とする濃度調整を省きます。広いベタや線にできない細部はラスターに残ります。元の見た目を確認するときは原寸の絵を表示し、線を直すときは前述の編集用2層に切り替えて拡大します。複雑さの上限に達した場合は原稿を保持し、レイヤー付きPSDやSVGも保存してください。
 
-The checkbox above PNG controls production metadata for all four formats and starts checked. Turn it off to omit production metadata. The combined PNG and previs button then shows **制作情報埋込なし**. In CLIP, the production record is stored in a hidden layer. / PNGの上の「制作情報を画像ファイルに埋め込む」は初期設定でオンです。オフにするとPNG・SVG・PSD・CLIPの各ファイルには制作情報を格納しません。「プレビズも保存」がオンなら、ボタンには「制作情報埋込なし」と表示されます。CLIPでは制作情報を非表示レイヤーに格納します。
+**制作情報を保存する** starts checked. The four individual buttons embed the record in the file. CLIP stores it in a hidden layer. The paper export button instead writes one separate production JSON for the displayed page. Clear the checkbox before saving if you want neither. The combined PNG and previs button then shows **制作情報埋込なし**. / 「制作情報を保存する」は初期状態でオンです。個別のPNG・SVG・PSD・CLIPには制作情報を埋め込み、CLIPでは非表示レイヤーに格納します。用紙に合わせる保存では、表示中の1枚につき制作情報JSONを1つ、原稿とは別に作ります。オフなら埋め込みも別の制作情報JSONも省きます。「プレビズも保存」がオンなら、ボタンには「制作情報埋込なし」と表示されます。
 
 The SVG, PSD and CLIP buttons warn of a possible image API charge. A charge applies only when the app sends the page and mask to the selected provider for a new background edit. All three layered formats reuse the available reconstruction for the same page, provider and settings. The browser traces the SVG and matches dialogue. The Windows helper fits the CLIP brush strokes and reopens the file locally. / SVG・PSD・CLIPの「API料金あり」は、フキダシの裏を新しく描き足すときの料金です。選択中の画像APIに原稿と編集範囲を送ります。同じ原稿・プロバイダー・設定で補完済みの絵があれば、3形式で共用します。SVGのトレースと台詞の照合はブラウザー内で、CLIPの筆線補正とファイルの再読込検査はWindowsのローカル処理で行います。
 
@@ -858,6 +860,88 @@ Each edit submission incurs API usage, as indicated on its button. There is no a
 
 If a rear-view repair still distorts the head, explicitly request natural occlusion for that panel, with hidden facial features left unseen and the reaction conveyed by head and shoulder posture. This is an optional local direction change, not a ban on profiles or expressive turns. / 後ろ姿の頭部が修正後も崩れる場合は、そのコマだけ「頬や目を無理に見せず、自然な後頭部と耳の裏側を描く」と追加指定できます。反応は頭の傾きや肩の姿勢で残します。これは任意の局所演出変更で、横顔や振り向きを一律に禁止するものではありません。
 
+
+### Manuscript and book export / 原稿と作品の一括保存
+
+Start the Windows app with `start_app.bat`. In a new tab the default is **オリジナル（原寸）**. Use the inline **原稿用紙** selector above STEP1 to choose the paper for saving. The source pixels are generated at the size set in STEP4. A publisher selection changes the print layout, without sending anything to the publisher or changing the drawing request. / Windows版は `start_app.bat` で起動します。新しいタブの初期値は「オリジナル（原寸）」です。STEP1の手前の「原稿用紙」で保存用の用紙を選べます。一旦決めた用紙サイズもSTEP4で変更できます。作画サイズはSTEP4の画質・サイズ設定で決まります。用紙を変えても再作画や出版社への送信は行いません。
+
+**One page / 1ページを保存する**
+
+Choose a thumbnail in **生成履歴** directly below the STEP4 image to work on an earlier result. **現在の原稿書式** shows the active paper, size, resolution and output options. Use **用紙・配置・書き出し設定を変更** to edit this image only. **設定を保存して閉じる** updates the summary. **キャンセル** discards the changes. Neither action writes a file. / STEP4では表示中の1枚を使います。前の絵に切り替えるときだけ画像直下の「生成履歴」でサムネイルを選びます。画像の再読み込みやドロップは不要です。「現在の原稿書式」には最初はSTEP1の設定が表示されます。「用紙・配置・書き出し設定を変更」で用紙などを選び、「設定を保存して閉じる」を押すと、この画像の表示だけ更新されます。「キャンセル」なら変更を破棄します。どちらもファイルは書き出しません。講談社Aから小学館Aに変えると、同じB4・600dpiでも内枠の上端は1,110pxから1,169pxへ移ります。元絵はそのままです。
+
+Below the four individual buttons, choose **全形式で保存**. On Windows this writes PNG, TIFF, SVG, PSD and CLIP. With **制作情報JSON付き**, one separate `production/page0001.json` accompanies the five files. With **制作情報なし** it is omitted. Submit only the requested files. To save just one format, select it alone at the bottom of the settings dialog, apply, then press the corresponding save button in STEP4. The browser supports PNG and TIFF with original lettering in color, grayscale or thresholded 1-bit, using one ZIP for multiple files up to 512 MiB. / 4つの個別保存ボタンの下の「全形式で保存」を押すと、Windows版ではPNG・TIFF・SVG・PSD・CLIPを同じ設定で書き出します。制作情報にチェックを入れるとボタンに「制作情報JSON付き」と表示され、5形式とは別に `production/page0001.json` が1つ付きます。チェックを外すと「制作情報なし」と表示されます。台本や作画指示が含まれるため、入稿時には提出先が求める原稿だけを渡してください。CLIPだけが必要なら、詳細設定の一番下の「保存形式」でCLIPだけを選んで設定を保存し、STEP4で「CLIPで保存」を押します。ブラウザー版では原画の台詞を保ち、カラー・グレー・しきい値2値のPNGとTIFFを出力できます。複数ファイルは1つのZIPになります（合計512MiBまで）。応募用・文字の組み直し・用紙別の網点化・EXの作品管理にはWindows版を使います。
+
+The separate **PNGを保存** button keeps the generated pixels, lettering and original framing. It can include production data. For example, a 2240 × 3168 A4-proportioned portrait remains 2240 × 3168 with no new print margins. / 個別の「PNGを保存」は、作画したときの文字・コマ枠・画素数をそのまま残し、制作情報も含められます。たとえばA4縦の比率で作画した2240 × 3168pxの絵は、コマ枠が画像の端近くにあってもそのままです。選んだ原稿用紙の余白やトンボは加えません。
+
+**Several pages / 複数ページをまとめる**
+
+The app draws and saves the current page. Its ten-entry history switches between results, including revisions of the same page. Save any images you want to keep before closing or reloading the tab. Use the standalone manga skill or the five-app production skill to export a multi-page project. / 通常画面で作画・原稿保存するのは表示中の1枚です。生成履歴には同じページの修正版も含まれるので、履歴の順に製本されることはありません。履歴は直近10件です。残す絵はタブを閉じる前や再読み込み前に保存してください。複数ページの一括保存は漫画単体スキル・5アプリ連携スキルの複数ページ制作で使います。
+
+For a project with accepted PNGs on every page, use `inspect_print_pages` and pass `pages: "all"` to `plan_print_export`. Keep `book.cmc` beside all numbered CLIP pages for CLIP STUDIO PAINT EX. Reading is right to left and top to bottom. / 採用済みの全ページを `inspect_print_pages` で点検し、`plan_print_export` に `pages: "all"` を指定します。既定は右綴じ・左開始で、コマの読み順は右から左、上から下です。EXでページを管理する `book.cmc` と連番のCLIPは同じフォルダーのまま移動してください。1ページではCMCは付きません。
+
+For bordered pages, match the orange rectangle to the outer panel rules. Drag to redraw or adjust the edges or corners, use the arrow keys for 1 px steps (Shift for 10 px), or enter the four numeric values. For double borders, check the actual panel lines inside the decorative outline. A separate heading above them can be fitted within the safe area without stretching. Use bleed for intentional overflows. Check aspect ratio, clipping, effective resolution and current submission rules. / 雑誌別の用紙またはカスタム寸法を選びます。全コマに枠がある場合は「外枠の候補を検出」を押し、橙色の四辺を最外周の枠線と見比べます。ずれたときは原画をドラッグして囲み直すか、辺・角を動かすか、左端・上端・幅・高さを数値で直します。辺や角を選び、矢印キーで1px、Shift併用で10pxずつ調整できます。「直前の枠に戻す」も使えます。二重枠ではページを囲む飾り線と実際のコマ枠を区別します。コマ枠より上に独立した題字がある場合は、題字だけ縦横比を保って安全域へ収められます。題字やはみ出した絵の位置、縦横比の変化、用紙外の切り落とし、実効解像度を確認してください。断ち切りは該当ページで指定します。提出先の最新の要項も確認してください。
+
+For a standard CLIP export, matched dialogue is separated automatically. The balloon and original letter shapes are visible. Editable text from the script or final prompt starts hidden. To edit a line, hide its original vector and show its text layer. Unmatched text remains in the image. Windows SVG and layered PSD can also include a hidden fine ink layer from the CLIP tracing engine. / CLIPでは、画像の吹き出しと台本や最終プロンプトの台詞を照合します。対応が取れた台詞は「吹き出し」と「元の字形（ベクター）」を表示し、「編集用文字」を非表示にして保存します。直したい台詞の番号を見て、元の字形を非表示にし、同じ番号の編集用文字を表示してクリスタのテキストツールで直します。対応が取れない文字は絵に残します。印刷用CLIPでは吹き出しの下は白地です。Windows版の編集用SVGとレイヤー付きPSDには、CLIPと同じ処理で抽出した高精細ペン線を別の非表示レイヤーに追加できます。
+
+#### Which resolution will be saved? / どの解像度で保存されるか
+
+| STEP4 choice / 選ぶ項目 | Output / 保存される原稿 |
+| --- | --- |
+| Original size / オリジナル（原寸） | Keeps the source pixel count and sets 72 dpi for this export. It does not copy an input file’s dpi tag. / 一括保存では元の画素数を保ち、解像度を72dpiに設定します。入力ファイルのdpi情報は引き継ぎません。 |
+| A4 sheet, B5 trim / A4用紙・B5仕上がり | 210 × 297 mm, 4,961 × 7,016 px at 600 dpi. Trim 182 × 257 mm, inner frame 150 × 220 mm, 3 mm bleed. / 用紙210×297mm、600dpi、4,961×7,016px。仕上がり182×257mm、内枠150×220mm、裁ち落とし3mm。 |
+| B4 sheet, A4 trim / B4用紙・A4仕上がり | 257 × 364 mm, 6,071 × 8,598 px at 600 dpi. Trim 210 × 297 mm, inner frame 170 × 260 mm, 3 mm bleed. / 用紙257×364mm、600dpi、6,071×8,598px。仕上がり210×297mm、内枠170×260mm、裁ち落とし3mm。 |
+| Magazine, commercial or award preset / 雑誌別・商業誌用・賞の応募用 | One B4 sheet measures 257 × 364 mm at 600 dpi, or 6,071 × 8,598 px. The exporter resizes and positions the art on that canvas. / B4縦1枚は257×364mm、600dpi、6,071×8,598px。用紙に合わせて原画を拡大・縮小し、指定の位置に配置します。 |
+| Custom / カスタム | Enter paper, trim, inner frame and bleed in mm, then set an integer from 72 to 1,200 dpi. Save a named set of dimensions in this browser. / 用紙・仕上がり・内枠・裁ち落としをmmで入力し、解像度を72〜1,200dpiの整数で指定します。寸法に名前を付けて同じブラウザーで再利用できます。 |
+| Standard monochrome PNG / 通常の白黒「PNGを保存」 | This separate screentone output stays at portrait A4, 4,961 × 7,016 px, 600 dpi, 1 bit. / 一括保存とは別に、従来のA4縦、4,961×7,016px、600dpi、1ビットの網点仕上げを使います。 |
+
+These two general book layouts use the 3 mm doujin templates in the [CELSYS material catalogue / セルシスの用紙資料](https://www.clip-studio.com/clip_site/rental/rental_download/csrental/dl?f=lib%2Fcomicstudio%2Fcsrental%2Fmanual%2Fdata%2FJ_CS40_sozai_04_c05_s07_s13.pdf#page=11). / この2種類は同人誌用の設定例です。印刷所で指定された寸法が違う場合はカスタムで合わせます。
+
+**Output dpi and source detail / 用紙のdpiと原画の実効解像度**
+
+Pixels per side are rounded from millimetres × dpi ÷ 25.4. The effective dpi reports the more enlarged axis of the original. At 180 × 270 mm, a 1,800 × 2,700 px drawing supplies about 254 dpi of detail even on a 600 dpi sheet. Inspect lettering, hairlines and tones at 100%. Start with a larger original if needed. / 画素数は「長さmm × dpi ÷ 25.4」を四捨五入します。「原画の実効解像度」は、縦横のうち拡大率が高い側を基準にした目安です。例えば1,800×2,700pxの絵を180×270mmの内枠に置くと、用紙が600dpiでも原画は約254dpi相当です。拡大で細部は増えません。保存後に100％表示で細い髪、文字、網点を確認し、粗さが気になるときは画素数の多い元絵を選びます。
+
+Each output canvas, including a spread, is limited to 16,384 px per side and 105 million pixels overall. For example, B4 at 1,200 dpi exceeds these limits. Choose a permitted size and resolution that meet your destination’s requirements. / 見開きを含む出力1枚の上限は各辺16,384px、合計1億500万画素です。B4の1,200dpiは上限を超えます。提出先の指定を満たす寸法と解像度の組み合わせを選んでください。
+
+#### Choose a page layout / 枠のあるページと断ち切りの使い分け
+
+The magazine entries below use the dimensions measured in CLIP STUDIO PAINT EX 4.1.4. Each has a 180 × 270 mm inner frame. Check the issue, award or printer’s current requirements before choosing an entry. / 雑誌別の値はCLIP STUDIO PAINT EX 4.1.4の新規作品で測った寸法です。各誌の内枠は180×270mm。誌名、募集回、印刷所によって指定が変わるため、提出先の最新要項と照合してください。
+
+| Profile / 原稿用紙 | Trim / 仕上がり mm | Bleed per edge / 各辺の裁ち落とし mm | Safe margins from trim, outer · spine · top · bottom / 仕上がりからの安全域 小口・ノド・天・地 mm |
+| --- | --- | --- | --- |
+| Shueisha / 集英社マンガ誌汎用 | 221.81 × 328.78 | 7 | 17.23 / 20.9 / 17.49 / 17.49 |
+| Kodansha A / 講談社マンガ誌A（新書判） | 223.97 × 323.93 | 10 | 16.66 / 20.36 / 16.68 / 17.12 |
+| Kodansha B / 講談社マンガ誌B（B6判） | 224.12 × 317.22 | 10 | 12.07 / 17.25 / 11.2 / 11.2 |
+| KADOKAWA / KADOKAWAマンガ誌（B6判） | 224.12 × 317.22 | 10 | 12.07 / 17.25 / 11.2 / 11.2 |
+| Shogakukan A / 小学館マンガ誌A | 230 × 330 | 5 | 14 / 25 / 15.5 / 15.5 |
+| Shogakukan B / 小学館マンガ誌B | 230 × 315 | 5 | 10.5 / 25 / 8 / 8 |
+
+**Bordered page / 全コマに枠があるページ**
+
+Select the outer-frame fit and inspect the orange rectangle. Correct the four edges by dragging or entering the source coordinates. Include the outer ink, even where a hand projects past it. Confirm the proposed stretch only if the faces still look right. The proportional fit leaves any extra space blank. / 「全コマ枠あり · 四辺を内枠に合わせる」で「外枠の候補を検出」を使います。飛び出した手がある場合も、ページ全体でいちばん外側の枠線を含む位置に橙の四辺を合わせます。誤差はドラッグか左端・上端・幅・高さで修正します。縦横比が変わるときは顔の形と枠線の太さを確認し、変形を避けたいときは「縦横比を保って内枠に収める」を選びます。余った部分は余白になります。
+
+**Shogakukan A / 小学館Aの作例**
+
+At 600 dpi the inner frame starts at x = 909, y = 1,169 px and measures 4,252 × 6,378 px. Its centre is 2.5 mm below the paper centre. The 25 mm spine clearance changes sides on facing pages. / 600dpiでは内枠の左上が左から909px、上から1,169px。幅4,252px、高さ6,378pxで、用紙の中心から下へ2.5mmずれています。ノドは本を綴じる側で、25mmの安全域が左右のページで入れ替わります。
+
+**Bleed / 断ち切りのページ**
+
+Choose the full-bleed fit for that page and review the pixel counts to be cut off. In the app, red marks bleed, blue marks trim, purple marks the inner frame and green marks the safe area. Extend scenery to the red line. Keep important faces and dialogue within the inner frame where possible. For Shueisha, the publisher preset guide specifically recommends the inner frame for important information. / 該当ページだけ「断ち切り · 用紙を埋める」を選び、用紙から切れる四辺の画素数を確認します。プレビューでは赤が裁ち落とし、青が仕上がり、紫が基本枠（内枠）、緑がセーフラインです。背景は赤まで延ばし、顔や台詞はできるだけ基本枠に収めます。特に集英社の公式手順では、重要な情報を基本枠に収めるよう案内しています。原画全体を残す場合は「全体を用紙に収める」を選びます。
+
+**Which line should the panels meet? / 左右と下のコマ枠を合わせる線**
+
+On a bordered page, align the outer panel rules with the inner frame. CLIP STUDIO PAINT normally shows the safe line in green. This line encloses the area shared across publication sizes and leaves more room at the spine. For a left page in Kodansha A the gaps from the safe line to the inner frame are about 5.33 mm on the left and 1.63 mm on the right. They swap on the facing page. The 180 × 270 mm inner frame stays centered. At 600 dpi the two paper margins measure 909 and 910 px after rounding. The app shows the distances from the paper edges to the inner frame in the placement preview. / 枠のあるページは、実際のコマ枠の外側を基本枠に合わせます。クリスタで初期設定が緑のセーフラインは、複数の判型で共通して見える範囲です。ノド側の余白を広く取るため、講談社Aの左ページでは緑線から基本枠までが左約5.33mm、右約1.63mmです。右ページでは左右が入れ替わります。基本枠は180×270mmのまま用紙中央にあり、600dpiでは端数の丸めで紙端から左909px、右910pxです。配置プレビューには紙端から内枠までの距離を表示します。
+
+When the app identifies both a continuous decorative border and the actual panel frame, it omits the decoration by default. Enable 「外側の飾り枠も残す」 to retain it. Matching all four edges scales width and height independently. To keep the original aspect ratio, choose 「縦横比を保って内枠に収める」 and check the remaining space on opposite sides. / 題字を囲う飾り枠と内側のコマ枠の両方を検出した場合、初期設定では飾り枠を除きます。「外側の飾り枠も残す」で残せます。四辺を合わせると縦横の倍率が別々になるため、顔などの形も変わります。元の比率を優先する場合は「縦横比を保って内枠に収める」を選び、両側に残る余白を確認してください。
+
+**Submission and editing copies / 提出用と編集用を分ける**
+
+Original lettering requires no font installation. A bitmap does not identify the font. To reletter all formats, enable **全形式の書体と文字の位置を手動で変更する**, choose a base font and optionally override each line. Refresh installed fonts after installing one. Check size, wrapping and vertical text on the receiving PC. / 元画像にフォント名は含まれません。原画の字形を表示するだけならフォントの追加は不要です。各形式で文字を組み直す場合は「全形式の書体と文字の位置を手動で変更する」をオンにし、「作品の基本書体」を選び、必要な箇所だけ「この台詞の書体」で変えます。端末にある游明朝などを使えます。「無料フォントを入手する」から配布元で条件を確認して導入したら「書体一覧を更新」を押します。書体は同梱されないので、受け取るPCでもフォント、文字サイズ、改行、縦書きを確認してください。指定した長方形は全面が白くなるため、白地の文字だけを囲んでください。 未改文の黒文字は手動で組み直したCLIPにも非表示のベクターとして控えを残せます。台詞なし版で消えるのは指定範囲だけです。
+
+Multi-page skill exports default to five files per page, plus one CMC for a multi-page CLIP book. Two individual pages produce eleven files. Match paper size and dpi across pages. Use a spread only for an existing wide drawing covering two facing pages. / スキルの標準出力は1ページごとに5形式です。別々の2ページなら各5ファイルと作品管理用のCMCが1つで合計11ファイルです。用紙と解像度を統一し、右綴じ・左開始で2枚目が左右一続きの原画なら2〜3ページの見開きとして指定します。見開きには元から横に連続した1枚を使います。
+
+The colored preview guides are excluded from the image. Where the sheet has space for crop marks, layered PSD and CLIP keep them on a separate hidden layer. A flattened PSD omits them. TIFF is a single image with optional permanent marks. PNG and SVG have no printed marks. / プレビューの色付きガイドは印刷されません。裁ち落としの外に余白がある用紙では、レイヤー付きPSDとCLIPに非表示の「トンボ」レイヤーが付きます。統合PSDには付きません。TIFFは1枚に統合され、初期設定はトンボなしです。「TIFFにトンボを焼き込む」を選ぶと後から消せません。PNG・SVGにはトンボが付きません。保存先で「あり・なし両方」の `with-psd` と `without-psd`、または `with-tif` と `without-tif` の同じページを比べ、指定した文字だけが消えたか確認します。クリスタでの編集はすでに書き出したPSD・TIFFには反映されません。
+
+The award preset creates two sets of 1-bit PSD or TIFF pages without printed marks. Make a separate editing copy when you need an EX book. Use halftoning only on unscreened sources. / 「小学館 新人コミック大賞」の設定はトンボなしの2値PSDまたはTIFFで、台詞あり・なしの2組を作ります。EX用の作品は別に保存します。二重に網点をかけないよう「2値・網点」は網点化前の原画で使ってください。
 
 ### Save an editable PSD from STEP4 / STEP4で編集用PSDを保存する
 
@@ -1059,7 +1143,9 @@ To update, save needed images and text, stop the old launcher, extract a fresh s
 
 Generation prompts retain a per-person limb ownership check even after Web-copy compaction: trace hands to shoulders and feet to hips, distinguish natural occlusion or cropping from missing limbs, and reject ownerless limbs near furniture or other bodies while preserving the scripted pose and camera. This is a drawing instruction, not an independent inspection of the finished Web image. / 生成指示には、Web貼り付け用の短縮後も人物ごとの手足確認を残します。手から肩、足から骨盤への接続を確認し、自然な遮蔽・画角外と欠損を区別し、指定した演技・構図を保ちながら家具や他人の身体の付近に出る所属不明の手足を防ぐよう指示します。これは作画指示であり、Web完成画像を独立して検査する機能ではありません。
 
-STEP4 selects GPT Image 2.6 Sunburst / max when the connected OpenAI project lists it, then 2.5 Sunburst / max or 2.5 Flare / xhigh as the initial choice. If model discovery has no supported result, the visible 2.6 default is retained; a provider refusal stops the request. GPT Image 2.0 is no longer selectable. The quality menu also offers 2.6 Sunburst / high and xhigh and retains the previous manual options. An image request error does not switch the model automatically. Choose A4 large (2240×3168) or standard (1120×1584); the app normalizes the returned page to the selected 210:297 canvas. ChatGPT Web output does not run through this normalizer. As of 2026-12-08, the 2.6 Sunburst reference rates are $8 image input ($2 cached), $30 image output, and $5 text input ($1.25 cached) per million tokens. Actual charges vary with token usage and any additional inspection or repair calls. / STEP4の初期選択は、OpenAIの接続先で使えるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順です。候補を取得できなければ2.6の既定値を表示し、利用できない場合はエラーを表示して停止します。2.0は選択できません。プルダウンでは2.6 Sunburstのhigh・xhighや従来の選択肢も使えます。画像APIがエラーになっても、モデルを自動で切り替えません。A4大（2240×3168）と標準（1120×1584）を選べ、受け取った画像は210:297の指定寸法に揃えます。ChatGPT Webの画像にはこの調整がかかりません。2026-12-08時点の2.6 Sunburstの参考単価は、100万トークンあたり画像入力8ドル（キャッシュ2ドル）、画像出力30ドル、テキスト入力5ドル（キャッシュ1.25ドル）です。実際の料金はトークン数や追加の検査・修正で変わります。 [OpenAI model pricing / モデル単価](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst)
+STEP4 selects GPT Image 2.6 Sunburst / max when the connected OpenAI project lists it, then 2.5 Sunburst / max or 2.5 Flare / xhigh as the initial choice. If model discovery has no supported result, the visible 2.6 default is retained; a provider refusal stops the request. GPT Image 2.0 is no longer selectable. The quality menu also offers 2.6 Sunburst / high and xhigh and retains the previous manual options. An image request error does not switch the model automatically. Choose A4 large (2240×3168) or standard (1120×1584); the app normalizes the returned page to the selected 210:297 canvas. ChatGPT Web output does not run through this normalizer. As of 2026-12-26, the 2.6 Sunburst reference rates are $8 image input ($2 cached), $30 image output, and $5 text input ($1.25 cached) per million tokens. Actual charges vary with token usage and any additional inspection or repair calls. / STEP4の初期選択は、OpenAIの接続先で使えるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順です。候補を取得できなければ2.6の既定値を表示し、利用できない場合はエラーを表示して停止します。2.0は選択できません。プルダウンでは2.6 Sunburstのhigh・xhighや従来の選択肢も使えます。画像APIがエラーになっても、モデルを自動で切り替えません。A4大（2240×3168）と標準（1120×1584）を選べ、受け取った画像は210:297の指定寸法に揃えます。ChatGPT Webの画像にはこの調整がかかりません。2026-12-26時点の2.6 Sunburstの参考単価は、100万トークンあたり画像入力8ドル（キャッシュ2ドル）、画像出力30ドル、テキスト入力5ドル（キャッシュ1.25ドル）です。実際の料金はトークン数や追加の検査・修正で変わります。 [OpenAI model pricing / モデル単価](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst)
+
+For Gemini 3.8 Flash, the [official standard price](https://ai.google.dev/gemini-api/docs/pricing) for text is USD 0.75 per million input tokens and USD 3.75 per million output tokens through December 31, 2026. Google lists USD 1.50 and USD 7.50 respectively from January 1, 2027. The app displays a dated estimate. Image and speech generation have separate rates. / Gemini 3.8 Flashのテキストは、[公式の標準料金表](https://ai.google.dev/gemini-api/docs/pricing)で2026年12月31日まで100万トークンあたり入力0.75米ドル、出力3.75米ドルです。2027年1月1日からは入力1.50米ドル、出力7.50米ドルと案内されています。画面の金額は確認日時点の目安です。画像生成と音声生成には別の料金が適用されます。
 
 On the Gemini route, STEP2 starts with Gemini 3.8 Flash. STEP4 calls Nano Banana 3 (`gemini-nano-banana-3`) through the Interactions API. Its defaults are 1K, 3:4 and medium thinking. Set the request size and thinking level in STEP4. The app saves manga pages in A4 proportions with narrow outer margins where the art allows. It can close blank space between the last frame and a separate page number. When a clear gap between framed rows is unusually wide, a small vertical adjustment keeps the entire drawing and lettering on the page. Art that crosses a frame stays intact. An illustrated book cover fills the A4 sheet by trimming the outer artwork, with title and faces placed inside the trim area. / GeminiのSTEP2はGemini 3.8 Flashで始まり、STEP4はInteractions APIでNano Banana 3を使います。APIへ送るときの既定値は1K・3:4・推論標準です。画像サイズと推論の強さはSTEP4で選べます。漫画はA4縦で保存し、外周と、最終コマから独立したページ番号までの白地を詰めます。段間に広い白帯があるときは、絵や文字を切らずに縦方向の寸法を小幅に調整します。絵が枠を越える段間は保持します。1枚絵の表紙は題字・顔を安全域に配置し、絵の外側を裁ち落としてA4の四辺まで絵が続くタチキリにします。
 
@@ -1348,6 +1434,11 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v9.0.0 (2026-12-26)
+
+- [Print layouts, editable lettering and multipage exports / 用紙に合わせる保存、台詞の再編集と複数ページ出力](docs/releases/v9.0.0.md)
+- Set a sheet in STEP1 or change one history image in STEP4. The Windows app can write PNG, TIFF, SVG, PSD and CLIP together, with an optional separate production record. / STEP1で用紙を決め、STEP4で選んだ画像だけ配置を変更できます。Windows版ではPNG・TIFF・SVG・PSD・CLIPをまとめて保存し、制作情報を別のJSONに残せます。
 
 ### v8.8.3 (2026-12-24)
 

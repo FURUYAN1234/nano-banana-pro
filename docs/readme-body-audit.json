@@ -1,33 +1,33 @@
 {
-  "manualVersion": "8.8.3",
-  "manualSourceSha256": "231d14f6f05a10623f49b11410e8337e8587f808acd8043e2cd946feb2b3cc0b",
+  "manualVersion": "9.0.0",
+  "manualSourceSha256": "2c2fbefdc4b9d3881eb152a7001f90cc2e841fa06129e07d0f62df832be0b939",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "850d830c41001574350f13a82ae511c8bec52552589338f23a2cc003ad4627b1"
+      "sha256": "22ae9a2d73edc1ec5328232251ac7429771bca84bd1d007379dbdb9e3723e9d5"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "a39a99b9f2d69e60374be3ace7f0dd5b3d8d9cd39be3fd0e9ccd28a9d894d2ac"
+      "sha256": "92209907ba7e644bd28082e0bfe44c5660af183367690574d22a3127a8cd895d"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "587182881cafb35cadf16e324d7e70aa10708ad1fda9fd5a261c0477270f2c5c"
+      "sha256": "80ccec296e101531876079b30c74d9790aa8a1bdd3f02d32c76f5b419ee55cfe"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "87d9ce4cc85bfd5afedd00eafbff5ef8899af60b70e1601e30e55f346f798cee"
+      "sha256": "19236aa47f6b4b9025ccd7cdd0753a1fc7304286484222cef70d44b83779bbe6"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "3c8061e557c48567e879fa0041f9be50a336eb83a6c23dbee5b2e6d061b116f8"
+      "sha256": "bdf4b8c5487085790386dc74ed588e718051e50fa523e942e509ac67e4488471"
     }
   ],
-  "readmeSha256": "af7846d550694e723fe73fdb368cc6f96d0b180a9c2289be00ba5c3bfcc7704f",
+  "readmeSha256": "b38cc5ed90941e975e0bedf184d9266c0d8ff2da79bdc4d8b6a13f596fb39d76",
   "readmeLanguageGaps": [],
-  "sourceTree": "005088b3fb46bfe6bcb3da2cbedd542a095e6150",
-  "publicTree": "88ca046ea06e56cf287487ab0f16494970b45af7",
-  "packageSha256": "4cdf29c870339575996d3809c2c6e3bc27d5ab224c262416eda6024afa2420a3",
+  "sourceTree": "9e174bc803a7460b76ec1d14890903a5753c6b35",
+  "publicTree": "75cce0805606f78054dabc9612c0f2c8fc8f888c",
+  "packageSha256": "447dd29b2b2d1a82c1c7b7d38bec096860b1408313fc18d1400b85b9692f649e",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -52,23 +52,23 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-24T08:41:13.443Z",
-  "findings": "Reviewed the bilingual foreground direction, actor ownership, camera continuity, Web reference order, current installation and review instructions against the render and validation paths.",
-  "manualFindings": "Checked five versioned PDFs, page counts and rendered opening pages. The updated full manual page 15 shows how to direct the arm across the border and protect the neighboring action.",
+  "reviewedAt": "2026-12-26T07:21:09.883Z",
+  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths.",
+  "manualFindings": "Reviewed five v9.0.0 PDF guides, 109 pages in total. Updated the contents page, history placement and the distinction between the purple inner frame and green safe area. Checked effective dpi, the separate production JSON and reopening the CLIP pages. Checked the rendered pages and text bounds.",
   "pricingReview": {
-    "version": "8.8.3",
-    "checkedAt": "2026-12-24T08:41:13.443Z",
-    "sourceSha256": "2242599980badde69dbabbe457ffc2a543211f49926dc92e46ef536cab66da49",
+    "version": "9.0.0",
+    "checkedAt": "2026-12-26T07:21:09.883Z",
+    "sourceSha256": "1730eaa75bc29de607aef184a30455e15c50b3ebe627e38247216a7537f668b9",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Checked Standard and Batch prices against the linked official tables. Sunburst image input and output 8/30 and 4/15. Nano Banana 3 image output 30 and 15 USD per million tokens. The pricing sources are unchanged.",
+    "findings": "Checked the standard interactive tariffs separately from batch rates. The standard GPT Image 2.6 image input/output prices are USD 8/30 per million tokens, the batch pair is 4/15. Nano Banana 3 standard image output is 30 versus 15 for batch. Gemini 3.8 Flash text rates of 0.75/3.75 are time-limited through December 31, 2026. The README also records the next scheduled rates.",
     "displayedDates": {
-      "geminiImage": "2026-12-16",
-      "geminiScenario": "2026-12-16",
-      "openaiImage": "2026-12-16",
-      "openaiScenario": "2026-12-16"
+      "geminiImage": "2026-12-26",
+      "geminiScenario": "2026-12-26",
+      "openaiImage": "2026-12-26",
+      "openaiScenario": "2026-12-26"
     }
   }
 }

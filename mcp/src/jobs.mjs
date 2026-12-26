@@ -32,7 +32,12 @@ export class JobQueue {
       const job = JSON.parse(await fs.readFile(file, 'utf8'));
       assertNoSecrets(job);
       job.cancelRequested = Boolean(job.cancelRequested);
-      if (['running', 'cancelling'].includes(job.state)) {
+      if (job.operation === 'print_export' && ['running','cancelling','interrupted'].includes(job.state)) {
+        job.state = 'interrupted';
+        job.recoveryAcknowledged = true;
+        job.error = {code:'PRINT_INTERRUPTED',message:'Resume the local print export with its original fingerprint.'};
+        await this.save(job);
+      } else if (['running', 'cancelling'].includes(job.state)) {
         job.state = job.executionStarted===false?'cancelled':'interrupted'; job.error = { code: job.executionStarted===false?'NOT_STARTED':'COMPLETION_UNKNOWN', message: 'The prior server ended while this dispatch was active. Unacknowledged work was not started; acknowledged unknown work is never automatically repeated.' }; await this.save(job);
       }
       this.jobs.set(job.id, job);
@@ -124,7 +129,7 @@ export class JobQueue {
       if ([...this.jobs.values()].some(j => ['running', 'cancelling'].includes(j.state))) return { job: null };
       const job = [...this.jobs.values()].find(j => ['queued', 'waiting_for_connection'].includes(j.state));
       if (!job) return { job: null };
-      const unknown = [...this.jobs.values()].find(j => j.state === 'interrupted' && !j.recoveryAcknowledged);
+      const unknown = [...this.jobs.values()].find(j => j.operation !== 'print_export' && j.state === 'interrupted' && !j.recoveryAcknowledged);
       if (unknown && !['read_state', 'apply_page'].includes(job.operation)) {
         job.state = 'waiting_for_recovery'; job.error = { code: 'COMPLETION_UNKNOWN', message: `Inspect interrupted job ${unknown.id} before explicitly resuming paid work.` }; await this.save(job); return { job: null };
       }
@@ -356,10 +361,11 @@ export class JobQueue {
     if(this.connectedClient||[...this.jobs.values()].some(j=>['running','cancelling'].includes(j.state)))throw new MangaControlError('SERVICE_BUSY','Disconnect the application and wait for active jobs before stopping/updating this service.');
     this.closing=true;
   });}
-  async cancel(jobId) { return this.exclusive(async () => { const job = this.get(jobId); if (terminal.has(job.state)) return this.summary(job); job.cancelRequested = true; job.state = ['running', 'cancelling'].includes(job.state) ? 'cancelling' : 'cancelled'; job.updatedAt = new Date().toISOString(); await this.save(job); return this.summary(job); }); }
+  async cancel(jobId) { return this.exclusive(async () => { const job = this.get(jobId); if (terminal.has(job.state)) return this.summary(job); job.cancelRequested = true; job.stopPrint?.(); job.state = ['running', 'cancelling'].includes(job.state) ? 'cancelling' : 'cancelled'; job.updatedAt = new Date().toISOString(); await this.save(job); return this.summary(job); }); }
   async resume(jobId, { expectedRevision, idempotencyKey, retryUnknown = false }) {
     return this.exclusive(async () => {
     const job = this.get(jobId);
+    if (job.operation === 'print_export') throw new MangaControlError('PRINT_RESUME_REQUIRED', 'Use resume_print_export with the reviewed fingerprint. No generation is needed.');
     if (!['failed', 'cancelled', 'interrupted', 'waiting_for_recovery'].includes(job.state)) throw new MangaControlError('JOB_NOT_RESUMABLE', 'Only a stopped or failed job can be explicitly resumed.');
     if (job.state === 'interrupted' && !retryUnknown) throw new MangaControlError('COMPLETION_UNKNOWN', 'Inspect retained application/provider results first. Explicit retryUnknown may incur another charge.');
     const submitted = await this.submitUnlocked({ projectId: job.projectId, pageId: job.pageId, operation: job.operation,
@@ -371,6 +377,7 @@ export class JobQueue {
   async resolveInterrupted(jobId, { resolution, recoveryJobId }) {
     return this.exclusive(async () => {
       const job = this.get(jobId);
+    if (job.operation === 'print_export') throw new MangaControlError('PRINT_RESUME_REQUIRED', 'Use resume_print_export with the reviewed fingerprint.');
       if (job.state !== 'interrupted') throw new MangaControlError('JOB_NOT_INTERRUPTED', 'Only an interrupted unknown attempt needs this resolution.');
       if (resolution === 'use_retained_result') {
         const read = this.get(recoveryJobId);
