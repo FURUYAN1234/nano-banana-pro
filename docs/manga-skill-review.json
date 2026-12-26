@@ -1,12 +1,13 @@
 {
   "version": "9.0.0",
-  "skillSha256": "b9d32ce53448117bbf94a04e5694cb19fc14f721ee5101ab3d9685ebe0095867",
+  "skillSha256": "ed1e900a9f9f4af6c6c4f4aa63349c11c476ef1013aede16bfc807613910a52a",
   "format": 1,
-  "reviewedAt": "2026-12-26T09:36:49.127Z",
+  "reviewedAt": "2026-12-26T10:34:13.433Z",
   "reviewedSince": "2026-12-24T08:41:13.443Z",
   "sources": [
     "Reopened full-resolution single-page exports and compared panel frame bounds with the print plan",
-    "Exercise of ordered page exports with the installed local conversion runtime and MCP stdio"
+    "Exercise of ordered page exports with the installed local conversion runtime and MCP stdio",
+    "Comparison of the standalone and five-application instructions, their linked references, and the extracted skill archive"
   ],
   "findings": [
     {
@@ -26,6 +27,18 @@
       "rule": "Export all approved pages in order and retain the CMC together with the CLIP files. Respect explicit format selections.",
       "reason": "A standalone CMC does not include the page artwork.",
       "disposition": "updated"
+    },
+    {
+      "observation": "Two section links in the production skill no longer reached their headings.",
+      "rule": "Link the adaptation and costume checks to the corresponding current sections.",
+      "reason": "The checks are needed in both single-page and multipage projects.",
+      "disposition": "updated"
+    },
+    {
+      "observation": "Distribution and posting preferences depend on the creator and the project.",
+      "rule": "Present the finished pages and ask whether the creator would like to post them.",
+      "reason": "Account-specific links, destinations and audiences do not belong in a shared production skill.",
+      "disposition": "already_covered"
     }
   ],
   "checks": [
@@ -37,6 +50,11 @@
     {
       "name": "Windows skill synchronization",
       "evidence": "mcp/test/client-skill-update.test.mjs, all five tests including first launch from an older bootstrap.",
+      "result": "passed"
+    },
+    {
+      "name": "Skill references and export instructions",
+      "evidence": "Resolved 42 standalone and 38 companion relative links including section anchors. Compared the seven export steps and checked the extracted companion archive.",
       "result": "passed"
     }
   ]
