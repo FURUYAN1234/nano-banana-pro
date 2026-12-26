@@ -5,6 +5,7 @@ import json
 import struct
 import sys
 import zlib
+from contextlib import ExitStack
 from pathlib import Path
 
 import numpy as np
@@ -231,15 +232,17 @@ def editable_ink(art, materials):
 
 
 def export_page(source, destination):
-    with source.open("rb") as stream:
+    with source.open("rb") as stream, ExitStack() as connections:
         pending, letters = [], []
         records = read_page(stream, pending)
         width, height, name, _, _, art = next(records)
         document = ClipDocument.new(width, height)
+        connections.callback(document.db.close)
         # Stack the visible balloons above the original and the hidden editing pair.
         empty = document.vector_layers()[0].layer_id
         below = empty
         expected_layers = []
+        overlays = []
         while True:
             try:
                 _, _, layer_name, x, y, pixels = next(records)
@@ -257,6 +260,7 @@ def export_page(source, destination):
             canvas = np.zeros_like(art)
             canvas[y:y+h, x:x+w] = pixels
             below = document.add_raster_layer(layer_name, canvas, below=below)
+            overlays.append((x, y, pixels))
             expected_layers.append(layer_name)
         original = document.add_raster_layer(name, art, below=below)
         if materials is not None:
@@ -299,8 +303,24 @@ def export_page(source, destination):
             from dialogue_layers import add_lettering
             lettering = add_lettering(document, empty, letters)
         document.remove_layer(empty)
+        # The blank template thumbnail is independent of the editable layers.
+        # Raster records arrive top first. Original glyphs sit above balloons.
+        preview = Image.fromarray(art).copy()
+        for x, y, pixels in reversed(overlays):
+            preview.alpha_composite(Image.fromarray(pixels), (x, y))
+        for spec, pixels in letters:
+            preview.alpha_composite(Image.fromarray(pixels), (spec["left"], spec["top"]))
+        preview.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+        data = io.BytesIO()
+        preview.save(data, format="PNG", dpi=(72, 72))
+        thumbnail = (*preview.size, data.getvalue())
+        document.con.execute("UPDATE CanvasPreview SET ImageWidth=?, ImageHeight=?, ImageData=?", thumbnail)
         document.save(str(destination))
         with_readback = ClipDocument.load(str(destination))
+        connections.callback(with_readback.db.close)
+        saved = with_readback.con.execute("SELECT ImageWidth, ImageHeight, ImageData FROM CanvasPreview").fetchone()
+        if saved is None or tuple(saved) != thumbnail:
+            raise ValueError("readback-failed")
         actual_names = {layer["LayerName"] for _, layer, _ in with_readback.layer_tree()}
         if (with_readback.canvas["width"], with_readback.canvas["height"]) != (width, height):
             raise ValueError("readback-failed")

@@ -18,6 +18,34 @@ from clipvec.document import ClipDocument
 class PrintPageTest(unittest.TestCase):
     output_root = None
 
+    def test_individual_clip_preview_uses_visible_layers_in_stack_order(self):
+        import json
+        from export_page import export_page
+        art = Image.new("RGBA", (128, 96), (247, 220, 150, 255))
+        top = Image.new("RGBA", (24, 30), (34, 48, 62, 255))
+        bottom = Image.new("RGBA", (49, 40), (255, 255, 255, 180))
+        images = [(art, 0, 0), (top, 22, 17), (bottom, 10, 10)]
+        records, chunks = [], []
+        for i, (im, x, y) in enumerate(images):
+            data = io.BytesIO()
+            im.save(data, format="PNG")
+            chunks.append(data.getvalue())
+            records.append(dict(name=f"layer{i}", left=x, top=y, bytes=len(chunks[-1])))
+        manifest = json.dumps(dict(width=128, height=96, records=records, productionBytes=0)).encode()
+        source, result = self.root / "page.bin", self.root / "test.clip"
+        source.write_bytes(struct.pack("<I", len(manifest)) + manifest + b"".join(chunks))
+        export_page(source, result)
+        doc = ClipDocument.load(str(result))
+        try:
+            w, h, data = doc.con.execute("SELECT ImageWidth, ImageHeight, ImageData FROM CanvasPreview").fetchone()
+            self.assertEqual((w, h), art.size)
+            art.alpha_composite(bottom, (10, 10))
+            art.alpha_composite(top, (22, 17))
+            with Image.open(io.BytesIO(data)) as preview:
+                np.testing.assert_array_equal(np.array(preview.convert("RGBA")), np.array(art))
+        finally:
+            doc.db.close()
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory(dir=self.output_root)
         self.addCleanup(folder.cleanup)
