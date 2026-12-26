@@ -23,6 +23,7 @@ const npmFiles={
 const models=[
  {file:'lama-512.onnx',sha256:'cab19978adc306622fe37ef60d4a52103b99c98141d499c2a2366a7ed1255dbe',url:'https://huggingface.co/g-ronimo/lama/resolve/386a67cedf9b8bb4fe76798c10c8d77abc0a5cc8/lama_512_int8.onnx'},
  {file:'jpn_vert.traineddata',sha256:'bf1e2640954691797e2dc14f38533e601b59ee37958698ae0f0b81dc6f09c71b',url:'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/jpn_vert.traineddata'},
+ {file:'jpn.traineddata',sha256:'1f5de9236d2e85f5fdf4b3c500f2d4926f8d9449f28f5394472d9e8d83b91b4d',url:'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/jpn.traineddata'},
  {file:'animeface.xml',sha256:'9376d30ac38db6bda2a68b88b3b76bbd7e6aa33af47f7f5c76bc88ca75f1ce30',url:'https://raw.githubusercontent.com/nagadomi/lbpcascade_animeface/4433ab1ae1166ea75acfe99eb0f18709dac329a0/lbpcascade_animeface.xml'}
 ];
 

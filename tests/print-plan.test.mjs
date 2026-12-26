@@ -4,6 +4,48 @@ import {getGeometry,printDefaults,printProfiles,planPrintExport,reconcileDialogu
 import {adjustPanelFrame,suggestPanelFrame} from '../src/lib/panel-frame.js';
 
 const a={id:'a',width:1200,height:1600};
+test('an antialiased rule and its pale scan echo stop at the frame, but overhanging ink is retained',()=>{
+  const width=1100,height=1500,data=new Uint8Array(width*height*4).fill(255);
+  function fill(x,y,w,h,r=0,g=r,b=r){
+    for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)data.set([r,g,b],4*(j*width+i));
+  }
+  function box(x,y,w,h){
+    fill(x,y,w,3);fill(x,y+h-3,w,3);fill(x,y,3,h);fill(x+w-3,y,3,h);
+  }
+  box(4,4,1092,1492);box(25,126,1050,1348);
+  fill(24,450,1,260,191);
+  fill(25,1474,1049,1,135,146,159);
+  fill(25,1476,1049,1,198);
+  const detect=()=>suggestPanelFrame({width,height,data}).contentBox;
+  const a=detect();
+  assert.equal(a.x,25);
+  assert.equal(a.y+a.h,1474);
+  fill(300,1476,6,1,20);
+  const b=detect();
+  assert.ok(b.y+b.h>1476);
+  fill(300,1476,6,1,198);
+  fill(430,1474,4,1,125,54,67);
+  const c=detect();
+  assert.ok(c.y+c.h>1474);
+});
+test('a separated heading near the wrapper fits the safe area without lifting connected artwork',()=>{
+  const width=560,height=790,data=new Uint8Array(width*height*4).fill(255);
+  const mark=(x,y)=>data.fill(0,4*(y*width+x),4*(y*width+x)+3);
+  function box(x,y,w,h){
+    for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)
+      if(i===x||i===x+w-1||j===y||j===y+h-1)mark(i,j);
+  }
+  box(4,4,551,782);
+  box(10,72,540,709);
+  box(150,7,261,46);
+  const detect=()=>suggestPanelFrame({width,height,data});
+  const found=detect();
+  assert.deepEqual(found.heading,{x:148,y:5,w:265,h:50});
+  const g=getGeometry({...printDefaults,profile:'shogakukan-a'},{width,height,...found,fit:'match'});
+  assert.ok(g.titleFit.target.top>=g.guides.find(v=>v.kind==='safe').top);
+  mark(150,5);mark(150,6);
+  assert.equal(detect().heading,undefined);
+});
 test('the eight frame handles adjust just the chosen edges and keep the result inside the image',()=>{
   const box={x:10,y:20,w:80,h:110};
   for(const edge of ['nw','n','ne','e','se','s','sw','w']){

@@ -93,7 +93,7 @@ export function suggestPanelFrame({data,width,height}) {
     // margin contains only neutral ink attached to that rule. Reject
     // detached marks, colour, wider overhangs and isolated short marks.
     const limit=Math.min(3,Math.floor(found.strokePx/2));
-    function ruleEdge(first,along,outward,length,space){
+    function attachedRule(first,along,outward,length,space){
       if(!limit||!space)return false;
       let joined=0,solid=0;
       const dark=k=>data[k+3]>=160&&data[k]*3+data[k+1]*6+data[k+2]<1600;
@@ -105,7 +105,7 @@ export function suggestPanelFrame({data,width,height}) {
           const low=Math.min(data[k],data[k+1],data[k+2]);
           if(data[k+3]<160||low>=240){attached=false;continue;}
           if(Math.max(data[k],data[k+1],data[k+2])-low>12)return false;
-          if(low<160){
+          if(low<160||(j===1&&attached&&low<220)){
             if(!attached||j>limit)return false;
             ink=true;
           }
@@ -117,6 +117,32 @@ export function suggestPanelFrame({data,width,height}) {
         }
       }
       return joined>=length*.03&&solid>=joined*.98;
+    }
+    function ruleEdge(first,along,outward,length,space){
+      if(attachedRule(first,along,outward,length,space))return true;
+      // A faint scan echo may be separated from a continuous black rule
+      // by a white pixel. Require two intact rows of ink, an extended
+      // antialiased rim, and no distinct colour or detached dark strokes.
+      if(!limit||!space)return false;
+      let solid=0,rim=0;
+      const black=k=>data[k+3]>=160&&Math.max(data[k],data[k+1],data[k+2])<110;
+      for(let i=0;i<length;i++){
+        const base=4*(first+i*along),backed=black(base)&&black(base-4*outward);
+        if(backed)solid++;
+        if(i+1-solid>length*.02)return false;
+        let attached=backed;
+        for(let j=1;j<=space;j++){
+          const k=base+j*outward*4;
+          const low=Math.min(data[k],data[k+1],data[k+2]);
+          if(data[k+3]<160||low>=240){attached=false;continue;}
+          const chroma=Math.max(data[k],data[k+1],data[k+2])-low;
+          if(j>limit+3||chroma>(j<=limit+1?45:16))return false;
+          if(low<110&&(!attached||j>limit+1))return false;
+          if(j===1&&backed&&low<220)rim++;
+          attached=attached&&low<190;
+        }
+      }
+      return rim>=length*.15;
     }
     const x0=ruleEdge(v*width+left.start,width,-1,endY-v,left.start-u)?left.start:u;
     const x1=ruleEdge(v*width+right.end-1,width,1,endY-v,endX-right.end)?right.end:endX;
@@ -147,7 +173,14 @@ export function suggestPanelFrame({data,width,height}) {
           min=Math.min(min,y);max=Math.max(max,y);
         }
       }
-      if(min>=y1+pad&&max<y2-pad&&max-min>height*.025)
+      // y1 already excludes one pad below the wrapper. A title can start
+      // there if the padding is genuinely blank, not part of a clipped glyph.
+      let clearAbove=true;
+      for(let y=min-pad;y<y1&&clearAbove;y++)for(let x=group.start-pad;x<=group.end+pad;x++){
+        const k=(y*width+x)*4;
+        if(data[k+3]>160&&Math.min(data[k],data[k+1],data[k+2])<220){clearAbove=false;break;}
+      }
+      if(clearAbove&&max<y2-pad&&max-min>height*.025)
         found.heading={x:group.start-pad,y:min-pad,w:group.end-group.start+1+pad*2,h:max-min+1+pad*2};
     }
   }

@@ -23,10 +23,10 @@
       "sha256": "bdd52b66307da4f0229e8777f881bed8344b3a8473fe75733ee3deec51c47682"
     }
   ],
-  "readmeSha256": "92af3871c95a0d759403f69cb1dbb6fedff396b97fbc1bd4636521c6bd227057",
+  "readmeSha256": "ae5dee05219b58d569f4f2ddde5e93bbc7163708b11b938753525bdf8c670b5d",
   "readmeLanguageGaps": [],
-  "sourceTree": "306c62a898f46fa26416fda923f064c1df69156d",
-  "publicTree": "b3bb12b9f6df210e24f861e2360179d6fc8a169a",
+  "sourceTree": "7f27161d771489b66c801b9b5a2a455bbcf493e5",
+  "publicTree": "1b33b834fd4a0f160256beb5b660be3e25d3850c",
   "packageSha256": "447dd29b2b2d1a82c1c7b7d38bec096860b1408313fc18d1400b85b9692f649e",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
@@ -52,12 +52,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-26T07:45:33.625Z",
-  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, reported editable-line counts, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths. Checked inner-frame-only, full guide and artwork views against the STEP4 controls. Verified the 25 mm inner distances and the 14/25 mm left-page safety margins for Shogakukan A.",
-  "manualFindings": "Reviewed five v9.0.0 PDF guides, 109 pages in total. Updated the contents page, history placement and the distinction between the purple inner frame and green safe area. Checked effective dpi, the separate production JSON and reopening the CLIP pages. Checked the rendered pages and text bounds. Inspected the revised guide examples on page 43. Compared all 63 rendered pages and 33 link targets with the preceding edition. Only page 43 changed.",
+  "reviewedAt": "2026-12-26T09:36:49.127Z",
+  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths.",
+  "manualFindings": "Reviewed five v9.0.0 PDF guides, 109 pages in total. Updated the contents page, history placement and the distinction between the purple inner frame and green safe area. Checked effective dpi, the separate production JSON and reopening the CLIP pages. Checked the rendered pages and text bounds.",
   "pricingReview": {
     "version": "9.0.0",
-    "checkedAt": "2026-12-26T07:45:33.625Z",
+    "checkedAt": "2026-12-26T09:36:49.127Z",
     "sourceSha256": "1730eaa75bc29de607aef184a30455e15c50b3ebe627e38247216a7537f668b9",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",

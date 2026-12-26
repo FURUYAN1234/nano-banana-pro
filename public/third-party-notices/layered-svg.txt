@@ -322,7 +322,7 @@ https://github.com/DanBloomberg/leptonica/tree/b667978e86c4bf74f7fdd75f833127d2d
  *====================================================================*/
 
 
-Tesseract Japanese vertical recognition data
+Tesseract Japanese horizontal and vertical recognition data (jpn, jpn_vert)
 https://github.com/tesseract-ocr/tessdata_fast/tree/87416418657359cb625c412a48b6e1d6d41c29bd
 
 Apache License

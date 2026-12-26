@@ -8,7 +8,7 @@ import { hasEnclosedFace } from '../public/svg-export/background-faces.mjs';
 import { correctionArea } from '../public/svg-export/local-background-repair.mjs';
 import { maskOutline, pressureStroke, splitInk } from '../public/svg-export/vector-geometry.mjs';
 import { bubbleMasks, balloonShape, printedPaths } from '../public/svg-export/manga-regions.mjs';
-import { matchWords, retryVerticalLines } from '../public/svg-export/svg-dialogue.mjs';
+import { matchWords, retryVerticalLines, recognizeDialogue } from '../public/svg-export/svg-dialogue.mjs';
 import { layeredDialogueCandidates } from '../src/lib/print-plan.js';
 import { readBubbleTextValues } from '../src/lib/bubble-text.js';
 import { balloonRemovalInstruction } from '../src/lib/svg-background-edit.js';
@@ -50,6 +50,23 @@ test('small vertical inset retries require an exact unused script line, includin
   assert.deepEqual(records[1].observations,['春、','花瓶!']);
   assert.deepEqual(records[4].observations,['、','花口」!']);
   assert.ok(!calls.includes(0)&&!calls.includes(5));
+});
+
+test('recognition loads the matching Japanese model once per direction and never assigns blank bubbles', async () => {
+  const horizontal=[{x:0,y:0,w:105,h:24}],vertical=[{x:0,y:0,w:24,h:105}];
+  const row={horizontal,vertical:[]},column={horizontal:[],vertical};
+  const models=[],released=[];
+  const got=await recognizeDialogue([row,column,row],new Uint8Array(128*128*4).fill(255),128,
+    [{text:'横書き！'}],()=>{},name=>name,()=>({
+      loadModel(name){models.push(name);this.model=name;},
+      loadImage(){},
+      setVariable(_,mode){assert.equal(mode,this.model==='jpn.traineddata'?'7':'5');},
+      getText(){return '';},
+      destroy(){released.push(this.model);}
+    }));
+  assert.deepEqual(models.sort(),['jpn.traineddata','jpn_vert.traineddata']);
+  assert.deepEqual(released.sort(),models);
+  assert.equal(got.size,0);
 });
 
 test('transparent colored washes preserve alpha as editable SVG geometry', () => {

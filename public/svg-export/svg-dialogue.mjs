@@ -122,17 +122,28 @@ export async function readPrintedDialogue(bubbles,pixels,width,expected,assets,o
     if(!response.ok)throw Error('文字認識素材を取得できません。');
     return new Uint8Array(await response.arrayBuffer());
   }
-  const [binary,model]=await Promise.all([bytes(supportsFastBuild()?'tesseract-core.wasm':'tesseract-core-fallback.wasm'),bytes('jpn_vert.traineddata')]);
-  const engine=await createOCREngine({wasmBinary:binary});
+  const wasmBinary=await bytes(supportsFastBuild()?'tesseract-core.wasm':'tesseract-core-fallback.wasm');
+  return recognizeDialogue(bubbles,pixels,width,expected,onProgress,bytes,()=>createOCREngine({wasmBinary}));
+}
+
+// PSM chooses the segmentation, but cannot turn a vertical Japanese
+// recognizer into a horizontal one. Load only directions used on this page.
+export async function recognizeDialogue(bubbles,pixels,width,expected,onProgress,bytes,createEngine) {
+  const engines=new Map();
   try{
-    engine.loadModel(model);
     const observed=[],records=[];
     for(const [b,bubble] of bubbles.entries()){
       onProgress('台詞を照合中 '+(b+1)+'/'+bubbles.length);
       const {vertical:columns,horizontal:rows}=bubble;
-      // Horizontal type has wide runs. Keep its original glyphs if the available model cannot read it.
       const vertical=columns.some(c=>c.h>c.w*1.5) && !(rows.length===1&&rows[0].w>rows[0].h*2.8);
       const lines=vertical?columns:rows, seen=[];
+      if(lines.length&&!engines.has(vertical)){
+        const model=await bytes(vertical?'jpn_vert.traineddata':'jpn.traineddata');
+        const engine=await createEngine();
+        engines.set(vertical,engine);
+        engine.loadModel(model);
+      }
+      const engine=engines.get(vertical);
       for(const box of lines){
         const border=16, w=box.w+2*border,h=box.h+2*border;
         const bitmap={width:w,height:h,data:new Uint8ClampedArray(w*h*4)};bitmap.data.fill(255);
@@ -151,9 +162,9 @@ export async function readPrintedDialogue(bubbles,pixels,width,expected,assets,o
     const matches=matchWords(observed,expected),outputs=new Map();
     retryVerticalLines(records,matches,expected,box=>{
       onProgress('未照合の縦書きを再確認中');
-      return reducedColumn(pixels,width,box,engine);
+      return reducedColumn(pixels,width,box,engines.get(true));
     });
     for(const [b,words] of matches)outputs.set(b,{...records[b],words});
     return outputs;
-  }finally{engine.destroy();}
+  }finally{for(const engine of engines.values())engine.destroy();}
 }
