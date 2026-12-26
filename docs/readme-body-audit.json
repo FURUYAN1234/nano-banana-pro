@@ -23,9 +23,9 @@
       "sha256": "bdf4b8c5487085790386dc74ed588e718051e50fa523e942e509ac67e4488471"
     }
   ],
-  "readmeSha256": "b38cc5ed90941e975e0bedf184d9266c0d8ff2da79bdc4d8b6a13f596fb39d76",
+  "readmeSha256": "03ffbb5c2a2ac832881e4d9ccbe80cf8ad3bf8d5ea2983e3412d2f6dad13de45",
   "readmeLanguageGaps": [],
-  "sourceTree": "9e174bc803a7460b76ec1d14890903a5753c6b35",
+  "sourceTree": "4d880b04a012259f49c99d3de60909536ee87c55",
   "publicTree": "f33ab7f11ab2253f65dfc6fca711d15c1c876f92",
   "packageSha256": "447dd29b2b2d1a82c1c7b7d38bec096860b1408313fc18d1400b85b9692f649e",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
@@ -52,12 +52,12 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-26T07:39:43.423Z",
-  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths.",
+  "reviewedAt": "2026-12-26T07:45:33.625Z",
+  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, reported editable-line counts, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths.",
   "manualFindings": "Reviewed five v9.0.0 PDF guides, 109 pages in total. Updated the contents page, history placement and the distinction between the purple inner frame and green safe area. Checked effective dpi, the separate production JSON and reopening the CLIP pages. Checked the rendered pages and text bounds.",
   "pricingReview": {
     "version": "9.0.0",
-    "checkedAt": "2026-12-26T07:39:43.423Z",
+    "checkedAt": "2026-12-26T07:45:33.625Z",
     "sourceSha256": "1730eaa75bc29de607aef184a30455e15c50b3ebe627e38247216a7537f668b9",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",

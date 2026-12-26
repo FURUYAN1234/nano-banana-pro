@@ -335,7 +335,7 @@ export class PrintService {
     // Keep scratch files out of the tree that will be moved to the user.
     const scratch=await fs.mkdtemp(join(root,'.print-work-'+job.id+'-'));
     try {
-    const produce=async(group,name,action,task,source)=>{
+    const produce=async(group,name,action,task,source,lineCount=0)=>{
       check();
       const folder=join(temp,group),rel=group+'/'+name,path=join(folder,name);
       expected.add(rel);
@@ -345,6 +345,7 @@ export class PrintService {
       await this.store.rejectLinkedFile(path);
       const old=files.get(rel);
       if(old&&await fileHash(path).catch(()=>null)===old.sha256)return;
+      let lettering;
       const exists=await fs.stat(path).catch(()=>null);
       if(exists) {
         // Do not delete something edited while the job was stopped.
@@ -360,7 +361,12 @@ export class PrintService {
         await this.convert({action,...task},[folder],signal);
       } else {
         const output=join(scratch,name);
-        await this.convert({action,...task},[source,output],signal);
+        const stats=await this.convert({action,...task},[source,output],signal);
+        if(lineCount){
+          const count=stats?.nativeTexts;
+          checkPrint(Number.isInteger(count)&&count>=0&&count<=lineCount,'PRINT_READBACK');
+          lettering={matched:count,total:lineCount};
+        }
         check();
         await this.store.rejectLinkedFile(output);
         await fs.copyFile(output,path,fs.constants.COPYFILE_EXCL);
@@ -370,7 +376,7 @@ export class PrintService {
       await this.store.rejectLinkedFile(path);
       const stat=await fs.stat(path);
       checkPrint(stat.isFile()&&stat.size>0,'PRINT_READBACK');
-      files.set(rel,{path:rel,bytes:stat.size,sha256:await fileHash(path)});
+      files.set(rel,{path:rel,bytes:stat.size,sha256:await fileHash(path),...(lettering?{lettering}:{})});
       job.printFiles=[...files.values()];
       job.updatedAt=date();
       await this.jobs.save(job);
@@ -399,7 +405,8 @@ export class PrintService {
             job.progress.lettering={matched:options.balloons.length,total:page.lettering.length};
           }
           const name='page'+String(page.index+1).padStart(4,'0')+'.'+format;
-          await produce(variant+'-'+format,name,'page',{options,texts:page.texts[variant]},input);
+          await produce(variant+'-'+format,name,'page',{options,texts:page.texts[variant]},input,
+            options.balloons?page.lettering.length:0);
         }
       } finally {await fs.rm(input,{force:true});}
     }

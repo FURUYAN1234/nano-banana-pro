@@ -3,6 +3,16 @@ import {detectPanelFrame} from './panel-frame.js';
 import {downloadPrint} from './browser-print.js';
 import {prepareGeneratedImageProductionMetadata} from './generated-image-save.js';
 
+export function printResultMessage({directory,files=[]}) {
+  const lines=files.find(file=>file.lettering)?.lettering;
+  const path='保存先　'+directory;
+  if(!lines)return path;
+  const {matched,total}=lines;
+  const remainder=total-matched;
+  return 'CLIPの台詞'+total+'件のうち'+matched+'件を編集用文字に分離しました。'
+    +(remainder?'残り'+remainder+'件は原画と台本を照らし合わせてください。':'')+'　'+path;
+}
+
 async function png(source,signal) {
   if(!/^(data:image\/(png|jpeg|webp);base64,|blob:)/i.test(source))throw new Error('ローカルの原稿を選択してください。');
   const data=await (await fetch(source,{signal})).blob();
@@ -78,7 +88,7 @@ export async function writePrintFiles({page,settings,output,attempt,signal,notif
     attempt.job=await call('status',{jobId:attempt.job.id});
   }
   const result=attempt.job;
-  if(result.state==='completed'&&result.result?.directory)return '保存先　'+result.result.directory;
+  if(result.state==='completed'&&result.result?.directory)return printResultMessage(result.result);
   if(result.state==='cancelled')throw new Error('保存を中止しました。');
   throw Object.assign(new Error('保存に失敗しました。'),{code:result.error?.code});
 }

@@ -15,6 +15,7 @@ import {JobQueue} from '../src/jobs.mjs';
 import {PrintService,printService} from '../src/print-export.mjs';
 import {startBridge} from '../src/bridge.mjs';
 import {createLocalLayeredOutput} from '../../src/lib/local-layered-output.js';
+import {printResultMessage} from '../../src/lib/manual-print.js';
 
 async function setup(t){
   const root=await fs.mkdtemp(path.join(process.env.MANGA_MCP_TEST_ROOT||os.tmpdir(),'print-test-'));
@@ -32,6 +33,26 @@ async function setup(t){
   await save();
   return {store,jobs,png,root,projectId,adopted,save};
 }
+
+test('CLIP completion reports actual editable lines, including zero and partial separation',async t=>{
+  const {store,jobs,projectId}=await setup(t);
+  const svc=new PrintService(store,jobs,async(_,paths)=>{
+    await fs.copyFile(...paths);
+    return {nativeTexts:0};
+  });
+  const plan=await svc.plan({projectId,pages:[{id:'page',dialogue:[{text:'来た！'}]}],options:{formats:['clip']}});
+  const job=await svc.start({...plan,requestId:randomUUID()});
+  await svc.tail;
+  const {result,state}=jobs.get(job.id);
+  assert.equal(state,'completed');
+  assert.deepEqual(result.files[0].lettering,{matched:0,total:1});
+  assert.match(printResultMessage(result),/0件.*1件.*原画/);
+  const message=matched=>printResultMessage({directory:'dir',files:[{lettering:{matched,total:7}}]});
+  assert.match(message(6),/6件.*1件.*原画/);
+  assert.match(message(7),/7件.*保存先/);
+  assert.doesNotMatch(message(7),/原画/);
+  assert.equal(printResultMessage({directory:'dir',files:[]}), '保存先　dir');
+});
 
 test('print journal isolates stale plans, idempotency, cancellation, resume and external edits',async t=>{
   const {store,jobs,projectId,adopted,save}=await setup(t);
