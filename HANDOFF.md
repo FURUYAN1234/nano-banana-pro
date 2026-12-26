@@ -1,5 +1,9 @@
 # v9.0.1 candidate
 
+Change the font of several matched lines in STEP4, save CLIP, and reopen the result. Verify the visible text and balloon layer, the hidden original glyphs and the hidden crop marks at the top. Compare the composite against the corresponding flattened output. Also check pages without marks and without matched dialogue.
+
+STEP4で複数の台詞の書体を変更し、保存したCLIPを開き直します。文字と吹き出しが表示され、元の字形の控えと最上段のトンボが非表示かを確認します。合成結果を同じ条件の統合画像と比較し、トンボがない用紙や台詞を照合できない場合も点検します。
+
 Switch paper in STEP4 at both desktop and narrow widths. Check that the artwork remains visible and the lettering scales with the placed image. Compare the exported panel edges with the planned inner frame. A narrow grey seam along a blank canvas margin should disappear in framed layouts. Preserve artwork touching the edge, original-size pages, bleed and the option to keep the outer border.
 
 STEP4で用紙を変更し、広い画面と狭い画面の両方で原画が表示され、台詞の大きさが原画の倍率に追従することを確認します。保存後は実際のコマ枠と基本枠を照合します。白い余白の端に続く灰色の細線を除いた場合も、端に触れる絵や題字が欠けていないか点検します。原寸、断ち切り、飾り枠を残す指定も確認します。

@@ -208,12 +208,14 @@ export class PrintService {
       return {...p,width:ref.width,height:ref.height};
     });
     const plan=planPrintExport(inputs,options);
-    if(!plan.editable&&plan.formats.includes('clip')&&plan.variants.includes('with')){
+    if(plan.formats.includes('clip')&&plan.variants.includes('with')){
       const snapshots=owner?null:new Map((await this.store.get(projectId)).pages.map(p=>[p.id,p.snapshot]));
       for(const page of plan.pages){
         const rows=inputs[page.index].dialogue;
-        const expected=rows?.length?rows.map(row=>({text:row.conflict?row.prompt:row.text,
-          exactOnly:Boolean(row.conflict||row.exactOnly)})):snapshots?projectDialogue(snapshots.get(page.id)):[];
+        const expected=plan.editable
+          ? (rows??[]).filter(r=>r.erase!==false&&!r.newText).map(r=>({text:r.original??r.text}))
+          : rows?.length?rows.map(row=>({text:row.conflict?row.prompt:row.text,
+            exactOnly:Boolean(row.conflict||row.exactOnly)})):snapshots?projectDialogue(snapshots.get(page.id)):[];
         checkPrint(expected.length<=256&&expected.every(r=>typeof r.text==='string'&&r.text.length<=2000),'PRINT_TEXT');
         page.lettering=expected.filter(r=>r.text.trim()&&r.text.length<=400);
       }
@@ -402,11 +404,11 @@ export class PrintService {
             ...(plan.book?{pageIndex:page.first-1}:{})};
           if(format==='clip'&&variant==='with'&&page.lettering?.length){
             options.balloons=await printDialogue(bytes,page.lettering,signal);
-            job.progress.lettering={matched:options.balloons.length,total:page.lettering.length};
+            if(!editable)job.progress.lettering={matched:options.balloons.length,total:page.lettering.length};
           }
           const name='page'+String(page.index+1).padStart(4,'0')+'.'+format;
           await produce(variant+'-'+format,name,'page',{options,texts:page.texts[variant]},input,
-            options.balloons?page.lettering.length:0);
+            options.balloons&&!editable?page.lettering.length:0);
         }
       } finally {await fs.rm(input,{force:true});}
     }

@@ -73,7 +73,7 @@ def add_lettering(doc, template, letters):
     return result
 
 
-def split_balloons(page, options):
+def split_balloons(page, options, *, manual_texts=None):
     """Separate the bubbles in placed coordinates. Unmatched art stays intact."""
     width, height = page.size
     art = np.array(page.convert("RGBA"))
@@ -100,6 +100,29 @@ def split_balloons(page, options):
             mask = np.asarray(im.resize((r-l,b-t), Image.Resampling.NEAREST))
         area = art[t:b,l:r]
         covered = mask > 0
+        if manual_texts is not None:
+            # The manual text box has already been erased. Move the remaining
+            # balloon pixels intact, without generating a second set of letters.
+            glyph = mask == 255
+            glyph_count = np.count_nonzero(glyph)
+            if not glyph_count:
+                continue
+            for spec in manual_texts:
+                if not spec.get("erase") or not spec.get("text"):
+                    continue
+                x0, y0 = spec["left"] - l, spec["top"] - t
+                x1, y1 = x0 + spec["width"], y0 + spec["height"]
+                if x1 <= 0 or y1 <= 0 or x0 >= r-l or y0 >= b-t:
+                    continue
+                # Require the majority of the recognised ink inside one confirmed box.
+                if np.count_nonzero(glyph[max(0, y0):y1, max(0, x0):x1]) * 2 <= glyph_count:
+                    continue
+                segment = body[t:b, l:r]
+                covered &= (segment[:, :, 3] == 0) & (area[:, :, 3] == 255)
+                segment[covered] = area[covered]
+                area[covered] = 255
+                break
+            continue
         ink = ndimage.binary_dilation(mask == 255, iterations=max(1, round(1.5*(r-l)/w))) & covered
         # Adjacent balloon outlines can touch or overlap after resampling.
         # Keep shared paper/outline pixels from the first cutout. Do not

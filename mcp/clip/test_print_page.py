@@ -86,6 +86,32 @@ class PrintPageTest(unittest.TestCase):
                 self.assertEqual(round(preview.info["dpi"][0]), 72)
                 self.assertEqual(preview.convert("L").getextrema(), (0, 255))
 
+    def test_manual_text_splits_only_confirmed_balloons_without_changing_pixels(self):
+        from dialogue_layers import split_balloons
+        image = Image.new("RGB", (121, 85), "white")
+        image.paste("black", (12, 12, 14, 60))
+        image.paste("red", (74, 20, 85, 30))
+        mask = Image.new("L", (40, 55), 128)
+        mask.paste(255, (10, 10, 18, 20))
+        encoded = io.BytesIO()
+        mask.save(encoded, "PNG")
+        row = dict(sourceWidth=121, sourceHeight=85, x=10, y=10, w=40, h=55,
+                   mask=base64.b64encode(encoded.getvalue()).decode("ascii"))
+        options = dict(self.options, placement=dict(left=0, top=0, width=121, height=85),
+                       balloons=[row, dict(row, x=60)])
+        spec = dict(left=18, top=18, width=13, height=18, erase=True, text="海")
+        art, body, letters = split_balloons(image, options, manual_texts=[spec])
+        self.assertFalse(letters)
+        self.assertEqual(tuple(art[16, 12]), (255, 255, 255, 255))
+        self.assertEqual(tuple(body[16, 12]), (0, 0, 0, 255))
+        self.assertFalse(body[:, 60:, 3].any())
+        self.assertTrue(np.array_equal(np.where(body[:, :, 3:] > 0, body, art),
+                                       np.asarray(image.convert("RGBA"))))
+        for skipped in ([], [dict(spec, erase=False)], [dict(spec, text="")]):
+            art, body, letters = split_balloons(image, options, manual_texts=skipped)
+            self.assertFalse(body.any())
+            self.assertFalse(letters)
+
     def test_default_dialogue_and_unmatched_text(self):
         mask = Image.new("L", (44, 56), 1)
         mask.paste(255, (10, 10, 34, 46))

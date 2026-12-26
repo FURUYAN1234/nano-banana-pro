@@ -34,6 +34,18 @@ async function setup(t){
   return {store,jobs,png,root,projectId,adopted,save};
 }
 
+test('manual CLIP matches the original lettering, excluding new and non-erased captions',async t=>{
+  const {store,jobs,projectId}=await setup(t);
+  const svc=new PrintService(store,jobs);
+  const row={x:.25,y:.25,w:.5,h:.42,text:'変更後',original:'変更前',size:32,confirmed:true};
+  const dialogue=[row,{...row,newText:true},{...row,erase:false}];
+  const options={mode:'editable',font:'游明朝',formats:['clip'],keepGlyphs:true};
+  const {planId}=await svc.plan({projectId,pages:[{id:'page',dialogue,checked:true}],options});
+  const [page]=svc.plans.get(planId).plan.pages;
+  assert.deepEqual(page.lettering,[{text:'変更前'}]);
+  assert.deepEqual(page.texts.with.map(r=>r.text),['変更後','変更後','変更後']);
+});
+
 test('CLIP completion reports actual editable lines, including zero and partial separation',async t=>{
   const {store,jobs,projectId}=await setup(t);
   const svc=new PrintService(store,jobs,async(_,paths)=>{

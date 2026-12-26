@@ -405,15 +405,17 @@ def _clip(page, path, source, options, texts):
         set_page_frame(doc.con, w, h, dpi, options.get("frame"), options.get("spread", False), options)
         template = doc.vector_layers()[0].layer_id
         letters, lettering, body = [], [], None
-        if options.get("balloons") and not editable:
+        if options.get("balloons"):
             from dialogue_layers import split_balloons
-            rgba, body, letters = split_balloons(page, options)
+            rgba, body, letters = split_balloons(page, options, manual_texts=texts if editable else None)
+            if not letters and not body[:, :, 3].any():
+                body = None
         else:
             rgba = np.asarray(page if page.mode == "RGBA" else page.convert("RGBA"))
         expected = _digest(rgba)
         art = doc.add_raster_layer("原稿", rgba, below=template)
         # Trace the separated artwork, keeping lettering out of the drawing layer.
-        ink_id, ink_count = _clip_ink(doc, art, Image.fromarray(rgba) if letters else page, source)
+        ink_id, ink_count = _clip_ink(doc, art, Image.fromarray(rgba) if body is not None else page, source)
         del rgba
         expression = canvas_color(options)["CanvasDefaultColorTypeIndex"]
         doc.con.execute("UPDATE Layer SET LayerColorTypeIndex=? WHERE MainId=?", (expression, art))
@@ -423,11 +425,13 @@ def _clip(page, path, source, options, texts):
         current = art
         marks = checked_marks(options)
         mark_id = None
-        if letters:
-            from dialogue_layers import add_lettering
+        bubble_id = None
+        if body is not None:
             bubble_id = doc.add_raster_layer("吹き出し", body, below=template)
             expected_body = _digest(body)
             del body
+        if letters:
+            from dialogue_layers import add_lettering
             lettering = add_lettering(doc, template, letters)
         if editable:
             for spec in texts:
@@ -438,9 +442,9 @@ def _clip(page, path, source, options, texts):
                     native.append((layer, visible))
                     if visible:
                         current = layer
-            if options.get("keepGlyphs"):
+            if native and options.get("keepGlyphs"):
                 from print_glyphs import add_glyphs
-                add_glyphs(doc, source, options, texts)
+                add_glyphs(doc, source, options, texts, above=native[-1][0])
             _paint(page, texts)
         if marks:
             pixels = mark_layer(page.size, marks)
@@ -470,7 +474,7 @@ def _clip(page, path, source, options, texts):
         layers = [row for _, row, _ in check.layer_tree()]
         order = [(row["MainId"], bool(row["LayerVisibility"])) for row in layers if row["MainId"] in ids]
         _check(order == [(art, True), *native], "print-clip-layers")
-        if letters:
+        if bubble_id is not None:
             ids.add(bubble_id)
             visibility = {row["MainId"]: bool(row["LayerVisibility"]) for row in layers}
             _check(visibility[bubble_id] and _digest(raster.layer_render(check.clip, check.db, bubble_id)) == expected_body,

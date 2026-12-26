@@ -5,7 +5,8 @@ from clipvec.vector import Point, Stroke
 from export_page import editable_ink
 
 
-def add_glyphs(doc, source, options, texts):
+def add_glyphs(doc, source, options, texts, *, above):
+    """Keep the backups above the text but below the temporary top layer."""
     placement = options['placement']
     with Image.open(source) as original:
         sx = placement['width'] / original.width
@@ -33,6 +34,7 @@ def add_glyphs(doc, source, options, texts):
                                 width=float(r / radius), opacity=float(opacity))
                           for px, py, r, opacity in line]
                 strokes.append(Stroke(points, color=(0, 0, 0), radius=radius * min(sx, sy), brush_id=brush))
-            layer = doc.add_vector_layer(f'元の字形 {i}（ベクター控え）')
+            layer = doc.add_vector_layer(f'元の字形 {i}（ベクター控え）', above=above)
+            above = layer
             doc.set_strokes(layer, strokes)
             doc.set_layer_props(layer, visible=False)

@@ -38,6 +38,42 @@ def sample(**options):
 @unittest.skipUnless("游明朝" in list_fonts() and "游ゴシック" in list_fonts(),
                      "This test uses the Windows Japanese fonts.")
 class NativeTextTest(unittest.TestCase):
+    def test_print_glyph_backups_stay_below_crop_marks(self):
+        from print_page import write_page
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source.png"
+            image = Image.new("RGB", (121, 85), "white")
+            for x in (20, 73):
+                image.paste("black", (x, 16, x + 4, 47))
+            image.save(source)
+            texts = [sample(text="海", size=16, left=x, top=10, width=37, height=52,
+                            erase=True, captureGlyphs=True) for x in (12, 65)]
+            options = dict(width=121, height=85, dpi=100, fit="exact", color="rgb",
+                           frame=dict(trimWidth=22, trimHeight=15, innerWidth=19, innerHeight=12, bleed=1),
+                           placement=dict(left=0, top=0, width=121, height=85), editable=True)
+            for keep, marks in [(True, [[1, 26, 9, 27]]), (True, []), (False, [[1, 26, 9, 27]])]:
+                with self.subTest(keep=keep, marks=marks):
+                    target = root / f"paper-{keep}-{len(marks)}.clip"
+                    write_page(source, target, dict(options, keepGlyphs=keep, marks=marks), texts)
+                    doc = ClipDocument.load(str(target))
+                    try:
+                        layers = [r for _, r, _ in doc.layer_tree()]
+                        glyphs = [r for r in layers if r["LayerName"].startswith("元の字形 ")]
+                        self.assertEqual([r["LayerName"] for r in glyphs],
+                                         [f"元の字形 {i}（ベクター控え）" for i in (1, 2)] if keep else [])
+                        self.assertEqual(sum(r["TextLayerString"] is not None for r in layers), 2)
+                        for row in glyphs:
+                            self.assertFalse(row["LayerVisibility"])
+                            self.assertTrue(doc.vector_layer(row["MainId"]).strokes)
+                        self.assertEqual([r["LayerName"] for r in layers if r["LayerName"] == "トンボ"],
+                                         ["トンボ"] if marks else [])
+                        if marks:
+                            self.assertEqual(layers[-1]["LayerName"], "トンボ")
+                            self.assertFalse(layers[-1]["LayerVisibility"])
+                    finally:
+                        doc.db.close()
+
     def test_overlay_and_missing_input(self):
         families = list_fonts()
         self.assertEqual(len(families), len(set(families)))
