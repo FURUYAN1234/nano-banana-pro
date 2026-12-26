@@ -1,6 +1,6 @@
 {
   "manualVersion": "9.0.0",
-  "manualSourceSha256": "33273c3a17ec0d22bcbcb7c1b9c23cd4c80f6bbd3b6ce4eb63d2c404715924e0",
+  "manualSourceSha256": "d213ce77e19ad1daadc3583fdd6febdd437f9a53a8b86f5db774da12e8a553ce",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -20,13 +20,13 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "bdd52b66307da4f0229e8777f881bed8344b3a8473fe75733ee3deec51c47682"
+      "sha256": "9375db80c22601afeded191830620d39f4349215ce57288772d5500260bfa098"
     }
   ],
-  "readmeSha256": "bbf71e0c658a634e49937a3ee420562b1c29f1fe9e6e8eb64e5abbf28ecb1d5d",
+  "readmeSha256": "004f782817d18c926d0c2064c6d929ff0f61719afd83052b1f64c3aabda157a0",
   "readmeLanguageGaps": [],
   "sourceTree": "f20ee074fcedb22d975e47994e28a467334d8f43",
-  "publicTree": "1b33b834fd4a0f160256beb5b660be3e25d3850c",
+  "publicTree": "58ab76966abc3855c6367a570fa159855d8031b6",
   "packageSha256": "447dd29b2b2d1a82c1c7b7d38bec096860b1408313fc18d1400b85b9692f649e",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
@@ -52,9 +52,9 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-26T13:22:18.398Z",
+  "reviewedAt": "2026-12-26T13:37:46.787Z",
   "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths. Rechecked the heading fit, white balloon cleanup and the lettering visibility instructions against the preview, raster worker and Windows exporter. Verified that both new bilingual paragraphs preserve the previous text, examples, links and section order. Rechecked the independent title placement instructions for pages without decorative borders. A centered heading must be separated from the top panel. Artwork connected to the top rule and clipped glyphs are excluded from automatic placement. Verified that the title margin treatment preserves the documented placement and does not expand across coloured artwork. Cross-checked the automatic Windows pen layers, PSD vector mask, CLIP lettering defaults, optional additional unlettered copy, flat submission exception and default Downloads location in both languages.",
-  "manualFindings": "Reviewed five v9.0.0 PDF guides, 109 pages in total. Updated the contents page, history placement and the distinction between the purple inner frame and green safe area. Checked effective dpi, the separate production JSON and reopening the CLIP pages. Checked the rendered pages and text bounds.",
+  "manualFindings": "Reviewed five v9.0.0 PDF guides, 109 pages in total. Updated the contents page, history placement and the distinction between the purple inner frame and green safe area. Checked effective dpi, the separate production JSON and reopening the CLIP pages. Checked the rendered pages and text bounds. Compared all 63 rendered pages and text. Reviewed changed page 44 visually for Downloads, optional lettering actions and hidden pen layers.",
   "pricingReview": {
     "version": "9.0.0",
     "checkedAt": "2026-12-26T09:36:49.127Z",
