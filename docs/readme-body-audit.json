@@ -1,6 +1,6 @@
 {
   "manualVersion": "9.0.0",
-  "manualSourceSha256": "2c2fbefdc4b9d3881eb152a7001f90cc2e841fa06129e07d0f62df832be0b939",
+  "manualSourceSha256": "33273c3a17ec0d22bcbcb7c1b9c23cd4c80f6bbd3b6ce4eb63d2c404715924e0",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -20,13 +20,13 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "bdf4b8c5487085790386dc74ed588e718051e50fa523e942e509ac67e4488471"
+      "sha256": "bdd52b66307da4f0229e8777f881bed8344b3a8473fe75733ee3deec51c47682"
     }
   ],
-  "readmeSha256": "03ffbb5c2a2ac832881e4d9ccbe80cf8ad3bf8d5ea2983e3412d2f6dad13de45",
+  "readmeSha256": "92af3871c95a0d759403f69cb1dbb6fedff396b97fbc1bd4636521c6bd227057",
   "readmeLanguageGaps": [],
-  "sourceTree": "4d880b04a012259f49c99d3de60909536ee87c55",
-  "publicTree": "f33ab7f11ab2253f65dfc6fca711d15c1c876f92",
+  "sourceTree": "306c62a898f46fa26416fda923f064c1df69156d",
+  "publicTree": "b3bb12b9f6df210e24f861e2360179d6fc8a169a",
   "packageSha256": "447dd29b2b2d1a82c1c7b7d38bec096860b1408313fc18d1400b85b9692f649e",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
@@ -53,8 +53,8 @@
     "CLIP Drop / 習作・ベータ版"
   ],
   "reviewedAt": "2026-12-26T07:45:33.625Z",
-  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, reported editable-line counts, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths.",
-  "manualFindings": "Reviewed five v9.0.0 PDF guides, 109 pages in total. Updated the contents page, history placement and the distinction between the purple inner frame and green safe area. Checked effective dpi, the separate production JSON and reopening the CLIP pages. Checked the rendered pages and text bounds.",
+  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, reported editable-line counts, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths. Checked inner-frame-only, full guide and artwork views against the STEP4 controls. Verified the 25 mm inner distances and the 14/25 mm left-page safety margins for Shogakukan A.",
+  "manualFindings": "Reviewed five v9.0.0 PDF guides, 109 pages in total. Updated the contents page, history placement and the distinction between the purple inner frame and green safe area. Checked effective dpi, the separate production JSON and reopening the CLIP pages. Checked the rendered pages and text bounds. Inspected the revised guide examples on page 43. Compared all 63 rendered pages and 33 link targets with the preceding edition. Only page 43 changed.",
   "pricingReview": {
     "version": "9.0.0",
     "checkedAt": "2026-12-26T07:45:33.625Z",
