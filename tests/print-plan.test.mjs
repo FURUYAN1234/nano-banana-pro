@@ -307,3 +307,20 @@ test('trim and bleed marks always stay outside the bleed, on both halves of a sp
     }
   }
 });
+
+test('a pale opening panel and an unruled ending stay outside the internal gutters',()=>{
+  const width=400,height=600,data=new Uint8Array(width*height*4).fill(255);
+  const fill=(x,y,w,h,l)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)data.fill(l,4*(j*width+i),4*(j*width+i)+3);};
+  fill(115,5,170,25,0); // Detached title.
+  fill(8,43,384,540,190);
+  for(const x of [8,390])fill(x,43,2,482,0);
+  fill(8,43,170,2,0);
+  for(const y of [155,470])fill(8,y,384,2,0);
+  fill(315,34,28,15,45); // A balloon overlaps the top of the page.
+  const result=suggestPanelFrame({width,height,data});
+  assert.deepEqual(result.panelFrame,{x:8,y:43,w:384,h:540});
+  assert.ok(result.heading);
+  assert.equal(result.contentBox,undefined);
+  fill(8,583,384,17,190); // No white margin. Never mistake a gutter for the bottom.
+  assert.equal(suggestPanelFrame({width,height,data}),null);
+});

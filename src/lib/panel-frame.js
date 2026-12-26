@@ -1,3 +1,33 @@
+// A pale or unruled panel can leave an internal gutter as the first dark
+// line. Only expand an existing proposal across a sustained band of artwork
+// that meets the paper on both sides of the page. A title, a balloon or
+// a narrow protrusion on its own is not evidence of a whole panel.
+function outsidePanel(data,width,height,frame,fromBottom) {
+  const start=fromBottom?height-frame.y-frame.h:frame.y;
+  const depth=Math.max(4,Math.ceil(height*.025));
+  if(start<depth*2)return;
+  let run=0,edge=-1;
+  for(let i=0;i<start-depth;i++){
+    const y=fromBottom?height-1-i:i;
+    let count=0,left=0,right=0;
+    for(let x=0,k=4*(y*width+frame.x);x<frame.w;x++,k+=4){
+      if(data[k+3]<160||data[k]*3+data[k+1]*6+data[k+2]>=2350)continue;
+      count++;
+      if(x<frame.w*.25)left++;
+      if(x>=frame.w*.75)right++;
+    }
+    const across=left>frame.w*.06&&right>frame.w*.06;
+    if(!across||count<frame.w*(run ? .34 : .55)){run=0;continue;}
+    if(!run)edge=i;
+    if(++run>=depth){
+      if(!edge)return false;
+      if(!fromBottom){frame.h+=frame.y-edge;frame.y=edge;}
+      else frame.h=height-edge-frame.y;
+      return true;
+    }
+  }
+}
+
 // A proposal only. Long, interrupted rules at opposite sides are evidence of
 // a framed page. A dark background or a line at the canvas edge is ambiguous.
 export function suggestPanelFrame({data,width,height}) {
@@ -57,6 +87,11 @@ export function suggestPanelFrame({data,width,height}) {
     r.end-l.start>width*.68&&b.end-t.start>height*.65;
   const [left,right]=nested?vertical.inner:vertical.outer,[top,bottom]=nested?horizontal.inner:horizontal.outer;
   const panelFrame={x:left.start,y:top.start,w:right.end-left.start,h:bottom.end-top.start};
+  if(!nested){
+    const upper=outsidePanel(data,width,height,panelFrame,false);
+    const lower=outsidePanel(data,width,height,panelFrame,true);
+    if(upper===false||lower===false)return null;
+  }
   const widths=[left,right,top,bottom].map(b=>b.thickness).sort((a,b)=>a-b);
   const found={panelFrame,strokePx:(widths[1]+widths[2])/2};
   if(nested){
@@ -154,9 +189,10 @@ export function suggestPanelFrame({data,width,height}) {
   // Pages without a decorative rectangle have the same title band, starting
   // at the paper edge. Do not invent a wrapper or clip the rest of that band.
   const bandStart=nested?to.end:0;
-  if(top.start-bandStart>height*.045&&top.start-bandStart<height*.18){
+  const panelTop=panelFrame.y;
+  if(panelTop-bandStart>height*.045&&panelTop-bandStart<height*.18){
     const pad=Math.max(2,Math.ceil(width*.002));
-    const x1=left.end+pad,x2=right.start-pad,y1=bandStart+pad,y2=top.start-pad;
+    const x1=left.end+pad,x2=right.start-pad,y1=bandStart+pad,y2=panelTop-pad;
     const ink=new Uint32Array(width);
     let min=y2,max=y1;
     for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++){
