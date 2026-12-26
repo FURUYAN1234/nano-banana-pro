@@ -14,9 +14,9 @@ export function matchWords(observed,expected) {
   observed.forEach((cols,b)=>{
     const visible=normalize(cols.join(''));
     if(!visible)return;
-    expected.forEach(({text},k)=>{
+    expected.forEach(({text,exactOnly},k)=>{
       const actual=normalize(text);
-      if(!actual)return;
+      if(!actual || (exactOnly && visible!==actual))return;
       const sim=1-distance(visible,actual)/Math.max(visible.length,actual.length);
       if(sim>=.53 && (Math.min(visible.length,actual.length)>=4 || visible===actual))pairs.push({b,k,sim});
     });
@@ -68,28 +68,85 @@ export function textElement(words,observed,lines,vertical,x,y){
   });
   return '<text xml:space="preserve" font-family="Yu Mincho, Noto Serif JP, serif" font-weight="bold" font-size="'+size.toFixed(2)+'"'+(vertical?' writing-mode="tb" style="writing-mode:vertical-rl;text-orientation:mixed"':'')+'>'+spans.join('')+'</text>';
 }
-export async function readPrintedDialogue(bubbles,pixels,width,expected,assets,onProgress) {
+// A large scan of a short vertical column (e.g. a name plus a comma) can be
+// segmented as punctuation alone. Re-read only unresolved columns at a common
+// glyph width. Do not relax the original match, reuse a line or invent text.
+export function retryVerticalLines(records,matches,expected,recognize) {
+  const remaining=expected.slice();
+  for(const word of matches.values()){
+    const index=remaining.indexOf(word);
+    if(index!==-1)remaining.splice(index,1);
+  }
+  for(const [i,row] of records.entries()){
+    if(!remaining.length)break;
+    if(matches.has(i)||!row.vertical||!row.lines.length||row.lines.length>24)continue;
+    const seen=row.lines.map((box,j)=>recognize(box,i,j));
+    const visible=normalize(seen.join(''));
+    if(!visible)continue;
+    const index=remaining.findIndex(word=>normalize(word.text)===visible);
+    if(index<0)continue;
+    const [word]=remaining.splice(index,1);
+    row.observations=seen;
+    matches.set(i,word);
+  }
+}
+
+function reducedColumn(pixels,width,box,engine) {
+  const border=16, sw=Math.min(28,box.w),sh=Math.max(1,Math.round(box.h*sw/box.w));
+  const w=sw+2*border,h=sh+2*border;
+  const data=new Uint8ClampedArray(w*h*4).fill(255);
+  for(let y=0;y<sh;y++){
+    const top=Math.floor(y*box.h/sh),bottom=Math.round((y+1)*box.h/sh);
+    for(let x=0;x<sw;x++){
+      const left=Math.floor(x*box.w/sw),right=Math.round((x+1)*box.w/sw);
+      let sum=0;
+      for(let yy=top;yy<bottom;yy++)for(let xx=left;xx<right;xx++){
+        const src=((box.y+yy)*width+box.x+xx)*4;
+        sum+=pixels[src]+pixels[src+1]+pixels[src+2];
+      }
+      const k=((y+border)*w+x+border)*4;
+      data[k]=data[k+1]=data[k+2]=sum/(3*(right-left)*(bottom-top));
+    }
+  }
+  engine.loadImage({width:w,height:h,data});
+  engine.setVariable('tessedit_pageseg_mode','5');
+  return normalize(engine.getText());
+}
+
+export async function readPrintedDialogue(bubbles,pixels,width,expected,assets,onProgress,readLocal) {
   if(!expected.length || !bubbles.length) return new Map();
   const {createOCREngine,supportsFastBuild}=await import('./runtime/tesseract.mjs');
   async function bytes(name){
+    if(readLocal)return readLocal(name);
     const response=await fetch(new URL(name,assets));
     if(!response.ok)throw Error('文字認識素材を取得できません。');
     return new Uint8Array(await response.arrayBuffer());
   }
-  const [binary,model]=await Promise.all([bytes(supportsFastBuild()?'tesseract-core.wasm':'tesseract-core-fallback.wasm'),bytes('jpn_vert.traineddata')]);
-  const engine=await createOCREngine({wasmBinary:binary});
+  const wasmBinary=await bytes(supportsFastBuild()?'tesseract-core.wasm':'tesseract-core-fallback.wasm');
+  return recognizeDialogue(bubbles,pixels,width,expected,onProgress,bytes,()=>createOCREngine({wasmBinary}));
+}
+
+// PSM chooses the segmentation, but cannot turn a vertical Japanese
+// recognizer into a horizontal one. Load only directions used on this page.
+export async function recognizeDialogue(bubbles,pixels,width,expected,onProgress,bytes,createEngine) {
+  const engines=new Map();
   try{
-    engine.loadModel(model);
     const observed=[],records=[];
     for(const [b,bubble] of bubbles.entries()){
       onProgress('台詞を照合中 '+(b+1)+'/'+bubbles.length);
       const {vertical:columns,horizontal:rows}=bubble;
-      // Horizontal type has wide runs. Keep its original glyphs if the available model cannot read it.
       const vertical=columns.some(c=>c.h>c.w*1.5) && !(rows.length===1&&rows[0].w>rows[0].h*2.8);
       const lines=vertical?columns:rows, seen=[];
+      if(lines.length&&!engines.has(vertical)){
+        const model=await bytes(vertical?'jpn_vert.traineddata':'jpn.traineddata');
+        const engine=await createEngine();
+        engines.set(vertical,engine);
+        engine.loadModel(model);
+      }
+      const engine=engines.get(vertical);
       for(const box of lines){
         const border=16, w=box.w+2*border,h=box.h+2*border;
-        const bitmap=new ImageData(w,h);bitmap.data.fill(255);
+        const bitmap={width:w,height:h,data:new Uint8ClampedArray(w*h*4)};bitmap.data.fill(255);
         for(let y=0;y<box.h;y++)for(let x=0;x<box.w;x++){
           const global=(y+box.y)*width+x+box.x;
           const src=global*4,dst=((y+border)*w+x+border)*4;
@@ -103,7 +160,11 @@ export async function readPrintedDialogue(bubbles,pixels,width,expected,assets,o
       observed.push(seen);records.push({lines,vertical,observations:seen});
     }
     const matches=matchWords(observed,expected),outputs=new Map();
+    retryVerticalLines(records,matches,expected,box=>{
+      onProgress('未照合の縦書きを再確認中');
+      return reducedColumn(pixels,width,box,engines.get(true));
+    });
     for(const [b,words] of matches)outputs.set(b,{...records[b],words});
     return outputs;
-  }finally{engine.destroy();}
+  }finally{for(const engine of engines.values())engine.destroy();}
 }
