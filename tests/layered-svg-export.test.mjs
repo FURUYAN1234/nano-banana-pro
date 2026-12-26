@@ -8,7 +8,7 @@ import { hasEnclosedFace } from '../public/svg-export/background-faces.mjs';
 import { correctionArea } from '../public/svg-export/local-background-repair.mjs';
 import { maskOutline, pressureStroke, splitInk } from '../public/svg-export/vector-geometry.mjs';
 import { bubbleMasks, balloonShape, printedPaths } from '../public/svg-export/manga-regions.mjs';
-import { matchWords } from '../public/svg-export/svg-dialogue.mjs';
+import { matchWords, retryVerticalLines } from '../public/svg-export/svg-dialogue.mjs';
 import { layeredDialogueCandidates } from '../src/lib/print-plan.js';
 import { readBubbleTextValues } from '../src/lib/bubble-text.js';
 import { balloonRemovalInstruction } from '../src/lib/svg-background-edit.js';
@@ -34,6 +34,22 @@ test('conflicting or deleted print lines never restore an old script from a fuzz
   assert.deepEqual(layeredDialogueCandidates([],print),[{text:print[0].text}]);
   assert.deepEqual(layeredDialogueCandidates(script,script),script);
   assert.notDeepEqual(layeredDialogueCandidates(script,print),layeredDialogueCandidates(script,[]));
+});
+
+test('small vertical inset retries require an exact unused script line, including punctuation', () => {
+  const expected=[{text:'赤い札！'},{text:'春、花瓶！',exactOnly:true},{text:'花瓶だよ。'}];
+  const cols=[{w:61,h:85},{w:62,h:182}];
+  const records=Array.from({length:6},(_,i)=>({vertical:i!==5,lines:cols,observations:i===0?['赤い札！']:['、','花口」!']}));
+  const matches=matchWords(records.map(row=>row.observations),expected);
+  const calls=[];
+  retryVerticalLines(records,matches,expected,(box,i,j)=>{
+    calls.push(i);
+    return [[''],['春、','花瓶!'],['赤い','札！'],['春、','花瓶！'],['花瓶','だよ！'],['花瓶','だよ。']][i][j];
+  });
+  assert.deepEqual([...matches],[[0,expected[0]],[1,expected[1]]]);
+  assert.deepEqual(records[1].observations,['春、','花瓶!']);
+  assert.deepEqual(records[4].observations,['、','花口」!']);
+  assert.ok(!calls.includes(0)&&!calls.includes(5));
 });
 
 test('transparent colored washes preserve alpha as editable SVG geometry', () => {
