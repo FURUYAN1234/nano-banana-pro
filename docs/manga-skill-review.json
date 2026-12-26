@@ -1,13 +1,14 @@
 {
   "version": "9.0.0",
-  "skillSha256": "ed1e900a9f9f4af6c6c4f4aa63349c11c476ef1013aede16bfc807613910a52a",
+  "skillSha256": "a722f4d027ce40423af23d2731bddddcff4ed6f666c0cf6ea64598efd795da93",
   "format": 1,
-  "reviewedAt": "2026-12-26T10:34:13.433Z",
+  "reviewedAt": "2026-12-26T14:41:45.242Z",
   "reviewedSince": "2026-12-24T08:41:13.443Z",
   "sources": [
     "Reopened full-resolution single-page exports and compared panel frame bounds with the print plan",
     "Exercise of ordered page exports with the installed local conversion runtime and MCP stdio",
-    "Comparison of the standalone and five-application instructions, their linked references, and the extracted skill archive"
+    "Comparison of the standalone and five-application instructions, their linked references, and the extracted skill archive",
+    "CLIP STUDIO PAINT EX inspection of the B4 page exported from STEP4 with seven matched lines of dialogue."
   ],
   "findings": [
     {
@@ -39,6 +40,12 @@
       "rule": "Present the finished pages and ask whether the creator would like to post them.",
       "reason": "Account-specific links, destinations and audiences do not belong in a shared production skill.",
       "disposition": "already_covered"
+    },
+    {
+      "observation": "A binding offset can make a centered panel look off-center. A list of layer names alone does not show whether text can be replaced cleanly.",
+      "rule": "Check all four panel edges against the basic frame. Toggle exported ink and marks where present. Inspect the empty balloon before displaying the corresponding editable text. State which checks could not be performed.",
+      "reason": "These checks apply to single-app and linked production, regardless of the workstation or publication destination.",
+      "disposition": "updated"
     }
   ],
   "checks": [
@@ -56,6 +63,16 @@
       "name": "Skill references and export instructions",
       "evidence": "Resolved 42 standalone and 38 companion relative links including section anchors. Compared the seven export steps and checked the extracted companion archive.",
       "result": "passed"
+    },
+    {
+      "name": "Saved artwork and text visibility",
+      "result": "passed",
+      "evidence": "EX displayed the 6071 by 8598 pixel page at 600 dpi. Toggling the fine ink and crop marks changed their visibility independently. Hiding the original lettering of line 4 left a blank balloon. Enabling its editable text restored the vertical dialogue without overlap."
+    },
+    {
+      "name": "Shared output inspection instructions",
+      "result": "passed",
+      "evidence": "Compared the seven export steps and all three inspection items across both workflows and the extracted linked skill. Checked 42 internal links in the standalone skill and 38 in the linked skill."
     }
   ]
 }
