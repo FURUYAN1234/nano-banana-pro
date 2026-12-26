@@ -925,11 +925,9 @@ At 600 dpi the inner frame starts at x = 909, y = 1,169 px and measures 4,252 ×
 
 **Reading the guides / コマ枠が片側へ寄って見えるとき**
 
-In STEP4, select 「内枠のみ」 to compare the panel edges with the inner frame, 「全ガイド」 to check the trim, bleed and safe lines, or 「ガイドなし」 to inspect the art. The switch only changes the preview. In CLIP STUDIO PAINT, toggle Crop marks/Default border and Safety margin separately in the View menu. The black panel strokes belong to the artwork. The independent crop-mark layer starts hidden.
+In STEP4, select 「内枠のみ」 to compare the panel edges with the inner frame, 「全ガイド」 to check the trim, bleed and safe lines, or 「ガイドなし」 to inspect the art. The switch only changes the preview. / STEP4の「用紙・配置・書き出し設定を変更」で「内枠のみ」を選ぶと、コマの外周を紫の基本枠に重ねて確認できます。「全ガイド」では仕上がり・裁ち落とし・セーフラインも表示し、「ガイドなし」で絵だけを確認できます。プレビューの切り替えで原画や書き出し位置は変わりません。
 
-STEP4の「用紙・配置・書き出し設定を変更」で「内枠のみ」を選ぶと、コマの外周を紫の基本枠に重ねて確認できます。「全ガイド」では仕上がり・裁ち落とし・セーフラインも表示し、「ガイドなし」で絵だけを確認できます。プレビューの切り替えで原画や書き出し位置は変わりません。
-
-小学館マンガ誌Aの左ページでは、仕上がりから基本枠まで左右とも25mmです。緑のセーフラインまでは左14mm、右25mmなので、緑から基本枠まで左に11mm、右に0mmの差が見えます。右ページは逆です。クリスタで見比べるには［表示］→［セーフライン］で緑だけを隠します。薄い基本枠は［表示］→［トンボ・基本枠］で切り替えます。どちらも原稿の画素には含まれません。黒いコマ線は「原稿」に描かれ、印刷用の「トンボ」は別レイヤーで初期状態は非表示です。
+On a Shogakukan A left page, the inner frame is 25 mm from both trim edges. The green safe line is 14 mm from the left and 25 mm from the right. The 11 mm gap changes sides on the facing page. In CLIP STUDIO PAINT, use the View menu to hide the green safety margin or the crop marks and default border independently. These guides do not add ink. The black panel strokes belong to the artwork. The independent crop-mark layer starts hidden. / 小学館マンガ誌Aの左ページでは、仕上がりから基本枠まで左右とも25mmです。緑のセーフラインまでは左14mm、右25mmなので、緑から基本枠まで左に11mm、右に0mmの差が見えます。右ページは逆です。クリスタで見比べるには［表示］→［セーフライン］で緑だけを隠します。薄い基本枠は［表示］→［トンボ・基本枠］で切り替えます。どちらも原稿の画素には含まれません。黒いコマ線は「原稿」に描かれ、印刷用の「トンボ」は別レイヤーで初期状態は非表示です。
 
 When a separate decorative frame encloses a page, automatic alignment can exclude narrow, uneven ink attached to the left, right and bottom panel rules. Check the result for intentional overhangs. 「外側の飾り枠も残す」 restores the source margins. / 飾り枠とコマ枠を別々に検出できた原稿では、左右と下の枠線に沿ってわずかにはみ出した墨も自動調整の対象です。枠を越える演出はプレビューで確認してください。「外側の飾り枠も残す」で元の余白を含めて配置できます。
 
