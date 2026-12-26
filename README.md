@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v9.0.0** / 現在のソース版: **v9.0.0**
+> Current source version: **v9.0.1** / 現在のソース版: **v9.0.1**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -1448,6 +1448,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v9.0.1 (2026-12-27)
+- **[Fix & UX]** The STEP4 preview keeps the artwork visible when switching paper and scales lettering with it. Framed layouts suppress a thin grey seam along the canvas edge when white space separates it from the panels. Original-size and bleed exports are unchanged. / STEP4で用紙を切り替えた後も配置プレビューに原画を表示し、台詞の大きさを表示倍率に合わせます。コマ枠の外に白い余白がある場合、画像端に連続する細い灰色の線が拡大されて残るのを防ぎます。原寸保存と断ち切りは従来どおりです。
 
 ### v9.0.0 (2026-12-26)
 

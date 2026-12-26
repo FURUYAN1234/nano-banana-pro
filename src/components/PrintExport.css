@@ -62,7 +62,7 @@
 .pr-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:7px 0}
 .pr-paper{width:100%;position:relative;overflow:hidden;background:white;margin:10px 0;max-height:none}
 .pr-image,.pr-paper i,.pr-box{position:absolute}
-.pr-image{container-type:inline-size;touch-action:none;cursor:crosshair}
+.pr-image{touch-action:none;cursor:crosshair}
 .pr-image img{width:100%;height:100%;user-select:none;pointer-events:none}
 .pr-source{position:relative;width:100%;margin:10px auto;touch-action:none;cursor:crosshair;overflow:hidden;background:white}
 .pr-source img{display:block;width:100%;height:100%;pointer-events:none;user-select:none}

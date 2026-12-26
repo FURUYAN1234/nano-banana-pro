@@ -1,33 +1,33 @@
 {
-  "manualVersion": "9.0.0",
-  "manualSourceSha256": "d213ce77e19ad1daadc3583fdd6febdd437f9a53a8b86f5db774da12e8a553ce",
+  "manualVersion": "9.0.1",
+  "manualSourceSha256": "c8961f11e2a39ae4b21dcdefbcee29a0fe7164452862dfd2ca8fcc3dc169473b",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "22ae9a2d73edc1ec5328232251ac7429771bca84bd1d007379dbdb9e3723e9d5"
+      "sha256": "2ffbd1aba03a8682e67f2103705b28d2e60757ea7b9203112f28d4d606d2f770"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "92209907ba7e644bd28082e0bfe44c5660af183367690574d22a3127a8cd895d"
+      "sha256": "fc8d30e5848e8ca135724e53759d65c43e9c6cfb00a6c7870f716de163c53455"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "80ccec296e101531876079b30c74d9790aa8a1bdd3f02d32c76f5b419ee55cfe"
+      "sha256": "4dc7f7dd08abab03e78ac87259f325e802da7e332b425ce56f54855870218199"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "19236aa47f6b4b9025ccd7cdd0753a1fc7304286484222cef70d44b83779bbe6"
+      "sha256": "9003922f5c7fe4157f73613644750a0bd840f46756d718aee6fced1128fb2208"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "9375db80c22601afeded191830620d39f4349215ce57288772d5500260bfa098"
+      "sha256": "900497d3f3df60f85b831e79269928a8520141d3e7d25da55b55c2c7fecfefb5"
     }
   ],
-  "readmeSha256": "00b86995eafa3484d97047bebb27b0f08cddc1df88ab3c94d678c0bacd90fd11",
+  "readmeSha256": "73530fe2b9e0e990a72b036833526df7937f4b377fdf27e719935012bb993bc8",
   "readmeLanguageGaps": [],
-  "sourceTree": "330f8f9c4034cd7a89b2e5063eeca75905b2a2e2",
-  "publicTree": "58ab76966abc3855c6367a570fa159855d8031b6",
-  "packageSha256": "447dd29b2b2d1a82c1c7b7d38bec096860b1408313fc18d1400b85b9692f649e",
+  "sourceTree": "32888ac77965f3f9251f5128df3cb8a612912fc0",
+  "publicTree": "af1f7662a5ec7cb3c9a9bfe1ad530a38d82fe624",
+  "packageSha256": "3ac0ea8c3c0de52ed0a31217694ffa967eded82843c8573432efe4075f2ca8a2",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -52,11 +52,11 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-26T13:46:29.401Z",
-  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths. Rechecked the heading fit, white balloon cleanup and the lettering visibility instructions against the preview, raster worker and Windows exporter. Verified that both new bilingual paragraphs preserve the previous text, examples, links and section order. Rechecked the independent title placement instructions for pages without decorative borders. A centered heading must be separated from the top panel. Artwork connected to the top rule and clipped glyphs are excluded from automatic placement. Verified that the title margin treatment preserves the documented placement and does not expand across coloured artwork. Cross-checked the automatic Windows pen layers, PSD vector mask, CLIP lettering defaults, optional additional unlettered copy, flat submission exception and default Downloads location in both languages. The GitHub README response cut off the end of the older release history. The full earlier entries are linked in CHANGELOG.md. Reassembling both documents restores every original byte. The CLIP Drop and suite links remain at the end of the README.",
-  "manualFindings": "Reviewed five v9.0.0 PDF guides, 109 pages in total. Updated the contents page, history placement and the distinction between the purple inner frame and green safe area. Checked effective dpi, the separate production JSON and reopening the CLIP pages. Checked the rendered pages and text bounds. Compared all 63 rendered pages and text. Reviewed changed page 44 visually for Downloads, optional lettering actions and hidden pen layers.",
+  "reviewedAt": "2026-12-26T17:43:25.094Z",
+  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths. Rechecked the heading fit, white balloon cleanup and the lettering visibility instructions against the preview, raster worker and Windows exporter. Verified that both new bilingual paragraphs preserve the previous text, examples, links and section order. Rechecked the independent title placement instructions for pages without decorative borders. A centered heading must be separated from the top panel. Artwork connected to the top rule and clipped glyphs are excluded from automatic placement. Verified that the title margin treatment preserves the documented placement and does not expand across coloured artwork. Cross-checked the automatic Windows pen layers, PSD vector mask, CLIP lettering defaults, optional additional unlettered copy, flat submission exception and default Downloads location in both languages. The GitHub README response cut off the end of the older release history. The full earlier entries are linked in CHANGELOG.md. Reassembling both documents restores every original byte. The CLIP Drop and suite links remain at the end of the README. Reviewed the patch against the previous body and cross-checked the unchanged section outline. Only the current version and bilingual release note changed.",
+  "manualFindings": "Compared the 109 pages in all five guides against the previous version. Only the full manual page 43 changed beyond version and date. Reviewed its new instructions on preview scaling, edge cleanup and keeping the outside border.",
   "pricingReview": {
-    "version": "9.0.0",
+    "version": "9.0.1",
     "checkedAt": "2026-12-26T09:36:49.127Z",
     "sourceSha256": "1730eaa75bc29de607aef184a30455e15c50b3ebe627e38247216a7537f668b9",
     "sources": [

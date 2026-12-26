@@ -42,6 +42,10 @@ test('normal UI chooses the displayed page only and never asks for an import or 
   assert.match(save,/制作情報なし/);
   assert.doesNotMatch(save,/<small>\{paperInfo/);
   const css=source('components/PrintExport.css');
+  // Size containment on the placed image blanks the preview on paper changes.
+  assert.doesNotMatch(css,/\.pr-image\s*\{[^}]*container-type/);
+  assert.match(editor,/new ResizeObserver[\s\S]*?contentRect\.width[\s\S]*?observer\.disconnect/);
+  assert.match(editor,/fontSize:.*var\(--pr-art-width\).*r\.size\/page\.width/);
   assert.match(css,/\.pr-launch>button\.ms-primary\{[^}]*width:100%/);
   assert.doesNotMatch(css,/\.pr-launch>button\.ms-primary\{[^}]*300px/);
   assert.doesNotMatch(ui,/台詞なしの原稿も別に保存する|全形式の書体と文字の位置を手動で変更する/);

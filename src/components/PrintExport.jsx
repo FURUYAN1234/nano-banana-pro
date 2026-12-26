@@ -71,6 +71,18 @@ function Editor({output,close:closeDialog,initial}) {
   const close=()=>closeDialog(null);
   const rows=page.dialogue, current=rows[line];
   const needText=output&&(settings.mode==='editable'||settings.variant!=='with');
+  const previewImage=useRef(null);
+  // Size containment can suppress the image inside the dialog after a paper change.
+  // Measure the placed artwork, including any part beyond the paper edge.
+  React.useLayoutEffect(()=>{
+    const element=previewImage.current;
+    if(!needText||!element)return;
+    const update=width=>element.style.setProperty('--pr-art-width',width+'px');
+    update(element.getBoundingClientRect().width);
+    const observer=new ResizeObserver(([entry])=>update(entry.contentRect.width));
+    observer.observe(element);
+    return ()=>observer.disconnect();
+  },[needText]);
   const award=settings.profile==='shincomi';
   const formats=availablePrintFormats(settings.profile,Boolean(output));
   const reload=useCallback(async()=>{
@@ -324,7 +336,7 @@ function Editor({output,close:closeDialog,initial}) {
         {settings.color==='halftone'&&<small>網点の配置はグレーでプレビューします。保存時に2値の網点に変換します。</small>}
         {needText&&<p>台詞を選び、白い吹き出し内の文字だけをドラッグで囲んでください。指定範囲全体を白で消します。背景のある場所は指定しないでください。</p>}
         <div className="pr-paper" style={{aspectRatio:geometry?geometry.width+'/'+geometry.height:'3/4'}}>
-          <div className="pr-image" style={placement?fitBox({x:placement.left/geometry.width,y:placement.top/geometry.height,w:placement.width/geometry.width,h:placement.height/geometry.height}):{inset:0}}
+          <div className="pr-image" ref={previewImage} style={placement?fitBox({x:placement.left/geometry.width,y:placement.top/geometry.height,w:placement.width/geometry.width,h:placement.height/geometry.height}):{inset:0}}
             onPointerDown={e=>{if(busy||!current||!needText||e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);drag.current=pos(e);}}
             onPointerMove={e=>mark(e,false)} onPointerUp={e=>mark(e,true)} onPointerCancel={()=>{drag.current=null;}}>
             {settings.color==='mono'&&<svg width="0" height="0" aria-hidden="true" style={{position:'absolute'}}>
@@ -339,7 +351,7 @@ function Editor({output,close:closeDialog,initial}) {
               style={{filter:imageFilter,clipPath}} src={page.img} onLoad={e=>{const im=e.currentTarget;if(!page.width)update({width:im.naturalWidth,height:im.naturalHeight});}}/>
             {needText&&rows.map((r,i)=>r.w>0&&<div key={i} className={'pr-box'+(i===line?' selected':'')}
               style={{...fitBox(r),background:show?'white':'transparent',fontFamily:JSON.stringify(r.font||settings.font),
-                fontSize:(100*r.size/page.width)+'cqw',writingMode:r.vertical?'vertical-rl':'horizontal-tb'}}>
+                fontSize:`calc(var(--pr-art-width) * ${r.size/page.width})`,writingMode:r.vertical?'vertical-rl':'horizontal-tb'}}>
               {show?(settings.variant!=='without'&&settings.mode==='editable'?r.text:''):i+1}</div>)}
           </div>
           {titleFit&&<>

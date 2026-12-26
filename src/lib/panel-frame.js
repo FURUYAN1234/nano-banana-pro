@@ -28,6 +28,25 @@ function outsidePanel(data,width,height,frame,fromBottom) {
   }
 }
 
+// A single grey pixel row at the canvas edge can become a visible rule
+// after enlargement. Require an uninterrupted neutral seam and a white
+// gap on the inside. Perpendicular seams can meet at the corners.
+function canvasSeam(data,start,along,inward,length,gap){
+  if(gap<5)return 0;
+  for(let i=0;i<length;i++){
+    const corner=i<2||i>=length-2;
+    for(let j=0;j<4;j++){
+      const k=(start+i*along+j*inward)*4;
+      const low=Math.min(data[k],data[k+1],data[k+2]);
+      if(data[k+3]!==255||Math.max(data[k],data[k+1],data[k+2])-low>8)return 0;
+      if(j===0){
+        if(low<140||low>235)return 0;
+      }else if(low<(corner?140:j===1?235:248))return 0;
+    }
+  }
+  return 2;
+}
+
 // A proposal only. Long, interrupted rules at opposite sides are evidence of
 // a framed page. A dark background or a line at the canvas edge is ambiguous.
 export function suggestPanelFrame({data,width,height}) {
@@ -269,6 +288,14 @@ export function suggestPanelFrame({data,width,height}) {
         }
       }
     }
+  }
+  if(!nested){
+    const {x,y,w,h}=panelFrame;
+    const l=canvasSeam(data,0,width,1,height,x);
+    const r=canvasSeam(data,width-1,width,-1,height,width-x-w);
+    const t=canvasSeam(data,0,1,width,width,y);
+    const b=canvasSeam(data,(height-1)*width,1,-width,width,height-y-h);
+    if(l||r||t||b)found.contentBox={x:l,y:t,w:width-l-r,h:height-t-b};
   }
   return found;
 }

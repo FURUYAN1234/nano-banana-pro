@@ -4,6 +4,32 @@ import {getGeometry,printDefaults,printProfiles,planPrintExport,reconcileDialogu
 import {adjustPanelFrame,suggestPanelFrame} from '../src/lib/panel-frame.js';
 
 const a={id:'a',width:1200,height:1600};
+test('mask only a neutral canvas seam separated from the actual panel by clean paper',()=>{
+  const width=240,height=320,data=new Uint8Array(width*height*4).fill(255);
+  function paint(x,y,v){data.set([v,v,v],4*(y*width+x));}
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    if((x===12||x===223)&&y>=30&&y<=303||(y===30||y===303)&&x>=12&&x<=223)paint(x,y,0);
+    if(y===height-2)paint(x,y,239);
+    if(x===width-2)paint(x,y,245);
+    if(y===0||y===height-1||x===0||x===width-1)paint(x,y,174);
+  }
+  const detect=()=>suggestPanelFrame({width,height,data});
+  const found=detect();
+  assert.deepEqual(found.panelFrame,{x:12,y:30,w:212,h:274});
+  assert.deepEqual(found.contentBox,{x:2,y:2,w:236,h:316});
+  const page={width,height,...found,fit:'match'};
+  const settings={...printDefaults,profile:'shogakukan-a'};
+  assert.deepEqual(getGeometry(settings,page).contentBox,found.contentBox);
+  assert.equal(getGeometry(settings,{...page,keepBorder:true}).contentBox,undefined);
+  assert.equal(getGeometry(settings,{...page,fit:'cover'}).contentBox,undefined);
+  assert.equal(getGeometry({...settings,profile:'original'},page).contentBox,undefined);
+  data.set([164,188,201],4*width*70);
+  paint(180,1,64);
+  paint(width-1,195,0);
+  assert.deepEqual(detect().contentBox,{x:0,y:0,w:240,h:318});
+  for(let x=80;x<120;x++)paint(x,height-1,255);
+  assert.equal(detect().contentBox,undefined);
+});
 test('an antialiased rule and its pale scan echo stop at the frame, but overhanging ink is retained',()=>{
   const width=1100,height=1500,data=new Uint8Array(width*height*4).fill(255);
   function fill(x,y,w,h,r=0,g=r,b=r){

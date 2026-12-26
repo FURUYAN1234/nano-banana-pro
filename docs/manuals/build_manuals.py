@@ -416,6 +416,7 @@ SYSTEM.append(page('STEP1で選んだ用紙をSTEP4で変える',
 SYSTEM.append(page('コマ枠のずれと原画の解像度を確かめる',
  ('body','枠のあるページは「全コマ枠あり · 四辺を内枠に合わせる」を使います。橙色の枠がずれていたら四隅や各辺の白い点を動かします。原画をドラッグして囲み直すか、左端・上端・幅・高さをピクセル単位で直せます。'),
  ('body','枠線を基準にして、人物やフキダシのはみ出しは残します。「直前の枠に戻す」で一つ前の範囲に戻せます。題字とコマを囲む飾り枠を区別し、題字や絵が欠けていないかも見てください。'),
+ ('body','用紙を変えたら配置プレビューで原画と台詞の位置を見直します。白い余白の外端に続く細い灰色の線は、外枠の自動検出で除くことがあります。必要な線なら「外側の飾り枠も残す」を選びます。'),
  ('h2','内枠とセーフラインは役割が異なります'),
  ('body','「内枠のみ」で紫の基本枠とコマ枠を、「ガイドなし」で絵を確認します。「全ガイド」では青が仕上がり、赤が裁ち落とし、緑が顔や文字を守るセーフラインです。小学館Aの左ページでは、仕上がりから基本枠まで左右25mm、緑まで左14mm・右25mmです。断ち切りは赤まで絵を延ばします。クリスタでは［表示］から［セーフライン］と［トンボ・基本枠］を個別に隠せます。'),
  ('body','四辺を合わせる場合は縦横を別々に拡大します。横方向の比率の変化と人物の顔を確認してください。形を優先するなら、縦横比を保つ配置を選んで余白を確認します。'),
@@ -581,7 +582,7 @@ SYSTEM.append(page('STEP4の修正要否の判断と再査読',
 class Book:
  def __init__(self,path,title,pages):
   self.path=path; self.pages=pages; self.c=canvas.Canvas(str(path),pagesize=A4,pageCompression=1)
-  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-26')
+  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-27')
   self.y=0;self.number=0;self.layout=[]
  def para(self,text,style='body',gap=10):
   p=Paragraph(text,STYLES[style]);_,h=p.wrap(CW,1000)
@@ -633,7 +634,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月26日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月27日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -684,7 +685,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月26日更新' in p.extract_text() for p in r.pages)
+ assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月27日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:
