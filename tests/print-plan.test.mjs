@@ -56,6 +56,31 @@ test('a separated heading near the wrapper fits the safe area without lifting co
   mark(150,5);mark(150,6);
   assert.equal(detect().heading,undefined);
 });
+test('a stand-alone title above the first panel fits without an enclosing page border',()=>{
+  const width=560,height=792,data=new Uint8Array(width*height*4).fill(255);
+  function ink(x,y,w,h){
+    for(let row=y;row<y+h;row++)for(let col=x;col<x+w;col++)
+      data.fill(0,(row*width+col)*4,(row*width+col)*4+3);
+  }
+  ink(7,57,546,2);ink(7,784,546,2);ink(7,57,2,729);ink(551,57,2,729);
+  for(let x=153;x<400;x+=43)ink(x,5,37,42);
+  ink(485,50,20,15); // a separate balloon overlapping the first row
+  const detect=()=>suggestPanelFrame({width,height,data});
+  const found=detect();
+  assert.deepEqual(found.panelFrame,{x:7,y:57,w:546,h:729});
+  assert.equal(found.contentBox,undefined);
+  assert.deepEqual(found.heading,{x:151,y:3,w:256,h:46});
+  const place=extra=>getGeometry({...printDefaults,profile:'shogakukan-a'},{width,height,...found,fit:'match',...extra});
+  const g=place({});
+  assert.ok(g.titleFit.original.top<g.guides.find(v=>v.kind==='safe').top);
+  assert.ok(g.titleFit.target.top>=g.guides.find(v=>v.kind==='safe').top);
+  assert.equal(g.titleFit.eraseBand,undefined);
+  assert.equal(place({fitHeading:false}).titleFit,undefined);
+  const standalone=data.slice();
+  ink(265,46,2,12);assert.equal(detect().heading,undefined);
+  data.set(standalone);
+  ink(155,0,2,6);assert.equal(detect().heading,undefined);
+});
 test('the eight frame handles adjust just the chosen edges and keep the result inside the image',()=>{
   const box={x:10,y:20,w:80,h:110};
   for(const edge of ['nw','n','ne','e','se','s','sw','w']){

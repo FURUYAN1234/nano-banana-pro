@@ -151,9 +151,12 @@ export function suggestPanelFrame({data,width,height}) {
   }
   // A centred heading surrounded by white paper can be fitted independently.
   // Ignore the page border, and never move a balloon touching the first row.
-  if(nested&&top.start-to.end>height*.045){
+  // Pages without a decorative rectangle have the same title band, starting
+  // at the paper edge. Do not invent a wrapper or clip the rest of that band.
+  const bandStart=nested?to.end:0;
+  if(top.start-bandStart>height*.045&&top.start-bandStart<height*.18){
     const pad=Math.max(2,Math.ceil(width*.002));
-    const x1=left.end+pad,x2=right.start-pad,y1=to.end+pad,y2=top.start-pad;
+    const x1=left.end+pad,x2=right.start-pad,y1=bandStart+pad,y2=top.start-pad;
     const ink=new Uint32Array(width);
     let min=y2,max=y1;
     for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++){
@@ -180,13 +183,17 @@ export function suggestPanelFrame({data,width,height}) {
         const k=(y*width+x)*4;
         if(data[k+3]>160&&Math.min(data[k],data[k+1],data[k+2])<220){clearAbove=false;break;}
       }
-      if(clearAbove&&max<y2-pad&&max-min>height*.025){
+      // Without a wrapper, require an isolated, centred, wide block of ink.
+      // A figure rising through the top rule must stay with its panel.
+      const centered=Math.abs((group.start+group.end)/2-width/2)<width*.06;
+      const isolatedHeading=nested||(centered&&group.end-group.start>2*(max-min));
+      if(isolatedHeading&&clearAbove&&max<y2-pad&&max-min>height*.025){
         found.heading={x:group.start-pad,y:min-pad,w:group.end-group.start+1+pad*2,h:max-min+1+pad*2};
         // A title close to the decorative rule interrupts the ordinary
         // edge scan. Check both blank margins independently. This extra
         // strip may only be cleaned when the title itself is moved.
         const box=found.contentBox,head=found.heading;
-        if(min<=box.y+pad&&head.x>box.x&&head.x+head.w<box.x+box.w){
+        if(box&&min<=box.y+pad&&head.x>box.x&&head.x+head.w<box.x+box.w){
           const edge=Math.min(box.y+3*pad,top.start);
           for(let y=box.y;y<edge;y++){
             let both=true;
