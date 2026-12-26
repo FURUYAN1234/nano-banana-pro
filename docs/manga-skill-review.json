@@ -1,8 +1,8 @@
 {
   "version": "9.0.0",
-  "skillSha256": "6332743ee30a981b5b24508a91e437e59ee6f28349e448185676f7efad4951eb",
+  "skillSha256": "b9d32ce53448117bbf94a04e5694cb19fc14f721ee5101ab3d9685ebe0095867",
   "format": 1,
-  "reviewedAt": "2026-12-26T07:45:33.625Z",
+  "reviewedAt": "2026-12-26T08:03:36.964Z",
   "reviewedSince": "2026-12-24T08:41:13.443Z",
   "sources": [
     "Reopened full-resolution single-page exports and compared panel frame bounds with the print plan",

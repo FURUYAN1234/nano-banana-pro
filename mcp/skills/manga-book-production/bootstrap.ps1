@@ -127,7 +127,9 @@ function Read-LiveService([string]$Root){
  try{
   $r=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json
   if(-not(Test-MangaServiceOrigin $r.origin) -or $r.contractVersion -ne 1 -or (Get-CanonicalPath $r.workspace) -ne (Get-CanonicalPath $Root)){return $null}
-  $health=Invoke-RestMethod -Uri ($r.origin+'/health') -Headers @{Authorization=('Bearer '+$r.token)} -TimeoutSec 3 -MaximumRedirection 0
+  # Windows PowerShell can transparently replay a POST on a reused socket
+  # when the service disconnects. Keep the probe and ticket issuance separate.
+  $health=Invoke-RestMethod -Uri ($r.origin+'/health') -Headers @{Authorization=('Bearer '+$r.token)} -DisableKeepAlive -TimeoutSec 3 -MaximumRedirection 0
   if($health.instanceId -ne $r.instanceId -or $health.pid -ne $r.pid -or $health.workspace -ne $r.workspace -or $health.appVersion -ne $r.appVersion){return $null}
   return $r
  }catch{return $null}
@@ -137,7 +139,7 @@ function Open-MangaManualPage($Live){
  $plainUrl=$Live.origin+'/nano-banana-pro/'
  $launchUrl=$plainUrl
  try{
-  $page=Invoke-RestMethod -Uri ($Live.origin+'/service/manual-page') -Method Post -Headers @{Authorization=('Bearer '+$Live.token)} -TimeoutSec 5 -MaximumRedirection 0
+  $page=Invoke-RestMethod -Uri ($Live.origin+'/service/manual-page') -Method Post -Headers @{Authorization=('Bearer '+$Live.token)} -DisableKeepAlive -TimeoutSec 5 -MaximumRedirection 0
   $urlProperty=if($page -is [pscustomobject]){$page.PSObject.Properties['url']}
   $ticketPrefix=$plainUrl+'#exportTicket='
   # Accept only the exact application path and its short-lived ticket.
