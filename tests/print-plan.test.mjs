@@ -77,6 +77,13 @@ test('a stand-alone title above the first panel fits without an enclosing page b
   assert.equal(g.titleFit.eraseBand,undefined);
   assert.equal(place({fitHeading:false}).titleFit,undefined);
   const standalone=data.slice();
+  // Move the pale antialiasing fringe with the title, without widening the
+  // erase region into a separate coloured mark.
+  for(const y of [2,3])data.fill(244,(y*width+180)*4,(y*width+180)*4+3);
+  assert.deepEqual(detect().heading,{x:151,y:1,w:256,h:48});
+  data[(2*width+300)*4]=210;
+  assert.equal(detect().heading.y,3);
+  data.set(standalone);
   ink(265,46,2,12);assert.equal(detect().heading,undefined);
   data.set(standalone);
   ink(155,0,2,6);assert.equal(detect().heading,undefined);

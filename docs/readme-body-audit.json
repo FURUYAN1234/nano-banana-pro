@@ -25,7 +25,7 @@
   ],
   "readmeSha256": "5ef678204ffacd36ef754f602091fa60a5d43b036faa54471d7e7c672a5508e8",
   "readmeLanguageGaps": [],
-  "sourceTree": "2f754ed87dbb7f2a5bd980ff2540664bd6f1723a",
+  "sourceTree": "a55c9f2c90a7fd2338726b139a8ce03fa2db6606",
   "publicTree": "1b33b834fd4a0f160256beb5b660be3e25d3850c",
   "packageSha256": "447dd29b2b2d1a82c1c7b7d38bec096860b1408313fc18d1400b85b9692f649e",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
@@ -52,8 +52,8 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-26T12:51:12.116Z",
-  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths. Rechecked the heading fit, white balloon cleanup and the lettering visibility instructions against the preview, raster worker and Windows exporter. Verified that both new bilingual paragraphs preserve the previous text, examples, links and section order. Rechecked the independent title placement instructions for pages without decorative borders. A centered heading must be separated from the top panel. Artwork connected to the top rule and clipped glyphs are excluded from automatic placement.",
+  "reviewedAt": "2026-12-26T13:03:37.447Z",
+  "findings": "Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths. Rechecked the heading fit, white balloon cleanup and the lettering visibility instructions against the preview, raster worker and Windows exporter. Verified that both new bilingual paragraphs preserve the previous text, examples, links and section order. Rechecked the independent title placement instructions for pages without decorative borders. A centered heading must be separated from the top panel. Artwork connected to the top rule and clipped glyphs are excluded from automatic placement. Verified that the title margin treatment preserves the documented placement and does not expand across coloured artwork.",
   "manualFindings": "Reviewed five v9.0.0 PDF guides, 109 pages in total. Updated the contents page, history placement and the distinction between the purple inner frame and green safe area. Checked effective dpi, the separate production JSON and reopening the CLIP pages. Checked the rendered pages and text bounds.",
   "pricingReview": {
     "version": "9.0.0",

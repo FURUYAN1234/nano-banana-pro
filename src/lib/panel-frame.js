@@ -193,6 +193,25 @@ export function suggestPanelFrame({data,width,height}) {
         // edge scan. Check both blank margins independently. This extra
         // strip may only be cleaned when the title itself is moved.
         const box=found.contentBox,head=found.heading;
+        // Take a faint, neutral fringe along with an isolated title. Never
+        // expand through a coloured mark, another dark stroke or a wrapper.
+        if(!box){
+          const paleRow=y=>{
+            let pale=false;
+            for(let x=head.x;x<head.x+head.w;x++){
+              const k=(y*width+x)*4;
+              if(data[k+3]<160)continue;
+              const lo=Math.min(data[k],data[k+1],data[k+2]);
+              if(lo<235||Math.max(data[k],data[k+1],data[k+2])-lo>8)return null;
+              if(lo<249)pale=true;
+            }
+            return pale;
+          };
+          for(let i=0;i<pad&&head.y>0;i++){
+            if(!paleRow(head.y)||paleRow(head.y-1)===null)break;
+            head.y--;head.h++;
+          }
+        }
         if(box&&min<=box.y+pad&&head.x>box.x&&head.x+head.w<box.x+box.w){
           const edge=Math.min(box.y+3*pad,top.start);
           for(let y=box.y;y<edge;y++){
