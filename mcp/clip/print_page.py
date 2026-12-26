@@ -265,10 +265,8 @@ def _png(page, path, dpi):
             _check(actual.tobytes() == expected.tobytes(), "print-png-pixels")
 
 
-def _svg(page, path, dpi, source, options):
-    """Preserve exact print pixels and fit optional strokes from the visible edition only."""
-    from print_ink import _path, editable_ink
-    from xml.etree import ElementTree
+def _fitted_ink(page, source):
+    from print_ink import editable_ink
     w, h = page.size
     with Image.open(source) as original:
         # Ink fitting at source density avoids tracing an upsampled 600 dpi
@@ -281,6 +279,33 @@ def _svg(page, path, dpi, source, options):
         art = art.resize((sw, sh), Image.Resampling.LANCZOS)
     lines, clean = editable_ink(np.asarray(art.convert("RGBA")), None)
     del clean, art
+    return lines, sw, sh
+
+
+def _clip_ink(doc, art, page, source):
+    from print_ink import Point, Stroke
+    lines, sw, sh = _fitted_ink(page, source)
+    if not lines:
+        return None, 0
+    sx, sy = page.width / sw, page.height / sh
+    vector = doc.add_vector_layer("編集用のペン線（ベクター）", above=art)
+    doc.set_layer_props(vector, visible=False)
+    brush = doc.default_brush_id()
+    strokes = []
+    for line in lines:
+        radius = float(max(line[:, 2]))
+        points = [Point(float(x)*sx, float(y)*sy, width=float(r)/radius, opacity=float(a))
+                  for x, y, r, a in line]
+        strokes.append(Stroke(points, color=(0, 0, 0), radius=radius*math.sqrt(sx*sy), brush_id=brush))
+    doc.set_strokes(vector, strokes)
+    return vector, len(strokes)
+
+
+def _svg(page, path, dpi, source, options):
+    from print_ink import _path
+    from xml.etree import ElementTree
+    w, h = page.size
+    lines, sw, sh = _fitted_ink(page, source)
     mm_w = options.get("paperWidth", w*25.4/dpi)
     if options.get("spread") and "paperWidth" in options:
         mm_w *= 2
@@ -387,6 +412,8 @@ def _clip(page, path, source, options, texts):
             rgba = np.asarray(page if page.mode == "RGBA" else page.convert("RGBA"))
         expected = _digest(rgba)
         art = doc.add_raster_layer("原稿", rgba, below=template)
+        # Trace the separated artwork, keeping lettering out of the drawing layer.
+        ink_id, ink_count = _clip_ink(doc, art, Image.fromarray(rgba) if letters else page, source)
         del rgba
         expression = canvas_color(options)["CanvasDefaultColorTypeIndex"]
         doc.con.execute("UPDATE Layer SET LayerColorTypeIndex=? WHERE MainId=?", (expression, art))
@@ -455,6 +482,8 @@ def _clip(page, path, source, options, texts):
                        and len(check.vector_layer(vector_id).strokes) == count, "print-clip-lettering")
         _check(all(not row["LayerVisibility"] for row in layers if row["MainId"] not in ids),
                "print-clip-hidden-layers")
+        if ink_id is not None:
+            _check(len(check.vector_layer(ink_id).strokes) == ink_count, "print-clip-ink")
         if native:
             actual_text = [row["TextLayerString"] for row in layers if row["TextLayerString"] is not None]
             expected_text = [spec["text"].replace("\r\n", "\n").replace("\r", "\n").encode()
@@ -495,8 +524,8 @@ def write_page(source: Path, path: Path, options: dict, texts: list) -> dict:
         native = 0
         if clip:
             native = _clip(page, staged, source, options, texts)
-        elif suffix == ".psd" and marks and not options.get("flatPsd"):
-            layered_psd(page, staged, dpi, marks)
+        elif suffix == ".psd" and not options.get("flatPsd", not marks):
+            layered_psd(page, staged, dpi, marks, _fitted_ink(page, source))
         elif suffix == ".psd":
             _psd(page, staged, dpi)
         elif suffix == ".png":

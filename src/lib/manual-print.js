@@ -85,7 +85,18 @@ export async function writePrintFiles({page,settings,output,attempt,signal,notif
   attempt.job=await call(resume?'resume':'start',{planId,fingerprint,requestId:attempt.requestId,jobId:previous?.id});
   while(['running','cancelling'].includes(attempt.job.state)){
     await new Promise(resolve=>setTimeout(resolve,900));
-    attempt.job=await call('status',{jobId:attempt.job.id});
+    signal.throwIfAborted();
+    const jobId=attempt.job.id;
+    try{
+      attempt.job=await call('status',{jobId});
+    }catch(error){
+      // A broken connection while reading a receipt does not mean the write failed.
+      if(!(error instanceof TypeError)||signal.aborted)throw error;
+      notify('保存先を再確認中…');
+      await new Promise(resolve=>setTimeout(resolve,1200));
+      signal.throwIfAborted();
+      attempt.job=await call('status',{jobId});
+    }
   }
   const result=attempt.job;
   if(result.state==='completed'&&result.result?.directory)return printResultMessage(result.result);

@@ -274,7 +274,7 @@ export function planPrintExport(inputs, options={}) {
     }
     const {width,height}=geometry;
     estimate+=width*height*4*variants.length*(s.formats.length+
-      (geometry.marks.length&&!s.flatPsd&&s.formats.includes('psd')?1:0));
+      (s.profile!=='shincomi'&&!s.flatPsd&&s.formats.includes('psd')?1+Number(geometry.marks.length>0):0));
     return {id:page.id,index,first,last:number-1,side,geometry,texts};
   });
   if (s.book) {
@@ -283,7 +283,7 @@ export function planPrintExport(inputs, options={}) {
       (g.spread===a.spread?g.width===a.width:Math.abs(g.width*(a.spread?2:1)-a.width*(g.spread?2:1))<=1)),'PRINT_BOOK_SIZE');
   }
   return {pages,profile:s.profile,logicalCount:number-1,estimate,variants,formats:s.formats,color:s.color,
-    tiffMarks:Boolean(s.tiffMarks)&&s.formats.includes('tif'),flatPsd:Boolean(s.flatPsd),
+    tiffMarks:Boolean(s.tiffMarks)&&s.formats.includes('tif'),flatPsd:s.profile==='shincomi'||Boolean(s.flatPsd),
     keepGlyphs:Boolean(s.keepGlyphs)&&s.mode==='editable',
     book:Boolean(s.book),binding:s.binding,start:s.start,editable:s.mode==='editable'};
 }

@@ -57,6 +57,7 @@ test('precise outlines round-trip through SVG and editable PSD with the original
   assert.ok(svg.includes(stroke.d));
   assert.doesNotMatch(svg,/display:none|base64/);
   assert.deepEqual(psd.imageData.data,(await reopen(true,true)).document.imageData.data);
+  assert.equal(await addPreciseInk(source,{...data,paths:[]}),source);
   await assert.rejects(addPreciseInk(source,{...data,width:2}));
   await assert.rejects(addPreciseInk(source,{...data,paths:[{...stroke,d:'"/><script/>'}]}));
 });

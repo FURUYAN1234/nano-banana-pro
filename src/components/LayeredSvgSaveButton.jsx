@@ -40,10 +40,9 @@ export default function LayeredSvgSaveButton({
   const resetTimer = React.useRef(null);
   const expected = React.useMemo(() => savedDialogue(historyItem, castList), [historyItem, castList]);
   const signature = JSON.stringify(expected);
-  const [precise,setPrecise]=React.useState(false);
   const identity = React.useMemo(() => ({source, provider, quality,signature}), [source, provider, quality,signature]);
-  const outputIdentity = React.useMemo(() => ({historyItem, signature, appVersion, embedProduction, precise}),
-    [historyItem, signature, appVersion, embedProduction, precise]);
+  const outputIdentity = React.useMemo(() => ({historyItem, signature, appVersion, embedProduction}),
+    [historyItem, signature, appVersion, embedProduction]);
   const helpId = React.useId();
   const [report, setReport] = React.useState(null);
   const [ready, setReady] = React.useState(null);
@@ -53,7 +52,7 @@ export default function LayeredSvgSaveButton({
   const separation = Object.values(downloads).find(item => item.separation)?.separation;
   const running = status.kind === 'working';
   const localOutput = getLocalLayeredOutput();
-  const outputKey = (precise?'precise:':'')+(embedProduction ? 'tagged:' : 'plain:') + (historyItem?.id ?? source)+signature;
+  const outputKey = (embedProduction ? 'tagged:' : 'plain:') + (historyItem?.id ?? source)+signature;
 
   React.useEffect(() => () => {
     const session = active.current;
@@ -67,6 +66,7 @@ export default function LayeredSvgSaveButton({
   const save = async event => {
     const format = event.currentTarget.dataset.format;
     if (!source || active.current || busy || (format === 'clip' && !localOutput)) return;
+    const needsInk = Boolean(localOutput) && (format === 'svg' || format === 'psd');
     const session = beginImageSave(format);
     if (!session) return;
     active.current = session;
@@ -100,9 +100,9 @@ export default function LayeredSvgSaveButton({
         await localOutput.ensureClipReady(signal);
       }
       // A CLIP-first save uses the native converter directly. A later SVG/PSD
-      // in the same session still needs the optional vector outline.
+      // in the same session must include the hidden outline even after a metadata change.
       if (!retained && (!page.file || page.outputIdentity !== outputIdentity ||
-          (precise && format !== 'clip' && !page.precise))) {
+          (needsInk && !page.fileHasInk))) {
         const metadata = embedProduction && await prepareGeneratedImageProductionMetadata({...historyItem, img: source}, appVersion, signal);
         const workerUrl = new URL(import.meta.env.BASE_URL + 'svg-export/manga-svg-worker.mjs', document.baseURI);
         if (!page.rawFile) {
@@ -122,7 +122,7 @@ export default function LayeredSvgSaveButton({
         }
         signal.throwIfAborted();
         let raw=page.rawFile;
-        if(precise&&format!=='clip'&&localOutput) {
+        if (needsInk) {
           if(!page.precise) {
             onProgress('高精細ペン線を抽出中');
             const payload=await prepareLayeredPsd(raw,{signal,onProgress,format:'clip'});
@@ -137,6 +137,7 @@ export default function LayeredSvgSaveButton({
         releaseDownloads(page.downloads);
         page.downloads = {};
         page.file = taggedFile;
+        page.fileHasInk = needsInk;
         page.outputIdentity = outputIdentity;
         page.psd = null;
         page.clip = null;
@@ -198,9 +199,7 @@ export default function LayeredSvgSaveButton({
     }
   };
 
-  return <>{localOutput&&<label className="manga-save-metadata">
-    <input type="checkbox" checked={precise} disabled={running||busy}
-      onChange={event=>setPrecise(event.target.checked)}/>SVG・編集用PSDに高精細ペン線を追加（非表示）</label>}
+  return <>
     {['svg', 'psd', 'clip'].map(format => {
     const current = status.format === format ? status : idle;
     const type = format.toUpperCase();

@@ -44,7 +44,13 @@ test('normal UI chooses the displayed page only and never asks for an import or 
   const css=source('components/PrintExport.css');
   assert.match(css,/\.pr-launch>button\.ms-primary\{[^}]*width:100%/);
   assert.doesNotMatch(css,/\.pr-launch>button\.ms-primary\{[^}]*300px/);
-  assert.match(source('components/LayeredSvgSaveButton.jsx'),/className="manga-save-metadata"[^<]*<input[^>]*[\s\S]*高精細ペン線を追加/);
+  assert.doesNotMatch(ui,/台詞なしの原稿も別に保存する|全形式の書体と文字の位置を手動で変更する/);
+  assert.match(editor,/<details[^>]*className="pr-dialogue-options"[\s\S]*台詞なしの原稿を追加[\s\S]*書体・位置を編集/);
+  const layered=source('components/LayeredSvgSaveButton.jsx');
+  assert.doesNotMatch(layered,/type="checkbox"|setPrecise|checked=\{precise\}/);
+  assert.match(layered,/const needsInk = Boolean\(localOutput\) && \(format === 'svg' \|\| format === 'psd'\)/);
+  assert.match(layered,/needsInk && !page\.fileHasInk/);
+  assert.match(layered,/if \(needsInk\)[\s\S]*localOutput\.print\('ink'[\s\S]*await addPreciseInk\(raw,ink\)/);
 });
 test('changing an output preset preserves the drawing default and clears placement confirmations',()=>{
   const base=changePaper(printDefaults,'kodansha-a');

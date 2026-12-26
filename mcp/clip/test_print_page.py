@@ -220,6 +220,36 @@ class PrintPageTest(unittest.TestCase):
             self.assertEqual((xs[0],xs[-1]+1,ys[0],ys[-1]+1),(99,801,130,1070))
             self.assertTrue((values[:,70:95] < 128).any())
 
+    def test_paper_ink_is_hidden_editable_and_independent_of_crop_marks(self):
+        from PIL import ImageDraw
+        image = Image.new("RGB", (121, 85), "white")
+        ImageDraw.Draw(image).line([(5, 5), (60, 25), (88, 60)], fill="black", width=3)
+        image.save(self.input)
+        options = dict(self.options, width=242, height=170, fit="contain", editable=False,
+                       marks=[[1, 26, 9, 27]], frame=dict(trimWidth=8, trimHeight=5,
+                       innerWidth=6, innerHeight=4, bleed=1))
+        for suffix in ("clip", "psd", "svg"):
+            print_page.write_page(self.input, self.root / ("ink." + suffix), options, [])
+        doc = ClipDocument.load(str(self.root / "ink.clip"))
+        self.addCleanup(doc.db.close)
+        layers = [row for _, row, _ in doc.layer_tree()]
+        self.assertEqual([(row["LayerName"], bool(row["LayerVisibility"])) for row in layers],
+                         [("原稿", True), ("編集用のペン線（ベクター）", False), ("トンボ", False)])
+        count = len(doc.vector_layer(layers[1]["MainId"]).strokes)
+        self.assertGreater(count, 0)
+        self.assertEqual((self.root / "ink.svg").read_bytes().count(b"<path "), count)
+        data = (self.root / "ink.psd").read_bytes()
+        self.assertEqual(struct.unpack_from(">h", data, 70)[0], 3)
+        self.assertIn("高精細ペン線".encode("utf-16be"), data)
+        start = data.index(b"8BIMvmsk") + 12
+        self.assertEqual(struct.unpack_from(">II", data, start), (3, 0))
+        self.assertEqual(struct.unpack_from(">H", data, start + 60)[0], 0)
+
+        plain = self.root / "no-marks.psd"
+        print_page.write_page(self.input, plain, dict(self.options, flatPsd=False), [])
+        self.assertIn(b"8BIMvmsk", plain.read_bytes())
+        self.assertNotIn("トンボ".encode("utf-16be"), plain.read_bytes())
+
     def test_crop_marks_are_switchable_and_tiff_is_explicit(self):
         opts = dict(self.options, width=121, height=85, fit="exact", color="mono", dpi=100,
                     marks=[[1, 26, 9, 27], [110, 26, 120, 27]],
@@ -237,7 +267,7 @@ class PrintPageTest(unittest.TestCase):
             self.assertEqual(raw.tobytes(), stamp.tobytes())
         data = (self.root / "art.psd").read_bytes()
         self.assertEqual(struct.unpack_from(">HH", data, 22), (8, 1))
-        self.assertEqual(struct.unpack_from(">h", data, 70)[0], 2)
+        self.assertEqual(struct.unpack_from(">h", data, 70)[0], 3)
         self.assertIn("トンボ".encode("utf-16be"), data)
         flat = (self.root / "flat.psd").read_bytes()
         self.assertEqual(struct.unpack_from(">HH", flat, 22), (1, 0))
@@ -248,7 +278,7 @@ class PrintPageTest(unittest.TestCase):
         try:
             rows = [r for _, r, _ in doc.layer_tree()]
             self.assertEqual([(r["LayerName"], bool(r["LayerVisibility"])) for r in rows],
-                             [("原稿", True), ("トンボ", False)])
+                             [("原稿", True), ("編集用のペン線（ベクター）", False), ("トンボ", False)])
             layer = raster.layer_render(doc.clip, doc.db, rows[-1]["MainId"])
             self.assertEqual(np.count_nonzero(layer[:, :, 3]), 18)
         finally:
@@ -322,7 +352,8 @@ class PrintPageTest(unittest.TestCase):
         self.addCleanup(doc.db.close)
         self.assertEqual(doc.canvas, {"width": 121, "height": 85, "dpi": 600})
         layers = [row for _, row, _ in doc.layer_tree()]
-        self.assertEqual(len(layers), 1)
+        self.assertEqual([(r["LayerName"], bool(r["LayerVisibility"])) for r in layers],
+                         [("原稿", True), ("編集用のペン線（ベクター）", False)])
         pixels = raster.layer_render(doc.clip, doc.db, layers[0]["MainId"])
         self.assertEqual(tuple(pixels[26, 50]), (160, 0, 80, 128))
         self.assertEqual(tuple(pixels[26, 96]), (0, 0, 0, 0))

@@ -4,8 +4,10 @@ export async function addPreciseInk(file,{paths,width,height}) {
   const source=await file.text();
   const tag=source.match(/<svg\b[^>]*>/)?.[0]||'';
   if(!Number.isInteger(width)||!Number.isInteger(height)||!tag.includes('width="'+width+'"')||
-      !tag.includes('height="'+height+'"')||!Array.isArray(paths)||!paths.length)
+      !tag.includes('height="'+height+'"')||!Array.isArray(paths))
     throw Error('高精細の線を抽出できませんでした。原画と通常保存はそのまま使えます。');
+  // A blank or uninked page is still a valid export.
+  if(!paths.length)return file;
   const nodes=paths.map(({d,center,widths,opacity})=>{
     if(typeof d!=='string'||typeof center!=='string'||!line.test(d)||!line.test(center)||
        !Number.isFinite(opacity)||opacity<0||opacity>1||!Array.isArray(widths)||!widths.every(Number.isFinite))

@@ -280,9 +280,19 @@ function Editor({output,close:closeDialog,initial}) {
         {settings.formats.includes('clip')&&settings.mode==='original'&&<small>
           CLIPは吹き出しと元の字形（ベクター）を表示します。台詞を直すときは元の字形を隠し、編集用文字を表示してください。台本・描画指示と照合できない部分は原画に残ります。
         </small>}
-        {award?<small>応募用に台詞あり・なしの両方を保存します。</small>:
-          <Check on={settings.variant==='both'} change={on=>setting({variant:on?'both':'with'})}>台詞なしの原稿も別に保存する</Check>}
-        <Check on={settings.mode==='editable'} change={on=>setting({mode:on?'editable':'original',keepGlyphs:on})}>全形式の書体と文字の位置を手動で変更する</Check>
+        {award&&<small>応募用に台詞あり・なしの両方を保存します。</small>}
+        <details className="pr-dialogue-options" open={Boolean(needText&&!award||settings.mode==='editable')}>
+          <summary>台詞なしの原稿・書体の変更</summary>
+          <div className="pr-guide-modes">
+            {!award&&<button type="button" onClick={()=>setting({variant:settings.variant==='both'?'with':'both'})}>
+              {settings.variant==='both'?'台詞なしの原稿を外す':'台詞なしの原稿を追加'}
+            </button>}
+            <button type="button" onClick={()=>setting({mode:settings.mode==='editable'?'original':'editable',keepGlyphs:settings.mode!=='editable'})}>
+              {settings.mode==='editable'?'原画の文字に戻す':'書体・位置を編集'}
+            </button>
+          </div>
+          {settings.variant==='both'&&!award&&<small>台詞ありと台詞なしの2組を保存します。</small>}
+          {settings.mode==='editable'&&<small>変更は選択中の全形式に反映されます。</small>}
         {settings.mode==='editable'&&<>
           <FontSelect fonts={fonts} value={settings.font} onChange={font=>setting({font})}/>
           <small>このPCにある游明朝・游ゴシックなどを使えます。別のPCでCLIPを編集する場合は同じ書体を用意してください。</small>
@@ -294,7 +304,8 @@ function Editor({output,close:closeDialog,initial}) {
           </details>
           <button type="button" onClick={reload}>書体一覧を更新</button>
           {settings.formats.includes('clip')&&<small>書体変更時は編集用文字を表示し、本文を変えていない元の字形は非表示で残します。</small>}
-        </>}</>}
+        </>}
+        </details></>}
       </div>
       <div>
         <div className="pr-preview-title"><h3>配置プレビュー</h3>
@@ -405,7 +416,7 @@ function Editor({output,close:closeDialog,initial}) {
         <div className="pr-format-choices">{formats.map(f=><Check key={f} on={settings.formats.includes(f)} change={on=>
           setting({formats:formats.filter(x=>x===f?on:settings.formats.includes(x))})}>{f==='tif'?'TIFF':f.toUpperCase()}</Check>)}</div>
       </div>
-      <small>{output?'同じ用紙・配置・解像度で保存します。SVGには編集用のペン線も非表示で入ります。':'複数形式は1つのZIPにまとめます。'}</small>
+      <small>{output?'同じ用紙・配置・解像度で保存します。SVG・レイヤー付きPSD・CLIPには、抽出したペン線が非表示で入ります。':'複数形式は1つのZIPにまとめます。'}</small>
     </section>}
     </fieldset>
     <footer>
