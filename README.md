@@ -166,7 +166,7 @@ In “Super FURU AI 4-koma System — How a Comic Comes Together,” five charac
 
 Rendering follows confirmation of the detailed script and character sheets. The app saves PNG and JSON for each page. Script-only consultation needs no MCP, and an ordinary single page can be made manually. / 詳細台本と設定画の確認後に作画し、アプリがページごとにPNGとJSONを保存します。脚本相談だけならMCPは不要で、通常の1ページは手動でも制作できます。
 
-The skill shows the script and character sheets for confirmation. It then renders and reviews each page, saves the images and reviews the saved book in reading order. After showing the finished book, it asks whether to post it and follows the user’s answer. / 台本と設定画を示して確認を得たら、各ページを自動査読しながら作画・保存し、最後に全ページの採用画像を読順で自動査読します。完成原稿を提示した後は、SNSに投稿するかを聞いて利用者の回答に従います。
+The skill shows the script and character sheets for confirmation. It then renders and reviews each page, saves the images and reviews the saved book in reading order. The last step is to show the finished book and ask whether the user wants to share it on social media. / 台本と設定画を示して確認を得たら、各ページを自動査読しながら作画・保存し、最後に全ページの採用画像を読順で自動査読します。完成原稿を提示し、SNSに投稿するかを確認したら、制作スキルの手順は完了です。
 
 For an outstretched hand, trace the shoulder, sleeve, wrist and base of the thumb in the rendered panel. A bent elbow can disappear behind an object if the rest of the pose makes its path clear. Read each balloon from its tail, including speech split across vertical columns, and compare the spoken line with the approved script. Use the saved PNG at reading size when checking the final lettering. / 差し出した手は、描かれた肩・袖・手首・親指の付け根を順にたどります。肘が物の陰にあっても、腕の経路が読めればそのポーズを生かせます。吹き出しはしっぽで話者を確かめ、縦書きの列をつないで台詞と文末を採用台本と照合します。終了表記は保存したPNGを掲載時の大きさで確認します。
 
@@ -271,7 +271,7 @@ When a handoff or a change to a prop resolves a scene, the manga skill checks th
 
 The manga skill checks panel dimensions during lettering edits, the effect of overlapping foregrounds on adjacent panels, rear-view readability, and costume and prop continuity. / 漫画制作スキルに、文字だけを直すときのコマの寸法、隣のコマに重なる前景、後ろ姿の読みやすさ、ページをまたぐ衣装と小道具の確認を追加しました。
 
-The production checklist includes the final sharing decision. Uploads start with a file-chooser listener and end after the chooser is verified closed. / 完成作品のSNS掲載確認を手順に含め、画像添付はファイル選択の待ち受けから閉じたことの確認まで行います。
+The skill shows the finished pages in reading order and asks whether to share them on social media. Attaching images and publishing the post are separate tasks. / 完成原稿を読順に提示し、「SNSに投稿しますか？」と確認します。画像の添付と投稿は別の作業です。
 
 ## Single-page design approach / 1ページ制作の設計方針
 
@@ -588,7 +588,7 @@ The application provides one continuous four-step workflow. / アプリは次の
 3. **Prompt / プロンプト:** Build and directly edit the complete final prompt, including reference instructions, for both four-panel and 4–8-panel pages. / 4コマ・4～8コマとも、参照指示を含む最終プロンプトの全文を直接編集できます。
 4. **Image / 画像**. Generate through Google Gemini or OpenAI. The image review and automatic repair checkbox sits above the STEP4 generation button and starts ON. The setting adds one paid review and, when needed, at most one paid correction. / Google GeminiまたはOpenAIで画像を生成します。STEP4の生成ボタンの直前に「画像検査・自動修正（追加のAPI料金あり）」があり、初期状態はオンです。オンでは検査1回と、重大な破綻がある場合に最大1回の修正にAPI料金がかかります。
 
-The distributed manga skill uses the work’s author credit, watermark preferences, and accurate AI-production disclosure. Social links are included when the user chooses them for the post. The optional, separately maintained personal preferences file is retained by the skill updater. / 配布スキルは作品ごとの作者表記・製品ウォーターマーク・実際のAI制作工程に従います。SNSには利用者が選んだリンクを添えます。導入先で別途作った個人設定ファイルはスキル更新時に引き継がれます。
+The distributed manga skill uses the work’s author credit, watermark preferences, and accurate AI-production disclosure. The skill asks whether to share the work and leaves account and link choices to the user. The optional, separately maintained personal preferences file is retained by the skill updater. / 配布スキルは作品ごとの作者表記・製品ウォーターマーク・実際のAI制作工程に従います。SNSについては投稿の意向を確認するところまでです。投稿先やリンクは利用者が決めます。導入先で別途作った個人設定ファイルはスキル更新時に引き継がれます。
 
 The editable final prompt is the single document used by ordinary API generation, full/split copy, TXT and Web companion JSON. STEP3 adds reference and rendering instructions before editing; sending or exporting does not append, trim or rewrite them. API size limits still apply. A whole-page image edit identifies the source image separately and saves its original script in the edited PNG. / 最終プロンプトは一つの編集欄です。STEP3で参照・描画指示まで組み立て、編集後の全文を通常のAPI生成・全体／分割コピー・TXT・Web版制作情報JSONへそのまま渡します。送信・保存時に自動追記・削除・書き換えをしません。API文字数上限は維持します。ページ全体の画像修正では修正元を別途記録し、元の台本を修正版のPNGへ引き継ぎます。
 
