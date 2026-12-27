@@ -1,3 +1,7 @@
+## v9.0.3 — Gemini Helium (2026-12-27)
+
+Use Gemini Helium for STEP2 scripts, vision checks and audio transcription. Keep Nano Banana 3 for drawing and preserve OpenAI image settings. / STEP2の台本、画像解析、音声文字起こしはGemini Heliumで始まります。作画はNano Banana 3を継続し、OpenAIの画像設定も維持します。
+
 # v9.0.2 candidate
 
 Gemini の STEP2 で自由コマ割りを選び、撮影位置の抜け、水平な格子、最後の BalloonLayout の途中切れを検査します。明示した構図と無言のコマを保ち、OpenAI の送信文と判定が従来どおりであることも照合します。
