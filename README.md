@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v9.0.2** / 現在のソース版: **v9.0.2**
+> Current source version: **v9.0.3** / 現在のソース版: **v9.0.3**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -716,7 +716,7 @@ OpenAI reasoning models reserve up to 32,768 tokens for reasoning plus text; leg
 |---|---|
 | OpenAI route / OpenAI経路 | `gpt-6-astra` → `gpt-6.3-astra` → `gpt-6.2-astra` → `gpt-6.2-sol` → `gpt-6.1-sol` → `gpt-6.1-terra` → `gpt-6-sol` → `gpt-5.6-sol` → `gpt-5.6-terra` → `gpt-6-luna` → `gpt-5.6-luna` |
 | OpenAI automatic scenario route / OpenAI台本の従来の自動経路 | `gpt-6-astra` → `gpt-6.1-sol` → `gpt-6.1-terra` → `gpt-6-sol` → `gpt-5.6-sol` → `gpt-5.6-terra` → `gpt-6-luna` → `gpt-5.6-luna` |
-| Google Gemini route / Google Gemini経路 | `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` |
+| Google Gemini route / Google Gemini経路 | `gemini-helium` → `gemini-3.6-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` |
 
 For GPT-5.6 Sol, the model selector shows Standard short-context rates of US$5 for input, US$0.50 for cached input and US$30 for output per million tokens. / GPT-5.6 Solの選択欄には、Standardの短文時の単価として、100万トークン当たり入力5米ドル、キャッシュ読取0.50米ドル、出力30米ドルを表示します。 [OpenAI pricing / OpenAI公式料金表](https://developers.openai.com/api/docs/pricing)
 
@@ -1179,9 +1179,9 @@ Generation prompts retain a per-person limb ownership check even after Web-copy 
 
 STEP4 selects GPT Image 2.6 Sunburst / max when the connected OpenAI project lists it, then 2.5 Sunburst / max or 2.5 Flare / xhigh as the initial choice. If model discovery has no supported result, the visible 2.6 default is retained; a provider refusal stops the request. GPT Image 2.0 is no longer selectable. The quality menu also offers 2.6 Sunburst / high and xhigh and retains the previous manual options. An image request error does not switch the model automatically. Choose A4 large (2240×3168) or standard (1120×1584); the app normalizes the returned page to the selected 210:297 canvas. ChatGPT Web output does not run through this normalizer. As of 2026-12-27, the 2.6 Sunburst reference rates are $8 image input ($2 cached), $30 image output, and $5 text input ($1.25 cached) per million tokens. Actual charges vary with token usage and any additional inspection or repair calls. / STEP4の初期選択は、OpenAIの接続先で使えるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順です。候補を取得できなければ2.6の既定値を表示し、利用できない場合はエラーを表示して停止します。2.0は選択できません。プルダウンでは2.6 Sunburstのhigh・xhighや従来の選択肢も使えます。画像APIがエラーになっても、モデルを自動で切り替えません。A4大（2240×3168）と標準（1120×1584）を選べ、受け取った画像は210:297の指定寸法に揃えます。ChatGPT Webの画像にはこの調整がかかりません。2026-12-26時点の2.6 Sunburstの参考単価は、100万トークンあたり画像入力8ドル（キャッシュ2ドル）、画像出力30ドル、テキスト入力5ドル（キャッシュ1.25ドル）です。実際の料金はトークン数や追加の検査・修正で変わります。 [OpenAI model pricing / モデル単価](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst)
 
-For Gemini 3.8 Flash, the [official standard price](https://ai.google.dev/gemini-api/docs/pricing) for text is USD 0.75 per million input tokens and USD 3.75 per million output tokens through December 31, 2026. Google lists USD 1.50 and USD 7.50 respectively from January 1, 2027. The app displays a dated estimate. Image and speech generation have separate rates. / Gemini 3.8 Flashのテキストは、[公式の標準料金表](https://ai.google.dev/gemini-api/docs/pricing)で2026年12月31日まで100万トークンあたり入力0.75米ドル、出力3.75米ドルです。2027年1月1日からは入力1.50米ドル、出力7.50米ドルと案内されています。画面の金額は確認日時点の目安です。画像生成と音声生成には別の料金が適用されます。
+[Gemini Helium Standard pricing / 標準料金](https://aistudio.google.com/docs/pricing#gemini-helium) (2026-12-27) — USD per million tokens / 100万トークンあたりの米ドル単価。Input / 入力 $1.50 · Cached input / キャッシュ入力 $0.075 · Output including thinking / 思考を含む出力 $7.50. Image and speech generation have separate rates. / 画像と音声の生成には別の料金が適用されます。
 
-On the Gemini route, STEP2 starts with Gemini 3.8 Flash. STEP4 calls Nano Banana 3 (`gemini-nano-banana-3`) through the Interactions API. Its defaults are 1K, 3:4 and medium thinking. Set the request size and thinking level in STEP4. The app saves manga pages in A4 proportions with narrow outer margins where the art allows. It can close blank space between the last frame and a separate page number. When a clear gap between framed rows is unusually wide, a small vertical adjustment keeps the entire drawing and lettering on the page. Art that crosses a frame stays intact. An illustrated book cover fills the A4 sheet by trimming the outer artwork, with title and faces placed inside the trim area. / GeminiのSTEP2はGemini 3.8 Flashで始まり、STEP4はInteractions APIでNano Banana 3を使います。APIへ送るときの既定値は1K・3:4・推論標準です。画像サイズと推論の強さはSTEP4で選べます。漫画はA4縦で保存し、外周と、最終コマから独立したページ番号までの白地を詰めます。段間に広い白帯があるときは、絵や文字を切らずに縦方向の寸法を小幅に調整します。絵が枠を越える段間は保持します。1枚絵の表紙は題字・顔を安全域に配置し、絵の外側を裁ち落としてA4の四辺まで絵が続くタチキリにします。
+On the Gemini route, STEP2 starts with Gemini Helium. STEP4 calls Nano Banana 3 (`gemini-nano-banana-3`) through the Interactions API. Its defaults are 1K, 3:4 and medium thinking. Set the request size and thinking level in STEP4. The app saves manga pages in A4 proportions with narrow outer margins where the art allows. It can close blank space between the last frame and a separate page number. When a clear gap between framed rows is unusually wide, a small vertical adjustment keeps the entire drawing and lettering on the page. Art that crosses a frame stays intact. An illustrated book cover fills the A4 sheet by trimming the outer artwork, with title and faces placed inside the trim area. / GeminiのSTEP2はGemini Heliumで始まり、STEP4はInteractions APIでNano Banana 3を使います。APIへ送るときの既定値は1K・3:4・推論標準です。画像サイズと推論の強さはSTEP4で選べます。漫画はA4縦で保存し、外周と、最終コマから独立したページ番号までの白地を詰めます。段間に広い白帯があるときは、絵や文字を切らずに縦方向の寸法を小幅に調整します。絵が枠を越える段間は保持します。1枚絵の表紙は題字・顔を安全域に配置し、絵の外側を裁ち落としてA4の四辺まで絵が続くタチキリにします。
 
 When a Gemini page has an isolated title on clear paper above the first frame, A4 finishing can enlarge the drawn lettering within that space. / Geminiの漫画で第1コマの上に白地で独立した題字があるときは、A4仕上げで題字をその余白の内側まで拡大できます。
 
@@ -1468,6 +1468,12 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v9.0.3 (2026-12-27)
+
+Use Gemini Helium for STEP2 scripts, vision checks and audio transcription. Keep Nano Banana 3 for drawing and preserve OpenAI image settings. / STEP2の台本、画像解析、音声文字起こしはGemini Heliumで始まります。作画はNano Banana 3を継続し、OpenAIの画像設定も維持します。
+
+[Gemini Helium Standard pricing / 標準料金](https://aistudio.google.com/docs/pricing#gemini-helium) (2026-12-27) — USD per million tokens / 100万トークンあたりの米ドル単価。Input / 入力 $1.50 · Cached input / キャッシュ入力 $0.075 · Output including thinking / 思考を含む出力 $7.50.
 
 ### v9.0.2 (2026-12-27)
 - **[Fix & UX]** Gemini STEP2 now repairs missing camera height and horizontal grids in free layouts before validation and retries drafts with a truncated final balloon array. / Geminiの自由コマ割りで、撮影の高さが抜けた台本や水平段が続く配置を再検査前に調整します。吹き出しの配列が途中で切れた原稿は再取得します。

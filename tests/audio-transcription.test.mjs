@@ -42,7 +42,7 @@ test('Gemini dictation sends inline audio to the selected provider only', async 
   let calls = 0;
   globalThis.fetch = async (url, init) => {
     calls++;
-    assert.match(url, /models\/gemini-3\.8-flash:generateContent$/);
+    assert.match(url, /models\/gemini-helium:generateContent$/);
     const body = JSON.parse(init.body);
     assert.equal(body.contents[0].parts[1].inlineData.mimeType, 'audio/webm');
     assert.equal(atob(body.contents[0].parts[1].inlineData.data), 'recorded audio fixture');

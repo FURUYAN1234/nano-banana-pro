@@ -3,7 +3,7 @@ import { readApiJson } from './api-errors.js';
 import { postGeminiGenerateContent } from './gemini.js';
 
 export const OPENAI_TRANSCRIPTION_MODEL = 'gpt-4o-mini-transcribe';
-export const GEMINI_TRANSCRIPTION_MODEL = 'gemini-3.8-flash';
+export const GEMINI_TRANSCRIPTION_MODEL = 'gemini-helium';
 export const MAX_DICTATION_BYTES = 10 * 1024 * 1024;
 const TRANSCRIPTION_TIMEOUT_MS = 90_000;
 const AUDIO_EXTENSIONS = { 'audio/webm': 'webm', 'audio/mp4': 'mp4', 'audio/wav': 'wav' };

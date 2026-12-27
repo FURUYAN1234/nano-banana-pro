@@ -8,7 +8,7 @@ for(const version of ['3.8','3.7','3.6']) test('Gemini '+version+' Flash has an 
  assert.ok(badge.desc.includes(version));
 });
 test('redirected aliases are removed only from text and vision routes',()=>{
- const route=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
+ const route=['gemini-helium','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
  assert.deepEqual(GEMINI_TEXT_MODEL_IDS,route); assert.deepEqual(GEMINI_VISION_MODEL_IDS,route);
  assert.deepEqual(GEMINI_IMAGE_MODEL_IDS,['gemini-nano-banana-3']);
 });
@@ -17,4 +17,8 @@ test('image and Lite families never enter the new Flash badge branch',()=>{
  assert.equal(getModelBadgeInfo(null),null);
  assert.equal(getModelBadgeInfo('gpt-6-luna').label,'ChatGPT');
  assert.equal(getModelBadgeInfo('gpt-image-2.5-sunburst').label,'ChatGPT IMG');
+});
+
+test('Helium has its own badge', () => {
+  assert.equal(getModelBadgeInfo('gemini-helium').label, 'Gemini Helium');
 });

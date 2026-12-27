@@ -57,7 +57,8 @@ const describeOpenAISelection = (available, route) => [
 ];
 
 const GEMINI_MODEL_NOTES = {
-  'gemini-3.8-flash': '最新GA・最も高性能なFlash',
+  'gemini-helium': 'Gemini 4系・文章と画像解析の第一候補',
+  'gemini-3.8-flash': '従来のFlash',
   'gemini-3.7-flash': '前世代GA・高性能Flash',
   'gemini-3.6-flash': '前世代GA・効率重視',
   'gemini-3.5-flash': '安定GA',

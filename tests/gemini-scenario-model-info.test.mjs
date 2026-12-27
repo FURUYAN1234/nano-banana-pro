@@ -13,17 +13,17 @@ const step2PanelSource = readFileSync(new URL('../src/components/Step2Panel.jsx'
 test('Gemini scenario price card describes the real primary route', () => {
   assert.equal(GEMINI_SCENARIO_MODEL_INFO.id, GEMINI_TEXT_MODEL_IDS[0]);
   assert.deepEqual(GEMINI_TEXT_MODEL_IDS, [
-    'gemini-3.8-flash',
+    'gemini-helium',
     'gemini-3.6-flash',
     'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
   ]);
   assert.deepEqual(GEMINI_SCENARIO_MODEL_INFO, {
-    id: 'gemini-3.8-flash',
-    label: 'Gemini 3.8 Flash',
-    description: '最新GA・複雑なシナリオ構成向けの固定開始モデル',
-    inputPriceUsdPerM: 0.75,
-    outputPriceUsdPerM: 3.75,
+    id: 'gemini-helium',
+    label: 'Gemini Helium',
+    description: 'Gemini 4系・台本と画像解析の第一候補',
+    inputPriceUsdPerM: 1.50,
+    outputPriceUsdPerM: 7.50,
   });
 });
 

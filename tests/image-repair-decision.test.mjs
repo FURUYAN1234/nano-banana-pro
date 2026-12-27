@@ -61,7 +61,7 @@ test('decides normal mounted occlusion and harmful fusion separately, using only
       count++;
       assert.deepEqual(parts,['data:image/png;base64,original']);
       assert.equal(options.expectedProvider,'gemini');
-      assert.equal(options.fixedVisionModel,'gemini-3.8-flash');
+      assert.equal(options.fixedVisionModel,'gemini-helium');
       assert.match(prompt,/exactly 3 decisions: one per supplied target ID/);
       const schema=options.responseJsonSchema.properties.decisions;
       assert.equal(schema.minItems,3);
@@ -110,7 +110,7 @@ test('unusable review responses retain every target unverified with a reason-spe
     ['REPAIR_DECISION_TYPE_INVALID',{decisions:[{...entries[0],decision:'repair',type:'style'},...entries.slice(1)]}],
   ]) {
     const result=await requestImageRepairDecision({candidate:original,scenario,panelCount:4,provider:'gemini',
-      request:async()=>({responseModel:'gemini-3.8-flash',...('text' in response?response:{text:JSON.stringify(response)})})});
+      request:async()=>({responseModel:'gemini-helium',...('text' in response?response:{text:JSON.stringify(response)})})});
     assert.equal(result.errorCode,code);
     assert.equal(result.status,'unverified');
     assert.deepEqual(result.decisions.map(({id,decision})=>[id,decision]),[[1,'unverified'],[2,'unverified'],[3,'unverified']]);
