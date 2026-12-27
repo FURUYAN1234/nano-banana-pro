@@ -18,6 +18,8 @@ const eventLabels = Object.freeze({'session.start':'画面の起動', 'workflow.
   'runtime.error':'画面の実行時エラー', 'react.error':'画面描画のエラー', 'workflow.cancel':'利用者による中断',
   'workflow.warning':'処理を継続する検査指摘', 'workflow.review':'台本の品質検査結果', 'image.review':'画像の品質検査と修正結果'});
 const applicationSpec = Object.freeze({
+  drawingPaper:'STEP1の用紙は作画指示で内枠と裁ち落としを考慮する。原寸では追加せず、STEP4の用紙変更は表示中の原稿の出力に限定する。初期配置は縦横比を保つ。',
+  editReference:'ページ全体の修正は表示中の原稿を1枚目に、任意の参考画像を2枚目にして送信する。元原稿は履歴に残す。',
   layeredSvg:'SVG保存時は完成原稿の画素からフキダシの形と文字を取り出す。絵の補完は選択中の画像エンジンに原寸と領域を渡し、戻った画像を位置合わせして対象内に合成する。原画、ベクターの線・塗り、フキダシを別々に保存する。',
   panelEditSelection:'表示画像の画素からコマ枠を検出し、途切れた枠は周囲の紙と残った四辺から候補を提示する。複雑な枠は手動輪郭または利用者が選ぶ有料AI解析を使う。有料コマ解析の実行名はpanel_inspectで、STEP4の修正欄を開いたまま処理する。合成後に輪郭の外と差し込みなどの除外範囲のRGBA一致を確認する。',
   gestureInspection:'大きく開いた人の手の指先を数え、指差す腕は本人の肩・袖と遮蔽物の先の前腕を照合する。見えている形に根拠のある破綻を修正対象にする。',
@@ -58,6 +60,7 @@ const applicationSpec = Object.freeze({
     '画像自動修正は、重大な不一致に対して最大1回の画像修正APIを実行する。画像APIの文字を保持し、ローカル組版は行わない。'],
 });
 const investigationGuide = Object.freeze({
+  drawingPaper:'STEP4の最終指示にあるPRINT LAYOUTと、配置プレビューの用紙・内枠・余白を照合する。四辺合わせの変形は横方向の変化率と確認状態、参考画像の追加はimage_editの同じ実行で送信枚数を確認する。',
   crossingStage:'初回画像とその送信指示を照合する。元と受けの人物数・画角・通過点、構図の実画像判定、見えている身体の付け根から先端までを確認する。修正後の画像は別の候補として記録する。',
   readerReveal:'意図した時点で手掛かりが読めるかを、同じ実行の台本の状況欄、送信済み描画指示、完成原稿の読順で照合する。早い開示が意図した緊張や笑いを生む場合もある。',
   panelStyleSelection:'絵柄が出ない場合は、同じ作品の台本のコマ別画風タグ、送信した最終描画指示、実画像を照合する。制作情報のpunchline_typeは選択したモード、resolved_punchline_typeとending_toneは実際に採用した結末を示す。旧版のAutoでは実際のトーンを台本のPunchlineで確認する。',

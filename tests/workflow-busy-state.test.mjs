@@ -55,6 +55,7 @@ function harness(overrides = {}) {
   const state = {
     DEFAULT_OPENAI_STEP4_MODEL_ID, qualitySubmissionRef: { current: false },
     createMangaStageRecord, bookPageContextRef: { current: null },
+    drawingPaper:{profile:'original'},paperError:'',paperBudget:0,
     displayableHistoryImage: scenarioHistory.displayableHistoryImage,
     mcpAcceptedImageRef: { current: '' },
     hasCharacterReferenceImages,

@@ -10,6 +10,15 @@ import { readRenderOptions, buildRenderOptionsContract } from '../src/lib/render
 
 const workflow = readFileSync(new URL('../src/hooks/useMangaWorkflow.js', import.meta.url), 'utf8');
 const source = 'data:image/png;base64,c291cmNl';
+test('an optional second image stays in role order for both providers, with a bounded instruction',()=>{
+  const referenceImage='data:image/webp;base64,dGVzdA==';
+  const req=buildImageEditRequest(source,'胸のマークだけ変更',{referenceImage});
+  assert.deepEqual(req.referenceImages,[source,referenceImage]);
+  assert.deepEqual(req.imageInputs.map(i=>i.image_url),req.referenceImages);
+  assert.match(req.prompt,/Image 2 is a visual reference ONLY/);
+  assert.throws(()=>buildImageEditRequest(source,'変更',{referenceImage:'https://example.invalid/in.jpg'}),/参考画像/);
+  assert.throws(()=>buildImageEditRequest(source,'a'.repeat(IMAGE_EDIT_INSTRUCTION_MAX_CHARS),{referenceImage}),/上限|長|文字/);
+});
 test('monochrome whole-page edits retain the source drawing medium and enforce the real prompt budget', () => {
   const instruction='看板の文字だけ確認中に直す。';
   const mono=buildImageEditRequest(source,instruction,{colorMode:'monochrome'});

@@ -159,12 +159,12 @@ export function getGeometry(settings, page, side=settings.start) {
   }
   const heading=page.heading;
   let titleFit;
-  if(fit==='match'&&heading&&!spread&&!profile.innerOnly&&page.fitHeading!==false){
+  if(byFrame&&heading&&!spread&&!profile.innerOnly&&page.fitHeading!==false){
     const {x,y,w:tw,h:th}=heading;
     if(integer(x,0,w-1)&&integer(y,0,h-1)&&integer(tw,1,w-x)&&integer(th,1,rect.y-y)){
       const safe=guides.find(g=>g.kind==='safe')||bounds.trim;
       const space=anchor.top-safe.top-toPixels(1,dpi);
-      const org={left:anchor.left+Math.round((x-rect.x)*X),top:anchor.top+Math.round((y-rect.y)*Y),
+      const org={left:left+Math.round(x*X),top:top+Math.round(y*Y),
         width:Math.round(tw*X),height:Math.round(th*Y)};
       if(space>toPixels(4,dpi)&&org.top<safe.top&&org.left>=0&&org.left+org.width<=width){
         const scale=Math.min(space/th,anchor.width/tw);
@@ -173,7 +173,7 @@ export function getGeometry(settings, page, side=settings.start) {
           top:safe.top+Math.round((anchor.top-safe.top-dh)/2),width:dw,height:dh}};
         if(contentBox&&integer(heading.paperTop,contentBox.y+1,
           Math.min(rect.y,contentBox.y+3*Math.max(2,Math.ceil(w*.002))))){
-          const end=anchor.top+Math.round((heading.paperTop-rect.y)*Y);
+          const end=top+Math.round(heading.paperTop*Y);
           if(end>0)titleFit.eraseBand={left:0,top:0,width,height:end};
         }
       }

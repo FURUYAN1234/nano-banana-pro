@@ -1,6 +1,6 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {Download, X} from 'lucide-react';
-import {changePaper,resetPlacement} from '../lib/manuscript-selection.js';
+import {changePaper,defaultPageFit,resetPlacement} from '../lib/manuscript-selection.js';
 import {availablePrintFormats,printProfiles,getGeometry,planPrintExport,toPixels} from '../lib/print-plan.js';
 import {getLocalLayeredOutput} from '../lib/local-layered-output.js';
 import {adjustPanelFrame,detectPanelFrame} from '../lib/panel-frame.js';
@@ -10,7 +10,7 @@ import './PrintExport.css';
 const errors={
   PRINT_AWARD:'この応募用設定では台詞あり・なしの両方を2値のPSDまたはTIFFで保存します。EX用の一冊は別に保存してください。',
   PRINT_PANEL:'外枠の位置と幅・高さを原画の範囲内で指定してください。',
-  PRINT_STRETCH:'用紙と配置を選び直してください。',
+  PRINT_STRETCH:'縦横比を保つには「余白で調整」を選択してください。四辺を合わせる場合は、比率の変更を確認してください。',
   PRINT_CHANGED:'保存途中のデータが変わりました。元のファイルを保護するため、新しい保存先でやり直してください。',
   PRINT_INTERRUPTED:'前回の処理が中断されました。確認済みのファイルから再開できます。',
   PRINT_FONT:'利用できる日本語フォントを選んでください。',PRINT_GLYPH:'書体に含まれない文字があります。別のフォントを指定してください。',
@@ -38,6 +38,23 @@ function Choice({label,value,onChange,values}) {
 }
 function Check({on,change,children}) {
   return <label className="pr-check"><input type="checkbox" checked={Boolean(on)} onChange={e=>change(e.target.checked)}/>{children}</label>;
+}
+const fitOptions=[
+  ['inner','余白で調整','絵の縦横比を保ち、内枠に収めます。'],
+  ['match','縦横比を変えて調整','四辺を内枠に合わせます。絵が伸び縮みする場合があります。'],
+];
+function FrameFit({fit,change,alignment}) {
+  return <fieldset className="pr-fit">
+    <legend>内枠への合わせ方</legend>
+    {fitOptions.map(([value,label,hint])=><label key={value}>
+      <input type="radio" name="frame-fit" value={value} checked={fit===value} onChange={()=>change(value)}/>
+      <span>{label}<small>{hint}</small>
+        {value===fit&&alignment&&<small aria-live="polite">{fit==='inner'?
+          '余白の合計　横 '+alignment.extraWidth+' px・縦 '+alignment.extraHeight+' px':
+          alignment.distorted?'横方向の比率　'+(alignment.stretch>0?'+':'')+alignment.stretch.toFixed(2)+'％':'比率の変更は不要です。'}</small>}
+      </span>
+    </label>)}
+  </fieldset>;
 }
 function FontSelect({fonts,value,onChange,inherit}) {
   const recent=suggested.filter(name=>fonts.includes(name));
@@ -101,8 +118,9 @@ function Editor({output,close:closeDialog,initial}) {
   useEffect(()=>{
     const modal=dialog.current;
     modal.showModal();
+    if(initial.focusFit)modal.querySelector('.pr-fit input:checked')?.focus();
     return ()=>{modal.close();};
-  },[]);
+  },[initial.focusFit]);
   const reset=()=>setNotice('');
   const setting=patch=>{
     reset();
@@ -112,7 +130,8 @@ function Editor({output,close:closeDialog,initial}) {
     }
     if(patch.custom||patch.formats&&!patch.formats.includes('tif'))patch={...patch,tiffMarks:false};
     if(patch.profile||patch.custom||patch.fit||patch.start||patch.binding)
-      setPage(resetPlacement);
+      setPage(old=>resetPlacement(patch.profile||patch.custom
+        ? {...old,fit:defaultPageFit(patch.profile||settings.profile)} : old));
     setSettings(old=>({...old,...patch}));
   };
   const update=patch=>{
@@ -135,6 +154,7 @@ function Editor({output,close:closeDialog,initial}) {
   const profile=printProfiles.find(p=>p.id===settings.profile);
   const fit=page.fit||profile?.fit||settings.fit;
   const framed=settings.profile!=='original'&&['inner','match'].includes(fit);
+  const place=fit=>{setGuideChoice(null);update({fit,...clearPlacement});};
   // A manual frame always wins over a late detection result.
   useEffect(()=>{
     if(!framed||!page.width||page.panelFrame||page.probed)return;
@@ -193,7 +213,7 @@ function Editor({output,close:closeDialog,initial}) {
   const side=settings.start;
   try {geometry=getGeometry(settings,page,side);}catch { /* displayed below */ }
   const placement=geometry?.placement,alignment=geometry?.alignment;
-  const guideMode=guideChoice??(framed?'inner':'all');
+  const guideMode=guideChoice??(profile?.innerOnly?'inner':'all');
   const paperFrame=geometry?.frame;
   const trimInset=paperFrame?.safe?Number(((paperFrame.trimWidth-paperFrame.innerWidth)/2).toFixed(3)):null;
   const titleFit=geometry?.titleFit;
@@ -238,8 +258,9 @@ function Editor({output,close:closeDialog,initial}) {
               onClick={()=>writeProfiles(profiles.filter(p=>p.name!==draftName.trim()))}>この用紙設定を削除</button>}
           </div>
         </>}
-        {settings.profile!=='original'&&<><Choice label="このページの配置" value={fit} onChange={fit=>{setGuideChoice(null);update({fit,...clearPlacement});}}
-          values={{match:'全コマ枠あり · 四辺を内枠に合わせる',inner:'縦横比を保って内枠に収める',contain:'全体を用紙に収める',cover:'断ち切り · 用紙を埋める'}}/>
+        {settings.profile!=='original'&&<><Choice label="このページの配置" value={framed?'inner':fit} onChange={place}
+          values={{inner:'コマの外枠を内枠に合わせる',contain:'縦横比を保って用紙に収める',cover:'断ち切り · 縦横比を保って用紙を埋める'}}/>
+          {framed?<FrameFit fit={fit} change={place} alignment={detecting?null:alignment}/>:<small>{fit==='cover'?'原画の一部が用紙の外に出る場合があります。':'縦横を同じ倍率で拡大・縮小し、比率の差は余白で調整します。'} 内枠への合わせ方を選ぶには「コマの外枠を内枠に合わせる」に切り替えてください。</small>}
           {geometry?.frame&&<small>仕上がり {geometry.frame.trimWidth} × {geometry.frame.trimHeight} mm · 内枠 {geometry.frame.innerWidth} × {geometry.frame.innerHeight} mm · 裁ち落とし {geometry.frame.bleed} mm
             {profile?.innerOffsetY>0&&<> · 内枠を中央から下へ {profile.innerOffsetY} mm</>}</small>}
           {profile?.innerOnly&&<small>B4・600 dpi · 版面 180 × 270 mm · トンボなし。応募用は台詞あり・なしの2組を統合PSDまたはTIFFで保存します。募集回と応募条件は公式要項で確認してください。</small>}
@@ -411,16 +432,17 @@ function Editor({output,close:closeDialog,initial}) {
           <small>PNG・SVGにはトンボを付けません。</small>
         </section>:geometry?.frame&&<small>裁ち落としの外に余白が足りないため、トンボは付きません。</small>}
     </div>
-    {(geometry?.cropped||settings.color==='halftone'||needText)&&
+    {(geometry?.cropped||alignment?.distorted||settings.color==='halftone'||needText)&&
       <section className="pr-confirm" aria-label="変更する範囲の確認">
         <h3>変更する範囲の確認</h3>
+        {alignment?.distorted&&<Check on={Boolean(page.stretchApproved)} change={stretchApproved=>update({stretchApproved})}>横方向の比率を {alignment.stretch>0?'+':''}{alignment.stretch.toFixed(2)}％ 変えて四辺を合わせる</Check>}
         {geometry?.cropped&&<Check on={page.cropApproved} change={cropApproved=>update({cropApproved})}>このページの用紙からはみ出す部分を確認した（左 {Math.max(0,-placement.left)}、上 {Math.max(0,-placement.top)}、右 {Math.max(0,placement.left+placement.width-geometry.width)}、下 {Math.max(0,placement.top+placement.height-geometry.height)} px）</Check>}
         {settings.color==='halftone'&&<Check on={page.continuousTone} change={continuousTone=>update({continuousTone})}>この原画は網点化されていない</Check>}
         {needText&&<Check on={page.checked} change={checked=>update({checked})}>このページの全台詞と消去範囲を確認した</Check>}
       </section>}
     {framed&&page.contentBox&&Boolean(interior||page.keepBorder)&&
       <Check on={Boolean(page.keepBorder)} change={keepBorder=>update({keepBorder})}>外側の飾り枠も残す</Check>}
-    {fit==='match'&&page.heading&&Boolean(titleFit||page.fitHeading===false)&&
+    {framed&&page.heading&&Boolean(titleFit||page.fitHeading===false)&&
       <Check on={page.fitHeading!==false} change={fitHeading=>update({fitHeading})}>コマ枠の上の題字を縦横比を保って安全域に収める</Check>}
     {formats.length>0&&<section className="pr-formats" aria-label="保存形式">
       <div className="pr-format-row">
@@ -456,12 +478,15 @@ function PaperField({manager}){
 }
 export function PaperStrip({manager,busy}){
   const {detail,spec}=paperInfo(manager.settings);
-  return <fieldset disabled={busy} className="ms-strip" aria-label="保存時の原稿用紙">
+  return <fieldset disabled={busy} className="ms-strip" aria-label="作画と保存の原稿用紙">
     <PaperField manager={manager}/>
     <div aria-live="polite">
       <span>{detail}</span>
+      <small>{manager.settings.profile==='original'?'原寸では用紙の指定を加えずに作画します。':'内枠の比率に合わせてコマを組み、顔と台詞を内側に置くようAIに指示します。'}</small>
       {spec.innerWidth&&<small>内枠 {spec.innerWidth} × {spec.innerHeight} mm{spec.bleed!=null?' ・ 裁ち落とし '+spec.bleed+' mm':''}</small>}
-      <small>一旦決めた用紙サイズもSTEP4で変更できます。</small>
+      <small>一旦決めた用紙サイズもSTEP4で変更できます。作画済みの絵は変わりません。</small>
+      {spec.innerWidth>0&&<small>AIが描くコマ枠と内枠の比率が違う場合は、STEP4で絵の形を保つ「余白で調整」（初期設定）か、四辺をそろえる「縦横比を変えて調整」を選べます。</small>}
+      {manager.error&&<small role="alert">{manager.error}</small>}
     </div>
     {manager.settings.profile==='custom'&&<CustomPaper manager={manager} spec={spec}/>}
   </fieldset>;
@@ -480,19 +505,28 @@ export function CurrentPaper({manager,busy,item,source}){
   if(!manager)return null;
   const {settings}=manager;
   const {name,detail,spec}=paperInfo(settings);
-  const fromStep1=settings.profile===manager.defaults.settings.profile&&
-    (settings.profile!=='custom'||JSON.stringify(settings.custom)===JSON.stringify(manager.defaults.settings.custom));
+  const openSettings=fit=>manager.editOne({...item,img:source},fit);
+  const fromStep1=settings.profile===manager.originalPaper.profile&&
+    (settings.profile!=='custom'||JSON.stringify(settings.custom)===JSON.stringify(manager.originalPaper.custom));
   const color={rgb:'カラー',gray:'グレー',mono:'2値・しきい値',halftone:'2値・網点'}[settings.color];
   return <div className="pr-launch ms-paper">
     <fieldset disabled={busy||manager.saving} aria-label="表示中の画像の原稿用紙" className="ms-current">
       <div aria-live="polite">
         <div className="ms-paper-name">
-          <span>現在の原稿書式</span>{name} <small>{fromStep1?'STEP1の用紙を使用':'この画像だけ用紙を変更'}</small></div>
+          <span>現在の原稿書式</span>{name} <small>{fromStep1?'作画時の用紙を使用':'この画像だけ用紙を変更'}</small></div>
         <small>{detail}{spec.innerWidth?' ・ 内枠 '+spec.innerWidth+' × '+spec.innerHeight+' mm':''}</small>
+        {settings.profile==='original'?<small className="ms-fit-note">原寸では配置を変えません。詳細設定で用紙を選ぶと、絵の形を保つ「余白で調整」と、四辺をそろえる「縦横比を変えて調整」を選べます。</small>:
+          <small className="ms-fit-note">現在の配置は「{manager.fit==='match'?'縦横比を変えて調整':manager.fit==='cover'?'断ち切り':manager.fit==='contain'?'用紙に収める':'余白で調整'}」です。内枠への合わせ方を選び、詳細設定のプレビューで確認してから保存してください。</small>}
         <small>{color} ・ {settings.variant==='without'?'台詞なし':settings.mode==='editable'?'書体 '+settings.font:settings.formats.includes('clip')?'CLIPの台詞を自動分離':'原画の文字を保持'}
           {settings.variant==='both'?' ・ 台詞あり／なしの両方':''}</small>
       </div>
-      <button type="button" onClick={()=>manager.editOne({...item,img:source})}>用紙・配置・書き出し設定を変更</button>
+      <button type="button" onClick={()=>openSettings()}>用紙・配置・書き出し設定を変更</button>
+      {settings.profile!=='original'&&<div className="ms-fit-choices" role="group" aria-label="内枠への合わせ方をプレビュー">
+        {fitOptions.map(([value,label,hint])=><button key={value} type="button" aria-haspopup="dialog"
+          aria-current={manager.fit===value?'true':undefined} onClick={()=>openSettings(value)}>
+          <strong>{label}</strong><small>{hint}</small>
+        </button>)}
+      </div>}
     </fieldset>
   </div>;
 }

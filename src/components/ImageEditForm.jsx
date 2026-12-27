@@ -2,6 +2,25 @@ import React, { useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { getImageEditInstructionMaxChars } from '../lib/image-edit.js';
 
+const referenceTypes = ['image/png', 'image/jpeg', 'image/webp'];
+
+// Send exactly the preview pixels, without the user's filename, EXIF or production metadata.
+async function prepareReference(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1536 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL('image/webp', 0.94);
+    if (!data.startsWith('data:image/')) throw new Error('Image encoding failed');
+    return data;
+  } finally {
+    bitmap.close();
+  }
+}
+
 export function ImageEditSection({ image, busy = false, panelEditor, children }) {
   const [target, setTarget] = useState(panelEditor ? 'panel' : 'whole');
   const [disclosure, setDisclosure] = useState({ expanded: false, hasOpened: false });
@@ -31,6 +50,9 @@ export function ImageEditSection({ image, busy = false, panelEditor, children })
             <option value="whole">絵全体</option>
           </select>
         </label>
+        {selectedTarget === 'panel' && <p className="text-slate-300" style={{ margin: '0 0 8px', fontSize: '12px' }}>
+          参考画像を添える場合は「絵全体」を選んでください。
+        </p>}
         {selectedTarget === 'panel' && React.cloneElement(panelEditor, { enabled: hasOpened, visible: expanded })}
         <div data-edit-target="whole" hidden={selectedTarget !== 'whole'}>{children}</div>
       </div>
@@ -40,31 +62,92 @@ export function ImageEditSection({ image, busy = false, panelEditor, children })
 
 export default function ImageEditForm({ image, busy = false, providerLabel, onSubmit, draft, onDraftChange, colorMode = 'color' }) {
   const [localInstruction, setLocalInstruction] = useState('');
+  const [attachment, setAttachment] = useState(null);
   const instruction = draft ?? localInstruction;
   const setInstruction = onDraftChange ?? setLocalInstruction;
   const sending = useRef(false);
   if (!image) return null;
-  const maxChars = getImageEditInstructionMaxChars(colorMode);
+  const reference = attachment?.source === image ? attachment : null;
+  const referenceImage = reference?.data;
+  const maxChars = getImageEditInstructionMaxChars(colorMode, Boolean(referenceImage));
+  const disabled = busy || Boolean(reference && !referenceImage) || !instruction.trim() || instruction.length > maxChars;
+  async function attach(files) {
+    if (busy || sending.current || !files?.length) return;
+    const file = files[0];
+    if (files.length !== 1 || !referenceTypes.includes(file.type) || !file.size || file.size >= 50_000_000) {
+      setAttachment({ source: image, error: '50 MB未満のPNG・JPEG・WebPを1枚選んでください。' });
+      return;
+    }
+    const request = { source: image };
+    setAttachment(request);
+    try {
+      const data = await prepareReference(file);
+      // A later selection or removal takes precedence over a slow decode.
+      setAttachment(current => current === request ? { source: image, data } : current);
+    } catch {
+      setAttachment(current => current === request
+        ? { source: image, error: '参考画像を読み込めません。選び直すか、解除してください。' } : current);
+    }
+  }
   return (
     <form className="w-full text-left"
+      onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
+      onDrop={event => {
+        if (!event.dataTransfer.files.length) return;
+        event.preventDefault();
+        return attach(event.dataTransfer.files);
+      }}
+      onPaste={event => {
+        if (!event.clipboardData.files.length) return;
+        event.preventDefault();
+        return attach(event.clipboardData.files);
+      }}
       onSubmit={async event => {
         event.preventDefault();
-        if (busy || sending.current || !instruction.trim() || instruction.length > maxChars) return;
+        if (disabled || sending.current) return;
         sending.current = true;
-        try { await onSubmit(instruction); }
+        try { await onSubmit(instruction, referenceImage); }
         finally { sending.current = false; }
       }}>
+      <div className="flex flex-wrap items-center gap-2" style={{ margin: '4px 0 8px' }}>
+        {referenceImage && <img src={referenceImage} alt="修正時に送る参考画像"
+          style={{ width: '72px', height: '72px', objectFit: 'contain', background: '#fff', borderRadius: '4px' }} />}
+        <label>
+          <input type="file" accept={referenceTypes.join(',')} disabled={busy} className="sr-only peer"
+            aria-describedby="image-edit-reference-help"
+            onChange={event => {
+              const files = Array.from(event.currentTarget.files);
+              event.currentTarget.value = '';
+              return attach(files);
+            }} />
+          <span className="image-edit-action inline-block peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet-300 peer-disabled:opacity-60"
+            style={{ padding: '7px 12px', fontSize: '13px', fontWeight: 700 }}>
+            {reference ? '参考画像を選び直す' : '参考画像を追加（任意）'}
+          </span>
+        </label>
+        {reference && <button type="button" className="image-edit-action" style={{ padding: '7px 12px', fontSize: '13px' }}
+          onClick={() => setAttachment(null)} disabled={busy}>{reference.data || reference.error ? '参考画像を解除' : '読み込みを中止'}</button>}
+        <small id="image-edit-reference-help" className="text-slate-300" style={{ fontSize: '12px' }}>
+          PNG・JPEG・WebPを1枚。ドロップや貼り付けもできます。
+        </small>
+      </div>
+      {reference?.error && <p role="alert" className="text-amber-200">{reference.error}</p>}
+      {reference && !reference.error && !referenceImage && <p role="status">参考画像を読み込んでいます…</p>}
       <label htmlFor="image-edit-instruction" style={{ display: 'block', fontSize: '13px', lineHeight: 1.5, margin: '4px 0' }} className="block text-sm font-bold text-blue-200 mb-2">ページ全体への指示</label>
       <textarea id="image-edit-instruction" rows={6} value={instruction}
         style={{ width: '100%', minHeight: '9rem', boxSizing: 'border-box', fontSize: '14px', lineHeight: 1.6, resize: 'vertical' }}
         maxLength={maxChars}
         onChange={event => setInstruction(event.target.value)} disabled={busy}
-        placeholder="ページ全体で変更したい内容を入力してください。"
+        placeholder={referenceImage ? '例　主人公の襟だけを参考画像と同じ形に。顔と台詞はそのまま。' : 'ページ全体で変更したい内容を入力してください。'}
         aria-describedby="image-edit-help"
         className="w-full rounded-lg border border-white/15 bg-black/30 p-3 text-sm text-white disabled:opacity-50" />
-      <p id="image-edit-help" style={{ margin: '4px 0', fontSize: '12px', lineHeight: 1.45 }} className="mt-2 text-slate-400">ページ全体を{providerLabel}で修正します。他のコマも変わる場合があります。</p>
-      <p style={{ margin: '4px 0', fontSize: '11px', lineHeight: 1.5 }} className="mt-1 text-right text-slate-400" aria-live="polite">残り{Math.max(0, maxChars - instruction.length).toLocaleString()}文字（固定指示文の分は確保済み）</p>
-      <button type="submit" disabled={busy || !instruction.trim() || instruction.length > maxChars}
+      <p id="image-edit-help" style={{ margin: '4px 0', fontSize: '12px', lineHeight: 1.45 }} className="mt-2 text-slate-300">
+        修正時に表示中の原稿{referenceImage ? '・参考画像' : ''}と指示を{providerLabel}へ送ります。他のコマも変わる場合があります。
+      </p>
+      <p style={{ margin: '4px 0', fontSize: '11px', lineHeight: 1.5 }} className="mt-1 text-right text-slate-300" aria-live="polite">
+        {instruction.length > maxChars ? `あと${(instruction.length - maxChars).toLocaleString()}文字減らしてください。` : `残り${(maxChars - instruction.length).toLocaleString()}文字（固定指示文の分は確保済み）`}
+      </p>
+      <button type="submit" disabled={disabled}
         style={{ width: '100%', boxSizing: 'border-box', margin: '6px 0 0', padding: '8px 12px', fontSize: '13px', lineHeight: 1.5 }}
         className="image-edit-submit image-edit-action mt-3 w-full rounded-lg px-4 py-3 text-sm font-bold">
         {busy ? '画像処理中…' : 'ページ全体を修正（追加課金あり）'}

@@ -29,7 +29,7 @@ async function png(source,signal) {
 // still requires its own verified frame and aspect-ratio decisions.
 export function pageForPrint(page,geometry) {
   const alignment=geometry?.alignment;
-  return alignment?{...page,panelFrame:alignment.rect,panelConfirmed:true,stretchApproved:alignment.distorted}:page;
+  return alignment?{...page,panelFrame:alignment.rect,panelConfirmed:true}:page;
 }
 
 export async function preparePrintPage(page,settings) {

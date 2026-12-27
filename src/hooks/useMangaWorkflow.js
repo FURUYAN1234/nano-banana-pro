@@ -26,6 +26,8 @@ import { generateImageWithImagen } from '../lib/imagen';
 import { assertRenderOptions, DEFAULT_SHOW_WATERMARKS, isValidWatermarkText, readRenderOptions, readWatermarkPreference, writeWatermarkPreference, readWatermarkTextPreference, writeWatermarkTextPreference, resolveWatermarkTexts, readMangaBackgroundMode, setMangaBackgroundMode } from '../lib/render-options.js';
 import { collectCastNameEntries } from '../lib/panel-utils.js';
 import { buildImageEditRequest } from '../lib/image-edit.js';
+import {drawingPaperBudget, setDrawingPaperLine} from '../lib/drawing-paper.js';
+import {printDefaults} from '../lib/print-plan.js';
 import { readPanelStyleEditFrames, preparePanelStyleEdit, composePanelStyleEdit, inspectPanelOutlines } from '../lib/panel-style-edit.js';
 import { applyManualPanel } from '../lib/panel-outline.js';
 import { formatApiErrorGuide } from '../lib/api-errors.js';
@@ -210,8 +212,26 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const [explanationNotice, setExplanationNotice] = useState("");
   const [mangaTitle, setMangaTitle] = useState("");
   const [finalPrompt, setFinalPrompt] = useState("");
+  const [drawingPaper,setDrawingPaper]=useState(printDefaults);
+  let paperError='',paperBudget=0;
+  try {
+    paperBudget=drawingPaperBudget(drawingPaper);
+  } catch(error) { paperError=error.message; }
   const promptAssemblyRunRef = useRef(0);
   const promptAssemblyAbortRef = useRef(null);
+  const changeDrawingPaper = next => {
+    setDrawingPaper(next);
+    if(!finalPrompt||bookPageContextRef.current?.kind==='illustration')return;
+    let updated;
+    try { updated=setDrawingPaperLine(finalPrompt,next); }
+    catch { return; } // A custom dimension can be invalid while typing.
+    if(updated===finalPrompt)return;
+    const assembly=promptAssemblyRunRef;
+    if(assembly.copySource?.prompt===finalPrompt)assembly.copySource={...assembly.copySource,prompt:updated};
+    if(assembly.experimentalPrepared?.approvedImagePrompt===finalPrompt)
+      assembly.experimentalPrepared={...assembly.experimentalPrepared,approvedImagePrompt:updated};
+    setFinalPrompt(updated);
+  };
   useEffect(() => () => promptAssemblyAbortRef.current?.abort(), []);
 
   // [v1.7.0] Model Quality Indicator State
@@ -1593,7 +1613,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
   const cacheCurrentPage = () => {
     const context=[castListRef.current,colorMode,showWatermarks,watermarkOverrides,showTitle,showBubblePeriods,mosaicCopyrightedCharacters,punchlineType,
       selectedEngine,openAIImageQuality,imagesRef.current,referenceAssetsRef.current,
-      bg360EnabledRef.current,bg360ImageRef.current,bg360Analysis,styleJson,getCurrentPromptProviderFamily(),inputMode,manualTopic];
+      bg360EnabledRef.current,bg360ImageRef.current,bg360Analysis,styleJson,getCurrentPromptProviderFamily(),inputMode,manualTopic,drawingPaper];
     const pages=promptAssemblyRunRef.pages ||= {};
     pages[cachedPageKey(isExperimentalPage())]={context,scenario,originalScenario,scenarioThought,explanation,explanationNotice,mangaTitle,
       enhanceLog,lockedLocation,lockedOutfit,bg360CameraWork,bg360CroppedPanels,usedModel,scenarioUsedModel:scenarioUsedModelRef.current,
@@ -1625,7 +1645,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       hasCharacterReferences:hasCharacterReferenceImages(imagesRef.current,referenceAssetsRef.current),
       referenceImages:imagesRef.current,backgroundImage:bg360Image,backgroundEnabled:bg360Enabled,
       imageReferenceCount:referencePlan?.imageInputs.length,
-      ...(referencePlan ? {promptMaxChars:getOpenAIPromptBodyBudget(referencePlan)} : {}),
+      ...(referencePlan ? {promptMaxChars:getOpenAIPromptBodyBudget(referencePlan)-paperBudget} : {}),
       recentLayouts:summarizeExperimentalLayouts(generationHistoryRef.current.filter(item=>item.experimentalPlan).map(item=>({plan:item.experimentalPlan})).reverse()),
     };
   };
@@ -1752,7 +1772,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           referenceAssets: referenceAssetsRef.current,
           colorMode,
           mediumReference: getBuiltinPanelMediumReference({scenario:currentScenario,colorMode,styleJson,punchlineType:activePunchlineType}),
-        }))
+        })) - paperBudget
         : undefined;
       // [v3.82-alpha] リファクタリング: 外部モジュールでプロンプトを構築
       const assembled = await assembleMangaPromptWithRecovery({
@@ -2104,8 +2124,9 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
       }))
       : buildGeminiImageApiPrompt(prompt, getGeminiPageReferences(sourceScenario, {prepared}));
     const enforceOpenAIBudget=providerFamily===PROMPT_PROVIDER_FAMILIES.CHATGPT;
-    const complete=ensureWebPromptTrailingNewline(sourceScenario?.includes('RoomView:')
+    const authored=ensureWebPromptTrailingNewline(sourceScenario?.includes('RoomView:')
       ? appendRoomViewNotes(preparedPrompt,sourceScenario,{enforceOpenAIBudget}) : preparedPrompt);
+    const complete=bookPageContextRef.current?.kind==='illustration'?authored:setDrawingPaperLine(authored,drawingPaper);
     if (enforceOpenAIBudget) assertImagePromptBudget(normalizeImagePromptForMultipart(complete));
     return complete;
   };
@@ -2442,7 +2463,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     return true;
   };
 
-  const editGeneratedImage = async (instruction) => {
+  const editGeneratedImage = async (instruction, referenceImage) => {
     beginApiWork('image_edit');
     const epoch = scenarioRunEpochRef.current;
     if (!generatedImage || isGeneratingImage || isSearching || isAssembling || isEnhancing
@@ -2454,7 +2475,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     const sourceScenario = sourceHistory?.metadataContext?.scenario
       || (bookPageContextRef.current?.pageId ? scenario : '');
     let request;
-    try { request = buildImageEditRequest(sourceImage, instruction, {colorMode:sourceSettings?.color_mode || colorMode}); }
+    try { request = buildImageEditRequest(sourceImage, instruction, {colorMode:sourceSettings?.color_mode || colorMode, referenceImage}); }
     catch (error) { showStatus(translateApiError(error)); return false; }
     const sourceCount = Number.isInteger(sourceSettings?.panel_count) && sourceSettings.panel_count >= (isOpenAIEngine ? 4 : 1) && sourceSettings.panel_count <= 8
       ? sourceSettings.panel_count : undefined;
@@ -2469,7 +2490,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setIsGeneratingImage(true);
     setIsGenerationError(false);
     setOpenAIImageVerificationWarning('');
-    setGenLog(['[画像修正] 表示中の画像と追加指示を送信します。元画像は保持します。']);
+    setGenLog([referenceImage ? '[画像修正] 原稿、参考画像1枚、追加指示を送信します。元画像は保持します。'
+      : '[画像修正] 表示中の画像と追加指示を送信します。元画像は保持します。']);
     const startedAt = Date.now();
     const timer = setInterval(() => {
       if (isCurrent()) setGenLog(items => [...items.filter(item => !item.startsWith('[WAIT]')),
@@ -2512,7 +2534,8 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
           workflowSource: sourceHistory?.workflowSource,
           metadataContext: {
             provider: isOpenAIEngine ? 'openai' : 'gemini', scenario: sourceScenario, finalPrompt: request.prompt,
-            inputImages: [{ role: 'edit_source', dataUrl: sourceImage }],
+            inputImages: [{ role: 'edit_source', dataUrl: sourceImage },
+              ...(referenceImage ? [{role:'edit_reference', dataUrl:referenceImage}] : [])],
             settings: { manual_image_edit: true, quality_review: 'not_run',
               ...(!isOpenAIEngine ? {gemini_image_request:response.imageRequest} : {}),
               ...(sourceCount ? { panel_count: sourceCount } : {}),
@@ -2565,6 +2588,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
 
   // [v2.79] 戻り値変更: フルオート連鎖用（true=成功, false=失敗）
   const generateImageOnce = async (skipGuard = false, overridePrompt = null, generationOptions = {}) => {
+    if(paperError){showStatus(paperError);return false;}
     if (referenceEditorError) { showStatus(referenceEditorError); return false; }
     if (generationOptions.policyAttempt && (isExperimentalPage() || !allowImageQualityRepair || generationOptions.reviewOnly || qualityRetryAbortRef.current)) return false;
     try {
@@ -2582,7 +2606,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     setImageQualityNeedsRepair(false);
     const generationWorkTitle = bookPageContextRef.current?.projectTitle || null;
     const geminiCoverBleed = !isOpenAIEngine && bookPageContextRef.current?.kind === 'illustration';
-    const workflowSource = { promptAssemblyRun: promptAssemblyRunRef.completedRun, finalPrompt: editablePrompt };
+    const workflowSource = { promptAssemblyRun: promptAssemblyRunRef.completedRun, finalPrompt: editablePrompt, drawingPaper };
     let pageContract;
     try { pageContract=resolvePageWorkflow({experimentalEnabled:isExperimentalPage(),prepared:promptAssemblyRunRef.experimentalPrepared,prompt:editablePrompt,input:isExperimentalPage()?experimentalInput(generationScenario):undefined}); }
     catch(error){
@@ -4475,6 +4499,7 @@ export default function useMangaWorkflow({ experimentalEnabled: requestedExperim
     editBackground,
     imageEditDrafts,
     setImageEditDraft,
+    drawingPaper,changeDrawingPaper,paperError,
     recognitionText,
     setRecognitionText,
     referenceEditorError,

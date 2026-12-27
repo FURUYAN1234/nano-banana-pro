@@ -81,6 +81,7 @@ function setup(overrides = {}) {
   const plans = [];
   const images = [image('first character'), image('second character')];
   const context = {bookPageContextRef:{current:null},project:{settings:{colorMode:'color'}},
+    setDrawingPaperLine,drawingPaper:{profile:'original'},paperError:'',
     finalPrompt:'', readMangaBackgroundMode, setMangaBackgroundMode, readInkFinish, setInkFinish, normalizeImagePromptForMultipart,
     prepareOpenAIMangaImagePrompt, applyMonochromeMangaPrintFinish, applyReferencedColorMangaInk, applyMangaActionBalance, hasCharacterReferenceImages,
     OPENAI_IMAGE_PROMPT_MAX_CHARS, qualityMode:'four-panel', TextEncoder, recordDiagnostic:()=>{},
@@ -621,3 +622,4 @@ test('individual, prop, background and explicitly grouped asset specifications r
     assert.doesNotMatch(prompts[3], /SAME person/);
   }
 });
+import {setDrawingPaperLine} from '../src/lib/drawing-paper.js';

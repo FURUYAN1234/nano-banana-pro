@@ -247,7 +247,7 @@ function App() {
     targetDate,
     toggleCategory,
   } = workflow;
-  const manuscripts=useManuscripts(generatedImage,castList,generationHistory);
+  const manuscripts=useManuscripts(generatedImage,castList,generationHistory,workflow);
   const beginImageSave = format => {
     if (imageSaveRef.current || isAborting || mcpControlState?.claimed) return null;
     if (format !== 'png' && isApiProcessing) return null;

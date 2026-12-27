@@ -204,7 +204,7 @@ test('experimental preparation takes current cast and actual scenario model from
     formatOpenAIImageEngineName:()=> 'image model',openAIImageQuality:'max',scenarioModelId:'selected',
     scenarioUsedModelRef:{current:'actual'},OPENAI_SCENARIO_MODEL_OPTIONS:[{id:'selected',label:'selected model'},{id:'actual',label:'actual model'}],
     referenceAssetsRef:{current:[]},imagesRef:{current:[]},bg360Enabled:false,bg360Analysis:null,bg360Image:null,
-    buildReferenceAssetContext:()=>'',buildOpenAIReferencePlan:()=>({rolePrompt:'',imageInputs:[]}),getOpenAIPromptBodyBudget:()=>32000,
+    buildReferenceAssetContext:()=>'',buildOpenAIReferencePlan:()=>({rolePrompt:'',imageInputs:[]}),getOpenAIPromptBodyBudget:()=>32000,paperBudget:0,
     summarizeExperimentalLayouts:x=>x,generationHistory:[{experimentalPlan:{id:"stale"}}],generationHistoryRef:{current:[{experimentalPlan:{id:"current"}}]}};
   const input=new Function(...Object.keys(scope),`${providerResolver} return (${body})`)(...Object.values(scope))('new scenario');
   assert.deepEqual(input.recentLayouts,[{plan:{id:'current'}}], 'same-run STEP3 reads the selected mode history, not its stale render closure');
@@ -237,7 +237,7 @@ for (const colorMode of ['color','monochrome']) {
       PROMPT_PROVIDER_FAMILIES:{CHATGPT:'chatgpt',GEMINI:'gemini'},
       getBuiltinPanelMediumReference:noGuideForScenario,styleJson:null,punchlineType:'Auto',
       GEMINI_IMAGE_MODEL:'gemini',OPENAI_SCENARIO_MODEL_OPTIONS:[],scenarioUsedModelRef:{current:'gpt-6-luna'},
-      buildReferenceAssetContext,buildWebReferencePlan,buildOpenAIReferencePlan,getOpenAIPromptBodyBudget,
+      buildReferenceAssetContext,buildWebReferencePlan,buildOpenAIReferencePlan,getOpenAIPromptBodyBudget,paperBudget:0,
       referenceAssetsRef:{current:[]},imagesRef:{current:images},bg360Enabled:false,bg360Analysis:null,bg360Image:null,
       summarizeExperimentalLayouts:()=>[],generationHistory:[],generationHistoryRef:{current:[]}};
     const input=new Function(...Object.keys(scope),providerResolver+'return ('+body+')();')(...Object.values(scope));

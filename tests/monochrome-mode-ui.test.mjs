@@ -25,6 +25,7 @@ test('real generation boundary preserves user edits instead of restoring selecte
   const run = (values, result = 'currentPrompt') => vm.runInNewContext(
     `(()=>{const editablePrompt = overridePrompt ?? finalPrompt;${boundary[1]}\nreturn ${result};})()`,
     { beginApiWork() {}, scenarioRunEpochRef: {}, setImageQualityNeedsRepair() {},
+      drawingPaper:{profile:'original'},
       scenario:'',bookPageContextRef:{current:null}, experimentalEnabled:false, isExperimentalPage:()=>false, resolvePageWorkflow, showStatus:message=>{throw new Error(message);}, overridePrompt: null, finalPrompt: 'Four-panel manga: GEKIGA then CHIBI.', isOpenAIEngine: true, generationOptions: {}, openAIImageQuality: 'sunburst_max', applyOpenAIImageEngineWatermark, promptAssemblyRunRef: { completedRun: 1 }, colorMode: 'monochrome', isMonochromePrompt, ensureMangaColorModeContract, inferImageQualityMode, punchlineType:'Auto', resolvedPunchlineTypeRef:{current:''}, getEndingModePolicy, resolveScenarioEndingType, ...values }
   );
   const mono = run({});

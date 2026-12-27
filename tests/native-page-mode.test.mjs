@@ -44,6 +44,7 @@ function modeState() {
   const scope=new Proxy(state,{has:()=>true,get:(s,k)=>{if(k===Symbol.unscopables)return undefined;if(k in s)return s[k];if(/^set[A-Z]/.test(k))return v=>{s[k[3].toLowerCase()+k.slice(4)]=v;};if(k==='updateResolvedPunchlineType')return v=>{s.resolvedPunchlineTypeRef.current=v;};if(k in globalThis)return globalThis[k];throw Error('Missing dependency '+String(k));}});
   state.promptAssemblyRunRef.stage={sourceScenario:'four',promptBinding:'four-camera',plan:{rooms:[],shots:[]}};
   state.displayableHistoryImage=displayableHistoryImage;
+  state.drawingPaper={profile:'original'};
   state.pageModeRef={current:false};
   state.isOpenAIEngine=true;
   state.cachedPageKey=native=>native?'experimental':'normal';
@@ -104,3 +105,10 @@ try {
     assert.match(render({isSearching:true,scenarioThought:'現在処理中'}),/現在処理中/);
   });
 } finally {await server.close();}
+
+test('a new STEP1 paper invalidates cached prompts but keeps the existing artwork',()=>{
+  const {state,change}=modeState();change(true);state.experimentalEnabled=true;
+  state.drawingPaper={profile:'a4'};change(false);
+  assert.equal(state.finalPrompt,'');assert.equal(state.generatedImage,'four-image');
+  assert.equal(state.scenario,'four');
+});

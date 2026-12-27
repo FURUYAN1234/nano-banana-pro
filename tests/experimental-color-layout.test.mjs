@@ -123,6 +123,7 @@ try {
   function workflowState() {
     const input={...fixture(),showBubblePeriods:true};
     const state={bookPageContextRef:{current:null},createMangaStageRecord,hasCharacterReferenceImages,...input,isColorModeLocked:false,isOpenAIEngine:true,experimentalEnabled:true,scenarioModelId:'test-model',promptModelId:'test-model',
+      drawingPaper:{profile:'original'},paperBudget:0,
       get inputMode() { return this.inputModeRef.current; },
       watermarkOverrides:{},customFooterTextFor:()=>undefined,readWatermarkTextPreference:()=>({}),setWatermarkOverrides(){},
       castListRef:{current:input.castList},imagesRef:{current:input.referenceImages},referenceAssetsRef:{current:[]},bg360Image:null,bg360Enabled:false,bg360Analysis:null,bg360EnabledRef:{current:false},

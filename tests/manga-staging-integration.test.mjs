@@ -194,6 +194,7 @@ test('manual and MCP preparation preserve room notes and apply the text budget o
   const bind = (settings) => {
     const scope = {
       scenario,finalPrompt,bookPageContextRef:{current:settings?{appliedSettings:settings}:null},
+      setDrawingPaperLine,drawingPaper:{profile:'original'},
       assertImagePromptBudget,normalizeImagePromptForMultipart, readMangaBackgroundMode,setMangaBackgroundMode,
       readInkFinish,setInkFinish,colorMode:'monochrome',buildGeminiImageApiPrompt,getGeminiPageReferences:()=>buildGeminiReferencePlan(),
       appendRoomViewNotes,ensureWebPromptTrailingNewline,getCurrentPromptProviderFamily:()=>'gemini',
@@ -280,3 +281,4 @@ test('auto-stage accepts named server racks and built-in shelving as fixed objec
   assert.deepEqual(normalizeMangaStage(script,{rooms:[{id:location,anchors}],shots}).rooms[0].anchors.map(item=>item.name),names.slice(0,3));
   assert.doesNotMatch(mangaStagePlanDirection(scenario.replace(/^Room(?:Layout|View):[^\n]*\n?/gm,'')),/ラック|作り付け/);
 });
+import {setDrawingPaperLine} from '../src/lib/drawing-paper.js';
