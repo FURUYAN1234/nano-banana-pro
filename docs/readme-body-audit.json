@@ -1,10 +1,10 @@
 {
-  "manualVersion": "9.0.1",
-  "manualSourceSha256": "c8961f11e2a39ae4b21dcdefbcee29a0fe7164452862dfd2ca8fcc3dc169473b",
+  "manualVersion": "9.0.2",
+  "manualSourceSha256": "de54ba4d14a64b3fd56a385487c4b08c7eb760dec316487f3233ea9d88c69cef",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "2ffbd1aba03a8682e67f2103705b28d2e60757ea7b9203112f28d4d606d2f770"
+      "sha256": "3d1ded63a2473184c8225df59687371ff5be36aa4bbd29bdb2d1f68af123b9b3"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
@@ -20,14 +20,14 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "900497d3f3df60f85b831e79269928a8520141d3e7d25da55b55c2c7fecfefb5"
+      "sha256": "7a1a542810edcdc4a15f7378d2a9353afec6c94265d4f53781e0dd6c2b4536db"
     }
   ],
-  "readmeSha256": "f29f3bd4901cfcf14379a1d861733e826141f910a4516d635306c6b063f428e0",
+  "readmeSha256": "d3637157b6e30ab1cece507330aa20561ae86e9c15f4847e409a9e16d7f55bb7",
   "readmeLanguageGaps": [],
-  "sourceTree": "b4a8341dabb5b9dd1d11b0a0fd32033f4d79f94b",
-  "publicTree": "af1f7662a5ec7cb3c9a9bfe1ad530a38d82fe624",
-  "packageSha256": "3ac0ea8c3c0de52ed0a31217694ffa967eded82843c8573432efe4075f2ca8a2",
+  "sourceTree": "28dd3962d847f0e6648a58cb21a81584ed4a97a9",
+  "publicTree": "8f444f4433e5f22891519139d734c18b0e3cc8f7",
+  "packageSha256": "aa71bb639d6ff4d4db6ae8c5b733c2fd11112b1670d6fd53d234dd95affdd3a0",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -52,23 +52,23 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-27T06:00:22.345Z",
-  "findings": "Compared individual color and halftone PNG output, the production-data switch, accepted edits and source hashes against the save handlers. Checked the bilingual sections from the introduction through the changelog and retained the previous examples. Aligned the manual and skill routes, paper choice, effective resolution, lettering, per-page production data and submission cautions. Checked the local documentation targets, default branch ZIP and differences between the Windows and Web paths. Rechecked the heading fit, white balloon cleanup and the lettering visibility instructions against the preview, raster worker and Windows exporter. Verified that both new bilingual paragraphs preserve the previous text, examples, links and section order. Rechecked the independent title placement instructions for pages without decorative borders. A centered heading must be separated from the top panel. Artwork connected to the top rule and clipped glyphs are excluded from automatic placement. Verified that the title margin treatment preserves the documented placement and does not expand across coloured artwork. Cross-checked the automatic Windows pen layers, PSD vector mask, CLIP lettering defaults, optional additional unlettered copy, flat submission exception and default Downloads location in both languages. The GitHub README response cut off the end of the older release history. The full earlier entries are linked in CHANGELOG.md. Reassembling both documents restores every original byte. The CLIP Drop and suite links remain at the end of the README. Reviewed the patch against the previous body and cross-checked the unchanged section outline. Only the current version and bilingual release note changed. Checked the added bilingual paragraph on manual lettering against a re-opened page with seven editable text layers, seven hidden glyph references and a separate balloon layer. The remaining body and links are byte-identical after newline normalization. Compared the Muse references and colour underdrawing notes against the updated converters and the CLIP edit and reopen test. All prior paragraphs and links remain in order. Checked the three bilingual sharing descriptions against the distributed skills. Both end with the sharing question. File attachment and publication fall outside their steps. Added the bilingual v9.0.1 guide with a linked opening frame and nine chapter links checked against the master chapter list. The prior videos and all earlier text remain in order.",
-  "manualFindings": "Compared the 109 pages in all five guides against the previous version. Only the full manual page 43 changed beyond version and date. Reviewed its new instructions on preview scaling, edge cleanup and keeping the outside border.",
+  "reviewedAt": "2026-12-27T09:08:29.479Z",
+  "findings": "Reviewed the free layout description, Gemini retry limits and camera placement against STEP2. Existing English and Japanese sections and link targets retained. No change to the OpenAI generation workflow or web copy.",
+  "manualFindings": "Rendered both updated guides, reviewed page overviews and inspected the camera and layout sections on pages 14 and 15. The camera text fits the updated page. Other bundled guides retain their existing contents.",
   "pricingReview": {
-    "version": "9.0.1",
-    "checkedAt": "2026-12-26T09:36:49.127Z",
-    "sourceSha256": "1730eaa75bc29de607aef184a30455e15c50b3ebe627e38247216a7537f668b9",
+    "version": "9.0.2",
+    "checkedAt": "2026-12-27T08:55:41.000Z",
+    "sourceSha256": "bbdb4a2c91fc254315301fd5f38f79d9a32ed7298481b2db141d9f8571f9cd7b",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "Checked the standard interactive tariffs separately from batch rates. The standard GPT Image 2.6 image input/output prices are USD 8/30 per million tokens, the batch pair is 4/15. Nano Banana 3 standard image output is 30 versus 15 for batch. Gemini 3.8 Flash text rates of 0.75/3.75 are time-limited through December 31, 2026. The README also records the next scheduled rates.",
+    "findings": "No rate change for the checked standard prices. GPT Image 2.6 image input/output USD 8/30 per million tokens vs batch 4/15. Nano Banana 3 standard output USD 30. Gemini 3.8 Flash USD 0.75 input, 0.075 cached, 3.75 output through 2026-12-31. Only the verification dates changed.",
     "displayedDates": {
-      "geminiImage": "2026-12-26",
-      "geminiScenario": "2026-12-26",
-      "openaiImage": "2026-12-26",
-      "openaiScenario": "2026-12-26"
+      "geminiImage": "2026-12-27",
+      "geminiScenario": "2026-12-27",
+      "openaiImage": "2026-12-27",
+      "openaiScenario": "2026-12-27"
     }
   }
 }
