@@ -1,6 +1,6 @@
 ## v9.0.3 — Gemini Helium (2026-12-27)
 
-Use Gemini Helium for STEP2 scripts, vision checks and audio transcription. Keep Nano Banana 3 for drawing and preserve OpenAI image settings. / STEP2の台本、画像解析、音声文字起こしはGemini Heliumで始まります。作画はNano Banana 3を継続し、OpenAIの画像設定も維持します。
+STEP2 uses Gemini Hydrogen with low thinking for scripts. Other Gemini text tasks, vision and transcription start with Helium. Keep Nano Banana 3 for drawing and preserve OpenAI image settings. / STEP2の台本生成にはGemini Hydrogen（思考量は低）、通常の文章処理・画像解析・音声文字起こしにはHeliumを使います。作画はNano Banana 3を継続し、OpenAIの画像設定も維持します。
 
 # v9.0.2 candidate
 

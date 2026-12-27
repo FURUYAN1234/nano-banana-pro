@@ -5,29 +5,29 @@ import {callThinkingGemini, setApiKey} from '../src/lib/gemini.js';
 
 import {
   GEMINI_SCENARIO_MODEL_INFO,
-  GEMINI_TEXT_MODEL_IDS,
+  GEMINI_SCENARIO_MODEL_IDS,
 } from '../src/lib/gemini-model-routes.js';
 
 const step2PanelSource = readFileSync(new URL('../src/components/Step2Panel.jsx', import.meta.url), 'utf8');
 
 test('Gemini scenario price card describes the real primary route', () => {
-  assert.equal(GEMINI_SCENARIO_MODEL_INFO.id, GEMINI_TEXT_MODEL_IDS[0]);
-  assert.deepEqual(GEMINI_TEXT_MODEL_IDS, [
-    'gemini-helium',
+  assert.equal(GEMINI_SCENARIO_MODEL_INFO.id, GEMINI_SCENARIO_MODEL_IDS[0]);
+  assert.deepEqual(GEMINI_SCENARIO_MODEL_IDS, [
+    'gemini-4-hydrogen',
     'gemini-3.6-flash',
     'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
   ]);
   assert.deepEqual(GEMINI_SCENARIO_MODEL_INFO, {
-    id: 'gemini-helium',
-    label: 'Gemini Helium',
-    description: 'Gemini 4系・台本と画像解析の第一候補',
+    id: 'gemini-4-hydrogen',
+    label: 'Gemini Hydrogen',
+    description: 'Gemini 4系・台本生成の第一候補',
     inputPriceUsdPerM: 1.50,
     outputPriceUsdPerM: 7.50,
   });
 });
 
-test('Gemini 3 text requests omit deprecated sampling parameters in ordinary and JSON modes', async () => {
+test('Gemini text requests omit deprecated sampling parameters in ordinary and JSON modes', async () => {
   const originalFetch = globalThis.fetch;
   const configs = [];
   setApiKey('test-only-key');
@@ -38,10 +38,14 @@ test('Gemini 3 text requests omit deprecated sampling parameters in ordinary and
   try {
     await callThinkingGemini('fixture', null, null, null);
     await callThinkingGemini('fixture', null, null, null, { responseFormat: 'json_object' });
+    await callThinkingGemini('draft', null, null, null, { modelRoute: 'scenario' });
+    await callThinkingGemini('draft', null, null, null, { modelRoute: 'scenario', responseFormat: 'json_object' });
     // An extra sampling option, including one introduced by a spread, fails.
     assert.deepEqual(configs, [
       { maxOutputTokens: 8192 },
       { maxOutputTokens: 8192, responseMimeType: 'application/json' },
+      { maxOutputTokens: 24576, thinkingConfig: { thinkingLevel: 'LOW' } },
+      { maxOutputTokens: 24576, thinkingConfig: { thinkingLevel: 'LOW' }, responseMimeType: 'application/json' },
     ]);
   } finally {
     globalThis.fetch = originalFetch;

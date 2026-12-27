@@ -3,7 +3,7 @@ import { geminiApiBaseUrl } from './gemini-endpoint.js';
 import { getApiWorkSignal } from './api-work-cancellation.js';
 import { clearApiSession, getApiCredential, setApiSession } from './api-session.js';
 import { geminiSources } from './sns-explanation.js';
-import { GEMINI_TEXT_MODEL_IDS, GEMINI_VISION_MODEL_IDS } from './gemini-model-routes.js';
+import { GEMINI_SCENARIO_MODEL_IDS, GEMINI_TEXT_MODEL_IDS, GEMINI_VISION_MODEL_IDS } from './gemini-model-routes.js';
 import {createApiError, readApiJson, aggregateApiErrors, formatApiErrorDetails, shouldStopApiFallback} from './api-errors.js';
 
 /**
@@ -128,7 +128,8 @@ export const callThinkingGemini = async (prompt, images = null, systemInstructio
         throw createApiError('選択した画像査読モデルは利用できません。', {provider:'gemini',code:'INVALID_REVIEW_MODEL'});
     }
     const MODEL_IDS = options.fixedVisionModel ? [options.fixedVisionModel]
-        : images?.length ? GEMINI_VISION_MODEL_IDS : GEMINI_TEXT_MODEL_IDS;
+        : images?.length ? GEMINI_VISION_MODEL_IDS
+        : options.modelRoute === 'scenario' ? GEMINI_SCENARIO_MODEL_IDS : GEMINI_TEXT_MODEL_IDS;
 
     const failures = [];
     let attemptIndex = 0;
@@ -162,10 +163,16 @@ export const callThinkingGemini = async (prompt, images = null, systemInstructio
 
             finalPromptParts.push({ text: prompt });
 
+            const hydrogenScript = modelId === 'gemini-4-hydrogen' && options.modelRoute === 'scenario'
+                && options.outputProfile !== 'image-quality-review';
             const result = await postGeminiGenerateContent(modelId, {
                 contents: [{ role: "user", parts: finalPromptParts }],
                 ...(searchRequired ? { tools: [{ googleSearch: {} }] } : {}),
-                generationConfig: { maxOutputTokens: options.outputProfile === 'image-quality-review' ? GEMINI_IMAGE_QA_OUTPUT_TOKENS : 8192,
+                generationConfig: {
+                    // Hydrogen counts reasoning and the final script against the same cap.
+                    maxOutputTokens: options.outputProfile === 'image-quality-review' ? GEMINI_IMAGE_QA_OUTPUT_TOKENS
+                        : hydrogenScript ? 24576 : 8192,
+                    ...(hydrogenScript ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
                     ...(options.responseFormat === 'json_object' ? { responseMimeType: 'application/json' } : {}),
                     ...(options.responseJsonSchema ? { responseJsonSchema: options.responseJsonSchema } : {}) }
             }, timeoutMs, options.signal);

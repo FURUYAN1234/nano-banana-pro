@@ -40,6 +40,10 @@ export const DEFAULT_CATEGORIES = [
 // AIモデルIDからバッジ表示用の情報を返す純粋関数
 export const getModelBadgeInfo = (modelId) => {
   if (!modelId) return null;
+  if (modelId === 'gemini-4-hydrogen') return {
+    label: "Gemini Hydrogen", tier: "Active", color: "bg-blue-600 text-white",
+    desc: "Gemini 4系 Hydrogen: 台本生成"
+  };
   if (modelId === 'gemini-helium') return {
     label: "Gemini Helium", tier: "Active", color: "bg-blue-600 text-white",
     desc: "Gemini 4系 Helium: テキスト・画像解析"

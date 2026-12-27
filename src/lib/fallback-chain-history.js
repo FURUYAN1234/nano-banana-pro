@@ -16,6 +16,7 @@ import {
   OPENAI_VISION_MODEL_IDS,
 } from './openai-model-routes.js';
 import {
+  GEMINI_SCENARIO_MODEL_IDS,
   GEMINI_TEXT_MODEL_IDS,
   GEMINI_VISION_MODEL_IDS,
   GEMINI_IMAGE_MODEL_IDS,
@@ -57,6 +58,7 @@ const describeOpenAISelection = (available, route) => [
 ];
 
 const GEMINI_MODEL_NOTES = {
+  'gemini-4-hydrogen': 'Gemini 4系・台本生成の第一候補',
   'gemini-helium': 'Gemini 4系・文章と画像解析の第一候補',
   'gemini-3.8-flash': '従来のFlash',
   'gemini-3.7-flash': '前世代GA・高性能Flash',
@@ -87,7 +89,7 @@ const describeOpenAIImageRoute = () => [defaultOpenAIImageOption, ...OPENAI_IMAG
 export const FALLBACK_CHAIN_SOURCE_IDS = {
   'step1-gemini': GEMINI_VISION_MODEL_IDS,
   'step1-openai': OPENAI_VISION_MODEL_IDS,
-  'step2-gemini': GEMINI_TEXT_MODEL_IDS,
+  'step2-gemini': GEMINI_SCENARIO_MODEL_IDS,
   'step2-openai': OPENAI_SCENARIO_TEXT_MODEL_IDS,
   'step3-gemini': GEMINI_TEXT_MODEL_IDS,
   'step3-openai': OPENAI_SCENARIO_TEXT_MODEL_IDS,

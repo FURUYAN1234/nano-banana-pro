@@ -7,6 +7,7 @@ import {
   OPENAI_VISION_MODEL_IDS,
 } from '../src/lib/openai-model-routes.js';
 import {
+  GEMINI_SCENARIO_MODEL_IDS,
   GEMINI_TEXT_MODEL_IDS,
   GEMINI_VISION_MODEL_IDS,
   GEMINI_IMAGE_MODEL_IDS,
@@ -48,11 +49,11 @@ test('the STEP1 and STEP3 OpenAI chains use their active routes', () => {
 
 test('the Gemini Model Chain entries use their active routes', () => {
   assert.strictEqual(FALLBACK_CHAIN_SOURCE_IDS['step1-gemini'], GEMINI_VISION_MODEL_IDS);
-  assert.strictEqual(FALLBACK_CHAIN_SOURCE_IDS['step2-gemini'], GEMINI_TEXT_MODEL_IDS);
+  assert.strictEqual(FALLBACK_CHAIN_SOURCE_IDS['step2-gemini'], GEMINI_SCENARIO_MODEL_IDS);
   assert.strictEqual(FALLBACK_CHAIN_SOURCE_IDS['step3-gemini'], GEMINI_TEXT_MODEL_IDS);
   assert.strictEqual(FALLBACK_CHAIN_SOURCE_IDS['step4-gemini'], GEMINI_IMAGE_MODEL_IDS);
   assert.deepEqual(chainModels('step1-gemini'), GEMINI_VISION_MODEL_IDS);
-  assert.deepEqual(chainModels('step2-gemini'), GEMINI_TEXT_MODEL_IDS);
+  assert.deepEqual(chainModels('step2-gemini'), GEMINI_SCENARIO_MODEL_IDS);
   assert.deepEqual(chainModels('step3-gemini'), GEMINI_TEXT_MODEL_IDS);
   assert.deepEqual(chainModels('step4-gemini'), GEMINI_IMAGE_MODEL_IDS);
 });

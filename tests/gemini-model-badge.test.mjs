@@ -19,6 +19,7 @@ test('image and Lite families never enter the new Flash badge branch',()=>{
  assert.equal(getModelBadgeInfo('gpt-image-2.5-sunburst').label,'ChatGPT IMG');
 });
 
-test('Helium has its own badge', () => {
+test('Gemini 4 models have distinct badges', () => {
+  assert.equal(getModelBadgeInfo('gemini-4-hydrogen').label, 'Gemini Hydrogen');
   assert.equal(getModelBadgeInfo('gemini-helium').label, 'Gemini Helium');
 });
