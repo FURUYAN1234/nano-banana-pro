@@ -1,33 +1,33 @@
 {
-  "manualVersion": "9.0.2",
+  "manualVersion": "9.0.3",
   "manualSourceSha256": "de54ba4d14a64b3fd56a385487c4b08c7eb760dec316487f3233ea9d88c69cef",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "3d1ded63a2473184c8225df59687371ff5be36aa4bbd29bdb2d1f68af123b9b3"
+      "sha256": "cb8a90df746234994e754b2e2b8fed1335dd5b03a42d6bf9fc5d40a07c743434"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "fc8d30e5848e8ca135724e53759d65c43e9c6cfb00a6c7870f716de163c53455"
+      "sha256": "86be518e5ea7b4d605122930bcac1ff579c21e2fd911bf779ac694302fbf8ae3"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "4dc7f7dd08abab03e78ac87259f325e802da7e332b425ce56f54855870218199"
+      "sha256": "e132790d79754094d7fcfcf6cf619da2404b0c7ccdcd63135b794526f6013b91"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "9003922f5c7fe4157f73613644750a0bd840f46756d718aee6fced1128fb2208"
+      "sha256": "3f7c03f6654c08c813a3cd152291b70b384827d9eac259d0fbe13f0cfaf40366"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "7a1a542810edcdc4a15f7378d2a9353afec6c94265d4f53781e0dd6c2b4536db"
+      "sha256": "ecf196b4fc0bb4a4b7a12884830b1412359272bafb36fac713b474d3a8308053"
     }
   ],
-  "readmeSha256": "d3637157b6e30ab1cece507330aa20561ae86e9c15f4847e409a9e16d7f55bb7",
+  "readmeSha256": "8803cdf4185b2412e7bb7e0b93b7943d215103e40fef571fa4a6d75bf0a9ca82",
   "readmeLanguageGaps": [],
-  "sourceTree": "28dd3962d847f0e6648a58cb21a81584ed4a97a9",
-  "publicTree": "8f444f4433e5f22891519139d734c18b0e3cc8f7",
-  "packageSha256": "aa71bb639d6ff4d4db6ae8c5b733c2fd11112b1670d6fd53d234dd95affdd3a0",
+  "sourceTree": "862f030681586490943fc4baedbe12befcc53761",
+  "publicTree": "15e4c1af52ecb43980057d5033df63a4349faa23",
+  "packageSha256": "d2be87bd573e141bf7fd9494593790fb0c70f5c71015e4061395de712edee56a",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -52,18 +52,18 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-27T09:08:29.479Z",
-  "findings": "Reviewed the free layout description, Gemini retry limits and camera placement against STEP2. Existing English and Japanese sections and link targets retained. No change to the OpenAI generation workflow or web copy.",
-  "manualFindings": "Rendered both updated guides, reviewed page overviews and inspected the camera and layout sections on pages 14 and 15. The camera text fits the updated page. Other bundled guides retain their existing contents.",
+  "reviewedAt": "2026-12-27T10:16:09.184Z",
+  "findings": "Reviewed the bilingual changes against the previous README. The scenario route and token rates now describe Helium. The image routes and earlier release history are retained.",
+  "manualFindings": "Reviewed the five rebuilt PDF covers and selected inner pages for version, readable layout, scenario guidance and credential instructions. The drawing controls remain unchanged.",
   "pricingReview": {
-    "version": "9.0.2",
-    "checkedAt": "2026-12-27T08:55:41.000Z",
-    "sourceSha256": "bbdb4a2c91fc254315301fd5f38f79d9a32ed7298481b2db141d9f8571f9cd7b",
+    "version": "9.0.3",
+    "checkedAt": "2026-12-27T10:16:09.184Z",
+    "sourceSha256": "d832c2717ed3721d757982db53088f3f2d8cf37bd1f8e4c999ca6b896294a0fd",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "No rate change for the checked standard prices. GPT Image 2.6 image input/output USD 8/30 per million tokens vs batch 4/15. Nano Banana 3 standard output USD 30. Gemini 3.8 Flash USD 0.75 input, 0.075 cached, 3.75 output through 2026-12-31. Only the verification dates changed.",
+    "findings": "USD per million tokens. Standard Helium input/cached/output 1.50/0.075/7.50. Standard Nano Banana 3 image output 30. GPT Image 2.6 image input/output 8/30 standard and 4/15 batch.",
     "displayedDates": {
       "geminiImage": "2026-12-27",
       "geminiScenario": "2026-12-27",

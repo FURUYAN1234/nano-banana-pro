@@ -1,37 +1,31 @@
 {
-  "version": "9.0.2",
+  "version": "9.0.3",
   "skillSha256": "a722f4d027ce40423af23d2731bddddcff4ed6f666c0cf6ea64598efd795da93",
   "format": 1,
-  "reviewedAt": "2026-12-27T09:08:29.479Z",
-  "reviewedSince": "2026-12-26T17:43:25.094Z",
+  "reviewedAt": "2026-12-27T10:16:09.184Z",
+  "reviewedSince": "2026-12-27T09:08:29.479Z",
   "sources": [
-    "STEP2 generation error reports and local replay of seven free-layout drafts",
-    "Standalone and linked book production guidance and camera and layout contracts"
+    "Model migration request and image generation compatibility requirement",
+    "Comparison with v9.0.2 and current single and linked manga workflow sources"
   ],
   "findings": [
     {
-      "observation": "A camera can specify tilt or lens without describing its height. A final balloon array can end inside an entry.",
-      "rule": "Check camera position, panel order and complete speech before drawing. Treat a deliberately silent panel separately.",
-      "reason": "Existing staging and speech checks apply to both workflows. Recovering malformed provider output belongs in STEP2.",
+      "observation": "The Gemini reasoning model changes independently of drawing.",
+      "rule": "Preserve the selected image provider and drawing settings when updating scenario models.",
+      "reason": "Routing is handled by the application. The production steps and approvals remain the same.",
       "disposition": "already_covered"
-    },
-    {
-      "observation": "Different engines can use different web copy formats.",
-      "rule": "Retain the existing copy instructions.",
-      "reason": "The provider-specific copy behavior was confirmed as expected. No workflow change.",
-      "disposition": "not_generalized"
     }
   ],
   "checks": [
     {
-      "name": "Scenario contract regression",
+      "name": "OpenAI image generation and edits",
       "result": "passed",
-      "evidence": "130 targeted checks passed, including panel sequencing, free layouts, interrupted balloon data, diagnostics, routing and skill review."
+      "evidence": "All 21 intercepted request comparisons matched v9.0.2 before transmission."
     },
     {
-      "name": "Packaged workflow source",
+      "name": "Regression and workflow review",
       "result": "passed",
-      "evidence": "The complete production skill tree has the same digest as the previous release. No skill files or book-mode routes changed."
+      "evidence": "197 focused tests passed and the production skill digest matches the previous review."
     }
   ]
 }
