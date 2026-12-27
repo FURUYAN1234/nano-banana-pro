@@ -2,7 +2,7 @@
   "version": "9.0.3",
   "skillSha256": "a722f4d027ce40423af23d2731bddddcff4ed6f666c0cf6ea64598efd795da93",
   "format": 1,
-  "reviewedAt": "2026-12-27T10:16:09.184Z",
+  "reviewedAt": "2026-12-27T10:36:41.367Z",
   "reviewedSince": "2026-12-27T09:08:29.479Z",
   "sources": [
     "Model migration request and image generation compatibility requirement",
@@ -10,7 +10,7 @@
   ],
   "findings": [
     {
-      "observation": "The Gemini reasoning model changes independently of drawing.",
+      "observation": "The longer free-layout script completed on Hydrogen after Helium returned no usable draft. Drawing uses a separate model.",
       "rule": "Preserve the selected image provider and drawing settings when updating scenario models.",
       "reason": "Routing is handled by the application. The production steps and approvals remain the same.",
       "disposition": "already_covered"

@@ -23,9 +23,9 @@
       "sha256": "ecf196b4fc0bb4a4b7a12884830b1412359272bafb36fac713b474d3a8308053"
     }
   ],
-  "readmeSha256": "8803cdf4185b2412e7bb7e0b93b7943d215103e40fef571fa4a6d75bf0a9ca82",
+  "readmeSha256": "db70d51db6e298eb8fa3dc53170d2ba2d13767dcd9aeb5bf5268bf86ab422347",
   "readmeLanguageGaps": [],
-  "sourceTree": "862f030681586490943fc4baedbe12befcc53761",
+  "sourceTree": "1ab2d05c33b13a741f7b82bfdb438d31005aaa8d",
   "publicTree": "15e4c1af52ecb43980057d5033df63a4349faa23",
   "packageSha256": "d2be87bd573e141bf7fd9494593790fb0c70f5c71015e4061395de712edee56a",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
@@ -52,18 +52,18 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-27T10:16:09.184Z",
-  "findings": "Reviewed the bilingual changes against the previous README. The scenario route and token rates now describe Helium. The image routes and earlier release history are retained.",
+  "reviewedAt": "2026-12-27T10:36:41.367Z",
+  "findings": "Reviewed the bilingual changes against the previous README. The script route uses Hydrogen and ordinary text and vision use Helium. Their standard token rates match. The image routes and earlier release history are retained.",
   "manualFindings": "Reviewed the five rebuilt PDF covers and selected inner pages for version, readable layout, scenario guidance and credential instructions. The drawing controls remain unchanged.",
   "pricingReview": {
     "version": "9.0.3",
-    "checkedAt": "2026-12-27T10:16:09.184Z",
-    "sourceSha256": "d832c2717ed3721d757982db53088f3f2d8cf37bd1f8e4c999ca6b896294a0fd",
+    "checkedAt": "2026-12-27T10:36:41.367Z",
+    "sourceSha256": "e7126fcc0f55d6725dcc738553f0c06fa6389762ce21e612ed53d789bfb6afa1",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "USD per million tokens. Standard Helium input/cached/output 1.50/0.075/7.50. Standard Nano Banana 3 image output 30. GPT Image 2.6 image input/output 8/30 standard and 4/15 batch.",
+    "findings": "USD per million tokens. Standard Hydrogen and Helium input/cached/output 1.50/0.075/7.50. Standard Nano Banana 3 image output 30. GPT Image 2.6 image input/output 8/30 standard and 4/15 batch.",
     "displayedDates": {
       "geminiImage": "2026-12-27",
       "geminiScenario": "2026-12-27",
