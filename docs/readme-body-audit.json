@@ -1,33 +1,33 @@
 {
-  "manualVersion": "9.0.3",
-  "manualSourceSha256": "de54ba4d14a64b3fd56a385487c4b08c7eb760dec316487f3233ea9d88c69cef",
+  "manualVersion": "9.0.4",
+  "manualSourceSha256": "edd6315e02dd57a1eea6bb5a589fdd3ac7d9e0ebe8202d5e43bc0f85e9666fea",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "cb8a90df746234994e754b2e2b8fed1335dd5b03a42d6bf9fc5d40a07c743434"
+      "sha256": "c23e93355277c5f8477517a285d49e4ea161ca1dfdac67e71f982fb14477adca"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "86be518e5ea7b4d605122930bcac1ff579c21e2fd911bf779ac694302fbf8ae3"
+      "sha256": "febcfb906829dcbbc10beacecc6f23284b4f73765727aed9c7e8ff797d8139d0"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "e132790d79754094d7fcfcf6cf619da2404b0c7ccdcd63135b794526f6013b91"
+      "sha256": "a57aedf67d4b58d307e4b1a73f43e8a3fba4220054c638cda742f27a84d2a6bb"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "3f7c03f6654c08c813a3cd152291b70b384827d9eac259d0fbe13f0cfaf40366"
+      "sha256": "adffd0805fc0a99cb5c01f0b38de5a5d2d922969c45535c7383249fb8606ed6e"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "ecf196b4fc0bb4a4b7a12884830b1412359272bafb36fac713b474d3a8308053"
+      "sha256": "eb10e69c5f2b35014257fa5ee788ef37748dbf7cda0b41ce8a43f79533a3e5c7"
     }
   ],
-  "readmeSha256": "db70d51db6e298eb8fa3dc53170d2ba2d13767dcd9aeb5bf5268bf86ab422347",
+  "readmeSha256": "db03a898fbfe51a4b79e36e81406e6fb9ac3bb6caa917b0dc87d00776431c530",
   "readmeLanguageGaps": [],
-  "sourceTree": "1ab2d05c33b13a741f7b82bfdb438d31005aaa8d",
-  "publicTree": "15e4c1af52ecb43980057d5033df63a4349faa23",
-  "packageSha256": "d2be87bd573e141bf7fd9494593790fb0c70f5c71015e4061395de712edee56a",
+  "sourceTree": "81d2a33bd241c18eef37ff996b3da78791daed44",
+  "publicTree": "07f95b5b59b0f71c5cc068e9e09773bef0dfd7a1",
+  "packageSha256": "3b164be43485ad8a911d82a28ee91e81cee4d2b67372ee49ef1411385c3ac27e",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -52,23 +52,23 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-27T10:36:41.367Z",
-  "findings": "Reviewed the bilingual changes against the previous README. The script route uses Hydrogen and ordinary text and vision use Helium. Their standard token rates match. The image routes and earlier release history are retained.",
-  "manualFindings": "Reviewed the five rebuilt PDF covers and selected inner pages for version, readable layout, scenario guidance and credential instructions. The drawing controls remain unchanged.",
+  "reviewedAt": "2026-12-27T23:20:55.624Z",
+  "findings": "Checked the Japanese and English instructions against the drawing and print paths. STEP1 uses live area, trim and bleed. Verified both STEP4 previews, per-image changes, stretch confirmation and one optional edit reference. Checked version, price cards, links, anchors, the five manuals, the older video label and unchanged workflow archive. The target panel rectangle does not guarantee exact AI framing.",
+  "manualFindings": "Checked all 109 rendered pages of the five v9.0.4 guides, including detailed checks of pages 26, 38, 42 and 43 of the operation manual. Final page 42 describes the two direct previews, the remaining space and stretch percentage, confirmation and cancellation. The other pages match the reviewed renders. Verified HTTPS link annotations and the delivered manual hashes.",
   "pricingReview": {
-    "version": "9.0.3",
-    "checkedAt": "2026-12-27T10:36:41.367Z",
-    "sourceSha256": "e7126fcc0f55d6725dcc738553f0c06fa6389762ce21e612ed53d789bfb6afa1",
+    "version": "9.0.4",
+    "checkedAt": "2026-12-27T23:20:55.624Z",
+    "sourceSha256": "d8e988cbde17f872dbc5cb54c5761814632e604e38a534c413765c8d5301dbd1",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "USD per million tokens. Standard Hydrogen and Helium input/cached/output 1.50/0.075/7.50. Standard Nano Banana 3 image output 30. GPT Image 2.6 image input/output 8/30 standard and 4/15 batch.",
+    "findings": "USD per million tokens. Standard Gemini Hydrogen and Helium input/cached/output 1.50/0.075/7.50. Nano Banana 3 image output 30, or 0.0336 for one 1K image. GPT Image 2.6 Sunburst image input/cached/output 8/2/30 standard and 4/1/15 batch. GPT-6.3 Astra text 8/0.40/40 and GPT-6 Luna 0.10/0.01/0.50.",
     "displayedDates": {
-      "geminiImage": "2026-12-27",
-      "geminiScenario": "2026-12-27",
-      "openaiImage": "2026-12-27",
-      "openaiScenario": "2026-12-27"
+      "geminiImage": "2026-12-28",
+      "geminiScenario": "2026-12-28",
+      "openaiImage": "2026-12-28",
+      "openaiScenario": "2026-12-28"
     }
   }
 }
