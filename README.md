@@ -102,6 +102,18 @@ The monochrome sample uses open floor to lead the eye from the people to the cab
 
 ## Introduction video / 紹介動画
 
+**v9.0.1 全機能ガイド（36分43秒） / Full video guide to v9.0.1 (36:43)**
+
+[![YouTubeで全機能ガイドを再生 / Play the v9.0.1 guide on YouTube](docs/assets/guide-901-youtube.jpg)](https://www.youtube.com/watch?v=F5wBu8VKI8U)
+
+『温室の赤い札』を例に、台本を作り、コマを描き直し、保存したファイルを開いて台詞を直します。原画と用紙に合わせた出力を比べ、PNG・TIFF・SVG・PSD・CLIPの使い分けを実演します。STEP2など操作が共通する場面にはv9.0.0の画面も含みます。
+
+Follow *The Red Tag in the Greenhouse* from script to panel revisions. Compare the original image with the print layout, open the exported files and edit dialogue in CLIP STUDIO PAINT. Some unchanged steps, including parts of STEP2, were recorded in v9.0.0.
+
+[04:53 台本 / Script](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=293s) · [09:51 作画と査読 / Drawing and review](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=591s) · [13:38 5形式の保存 / Five export formats](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=818s) · [19:34 クリスタで編集 / Edit in CLIP STUDIO PAINT](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=1174s) · [21:13 用紙変更 / Change paper](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=1273s) · [23:47 実効解像度 / Effective resolution](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=1427s) · [29:40 入稿 / Print delivery](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=1780s) · [32:42 複数ページ / Multiple pages](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=1962s) · [34:57 5アプリ連携 / Five-app workflow](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=2097s)
+
+**旧版の動画 / Earlier videos**
+
 **Windows v8.5.2 full narrated guide, 23 chapters, 20 min 50 sec / Windows版 v8.5.2 対応のナレーション付き全機能ガイド、全23章・20分50秒**
 
 [Watch the Windows v8.5.2 guide on YouTube / Windows版 v8.5.2 の全機能ガイドをYouTubeで見る](https://www.youtube.com/watch?v=4063CDrdPUo)
