@@ -1,3 +1,9 @@
+# v9.0.2 candidate
+
+Gemini の STEP2 で自由コマ割りを選び、撮影位置の抜け、水平な格子、最後の BalloonLayout の途中切れを検査します。明示した構図と無言のコマを保ち、OpenAI の送信文と判定が従来どおりであることも照合します。
+
+Check Gemini STEP2 free-layout drafts for missing camera height, rectangular grids and a truncated final BalloonLayout. Preserve directed shots and intentional silence. Compare the OpenAI requests and validation results with the previous version.
+
 # v9.0.1 candidate
 
 Move a dark vector stroke on a coloured area in an individual CLIP. Check the exposed underdrawing at 100%, save a copy and reopen it. Verify that paper stays white and that the original raster and separated materials are unchanged.
