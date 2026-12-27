@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v9.0.1** / 現在のソース版: **v9.0.1**
+> Current source version: **v9.0.2** / 現在のソース版: **v9.0.2**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -355,6 +355,10 @@ For a curved or open edge, add `borders` to the frame, for example `"borders":{"
 ### An action beat in color and ink / カラーと白黒で描く動きの見せ場
 
 In OpenAI free layout, describe who moves, what supports their weight, what comes toward the reader and how the action ends. STEP2 selects the beat that benefits from a large panel. A low, wide view can enlarge a near hand, foot or prop and leave the face small in the distance. The staging follows the script and camera. A pause or a telephoto shot can remain quiet. / OpenAIの自由配置では、誰が何を支えに動くか、何が読者に迫るか、どこで止まるかを題材に書けます。STEP2は大きく見せる場面を台本から選びます。地面に近い広角なら、手前の手足や小道具を大きく、奥の顔を小さく描きます。静かな間や望遠を指定した場面には、その意図を引き継ぎます。
+
+**Gemini STEP2 · Free layouts / 自由コマ割り**
+
+Gemini checks the final balloon array before accepting a draft. A cut-off array triggers a retry within the existing three attempts. For automatic staging, STEP2 can supply a missing camera elevation or slope a shared row boundary, then checks the result again. Review each Camera line and the layout before STEP3. / Geminiの自由コマ割りでは、撮影の高さが抜けている場合に視点を補い、水平段が続く場合に段の境界を斜めに調整して再検査します。撮影位置や配置を明示した場合はその指定を優先します。最後の吹き出し配列が途中で切れた場合は初回を含め最大3回の範囲で再取得します。STEP3へ進む前に各コマのCamera欄と配置を確認できます。
 
 When STEP2 generates a free-layout script for a single page, it compares any suitable alternatives returned with an evenly divided grid. It prefers a larger focal panel when the alternative keeps the reading order, leaves room for the scripted shots and dialogue, and retains the direction of each panel crossing. The script carries the selected layout and the original Camera, action, dialogue, and art style into STEP3. An explicitly requested grid or an intentional repetition can still be used. / STEP2で1ページの自由配置の台本を作るとき、均等割りに対して別の配置案があれば比較します。読順を保ち、指定のカメラや台詞に必要な余白と枠越えの方向を確保できる案から、見せ場が大きくなる配置を優先します。STEP3には選んだコマ割りと、元のCamera・動作・台詞・画風を引き継ぎます。均等割りの明示指定や、演出として意図した反復にも対応します。
 
@@ -722,7 +726,7 @@ If the connection drops before the first OpenAI Chat Completions request receive
 
 GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol can be selected in STEP1–3. Astra 6.2 can fall back to Sol 6.2, followed by the existing Sol 6.1 route. Sol 6.2 starts its fallback at Sol 6.1. Existing selections and automatic routes keep their original order. / STEP1〜3でGPT-6.3 Astra、GPT-6.2 Astra、GPT-6.2 Solを選べます。6.2 Astraを選ぶと、失敗時は6.2 Sol、次に6.1 Solの経路へ進みます。6.2 Solの次は6.1 Solです。既存の選択と自動経路は従来の順序を保ちます。
 
-| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-26） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
+| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-27） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
 | --- | ---: | ---: | ---: |
 | `gpt-6.3-astra` | $8 | $0.40 | $40 |
 | `gpt-6.2-astra` | $8 | $0.40 | $40 |
@@ -1173,7 +1177,7 @@ To update, save needed images and text, stop the old launcher, extract a fresh s
 
 Generation prompts retain a per-person limb ownership check even after Web-copy compaction: trace hands to shoulders and feet to hips, distinguish natural occlusion or cropping from missing limbs, and reject ownerless limbs near furniture or other bodies while preserving the scripted pose and camera. This is a drawing instruction, not an independent inspection of the finished Web image. / 生成指示には、Web貼り付け用の短縮後も人物ごとの手足確認を残します。手から肩、足から骨盤への接続を確認し、自然な遮蔽・画角外と欠損を区別し、指定した演技・構図を保ちながら家具や他人の身体の付近に出る所属不明の手足を防ぐよう指示します。これは作画指示であり、Web完成画像を独立して検査する機能ではありません。
 
-STEP4 selects GPT Image 2.6 Sunburst / max when the connected OpenAI project lists it, then 2.5 Sunburst / max or 2.5 Flare / xhigh as the initial choice. If model discovery has no supported result, the visible 2.6 default is retained; a provider refusal stops the request. GPT Image 2.0 is no longer selectable. The quality menu also offers 2.6 Sunburst / high and xhigh and retains the previous manual options. An image request error does not switch the model automatically. Choose A4 large (2240×3168) or standard (1120×1584); the app normalizes the returned page to the selected 210:297 canvas. ChatGPT Web output does not run through this normalizer. As of 2026-12-26, the 2.6 Sunburst reference rates are $8 image input ($2 cached), $30 image output, and $5 text input ($1.25 cached) per million tokens. Actual charges vary with token usage and any additional inspection or repair calls. / STEP4の初期選択は、OpenAIの接続先で使えるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順です。候補を取得できなければ2.6の既定値を表示し、利用できない場合はエラーを表示して停止します。2.0は選択できません。プルダウンでは2.6 Sunburstのhigh・xhighや従来の選択肢も使えます。画像APIがエラーになっても、モデルを自動で切り替えません。A4大（2240×3168）と標準（1120×1584）を選べ、受け取った画像は210:297の指定寸法に揃えます。ChatGPT Webの画像にはこの調整がかかりません。2026-12-26時点の2.6 Sunburstの参考単価は、100万トークンあたり画像入力8ドル（キャッシュ2ドル）、画像出力30ドル、テキスト入力5ドル（キャッシュ1.25ドル）です。実際の料金はトークン数や追加の検査・修正で変わります。 [OpenAI model pricing / モデル単価](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst)
+STEP4 selects GPT Image 2.6 Sunburst / max when the connected OpenAI project lists it, then 2.5 Sunburst / max or 2.5 Flare / xhigh as the initial choice. If model discovery has no supported result, the visible 2.6 default is retained; a provider refusal stops the request. GPT Image 2.0 is no longer selectable. The quality menu also offers 2.6 Sunburst / high and xhigh and retains the previous manual options. An image request error does not switch the model automatically. Choose A4 large (2240×3168) or standard (1120×1584); the app normalizes the returned page to the selected 210:297 canvas. ChatGPT Web output does not run through this normalizer. As of 2026-12-27, the 2.6 Sunburst reference rates are $8 image input ($2 cached), $30 image output, and $5 text input ($1.25 cached) per million tokens. Actual charges vary with token usage and any additional inspection or repair calls. / STEP4の初期選択は、OpenAIの接続先で使えるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順です。候補を取得できなければ2.6の既定値を表示し、利用できない場合はエラーを表示して停止します。2.0は選択できません。プルダウンでは2.6 Sunburstのhigh・xhighや従来の選択肢も使えます。画像APIがエラーになっても、モデルを自動で切り替えません。A4大（2240×3168）と標準（1120×1584）を選べ、受け取った画像は210:297の指定寸法に揃えます。ChatGPT Webの画像にはこの調整がかかりません。2026-12-26時点の2.6 Sunburstの参考単価は、100万トークンあたり画像入力8ドル（キャッシュ2ドル）、画像出力30ドル、テキスト入力5ドル（キャッシュ1.25ドル）です。実際の料金はトークン数や追加の検査・修正で変わります。 [OpenAI model pricing / モデル単価](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst)
 
 For Gemini 3.8 Flash, the [official standard price](https://ai.google.dev/gemini-api/docs/pricing) for text is USD 0.75 per million input tokens and USD 3.75 per million output tokens through December 31, 2026. Google lists USD 1.50 and USD 7.50 respectively from January 1, 2027. The app displays a dated estimate. Image and speech generation have separate rates. / Gemini 3.8 Flashのテキストは、[公式の標準料金表](https://ai.google.dev/gemini-api/docs/pricing)で2026年12月31日まで100万トークンあたり入力0.75米ドル、出力3.75米ドルです。2027年1月1日からは入力1.50米ドル、出力7.50米ドルと案内されています。画面の金額は確認日時点の目安です。画像生成と音声生成には別の料金が適用されます。
 
@@ -1464,6 +1468,9 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v9.0.2 (2026-12-27)
+- **[Fix & UX]** Gemini STEP2 now repairs missing camera height and horizontal grids in free layouts before validation and retries drafts with a truncated final balloon array. / Geminiの自由コマ割りで、撮影の高さが抜けた台本や水平段が続く配置を再検査前に調整します。吹き出しの配列が途中で切れた原稿は再取得します。
 
 ### v9.0.1 (2026-12-27)
 

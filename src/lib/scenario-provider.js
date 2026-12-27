@@ -2,6 +2,7 @@ import { isNativePageMode, readBookPageMode } from './page-production-contract.j
 import { callAI } from './ai-provider';
 import {readPageComposition, samePageComposition, normalizeGeneratedPageComposition, selectGeneratedPageLayout, assertGeneratedPageComposition, scenarioPageCompositionInstruction, SCENARIO_PAGE_COMPOSITION, buildRecentPageCompositionContext, GENERATED_LAYOUT_CANDIDATE_INSTRUCTION} from './manga-page-composition.js';
 import { inheritOmittedPageCompositionFields } from './step2-layout-repair.js';
+import { assertGeminiDraftComplete, GEMINI_DRAFT_CHECK, prepareGeminiDraft } from './gemini-scenario-draft.js';
 import { getApiWorkSignal, throwIfApiWorkCancelled } from './api-work-cancellation.js';
 import {
   splitSnsExplanation,
@@ -81,6 +82,7 @@ const scenarioRetryLabels = {
   CAMERA_CONTRACT: '自動構成の非アイレベル・カメラ投影',
   STYLE_CONTRACT: '自動構成で使用できる画風',
   AUTO_PANEL_CHOICE: '内容に基づくコマ数の選択理由',
+  GEMINI_INCOMPLETE_BALLOONS: '最終コマの吹き出し情報',
   PANEL_STRUCTURE_CONTRACT: '選択モードのコマ数と連番',
   PAGE_COMPOSITION_CONTRACT: 'シナリオで決めたページ演出'
 };
@@ -529,10 +531,11 @@ export async function generateScenario({
   // Automatic pages can use any supported panel count. Prepare the draft before
   // the safety and quality gates, then classify its validated layout inside the retry loop.
   const draftMode = autoSelectPanelCount ? 'experimental-manga' : scenarioMode;
+  const geminiPageDraft = provider === 'gemini' && draftMode === 'experimental-manga';
   const responseFormat = fixedPanelCount == null ? undefined : fixedScenarioResponseFormat(fixedPanelCount);
   const geminiFixedSchema = provider === 'gemini' ? responseFormat?.json_schema.schema : null;
   const safeScenarioResult = await requestSafeScenario({
-    initialPrompt: scenarioPrompt,
+    initialPrompt: geminiPageDraft ? scenarioPrompt + '\n\n' + GEMINI_DRAFT_CHECK : scenarioPrompt,
     requestScenario: (prompt) => requestSafeScenarioContent({
       initialPrompt: prompt,
       requestScenario: async (contentPrompt) => {
@@ -565,6 +568,9 @@ export async function generateScenario({
         const panelTexts = getScenarioPanelBlocks(parsedScenario.scenario).map(panel => panel.text);
         parsedScenario.scenario = selectGeneratedPageLayout(parsedScenario.scenario, panelTexts,
           {sourceDirection: inputMode === 'manual' ? manualTopic : ''});
+        if (geminiPageDraft) {
+          parsedScenario.scenario = prepareGeminiDraft(parsedScenario.scenario, inputMode === 'manual' ? manualTopic : '');
+        }
       }
       if (isDocumentaryEnding(activePunchlineType)) {
         parsedScenario.scenario = normalizeDocumentaryScenarioTimeline(
@@ -580,6 +586,7 @@ export async function generateScenario({
       return parsedScenario;
     },
     validateScenario: (parsedScenario) => {
+      if (geminiPageDraft) assertGeminiDraftComplete(parsedScenario.scenario);
       if (autoSelectPanelCount) {
         parsedScenario.panelCountDecision = resolveAutoScenarioMode({
           provider,
@@ -622,7 +629,8 @@ export async function generateScenario({
     ].filter(Boolean).join('\n\n'),
     onRetry: (retry) => onProgress(formatScenarioRetryProgress(retry)),
     signal: workSignal,
-    fatalValidationCodes: ['AUTO_PANEL_CHOICE', 'PANEL_STRUCTURE_CONTRACT', 'PAGE_COMPOSITION_CONTRACT', 'CAMERA_CONTRACT', 'STYLE_CONTRACT', ...(isDocumentaryEnding(activePunchlineType)
+    fatalValidationCodes: ['AUTO_PANEL_CHOICE', 'PANEL_STRUCTURE_CONTRACT', 'PAGE_COMPOSITION_CONTRACT', 'CAMERA_CONTRACT', 'STYLE_CONTRACT',
+      ...(geminiPageDraft ? ['GEMINI_INCOMPLETE_BALLOONS'] : []), ...(isDocumentaryEnding(activePunchlineType)
       ? ['DOCUMENTARY_SOURCE_FIDELITY'] : [])],
     maxAttempts: 3
   });
@@ -688,6 +696,7 @@ export async function generateScenario({
           {code:'PANEL_STRUCTURE_CONTRACT'});
       }
       const originalComposition=readPageComposition(parsedData.scenario,getScenarioPanelBlocks(parsedData.scenario).length);
+      if (geminiPageDraft) assertGeminiDraftComplete(normalizedCandidate);
       const revisedComposition=readPageComposition(normalizedCandidate,candidatePanelCount);
       if(originalComposition&&!samePageComposition(originalComposition,revisedComposition)) {
         throw Object.assign(new Error('PageComposition: 構成監査の修正で決定済みのページ演出を削除・変更できません。'),{code:'PAGE_COMPOSITION_CONTRACT'});
