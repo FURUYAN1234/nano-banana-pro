@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v9.0.4** / 現在のソース版: **v9.0.4**
+> Current source version: **v9.0.5** / 現在のソース版: **v9.0.5**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -44,6 +44,10 @@ Demo URL / デモサイト: [https://furuyan1234.github.io/nano-banana-pro/](htt
 [![Read the note article: features, examples and getting started / note記事で特徴・作例・始め方を読む](docs/assets/note-article-button.png)](https://note.com/happy_duck780/n/ndf063558c1f5)
 
 ### Production skill guides / 制作スキルの説明書（PDF）
+
+**New projects / 新作の用紙** Both skills first ask how you will use the comic and which paper to use. Give the sheet and trim sizes, choose original size, or name a contest. The skills reuse previous answers for this project. They still ask for the script and then the character sheets to be approved separately. / どちらのスキルも新作の台本を組む前に用途と用紙を確認します。「A4用紙にB5仕上がりで」「原寸のままで」と伝えるか、応募したい漫画賞の名前を伝えてください。指定済みの条件は引き継ぎます。台本と人物シートは従来どおり順に確認します。
+
+For contests, check the organizer’s rules for the current round and category before drawing and again before submission. Verify whether generative AI may draw the comic pages, what must be disclosed and which dimensions are required. See the [paper checklist](mcp/skills/manga-book-production/references/paper-target.md). / 漫画賞では募集回・部門ごとの公式要項を制作前と提出前に確認します。生成AIで本文を作画できるか、申告が必要か、用紙・仕上がり・内枠・裁ち落としの実寸を調べます。本文作画の許可が確認できるまで応募用のAI作画は始めません。[原稿用紙と提出先の確認手順](mcp/skills/manga-book-production/references/paper-target.md)
 
 The five-app skill is optional and distributed separately. / 5アプリ連携スキルは連携するときだけ別途導入します。
 
@@ -874,6 +878,8 @@ CLIP STUDIO PAINT handles SVG paths differently. To edit a centerline there, exp
 
 **Edit the displayed image:** Open the collapsed “ページ全体／コマを選んで修正” button and choose a panel or the whole page. Current API output and images selected from history are used directly. Only **絵全体** (whole page) accepts an optional reference. Use **参考画像を追加（任意）**, drop or paste one PNG, JPEG or WebP under 50 MB, then check the thumbnail. Enter an instruction such as “Match only the collar to the reference. Keep the face and dialogue.” **ページ全体を修正（追加課金あり）** sends the displayed image, your instruction and any reference to the connected provider. Check every panel because other details may change. Failed edits keep the source and instruction, while successful edits retain the source in history. Manual editing does not regenerate the scenario or invoke automatic AI inspection/repair. / **表示中の画像を修正:** 折り畳みボタン「ページ全体／コマを選んで修正」を開き、「コマごと／絵全体」を選びます。API生成画像や履歴で選んだ画像をそのまま使えます。「絵全体」では「参考画像を追加（任意）」から50 MB未満のPNG・JPEG・WebPを1枚添えられます。ドロップや貼り付けも使えます。サムネイルを確認し、「ページ全体への指示」に「襟の形だけ見本に合わせ、顔と台詞は残す」などと入力します。「ページ全体を修正（追加課金あり）」を押すと、表示中の原稿と指示、添えた参考画像を接続中のAPIへ送ります。他のコマも変わる場合があります。失敗時は元画像と指示を保持し、成功時も元画像を履歴に残します。手動修正で台本の再生成や自動AI再検査・再修正は行わず、結果は目視で確認します。
 
+**Using a reference / 見本を使うとき** To make a correction with text alone, leave the image field empty. If you need the same plaid pattern as an outfit in another picture, choose **絵全体**, attach that picture and check the preview. Use **参考画像を選び直す** to replace it or **参考画像を解除** to remove it. Tell the model which details to keep. For example, “Give only the jacket in panel 2 the plaid pattern from the reference. Keep the pose, face and dialogue.” / 文章だけで直せるときは見本を添える必要はありません。別の絵と服の柄をそろえたいときは「絵全体」を選び、見本を1枚添えます。プレビューを確認し、必要に応じて「参考画像を選び直す」「参考画像を解除」を使います。指示には変える箇所と残す箇所を両方書きます。例は「2コマ目の上着だけを見本の格子柄に。顔・ポーズ・台詞はそのまま」です。
+
 **Panel editing (OpenAI / Gemini image API):** Both providers support panel editing on color and monochrome pages. The available panel count follows the loaded page. The current image's frames appear automatically. Thumbnails follow Japanese right-to-left, top-to-bottom reading order; stored layout is checked against actual frame geometry. Ambiguous order is labelled unconfirmed rather than assigned a definite panel number. Select a thumbnail, choose Style or Free instruction, and send with the button naming the selected panel. The style options are Normal, POP, Watercolor, Gekiga, Sketch and Chibi. The complete native panel is sent without page padding. The app compares opposite edges with the original. It removes newly added side or top/bottom bands when the enclosed art closely matches the original frame. A compatible image fills the selection. If a substantial aspect difference cannot be resolved, the original stays selected. A new band drawn at the original aspect is flagged for visual review. Pixels outside it remain exactly equal. Compare and directly choose Adopt or Discard without an extra checkbox. Accepting an edit saves a separate PNG with the current production data setting. The original remains selected until you accept the edit and stays in the history afterwards. Changing the displayed image clears stale selections and candidates and rebuilds the panel list for that image. / **コマ別修正（OpenAI／Gemini画像API）:** OpenAIとGeminiはカラー・白黒のコマ別修正に対応します。編集可能なコマ数は読み込んだ画像に従います。現在の画像からコマを自動で読み取り、右から左・上から下の読順でサムネイルを表示します。保存された配置も実際の枠と照合します。順番を確定できない場合は未確認と表示します。コマを選んだら「絵柄／自由入力」を選び、内容を指定して「○コマ目を修正」で送信します。絵柄は通常・POP・水彩・劇画・線画・ちびから選べます。余白を加えず元のコマ全体をAPIへ送り、元の絵と左右・上下の辺を比較します。新しく加わった一対の帯を除いた絵が元枠とほぼ同じ比率なら、絵を枠いっぱいに戻して合成結果を検査します。比率差が大きく帯で説明できないときは元画像を保ちます。元と同じ比率の絵に描かれた新しい帯は、原寸で確認するよう表示します。他コマ・題字・フッターの画素が同一であることを検査します。Geminiはコマに近い対応縦横比と、コマの大きさに応じた1K／2K／4Kを使います。API料金はサイズによって異なります。元コマと候補を比較し、追加の確認チェックなしで採用または破棄を選びます。採用までは元画像を表示し、採用後も元画像を履歴に残します。修正を採用すると、保存時の「制作情報を保存する」の設定に従い、別名のPNGを1枚自動保存します。プレビューや破棄では保存しません。表示画像の更新や履歴切替時には古い選択・未採用候補を破棄し、その画像のコマ一覧を読み直します。
 
 Each edit submission incurs API usage, as indicated on its button. There is no automatic paid retry. Both free-instruction fields provide six lines and can be resized vertically. Editable text fields throughout the app, including location and outfit, use square white backgrounds and black text. Buttons and dropdowns share rounded corners. The navigation dropdown describes each STEP1–4 destination without resetting inputs, images or history. / 送信ボタンに表示されるとおり、修正の送信にはAPI利用料がかかります。自動再試行は行いません。自由入力欄は6行分あり、縦に広げられます。指定場所・指定服装を含む編集可能な入力欄は、角丸なしの白地・黒文字です。ボタンとプルダウンの角丸は統一しています。下部のプルダウンには各STEPの説明を表示し、入力・画像・履歴を保持したままSTEP1〜4へ移動できます。
@@ -885,6 +891,8 @@ If a rear-view repair still distorts the head, explicitly request natural occlus
 ### Manuscript and book export / 原稿と作品の一括保存
 
 Start the Windows app with `start_app.bat`. In a new tab the default is **オリジナル（原寸）**. Leave this setting as it is to draw without paper instructions. Choose **原稿用紙** above STEP1 before drawing to guide the panel layout by the inner frame’s proportions. The instructions keep faces, dialogue and key details inside the frame and extend artwork through the bleed on edges you specify. Check the result against the guides in STEP4. STEP4 still controls the source image size. Changing the paper for the displayed image only adjusts its print layout. It neither redraws the artwork nor sends it to a publisher. / Windows版は `start_app.bat` で起動します。新しいタブの初期値は「オリジナル（原寸）」です。原寸のままなら、従来どおり用紙の指定を加えずに作画します。作画前にSTEP1の手前の「原稿用紙」を選ぶと、内枠の比率を考慮してコマを組み、顔や台詞、重要な小物を内側に置くようAIに指示します。断ち切りを指定した辺では裁ち落としまで絵を延ばすよう伝えます。結果はSTEP4のガイドで確認してください。作画サイズはSTEP4の画質・サイズ設定で決まります。STEP4で用紙を変更すると、表示中の1枚の出力設定だけが変わります。再作画や出版社への送信は行いません。
+
+Full auto uses the paper you select before starting. The selection lasts for this screen and resets to original size on reload. A larger mismatch between the drawing and the live area leaves more padding or requires more stretching in STEP4. / 全自動モード（フルオート）でも、開始前にSTEP1で選んだ用紙を同じ画面で使い続けます。画面を再読み込みすると原寸に戻ります。用紙の内枠と絵の縦横比が離れるほど、STEP4で合わせるときの余白や伸び縮みが大きくなります。
 
 **One page / 1ページを保存する**
 
@@ -914,7 +922,7 @@ When you change a font or position, CLIP shows the new text. Matched balloons ar
 | A4 sheet, B5 trim / A4用紙・B5仕上がり | 210 × 297 mm, 4,961 × 7,016 px at 600 dpi. Trim 182 × 257 mm, inner frame 150 × 220 mm, 3 mm bleed. / 用紙210×297mm、600dpi、4,961×7,016px。仕上がり182×257mm、内枠150×220mm、裁ち落とし3mm。 |
 | B4 sheet, A4 trim / B4用紙・A4仕上がり | 257 × 364 mm, 6,071 × 8,598 px at 600 dpi. Trim 210 × 297 mm, inner frame 170 × 260 mm, 3 mm bleed. / 用紙257×364mm、600dpi、6,071×8,598px。仕上がり210×297mm、内枠170×260mm、裁ち落とし3mm。 |
 | Magazine, commercial or award preset / 雑誌別・商業誌用・賞の応募用 | One B4 sheet measures 257 × 364 mm at 600 dpi, or 6,071 × 8,598 px. The exporter resizes and positions the art on that canvas. / B4縦1枚は257×364mm、600dpi、6,071×8,598px。用紙に合わせて原画を拡大・縮小し、指定の位置に配置します。 |
-| Custom / カスタム | Enter paper, trim, inner frame and bleed in mm, then set an integer from 72 to 1,200 dpi. Save a named set of dimensions in this browser. / 用紙・仕上がり・内枠・裁ち落としをmmで入力し、解像度を72〜1,200dpiの整数で指定します。寸法に名前を付けて同じブラウザーで再利用できます。 |
+| Custom / カスタム | Enter eight values. Set the width and height of the sheet, trim and live area, the bleed per edge in mm and the resolution (72–1,200 dpi). Save a named preset in this browser. / 用紙・仕上がり・内枠の幅と高さ、片側の裁ち落とし（mm）、解像度（72〜1,200dpiの整数）の8項目を入力します。寸法に名前を付けて同じブラウザーで再利用できます。 |
 | Standard monochrome PNG / 通常の白黒「PNGを保存」 | This separate screentone output stays at portrait A4, 4,961 × 7,016 px, 600 dpi, 1 bit. / 一括保存とは別に、従来のA4縦、4,961×7,016px、600dpi、1ビットの網点仕上げを使います。 |
 
 These two general book layouts use the 3 mm doujin templates in the [CELSYS material catalogue / セルシスの用紙資料](https://www.clip-studio.com/clip_site/rental/rental_download/csrental/dl?f=lib%2Fcomicstudio%2Fcsrental%2Fmanual%2Fdata%2FJ_CS40_sozai_04_c05_s07_s13.pdf#page=11). / この2種類は同人誌用の設定例です。印刷所で指定された寸法が違う場合はカスタムで合わせます。
@@ -939,6 +947,8 @@ The magazine entries below use the dimensions measured in CLIP STUDIO PAINT EX 4
 | Shogakukan B / 小学館マンガ誌B | 230 × 315 | 5 | 10.5 / 25 / 8 / 8 |
 
 **Bordered page / 全コマに枠があるページ**
+
+Custom paper starts with **縦横比を保って用紙に収める**. To align the panel borders, choose **コマの外枠を内枠に合わせる** in the layout settings. Changes here leave STEP1 and other results alone. / カスタムの初期配置は「縦横比を保って用紙に収める」です。コマ枠を内枠に合わせる場合は、詳細設定の「このページの配置」で「コマの外枠を内枠に合わせる」を選びます。STEP1や他の履歴の設定はそのままです。
 
 In STEP4, the A4 and B4 book, magazine and award presets fit the panel block proportionally inside the inner frame by default. Use **外枠の候補を検出** and inspect the orange rectangle. Correct the four edges by dragging or entering the source coordinates. Include the outer ink, even where a hand projects past it. AI-drawn panel edges may vary even on the original sheet. Preview either fit in STEP4 before saving. **余白で調整** keeps the drawing proportional and leaves the remaining space blank. Choose **縦横比を変えて調整** only if all four edges must match. If this changes the aspect ratio, inspect the faces and line weights before confirming the stretch. / STEP4では、A4用紙・B4用紙の製本用、雑誌別、応募用の各プリセットで「余白で調整」が初期設定です。「外枠の候補を検出」を使います。飛び出した手がある場合も、ページ全体でいちばん外側の枠線を含む位置に橙の四辺を合わせます。誤差はドラッグか左端・上端・幅・高さで修正します。STEP1と同じ用紙でも、AIの描く枠と内枠の比率が違う場合があります。STEP4でどちらかのボタンを押すと、詳細設定で配置をプレビューできます。「余白で調整」では絵の形を保ち、余った部分は余白になります。四辺をそろえる必要があれば「縦横比を変えて調整」を選びます。縦横比が変わるときは、顔の形と枠線の太さを確認してから横方向の比率変更にチェックを入れてください。
 
@@ -973,6 +983,8 @@ When the app identifies both a continuous decorative border and the actual panel
 Original lettering requires no font installation. A bitmap does not identify the font. To reletter all formats, open **台詞なしの原稿・書体の変更** and click **書体・位置を編集**, choose a base font and optionally override each line. Refresh installed fonts after installing one. Check size, wrapping and vertical text on the receiving PC. / 元画像にフォント名は含まれません。原画の字形を表示するだけならフォントの追加は不要です。各形式で文字を組み直す場合は「台詞なしの原稿・書体の変更」を開いて「書体・位置を編集」を押し、「作品の基本書体」を選び、必要な箇所だけ「この台詞の書体」で変えます。端末にある游明朝などを使えます。「無料フォントを入手する」から配布元で条件を確認して導入したら「書体一覧を更新」を押します。書体は同梱されないので、受け取るPCでもフォント、文字サイズ、改行、縦書きを確認してください。指定した長方形は全面が白くなるため、白地の文字だけを囲んでください。 未改文の黒文字は手動で組み直したCLIPにも非表示のベクターとして控えを残せます。台詞なし版で消えるのは指定範囲だけです。
 
 Multi-page skill exports default to five files per page, plus one CMC for a multi-page CLIP book. Two individual pages produce eleven files. Match paper size and dpi across pages. Use a spread only for an existing wide drawing covering two facing pages. / スキルの標準出力は1ページごとに5形式です。別々の2ページなら各5ファイルと作品管理用のCMCが1つで合計11ファイルです。用紙と解像度を統一し、右綴じ・左開始で2枚目が左右一続きの原画なら2〜3ページの見開きとして指定します。見開きには元から横に連続した1枚を使います。
+
+For batch export, set `options.profile` explicitly and supply `options.custom` for custom paper. Use `fit:"inner"` on each framed page to keep its proportions. Review the preview and confirm any stretch before using `fit:"match"`. Open every submission file and check its dimensions, order, lettering and bleed. / MCPでの一括書き出しでも用紙を明示し、カスタムでは寸法を渡します。コマ枠を内枠に収めて絵の形を保つ場合は各ページに `fit:"inner"` を指定します。四辺をそろえる `fit:"match"` で比率が変わる場合は、プレビューで変形を確認してから同意します。提出用の全ファイルを開き、寸法・順序・文字・裁ち落としを検品します。
 
 The colored preview guides are excluded from the image. Where the sheet has space for crop marks, layered PSD and CLIP keep them on a separate hidden layer. A flattened PSD omits them. TIFF is a single image with optional permanent marks. PNG and SVG have no printed marks. / プレビューの色付きガイドは印刷されません。裁ち落としの外に余白がある用紙では、レイヤー付きPSDとCLIPに非表示の「トンボ」レイヤーが付きます。統合PSDには付きません。TIFFは1枚に統合され、初期設定はトンボなしです。「TIFFにトンボを焼き込む」を選ぶと後から消せません。PNG・SVGにはトンボが付きません。保存先で「あり・なし両方」の `with-psd` と `without-psd`、または `with-tif` と `without-tif` の同じページを比べ、指定した文字だけが消えたか確認します。クリスタでの編集はすでに書き出したPSD・TIFFには反映されません。
 
@@ -1469,6 +1481,11 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v9.0.5 (2026-12-28)
+
+- [Paper selection, full auto and contest submission checks / 原稿用紙の選択、全自動と漫画賞の提出前確認](docs/releases/v9.0.5.md)
+- **[Fix & UX]** Clarified STEP1 and STEP4 paper settings without changing the drawing behavior. Both production skills check paper and contest rules before drawing. / 作画の動作はそのままに、STEP1とSTEP4で用紙を変えたときの影響を明示しました。両制作スキルで新作の用途と用紙、漫画賞の応募条件を作画前に確認します。
 
 ### v9.0.4 (2026-12-28)
 - **[Fix & UX]** STEP1 uses the selected paper’s live area and bleed when composing the page. STEP4 preserves the aspect ratio by default when changing paper and accepts one optional reference for whole-page edits. / STEP1で選んだ原稿用紙の内枠と裁ち落としを作画に反映します。STEP4では縦横比を保ったまま別の用紙へ配置でき、参考画像を1枚添えてページ全体を修正できます。

@@ -1018,3 +1018,32 @@ body {
   .app-fixed-header { --page-tools-space:248px; }
   .api-key-overlay { --connection-tools-space:206px; }
 }
+
+/* File selection, preview and guidance remain separate at narrow widths. */
+.image-edit-reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 20px;
+  row-gap: 12px;
+  margin: 14px 0 18px;
+}
+.image-edit-reference > img { flex: none; }
+.image-edit-reference-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+.image-edit-reference-actions label { display: flex; min-width: 0; position: relative; }
+.image-edit-reference-actions .image-edit-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  line-height: 1.5;
+}
+.image-edit-reference-actions input:focus-visible + span { outline: 2px solid #c4b5fd; outline-offset: 3px; }
+.image-edit-reference small { flex: 0 0 100%; line-height: 1.65; overflow-wrap: anywhere; }

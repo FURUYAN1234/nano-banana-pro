@@ -1,33 +1,33 @@
 {
-  "manualVersion": "9.0.4",
-  "manualSourceSha256": "edd6315e02dd57a1eea6bb5a589fdd3ac7d9e0ebe8202d5e43bc0f85e9666fea",
+  "manualVersion": "9.0.5",
+  "manualSourceSha256": "783b1f95e3065faff3a2e9f3799aa7dc6cf735b626dca429a9a5873ffb02897c",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "c23e93355277c5f8477517a285d49e4ea161ca1dfdac67e71f982fb14477adca"
+      "sha256": "98d6c93965780fee42f0ab9a61892f75679593e3583d026589ba23a50cd4402a"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "febcfb906829dcbbc10beacecc6f23284b4f73765727aed9c7e8ff797d8139d0"
+      "sha256": "571c1c37775f1fbc4b155b9378df860b8dbacf77a3eae646ee41b2a06ab312f1"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "a57aedf67d4b58d307e4b1a73f43e8a3fba4220054c638cda742f27a84d2a6bb"
+      "sha256": "2ccf3165ff7561e592d9c7ac36e625941cef89475e47b9e4aa142cfbef06f53f"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "adffd0805fc0a99cb5c01f0b38de5a5d2d922969c45535c7383249fb8606ed6e"
+      "sha256": "5828583e0f20020b856717f0e9722ca501d6d85e3f15cb09b3f6318485eebf5c"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "eb10e69c5f2b35014257fa5ee788ef37748dbf7cda0b41ce8a43f79533a3e5c7"
+      "sha256": "07de9d83903a6d6663a1cbf3f0c01e74ccc805a7372b747609cdcc1436a9dcfc"
     }
   ],
-  "readmeSha256": "db03a898fbfe51a4b79e36e81406e6fb9ac3bb6caa917b0dc87d00776431c530",
+  "readmeSha256": "91e028a672f47a34c749bd2fbd2e803aa6400fdaf949e04d2facac79e7967c1a",
   "readmeLanguageGaps": [],
-  "sourceTree": "81d2a33bd241c18eef37ff996b3da78791daed44",
-  "publicTree": "07f95b5b59b0f71c5cc068e9e09773bef0dfd7a1",
-  "packageSha256": "3b164be43485ad8a911d82a28ee91e81cee4d2b67372ee49ef1411385c3ac27e",
+  "sourceTree": "d9f86d2aa47a8bfa6118e41d90327681685570aa",
+  "publicTree": "59d45224c0c64e9dce3dbc5e78e865c9e87b481d",
+  "packageSha256": "44df1a4091c6d21e201e684d7a904789537076e96aa4350811b8233fc0daeff0",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -53,11 +53,11 @@
     "CLIP Drop / 習作・ベータ版"
   ],
   "reviewedAt": "2026-12-27T23:20:55.624Z",
-  "findings": "Checked the Japanese and English instructions against the drawing and print paths. STEP1 uses live area, trim and bleed. Verified both STEP4 previews, per-image changes, stretch confirmation and one optional edit reference. Checked version, price cards, links, anchors, the five manuals, the older video label and unchanged workflow archive. The target panel rectangle does not guarantee exact AI framing.",
-  "manualFindings": "Checked all 109 rendered pages of the five v9.0.4 guides, including detailed checks of pages 26, 38, 42 and 43 of the operation manual. Final page 42 describes the two direct previews, the remaining space and stretch percentage, confirmation and cancellation. The other pages match the reviewed renders. Verified HTTPS link annotations and the delivered manual hashes.",
+  "findings": "Compared the English and Japanese paper instructions with the drawing, per-image placement and batch export paths. Clarified original size on reload, selection during full auto, eight custom values, proportional sheet placement, per-page inner fitting, contest rules, AI artwork eligibility and adding, replacing or removing an optional image for whole-page edits. Checked the skill links, version, dated price tables, PDF buttons and unchanged workflow ZIP. Rendered both v9.0.5 diagram PNGs from the two generated SVGs at the existing 2381 x 3368 resolution, checking Japanese and English labels and version numbers.",
+  "manualFindings": "Inspected all 112 rendered pages in contact sheets and checked revised pages at reading size. The 64-page operation manual adds paper selection on page 6 with corrected page ranges in the contents. Page 27 shows when to attach an optional reference, how to change or remove it and how to request a change to one jacket. Pages 43 and 44 clarify paper changes after drawing. The standalone and five-app guides cover project setup, contest rules, approval order and export. The two API guides retain their previous body text. Verified all five PDF versions, links and hashes.",
   "pricingReview": {
-    "version": "9.0.4",
-    "checkedAt": "2026-12-27T23:20:55.624Z",
+    "version": "9.0.5",
+    "checkedAt": "2026-12-28T00:41:16.000Z",
     "sourceSha256": "d8e988cbde17f872dbc5cb54c5761814632e604e38a534c413765c8d5301dbd1",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",

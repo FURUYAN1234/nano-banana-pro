@@ -249,6 +249,21 @@ Adopting a changed image revises the MCP plan. Before the next paid operation, r
 
 ## Production skill / 制作スキル
 
+### Paper and submission settings / 作画前の用紙設定と提出条件
+
+Start each new comic with the intended use, original size or target sheet, and any contest name. Reuse the project’s confirmed choices. For a contest, identify the round and category, read the organizer’s current rules and confirm that generative AI may produce the comic pages. Check disclosure requirements and the dimensions before drawing or preparing an entry. / 新作では台本を組む前に用途、原寸か指定用紙か、応募先の有無を確認します。今回の指定は聞き直しません。漫画賞なら対象回・部門の公式要項を読み、生成AIによる本文作画の可否、必要な申告と原稿実寸を確かめます。
+
+Follow [paper-target.md](skills/manga-book-production/references/paper-target.md). From the installed skill folder, run [prepare_paper.mjs](skills/manga-book-production/scripts/prepare_paper.mjs) with a trusted local application root and the project’s `paper.json`. The optional third argument is a UTF-8 file containing the full applied prompt. / [原稿用紙の手順](skills/manga-book-production/references/paper-target.md)に沿って作品の `paper.json` を作ります。導入したスキルのフォルダーで、[設定確認ツール](skills/manga-book-production/scripts/prepare_paper.mjs)に信頼できるローカルアプリのルートとその設定ファイルを渡します。第3引数には適用後の最終指示全文を保存したUTF-8ファイルを指定できます。
+
+```sh
+node scripts/prepare_paper.mjs "<app-root>" "<project>/paper.json"
+node scripts/prepare_paper.mjs "<app-root>" "<project>/paper.json" "<project>/page-01-prompt.txt"
+```
+
+The tool calculates the settings. Apply and read them back for each approved page. After `apply_page` and `prompt`, compare the complete `finalPrompt` from `manga_snapshot` before requesting an image. Keep cover illustrations separate. / ツールは設定を計算します。承認した各本文ページで設定を反映し、`apply_page` と `prompt` の後に `manga_snapshot` から読み戻した `finalPrompt` 全文を作画前に照合します。扉の一枚絵には本文用のコマ指示を流用しません。
+
+For `plan_print_export`, specify `options.profile` on every run and include `options.custom` for a custom sheet. Use `fit:"inner"` on framed pages to preserve the aspect ratio. Review any stretching before authorizing `fit:"match"` with `stretchApproved`. Check every submission file against the current rules. / 一括出力では毎回用紙を指定します。内枠に合わせて絵の比率を保つ場合は各ページで `fit:"inner"` を選びます。四辺をそろえる `fit:"match"` で比率が変わる場合は、変形を確認して同意を得てから `stretchApproved` を指定します。提出前に全ファイルを開き、最新の要項と照合してください。
+
 For a panel that follows a clue or a quick movement, record the visible subject, movement direction and what should remain sharp in the approved scenario. After STEP3, compare the final drawing instructions with that scenario. After drawing, check the eye path and contact point in the saved PNG. / 手掛かりや素早い動きを見せるコマは、採用台本に見える部位、動く方向、鮮明に残す箇所を記録します。STEP3後に最終指示と台本を照合し、作画後は保存したPNGで視線の流れと接点を読み取れるか確かめます。
 
 For an imported script, read the target page with `manga_snapshot`, then write the script in `scenario` and its character profiles in `castEditorText` using the returned revision. Reopening the page restores the profiles to STEP1 and the script to STEP2. The native `castList` field and the imported `castEditorText` represent the same text. Editing either field after a read updates the cast. An explicit empty string clears it. / 持ち込み台本は、対象ページを `manga_snapshot` で読み、その版に対して `scenario` に台本、`castEditorText` に人物設定を書き込みます。保存ページを開くとSTEP1に人物設定、STEP2に台本が戻ります。読み取った `castList` と `castEditorText` は同じ人物設定を表し、どちらからでも編集できます。空文字での明示的な削除も反映します。

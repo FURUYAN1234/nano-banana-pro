@@ -1,54 +1,48 @@
 {
-  "version": "9.0.4",
-  "skillSha256": "381946af56127d1faab19d0e751f7279d7efd0e152f6372bf5d19de3b20f0061",
+  "version": "9.0.5",
+  "skillSha256": "5bcea56442130b3b6ea173deed7cb8c68a77d770db5ff0f33b4e1ad014473bf5",
   "format": 1,
-  "reviewedAt": "2026-12-27T23:03:38.810Z",
-  "reviewedSince": "2026-12-27T10:36:41.367Z",
+  "reviewedAt": "2026-12-28T01:00:35.819Z",
+  "reviewedSince": "2026-12-27T23:03:38.810Z",
   "sources": [
-    "Request to account for the selected paper before drawing, retain the artwork aspect ratio and allow later corrections using a reference image.",
-    "STEP1 and STEP4 drawing, editing and export workflows in v9.0.4, including a measured original and publisher export from the paper layout check.",
-    "Manual and MCP print plans, export results and the Story Maker compatibility check."
+    "Review of v9.0.4 manuscript placement, print exports, full auto and whole-page reference controls.",
+    "Production feedback about specifying a target contest before drawing, preserving panel proportions, and distinguishing publishing rules from drawing defaults."
   ],
   "findings": [
     {
-      "observation": "The chosen paper now guides drawing. In the manual workflow a later paper change applies to the displayed image. MCP print plans have their own per-page defaults.",
-      "rule": "Check the inner frame, trim and bleed before drawing. Inspect the generated page against the guides. Prefer proportional placement and explicitly set fit to inner on applicable MCP pages. Review any stretch or crop before accepting it.",
-      "reason": "The paper and artwork can have different proportions. Margins preserve the drawing when the frames differ.",
-      "disposition": "updated"
+      "observation": "The destination may be a contest, a physical sheet, or a web-only page.",
+      "disposition": "updated",
+      "rule": "Identify the destination before drafting. Check current organizer rules, AI artwork eligibility, deadline and final dimensions. Carry the agreed paper to every comic page and verify the output.",
+      "reason": "Magazine presets do not identify a specific contest and a web submission need not use a physical sheet."
     },
     {
-      "observation": "The manual whole-page edit accepts one optional reference image.",
-      "rule": "Distinguish the source page from the visual reference, identify what should change and compare all panels against the previous version before saving.",
-      "reason": "A change requested for one panel can affect other parts of the page.",
-      "disposition": "updated"
+      "observation": "A custom sheet can initially fit the full page. Panel matching is separate.",
+      "disposition": "updated",
+      "rule": "Read the active paper and fit. Keep proportional padding for inner-frame matching unless an approved alternative is required. Verify the actual page against trim, bleed and lettering.",
+      "reason": "Fitting to the sheet and fitting panel boundaries to the live area differ."
     },
     {
-      "observation": "One measured export retained the panel frame aspect ratio to within 0.009 percent.",
-      "rule": "Check the actual frame, lettering and artwork on each chosen output.",
-      "reason": "One sample does not establish an accuracy guarantee or a universal acceptance threshold.",
-      "disposition": "not_generalized"
+      "observation": "The optional reference supplied for whole-page editing is distinct from the page being corrected.",
+      "disposition": "already_covered",
+      "rule": "Give the target location, identify content to preserve, and inspect changes across all panels.",
+      "reason": "The edit may affect more than one region."
     }
   ],
   "checks": [
     {
-      "name": "Skill and application regression checks",
+      "name": "Paper settings, eligibility and output",
       "result": "passed",
-      "evidence": "67 tests passed for production guidance, distribution, updates, paper selection, print plans, panel planning and reference edits. The two environment-dependent cases ran separately."
+      "evidence": "30 preparation checks across standalone and multi-app workflows. Custom 210 by 297 mm at 600 dpi produced 4961 by 7016 pixels, and 1600 by 2400 pixels was preserved in a web example."
     },
     {
-      "name": "Real print export",
+      "name": "Installation and links",
       "result": "passed",
-      "evidence": "Both export cases passed. MCP stdio produced 5 single-page files and 11 book files. The Windows manual session produced 14 files including an EX book."
+      "evidence": "Verified the new helper and linked guide in the standalone and multi-app skill directories. Checked the packaged files and readable references."
     },
     {
-      "name": "Story Maker contract",
+      "name": "Reference controls",
       "result": "passed",
-      "evidence": "All 64 parser compatibility cases passed on v9.0.4. The source contract still matched the reviewed v9.0.2 snapshot."
-    },
-    {
-      "name": "Manual workflow labels",
-      "result": "passed",
-      "evidence": "All 10 quoted controls and options in the new paper and reference instructions matched the application labels."
+      "evidence": "Ran five component tests and measured preview, control and help spacing at 916, 620, 390 and 320 CSS pixels. Removal and reattachment succeeded."
     }
   ]
 }

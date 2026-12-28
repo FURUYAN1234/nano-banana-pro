@@ -73,7 +73,7 @@ function mount(frame=measured){
   render();
   return {
     render,button,input,text:()=>content(tree),manager:()=>manager,
-    step1:()=>content(PaperStrip({manager:manager.defaults})),
+    step1:profile=>content(PaperStrip({manager:profile?{...manager.defaults,settings:paper(profile)}:manager.defaults})),
     choices:()=>nodes(tree).filter(n=>n.type==='button'&&n.props['aria-haspopup']==='dialog'),
     click(label){const b=button(label);assert.ok(!b.disabled,label);b.onClick();render();},
     change(label,value){input(label,'select').onChange({target:{value}});render();},
@@ -238,4 +238,51 @@ test('matching a frame within pixel rounding needs no approval, a larger change 
     h.click(apply);
     assert.equal(h.manager().fit,'match');
   }
+});
+
+test('STEP1 reports the real initial fit and distinguishes session choices from saved dimensions',()=>{
+  const h=mount();
+  for(const profile of ['original','a4','a4-finish','shueisha','commercial','custom']){
+    const text=h.step1(profile);
+    assert.match(text,/STEP4で変更できます/);
+    assert.match(text,/再読み込み.*原寸/);
+    assert.match(text,/内枠の比率.*余白が増え.*四辺.*伸び縮み/);
+    if(profile==='original'){
+      assert.match(text,/原寸では用紙の指定を加えず/);
+      assert.match(text,/カスタム.*用紙.*仕上がり.*内枠.*幅と高さ.*裁ち落とし.*解像度.*8項目/);
+      assert.doesNotMatch(text,/（初期設定）/);
+      continue;
+    }
+    const whole=profile==='custom'||profile==='commercial';
+    assert.equal(text.includes('「用紙に収める」（初期設定）'),whole,profile);
+    assert.equal(text.includes('「余白で調整」（初期設定）'),!whole,profile);
+    assert.ok(text.includes(inner)&&text.includes(match));
+  }
+});
+
+test('STEP4 explains the paper change, custom measurements and current fit without changing defaults',()=>{
+  const h=mount();
+  h.render(2);
+  const notice=/内枠の比率.*余白が増え.*四辺.*伸び縮み/;
+  assert.match(h.text(),notice);
+  assert.match(h.text(),/カスタム.*8項目/);
+  h.click(details);
+  assert.match(h.text(),notice);
+  assert.match(h.text(),/カスタム.*8項目/);
+  h.change('原稿用紙','custom');
+  assert.match(h.text(),/寸法を変えると.*用紙に収める/);
+  assert.equal(h.input('このページの配置','select').value,'contain');
+  h.change('このページの配置','inner');
+  assert.equal(h.input(inner).checked,true);
+  h.input('内枠幅').onChange({target:{value:'148'}});
+  h.render();
+  assert.equal(h.input('このページの配置','select').value,'contain');
+  h.click(apply);
+  assert.match(h.text(),/現在の配置は「用紙に収める」/);
+  assert.match(h.text(),notice);
+  assert.ok(h.choices().every(n=>n.props['aria-current']===undefined));
+  h.click(inner);
+  h.click(apply);
+  assert.match(h.text(),/現在の配置は「余白で調整」/);
+  assert.equal(h.manager().defaults.settings.profile,'shueisha');
 });

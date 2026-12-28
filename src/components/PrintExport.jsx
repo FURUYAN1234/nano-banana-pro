@@ -39,6 +39,8 @@ function Choice({label,value,onChange,values}) {
 function Check({on,change,children}) {
   return <label className="pr-check"><input type="checkbox" checked={Boolean(on)} onChange={e=>change(e.target.checked)}/>{children}</label>;
 }
+const paperChangeHint='用紙を変えると、内枠の比率によっては余白が増えます。四辺をそろえると絵が伸び縮みすることがあります。';
+const customPaperHint='「カスタム」では用紙・仕上がり・内枠の幅と高さ、裁ち落とし、解像度の8項目を指定できます。';
 const fitOptions=[
   ['inner','余白で調整','絵の縦横比を保ち、内枠に収めます。'],
   ['match','縦横比を変えて調整','四辺を内枠に合わせます。絵が伸び縮みする場合があります。'],
@@ -242,6 +244,9 @@ function Editor({output,close:closeDialog,initial}) {
           <PaperField manager={{settings,paper:profile=>setting(changePaper(settings,profile))}}/>
           <small>{paperInfo(settings).detail}</small>
           <small>表示中の1枚だけ変更します。STEP1の設定は変わりません。</small>
+          {settings.profile==='original'&&<small>{customPaperHint}</small>}
+          {settings.profile==='custom'&&<small>寸法を変えると配置は「用紙に収める」に戻ります。先に寸法を決めてください。</small>}
+          <small>{paperChangeHint}</small>
           <Choice label="色" value={settings.color} onChange={color=>setting({color})}
             values={{rgb:'カラー',gray:'グレー',mono:'2値・しきい値',...(output&&{halftone:'2値・網点'})}}/>
         </div>
@@ -260,7 +265,7 @@ function Editor({output,close:closeDialog,initial}) {
         </>}
         {settings.profile!=='original'&&<><Choice label="このページの配置" value={framed?'inner':fit} onChange={place}
           values={{inner:'コマの外枠を内枠に合わせる',contain:'縦横比を保って用紙に収める',cover:'断ち切り · 縦横比を保って用紙を埋める'}}/>
-          {framed?<FrameFit fit={fit} change={place} alignment={detecting?null:alignment}/>:<small>{fit==='cover'?'原画の一部が用紙の外に出る場合があります。':'縦横を同じ倍率で拡大・縮小し、比率の差は余白で調整します。'} 内枠への合わせ方を選ぶには「コマの外枠を内枠に合わせる」に切り替えてください。</small>}
+          {framed?<FrameFit fit={fit} change={place} alignment={detecting?null:alignment}/>:<small>{fit==='cover'?'原画の一部が用紙の外に出る場合があります。':'絵の比率を保って用紙全体に収めます。仕上がり線の外は裁ち落とされます。'} 内枠への合わせ方を選ぶには「コマの外枠を内枠に合わせる」に切り替えてください。</small>}
           {geometry?.frame&&<small>仕上がり {geometry.frame.trimWidth} × {geometry.frame.trimHeight} mm · 内枠 {geometry.frame.innerWidth} × {geometry.frame.innerHeight} mm · 裁ち落とし {geometry.frame.bleed} mm
             {profile?.innerOffsetY>0&&<> · 内枠を中央から下へ {profile.innerOffsetY} mm</>}</small>}
           {profile?.innerOnly&&<small>B4・600 dpi · 版面 180 × 270 mm · トンボなし。応募用は台詞あり・なしの2組を統合PSDまたはTIFFで保存します。募集回と応募条件は公式要項で確認してください。</small>}
@@ -477,15 +482,23 @@ function PaperField({manager}){
     values={Object.fromEntries(printProfiles.filter(p=>!p.pending).map(p=>[p.id,p.name]))}/>;
 }
 export function PaperStrip({manager,busy}){
-  const {detail,spec}=paperInfo(manager.settings);
+  const {settings}=manager;
+  const {detail,spec}=paperInfo(settings);
+  const original=settings.profile==='original';
+  const toFrame=defaultPageFit(settings.profile)==='inner';
   return <fieldset disabled={busy} className="ms-strip" aria-label="作画と保存の原稿用紙">
     <PaperField manager={manager}/>
     <div aria-live="polite">
       <span>{detail}</span>
-      <small>{manager.settings.profile==='original'?'原寸では用紙の指定を加えずに作画します。':'内枠の比率に合わせてコマを組み、顔と台詞を内側に置くようAIに指示します。'}</small>
+      <small>{original?'原寸では用紙の指定を加えずに作画します。':toFrame?
+        '内枠の比率に合わせてコマを組み、顔と台詞を内側に置くようAIに指示します。':
+        '顔と台詞を内枠に収めるようAIに指示します。'}</small>
       {spec.innerWidth&&<small>内枠 {spec.innerWidth} × {spec.innerHeight} mm{spec.bleed!=null?' ・ 裁ち落とし '+spec.bleed+' mm':''}</small>}
-      <small>一旦決めた用紙サイズもSTEP4で変更できます。作画済みの絵は変わりません。</small>
-      {spec.innerWidth>0&&<small>AIが描くコマ枠と内枠の比率が違う場合は、STEP4で絵の形を保つ「余白で調整」（初期設定）か、四辺をそろえる「縦横比を変えて調整」を選べます。</small>}
+      {original?<small>{customPaperHint}</small>:<small>{toFrame?
+        'STEP4では「余白で調整」（初期設定）か「縦横比を変えて調整」を選べます。':
+        '「用紙に収める」（初期設定）は原画全体を配置します。内枠には「余白で調整」か「縦横比を変えて調整」で合わせます。'}</small>}
+      <small>一旦決めた用紙サイズもSTEP4で変更できます。再読み込みで原寸に戻ります。</small>
+      <small>{paperChangeHint}</small>
       {manager.error&&<small role="alert">{manager.error}</small>}
     </div>
     {manager.settings.profile==='custom'&&<CustomPaper manager={manager} spec={spec}/>}
@@ -515,8 +528,9 @@ export function CurrentPaper({manager,busy,item,source}){
         <div className="ms-paper-name">
           <span>現在の原稿書式</span>{name} <small>{fromStep1?'作画時の用紙を使用':'この画像だけ用紙を変更'}</small></div>
         <small>{detail}{spec.innerWidth?' ・ 内枠 '+spec.innerWidth+' × '+spec.innerHeight+' mm':''}</small>
-        {settings.profile==='original'?<small className="ms-fit-note">原寸では配置を変えません。詳細設定で用紙を選ぶと、絵の形を保つ「余白で調整」と、四辺をそろえる「縦横比を変えて調整」を選べます。</small>:
-          <small className="ms-fit-note">現在の配置は「{manager.fit==='match'?'縦横比を変えて調整':manager.fit==='cover'?'断ち切り':manager.fit==='contain'?'用紙に収める':'余白で調整'}」です。内枠への合わせ方を選び、詳細設定のプレビューで確認してから保存してください。</small>}
+        {settings.profile==='original'?<small className="ms-fit-note">原寸では配置を変えません。詳細設定で用紙を選ぶと「余白で調整」か「縦横比を変えて調整」を選べます。{customPaperHint}</small>:
+          <small className="ms-fit-note">現在の配置は「{manager.fit==='match'?'縦横比を変えて調整':manager.fit==='cover'?'断ち切り':manager.fit==='contain'?'用紙に収める':'余白で調整'}」です。詳細設定で配置を確認してから保存してください。</small>}
+        <small>{paperChangeHint}</small>
         <small>{color} ・ {settings.variant==='without'?'台詞なし':settings.mode==='editable'?'書体 '+settings.font:settings.formats.includes('clip')?'CLIPの台詞を自動分離':'原画の文字を保持'}
           {settings.variant==='both'?' ・ 台詞あり／なしの両方':''}</small>
       </div>

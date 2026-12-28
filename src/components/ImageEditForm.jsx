@@ -109,26 +109,29 @@ export default function ImageEditForm({ image, busy = false, providerLabel, onSu
         try { await onSubmit(instruction, referenceImage); }
         finally { sending.current = false; }
       }}>
-      <div className="flex flex-wrap items-center gap-2" style={{ margin: '4px 0 8px' }}>
+      <div className="image-edit-reference">
         {referenceImage && <img src={referenceImage} alt="修正時に送る参考画像"
           style={{ width: '72px', height: '72px', objectFit: 'contain', background: '#fff', borderRadius: '4px' }} />}
-        <label>
-          <input type="file" accept={referenceTypes.join(',')} disabled={busy} className="sr-only peer"
-            aria-describedby="image-edit-reference-help"
-            onChange={event => {
-              const files = Array.from(event.currentTarget.files);
-              event.currentTarget.value = '';
-              return attach(files);
-            }} />
-          <span className="image-edit-action inline-block peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet-300 peer-disabled:opacity-60"
-            style={{ padding: '7px 12px', fontSize: '13px', fontWeight: 700 }}>
-            {reference ? '参考画像を選び直す' : '参考画像を追加（任意）'}
-          </span>
-        </label>
-        {reference && <button type="button" className="image-edit-action" style={{ padding: '7px 12px', fontSize: '13px' }}
-          onClick={() => setAttachment(null)} disabled={busy}>{reference.data || reference.error ? '参考画像を解除' : '読み込みを中止'}</button>}
+        <div className="image-edit-reference-actions">
+          <label>
+            <input type="file" accept={referenceTypes.join(',')} disabled={busy} className="sr-only peer"
+              aria-describedby="image-edit-reference-help"
+              onChange={event => {
+                const files = Array.from(event.currentTarget.files);
+                event.currentTarget.value = '';
+                return attach(files);
+              }} />
+            <span className="image-edit-action inline-block peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet-300 peer-disabled:opacity-60"
+              style={{ padding: '7px 12px', fontSize: '13px', fontWeight: 700 }}>
+              {reference ? '参考画像を選び直す' : '参考画像を追加（任意）'}
+            </span>
+          </label>
+          {reference && <button type="button" className="image-edit-action" style={{ padding: '7px 12px', fontSize: '13px' }}
+            onClick={() => setAttachment(null)} disabled={busy}>{reference.data || reference.error ? '参考画像を解除' : '読み込みを中止'}</button>}
+        </div>
         <small id="image-edit-reference-help" className="text-slate-300" style={{ fontSize: '12px' }}>
-          PNG・JPEG・WebPを1枚。ドロップや貼り付けもできます。
+          服の柄や小物などの見本を1枚添え、下の欄で変更する場所を指定します。<br />
+          PNG・JPEG・WebPに対応。ドロップや貼り付けもできます。
         </small>
       </div>
       {reference?.error && <p role="alert" className="text-amber-200">{reference.error}</p>}

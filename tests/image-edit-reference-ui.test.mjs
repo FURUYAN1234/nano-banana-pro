@@ -146,3 +146,14 @@ test('dropping multiple images blocks a pending read, and pasting one resolves t
   await h.submit();
   assert.deepEqual(h.calls, [['襟の形を変更', webp]]);
 });
+
+test('reference preview, controls and instructions have independent spacing in the built form', async () => {
+  const ui = mount();
+  assert.match(component, /className="image-edit-reference"/);
+  assert.match(component, /className="image-edit-reference-actions"/);
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.match(css, /\.image-edit-reference\s*\{[^}]*column-gap:\s*20px;/);
+  assert.match(css, /\.image-edit-reference-actions\s*\{[^}]*gap:\s*12px;/);
+  assert.match(css, /\.image-edit-reference small\s*\{[^}]*flex:\s*0 0 100%;/);
+  assert.ok(ui);
+});
