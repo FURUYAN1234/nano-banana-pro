@@ -1,8 +1,8 @@
 {
   "version": "9.0.6",
-  "skillSha256": "51c10ead497aa5729897860abbb0aff6dc741bcabad7f1b3425d3115b730a1ff",
+  "skillSha256": "5b30f88d08461a726627e473486bb121b65123774ab0ea33b87f1bd2e52bc6b4",
   "format": 1,
-  "reviewedAt": "2026-12-31T03:12:35.650Z",
+  "reviewedAt": "2026-12-31T03:15:51.525Z",
   "reviewedSince": "2026-12-28T01:00:35.819Z",
   "sources": [
     "2026-12-31 production feedback on a twelve-page original, draft and revised pages, continuity notes and independent full-book review",
@@ -44,6 +44,12 @@
       "disposition": "not_generalized",
       "rule": "Keep private references and posting preferences outside the distributed skill.",
       "reason": "No shared publishing authority follows from a production example."
+    },
+    {
+      "observation": "Saving a draft, reviewing selected pages, and comparing a whole book use different operations.",
+      "disposition": "updated",
+      "rule": "Decide the in-generation repair setting before starting new work. Check every accepted image before invoking whole-book review.",
+      "reason": "Changing settings later can invalidate selections. Missing selections can trigger generation, and selected-page checks do not follow continuity."
     }
   ],
   "checks": [
