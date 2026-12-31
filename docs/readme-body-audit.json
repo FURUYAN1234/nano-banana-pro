@@ -1,33 +1,33 @@
 {
-  "manualVersion": "9.0.5",
-  "manualSourceSha256": "783b1f95e3065faff3a2e9f3799aa7dc6cf735b626dca429a9a5873ffb02897c",
+  "manualVersion": "9.0.6",
+  "manualSourceSha256": "6ac7e112917b8fb3a9c8b2b4481baa9389c1338bf22ab1259751b2001a2fbc99",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "98d6c93965780fee42f0ab9a61892f75679593e3583d026589ba23a50cd4402a"
+      "sha256": "ec04f673b574f05e4d24ecb27fe34ed5398c7e68c566cae7a3c1b3c3db816c55"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "571c1c37775f1fbc4b155b9378df860b8dbacf77a3eae646ee41b2a06ab312f1"
+      "sha256": "13689706615fffb37879a9cd1f044288ab11f2ccfc1f809d388b359e37bbb64c"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "2ccf3165ff7561e592d9c7ac36e625941cef89475e47b9e4aa142cfbef06f53f"
+      "sha256": "49928483ac1459c86789011d4020a5a515fef5989593f019e814b35fd4719c50"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "5828583e0f20020b856717f0e9722ca501d6d85e3f15cb09b3f6318485eebf5c"
+      "sha256": "7c8bd5b223af3751a18f1f29fce56a99ba92734fd30d541d751669b432c2f92c"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "07de9d83903a6d6663a1cbf3f0c01e74ccc805a7372b747609cdcc1436a9dcfc"
+      "sha256": "50ddd287f4414287827d44281f29f332e53d2c02a0e46350b5ed042686878943"
     }
   ],
-  "readmeSha256": "91e028a672f47a34c749bd2fbd2e803aa6400fdaf949e04d2facac79e7967c1a",
+  "readmeSha256": "81933bee0b3a53b0bb88909b3804c7d475b229cb147017d955d78dc04a05d44b",
   "readmeLanguageGaps": [],
-  "sourceTree": "d9f86d2aa47a8bfa6118e41d90327681685570aa",
-  "publicTree": "59d45224c0c64e9dce3dbc5e78e865c9e87b481d",
-  "packageSha256": "44df1a4091c6d21e201e684d7a904789537076e96aa4350811b8233fc0daeff0",
+  "sourceTree": "bb141b969386b7dd63913612215a9b56f2ee6ace",
+  "publicTree": "437f6ac896c79b5e71fd84638e89a3212b4c7222",
+  "packageSha256": "ded37308057b3ef7d062a45d0af0da5190a2f5b02316139dd4d0cee835c0f481",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -52,23 +52,23 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-27T23:20:55.624Z",
-  "findings": "Compared the English and Japanese paper instructions with the drawing, per-image placement and batch export paths. Clarified original size on reload, selection during full auto, eight custom values, proportional sheet placement, per-page inner fitting, contest rules, AI artwork eligibility and adding, replacing or removing an optional image for whole-page edits. Checked the skill links, version, dated price tables, PDF buttons and unchanged workflow ZIP. Rendered both v9.0.5 diagram PNGs from the two generated SVGs at the existing 2381 x 3368 resolution, checking Japanese and English labels and version numbers.",
-  "manualFindings": "Inspected all 112 rendered pages in contact sheets and checked revised pages at reading size. The 64-page operation manual adds paper selection on page 6 with corrected page ranges in the contents. Page 27 shows when to attach an optional reference, how to change or remove it and how to request a change to one jacket. Pages 43 and 44 clarify paper changes after drawing. The standalone and five-app guides cover project setup, contest rules, approval order and export. The two API guides retain their previous body text. Verified all five PDF versions, links and hashes.",
+  "reviewedAt": "2026-12-31T03:14:55.480Z",
+  "findings": "Compared the 21 README sections across both languages, preserved the remote cleanup guidance and existing links, and checked the v9.0.6 release entry and the single-page and multi-page instructions against the bundled skill.",
+  "manualFindings": "Reviewed five v9.0.6 PDFs across 113 rendered pages, extracted page text and numeration. Inspected the revised whole-draft and continuity instructions at enlarged scale. Checked 114 external links and 16 guide contents destinations.",
   "pricingReview": {
-    "version": "9.0.5",
-    "checkedAt": "2026-12-28T00:41:16.000Z",
-    "sourceSha256": "d8e988cbde17f872dbc5cb54c5761814632e604e38a534c413765c8d5301dbd1",
+    "version": "9.0.6",
+    "checkedAt": "2026-12-31T03:12:35.650Z",
+    "sourceSha256": "ec4c8452586218be7b9a50340ebce2f12d757a76f147fdd3779c52f76a4036ef",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
     "findings": "USD per million tokens. Standard Gemini Hydrogen and Helium input/cached/output 1.50/0.075/7.50. Nano Banana 3 image output 30, or 0.0336 for one 1K image. GPT Image 2.6 Sunburst image input/cached/output 8/2/30 standard and 4/1/15 batch. GPT-6.3 Astra text 8/0.40/40 and GPT-6 Luna 0.10/0.01/0.50.",
     "displayedDates": {
-      "geminiImage": "2026-12-28",
-      "geminiScenario": "2026-12-28",
-      "openaiImage": "2026-12-28",
-      "openaiScenario": "2026-12-28"
+      "geminiImage": "2026-12-31",
+      "geminiScenario": "2026-12-31",
+      "openaiImage": "2026-12-31",
+      "openaiScenario": "2026-12-31"
     }
   }
 }
