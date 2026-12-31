@@ -1492,6 +1492,7 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 
 - [Reviewing a complete first draft / 全ページの初稿を通読してから査読する手順](docs/releases/v9.0.6.md)
 - The bundled manga production skill now reads the complete draft before reviewing individual pages, then rechecks corrections and rereads the final comic. Standalone pages still get immediate review. The app controls are unchanged. / 同梱の漫画制作スキルでは、複数ページの初稿を通読してから各ページを査読し、修正箇所を再確認して最終稿を通読します。1ページ完結は引き続き保存後すぐに査読します。アプリの操作画面に変更はありません。
+- Updated the build tools’ file matching and YAML dependencies. / ビルド用のファイル照合とYAML処理の依存パッケージを更新しました。
 
 ### v9.0.5 (2026-12-28)
 

@@ -59,7 +59,7 @@
     "vtracer-wasm": "0.1.0"
   },
   "overrides": {
-    "minimatch": "11.0.10",
+    "minimatch": "11.0.31",
     "picomatch": "file:./scripts/tool-glob",
     "domutils": "4.1.2"
   }
