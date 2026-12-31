@@ -23,7 +23,7 @@
       "sha256": "50ddd287f4414287827d44281f29f332e53d2c02a0e46350b5ed042686878943"
     }
   ],
-  "readmeSha256": "2d857212fb812c02bb8f193aaa66fca3e3ec973abfacacdc907abd8494595d30",
+  "readmeSha256": "af27ea519bcf720c1381b57e929d48cc7edd0c49de9b34e6d0a109db37d8f9ab",
   "readmeLanguageGaps": [],
   "sourceTree": "bb141b969386b7dd63913612215a9b56f2ee6ace",
   "publicTree": "437f6ac896c79b5e71fd84638e89a3212b4c7222",
@@ -52,8 +52,8 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-31T03:19:00.563Z",
-  "findings": "Compared the 21 README sections across both languages, preserved the remote cleanup guidance and existing links, and checked the v9.0.6 release entry and the single-page and multi-page instructions against the bundled skill. Confirmed the build dependency changes in the release notes and changelog after a clean install.",
+  "reviewedAt": "2026-12-31T03:27:28.575Z",
+  "findings": "Compared the 21 README sections across both languages, preserved the remote cleanup guidance and existing links, and checked the v9.0.6 release entry and the single-page and multi-page instructions against the bundled skill. Confirmed the build dependency changes in the release notes and changelog after a clean install. Preserved the concurrent bilingual automation link and button, checked the destination and image, and retained the new multipage workflow directly below.",
   "manualFindings": "Reviewed five v9.0.6 PDFs across 113 rendered pages, extracted page text and numeration. Inspected the revised whole-draft and continuity instructions at enlarged scale. Checked 114 external links and 16 guide contents destinations.",
   "pricingReview": {
     "version": "9.0.6",

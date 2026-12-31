@@ -148,6 +148,10 @@ The left image shows previous-release connection and reference controls; current
 
 https://github.com/user-attachments/assets/15608ccc-8d86-4b78-9ff3-785201b42629
 
+[![Daily automation templates / 自動化テンプレートを開く](docs/assets/auto-source.png)](https://github.com/FURUYAN1234/furu-manga-automation)
+
+Offline practice, sample schedules and prompts for daily comics, stickers and merchandise. / 定時漫画・読み切り・スタンプ・グッズのプロンプトと設定例です。送信せずに二重実行の防止を試せます。
+
 ## Multipage production through MCP / MCPで複数ページを制作
 
 The bundled production skill reviews a standalone page as soon as it is saved. For a multipage comic, it first draws the entire draft in reading order, saving and checking each PNG and its matching JSON. It fixes missing files or incorrect inputs promptly. Unless you request a progress check, it continues drawing without waiting for a verdict on each page. / 同梱の制作スキルは、1ページ完結なら保存後すぐにその1枚を査読します。複数ページなら、扉から結末まで読順に作画し、各ページのPNGと同名のJSONを保存して確認します。保存漏れや作画に影響する入力の誤りにはすぐに対処します。途中確認の指定がなければ、各ページの採否を待たずに全ページの初稿をそろえます。
