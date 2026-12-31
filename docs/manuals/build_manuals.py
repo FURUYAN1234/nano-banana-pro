@@ -286,7 +286,7 @@ page('STEP4  APIで画像を生成する',
  ('body','STEP4では、接続先で利用できるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順に初期選択します。候補を取得できない場合も2.6の既定値を表示し、利用できないときはエラーを表示します。2.0は選択できません。2.6と2.5のSunburstはhigh・xhigh・max、2.5 Flareはhigh・xhighを選べます。生成時のエラーでモデルを自動変更しません。'),
  ('rows',[['ページ条件','寸法'],['A4標準','1120 × 1584 px'],['A4大','2240 × 3168 px'],['比率','横:縦 = 210:297（70:99）'],['構成','OpenAI／Geminiの通常制作は4〜8コマ。題字とクレジットは個別にON/OFF']]),
  ('body','制作情報の説明は画像生成ボタンの上にあります。進捗・画像欄は生成やポリシー対応の開始後に開き、ログ・エラー・取得済み画像を保持します。OpenAIのサイズ既定はA4大で、選択は再読み込みまで保持します。GeminiはNano Banana 3のInteractions APIを使用します。初期値は1K・3:4と標準の推論です。STEP4で1K・2K・4K・8Kと推論の強さを選択できます。GeminiはA4縦で外周と広い段間を詰め、コマの絵、枠越え、ページ番号を保持します。1枚絵の表紙は題字と顔を内側に置き、四辺まで絵が続くタチキリで保存します。'),
- ('small','公式通常料金（2026/12/28確認・USD）：Gemini画像1Kは$0.0336／枚、入力$1.50・文字／思考出力$7.50／100万トークン。GPT Image 2.6 Sunburstの参考単価は画像入力$8（キャッシュ$2）・出力$30、文字入力$5（キャッシュ$1.25）／100万トークン。検査・修正は別途課金。Batch料金とは異なります。')),
+ ('small','公式通常料金（2026/12/31確認・USD）：Gemini画像1Kは$0.0336／枚、入力$1.50・文字／思考出力$7.50／100万トークン。GPT Image 2.6 Sunburstの参考単価は画像入力$8（キャッシュ$2）・出力$30、文字入力$5（キャッシュ$1.25）／100万トークン。検査・修正は別途課金。Batch料金とは異なります。')),
 page('画像検査と自動修正',
  ('small','独白を尾のない枠で描く場合は、台詞に対応する BalloonLayout の route に「心内語。枠に尾を付けない。」と指定します。可変コマとMCP本文ページの検査では、枠の文・文末記号・読順を照合します。尾の検査は吹き出しに適用します。'),
  ('body_dense','生成画像の文字は画像APIの出力を保持し、別のフォントで上書きしません。確認できた文字の不具合は、最大1回の画像修正で、元の書体・太さ・大きさ・密度を保ちながら直します。文節の区切りを使い、台詞全文を保持します。正しい吹き出しは変更せず、元画像とAPI修正画像を履歴へ残します。'),
@@ -532,7 +532,7 @@ page('複数ページの構成と共通資料',
  ('body','前ページの完成画像は、位置関係、表情、衣装、持ち物の続き方を見る補助資料です。元の人物シートを置き換えず、新しい人物一覧として再解析しません。'),
  ('box','資料と演出の両立','人物と小道具の一貫性を保ち、寄り引き・カメラ位置・演技・焦点を場面に合わせます。同じ服装や後ろ姿で混同しやすいコマでは、画面に見える特徴を動作や話者と結び付けて指定し、実画像でも区別できるか確認します。'),refs=('mcp',)),
 page('MCP作品の保存・停止・再開',
- ('body','制作スキルはおすすめ台本を示し、判断が分かれる場合はA案・B案の全文と理由を示します。台本と設定画の確認後に各ページを作画・査読・保存し、最後に全ページを査読します。manga_save_status(projectId)でPNG・JSONと資料の保存状態を確認できます。'),
+ ('body','制作スキルはおすすめ台本を示し、判断が分かれる場合はA案・B案の全文と理由を示します。台本と設定画の確認後、作画のたびにPNGと同名JSONを保存します。複数ページでは初稿を全編通読してから個別に査読します。manga_save_status(projectId)でPNG・JSONと資料の保存状態を確認できます。'),
  ('body','ダウンロード内の「作品タイトル_作品開始日時」フォルダー直下には、各ページの採用版PNGと同名JSONが揃います。同じページを描き直して採用すると、新しい組を直下に保存し、旧版のPNG・JSONを「履歴」に移します。人物シート・小物・背景は「資料」に保存します。受け渡しは作品フォルダー単位です。'),
  ('body','過去版に戻すときは、AIにページと保存日時を伝えます。AIはmanga_save_statusのpageVersionsで該当する版のattemptIdを照合し、manga_edit(action="history_select", value="saved_export", historyId=attemptId)で再採用します。保存済み画像が使われるため、画像生成は不要です。'),
  ('body','作品全体.jsonには、確認できた生成日時・モデルとアプリの版・台本と指示文・参照資料・承認記録・ファイルのハッシュを残します。素材の出典や許諾が不明なら未確認として扱います。出版社等へ制作経緯を説明する資料であり、提出先の受理や権利を保証するものではありません。'),
@@ -542,10 +542,12 @@ page('MCP作品の保存・停止・再開',
  ('body','構成案だけの段階では作品フォルダーは作られません。再開用の構成、設定、ページと実行状態は、非公開のworkspaceに保存します。'),
  ('box','成立したページを保つ','人物・動作・台詞・読順が成立していれば、自然な重なりや軽微な差だけで作り直しません。実画像の重大な欠落や誤りと、検査器が確認できない項目を区別します。'),refs=('mcp',)),
 page('MCP原稿を査読して納品する',
- ('body','作画したページは個別に自動査読し、すべて保存したあとに作品全体を自動査読します。採用済みの一部だけを確認し直す場合は、AIに保存ページを伝えます。対象ページだけを指定して画像認識APIへ送り、画像の生成、修正、保存し直しを行いません。'),
+ ('body','1ページ完結はその場で査読します。複数ページでは扉から結末まで初稿をそろえ、まず読者の目で通読します。ページをめくって初めて分かることや、前振りの回収を追います。続いて各ページの自動査読と、台本・設定画に照らした目視確認を別々に行います。'),
  ('rows',[['順番','確認する原稿と内容'],['1　文字と読順','見えている縦列や横行を書き写し、つないだ全文と台本を照合。重複・脱落や読みにくい文節の切れ目を直します。'],['2　絵と台本','人物・動作・道具・視点を台本と照合。受け渡しは重なりだけで判断せず、前後のコマで持ち主を追います。'],['3　納品画像','納品先で1ページ目から通読し、PNG・JSONの対応、ページ順、題字、作者名、番号と終了表記を確認します。']]),
- ('body','表紙を含む通番と誌面の番号を区別します。番号と終了表記は、スマートフォン相当のページ全体表示でも確認します。表示が変わったら履歴から採用版を選び、査読結果と保存PNGのハッシュを照合します。修正後は影響した査読と最終通読をやり直し、納品画像の寸法と余白を確認します。'),
- ('box','正規のMCP操作','対応版の manga_run で operation に review_saved_pages、input.pageIds に採用済みページのIDを指定します。作品全体の査読とは別の結果です。査読結果を確認してから採否を判断します。'),refs=('mcp',)),
+ ('body','台詞を隠しても現実と映像内・回想を区別できるか、離れた再登場でも衣装や道具の変化を追えるかを見ます。隣接コマを片方ずつ隠し、両方を開くと別人の袖と手が溝を挟んで一本に見えないか、原寸とスマートフォン幅で確認します。意図した枠越えは肩から指先までたどります。'),
+ ('body','修正したページは再査読し、前後と再登場箇所を照合します。採用版全体を自動査読し、もう一度通読します。表紙込みの通番と誌面の番号を区別し、番号・終了表記をスマートフォン幅でも確認します。納品画像の寸法と余白も確認します。'),
+ ('body','表示が変わったら履歴から採用版を選び、査読結果と保存PNGのハッシュを照合します。採用済みの一部だけを再確認するときは、AIに対象ページを伝えます。その画像だけを画像認識APIへ送り、生成・修正・再保存は行いません。'),
+ ('box','正規のMCP操作','対応版の manga_run で operation に review_saved_pages、input.pageIds に対象のページIDを1件指定します。作品全体の査読とは別の結果です。結果を確認して採否を判断します。'),refs=('mcp',)),
 ])
 
 
@@ -599,7 +601,7 @@ SYSTEM.append(page('STEP4の修正要否の判断と再査読',
 class Book:
  def __init__(self,path,title,pages):
   self.path=path; self.pages=pages; self.c=canvas.Canvas(str(path),pagesize=A4,pageCompression=1)
-  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-28')
+  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-31')
   self.y=0;self.number=0;self.layout=[]
  def para(self,text,style='body',gap=10):
   p=Paragraph(text,STYLES[style]);_,h=p.wrap(CW,1000)
@@ -651,7 +653,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月28日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月31日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -702,7 +704,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月28日更新' in p.extract_text() for p in r.pages)
+ assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月31日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['作画時の用紙を使用','この画像だけ用紙を変更','2つのボタン','その設定でプレビュー','横と縦それぞれの合計','このページの配置','コマの外枠を内枠に合わせる','内枠への合わせ方','余白で調整','縦横比を変えて調整','横方向の比率を','参考画像を追加（任意）','参考画像を解除','14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:

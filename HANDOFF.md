@@ -1,3 +1,7 @@
+## v9.0.6 — Review after the complete first draft / 初稿完成後の通読（2026-12-31）
+
+制作スキルの正本と起動案内を更新。複数ページは順次保存し、初稿の通読後に個別・全編査読を行う。1ページ完結は即時査読。隣接コマの線、動作の前後、映像内と現在の連続性を照合し、修正後に再確認する。アプリの生成モデル、API、保存形式は維持。公開状況は正式トランザクションの記録を参照。
+
 ## v9.0.5 — Paper selection and contest checks / 用紙選択と応募条件の確認（2026-12-28）
 
 - **STEP1** Select the paper before drawing. Full auto keeps the selection until you reload the screen. A custom sheet takes eight values. / 作画前に原稿用紙を選びます。全自動でも同じ画面では選択が続き、再読み込みで原寸に戻ります。カスタムでは用紙・仕上がり・内枠の幅と高さ、片側の裁ち落とし、解像度の8項目を入力します。

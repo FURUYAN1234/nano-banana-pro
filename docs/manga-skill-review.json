@@ -1,48 +1,66 @@
 {
-  "version": "9.0.5",
-  "skillSha256": "5bcea56442130b3b6ea173deed7cb8c68a77d770db5ff0f33b4e1ad014473bf5",
+  "version": "9.0.6",
+  "skillSha256": "51c10ead497aa5729897860abbb0aff6dc741bcabad7f1b3425d3115b730a1ff",
   "format": 1,
-  "reviewedAt": "2026-12-28T01:00:35.819Z",
-  "reviewedSince": "2026-12-27T23:03:38.810Z",
+  "reviewedAt": "2026-12-31T03:12:35.650Z",
+  "reviewedSince": "2026-12-28T01:00:35.819Z",
   "sources": [
-    "Review of v9.0.4 manuscript placement, print exports, full auto and whole-page reference controls.",
-    "Production feedback about specifying a target contest before drawing, preserving panel proportions, and distinguishing publishing rules from drawing defaults."
+    "2026-12-31 production feedback on a twelve-page original, draft and revised pages, continuity notes and independent full-book review",
+    "Single-page and multi-page production instructions and packaged MCP reference"
   ],
   "findings": [
     {
-      "observation": "The destination may be a contest, a physical sheet, or a web-only page.",
+      "observation": "Detailed review during page generation obscured continuity and interrupted drafting.",
       "disposition": "updated",
-      "rule": "Identify the destination before drafting. Check current organizer rules, AI artwork eligibility, deadline and final dimensions. Carry the agreed paper to every comic page and verify the output.",
-      "reason": "Magazine presets do not identify a specific contest and a web submission need not use a physical sheet."
+      "rule": "Save each page, read the entire draft first, then inspect details. After corrections repeat the affected checks and the full read.",
+      "reason": "A later page can clarify a change of clothes, setting, props or time."
     },
     {
-      "observation": "A custom sheet can initially fit the full page. Panel matching is separate.",
+      "observation": "A recording could be mistaken for the present.",
       "disposition": "updated",
-      "rule": "Read the active paper and fit. Keep proportional padding for inner-frame matching unless an approved alternative is required. Verify the actual page against trim, bleed and lettering.",
-      "reason": "Fitting to the sheet and fitting panel boundaries to the live area differ."
+      "rule": "Use clear framing and time cues. Compare returning scenes with the previous view of the same time and place.",
+      "reason": "The recording and present can intentionally differ."
     },
     {
-      "observation": "The optional reference supplied for whole-page editing is distinct from the page being corrected.",
+      "observation": "An arm appeared to run across the gutter while another bent impossibly in perspective.",
+      "disposition": "updated",
+      "rule": "Cover adjacent panels in turn, trace each limb and neck, check weight and action before and after, and distinguish a deliberate border break from coincident contours.",
+      "reason": "Foreshortening changes apparent length but cannot explain disconnected joints."
+    },
+    {
+      "observation": "Dialogue endings and camera choices need judgment at page scale.",
+      "disposition": "updated",
+      "rule": "Inspect punctuation in speech balloons, visual rhythm, line weight and framing against the brief. Keep automated findings separate from editorial decisions.",
+      "reason": "A strong angle or motion effect must preserve legibility."
+    },
+    {
+      "observation": "Single-page work has no later page to wait for.",
       "disposition": "already_covered",
-      "rule": "Give the target location, identify content to preserve, and inspect changes across all panels.",
-      "reason": "The edit may affect more than one region."
+      "rule": "Review a complete single page immediately.",
+      "reason": "The full draft is already available."
+    },
+    {
+      "observation": "A particular reference work, daily schedule and publication permissions belong to one creator.",
+      "disposition": "not_generalized",
+      "rule": "Keep private references and posting preferences outside the distributed skill.",
+      "reason": "No shared publishing authority follows from a production example."
     }
   ],
   "checks": [
     {
-      "name": "Paper settings, eligibility and output",
+      "name": "Skill validation",
       "result": "passed",
-      "evidence": "30 preparation checks across standalone and multi-app workflows. Custom 210 by 297 mm at 600 dpi produced 4961 by 7016 pixels, and 1600 by 2400 pixels was preserved in a web example."
+      "evidence": "quick_validate.py passed for the bundled skill and both installed copies."
     },
     {
-      "name": "Installation and links",
+      "name": "Interoperability",
       "result": "passed",
-      "evidence": "Verified the new helper and linked guide in the standalone and multi-app skill directories. Checked the packaged files and readable references."
+      "evidence": "check-nano-4koma-contract.mjs passed 64 checks."
     },
     {
-      "name": "Reference controls",
+      "name": "Production read-through",
       "result": "passed",
-      "evidence": "Ran five component tests and measured preview, control and help spacing at 916, 620, 390 and 320 CSS pixels. Removal and reattachment succeeded."
+      "evidence": "The twelve selected pages were read in order after correction, including independent visual review of the affected panels."
     }
   ]
 }

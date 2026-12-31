@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v9.0.5** / 現在のソース版: **v9.0.5**
+> Current source version: **v9.0.6** / 現在のソース版: **v9.0.6**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -150,7 +150,13 @@ https://github.com/user-attachments/assets/15608ccc-8d86-4b78-9ff3-785201b42629
 
 ## Multipage production through MCP / MCPで複数ページを制作
 
-The production skill checks each page after drawing and reviews the entire saved book. Before delivery it makes three passes through the current pages: lettering and reading order, artwork against the approved script, and the exported images in reading order. It checks numbering and the ending mark at reading size, then presents all pages. If an individual review was missed, the MCP client can request a review of selected accepted PNGs without starting drawing or repair. / 制作スキルは作画後に各ページを査読し、保存後に全体を通読します。納品前に、文字と読順、絵と承認済み台本、実際に渡す画像の三周を確認します。読書時の表示幅でノンブルと終了表記を確かめ、全ページを提示します。個別査読が抜けた場合は、MCPで採用済みのPNGを指定して査読を再開でき、作画や修正は実行しません。
+The bundled production skill reviews a standalone page as soon as it is saved. For a multipage comic, it first draws the entire draft in reading order, saving and checking each PNG and its matching JSON. It fixes missing files or incorrect inputs promptly. Unless you request a progress check, it continues drawing without waiting for a verdict on each page. / 同梱の制作スキルは、1ページ完結なら保存後すぐにその1枚を査読します。複数ページなら、扉から結末まで読順に作画し、各ページのPNGと同名のJSONを保存して確認します。保存漏れや作画に影響する入力の誤りにはすぐに対処します。途中確認の指定がなければ、各ページの採否を待たずに全ページの初稿をそろえます。
+
+1. **Read the draft / 初稿を通読する** The AI first reads the story from beginning to end, then compares it with the approved script. Can readers tell a recording or a flashback from the present scene with the dialogue hidden? When a character reappears, do changes in clothing or props make sense? / AIはまず読者の目で全編を通読し、次に承認済みの台本と照合します。台詞を隠しても録画映像・回想と目の前の現実を見分けられるか、人物が再登場したときに服装や小道具の変化を絵から読み取れるかを確認します。
+2. **Review each page / 各ページを査読する** The AI compares the app’s automated review with its own inspection of the saved PNG. It traces each arm from shoulder to fingertips and checks at full size and phone width for sleeves, hands or background lines that appear to join across adjacent panels. Intentional overlaps stay in place. / AIはアプリの自動査読とは別に保存PNGを目で確かめ、結果を突き合わせます。肩から肘、手首、指先まで腕と手指をたどり、隣のコマの袖や手、背景線がコマ間の余白を挟んで一本につながって見えないかを原寸とスマホ幅で調べます。意図した枠越えは残します。
+3. **Correct and reread / 修正して再通読する** The AI compares each correction with the original, reviews the revised page again and checks related scenes. It runs a final automated review of the accepted pages and rereads the entire comic in order. / AIは修正前後の絵を比べ、修正版を再査読し、前後のページや再登場場面と照合します。最後に採用版全体を自動査読し、読順にもう一度通読します。
+
+Before delivery the skill makes three passes through the current pages, checking lettering and reading order, artwork against the approved script, and the exported images in sequence. It checks numbering and the ending mark at reading size, then presents all pages. If an individual review was missed, the MCP client can request a review of selected accepted PNGs without starting drawing or repair. / 納品前に、文字と読順、絵と承認済み台本、実際に渡す画像の順に三周確認します。読書時の表示幅でノンブルと終了表記を確かめ、全ページを提示します。個別査読が抜けた場合は、MCPで採用済みのPNGを指定して査読を再開でき、作画や修正は実行しません。
 
 OpenAI starts a new multi-page comic with automatic panel counts. The outline assigns the story to pages first, then chooses one to eight panels for each automatic page. It records how the focal moment, dialogue, silent beats and page turn informed the choice. For example, a conversation may use several panels and the reveal after the turn may fill a page. An author can fix any page at a specific count, including four. Supplied panel sequences and approved scripts carry through to drawing. / OpenAIで複数ページの漫画を始めると、本文のコマ数は「おまかせ」です。まず物語をページに割り振り、各ページの見せ場・台詞量・無言の間・めくりの位置から1〜8コマを選び、構成案に理由を記録します。例えば会話は数コマで交わし、めくった先の光景は1コマで見せられます。作者は4コマを含む任意の数をページごとに指定できます。持ち込み原稿のコマ割りと承認済みの台本を作画に引き継ぎます。
 
@@ -166,7 +172,7 @@ For a handoff across a horizontal or vertical gutter, place the figures within r
 
 ### Manga workflow with AI / AIと進める漫画制作の流れ
 
-The workflow runs from consultation and approval to rendering with automated review, then presents the saved pages. / 相談と確認から、作画・自動査読・保存を経て、完成原稿を提示します。
+After you approve the script and character sheets, the AI saves a complete first draft, reads it through and reviews each page in context. / 台本と設定画の確認後、AIは全ページの初稿を作画・保存し、全編を通読してから物語の流れに沿って各ページを査読します。
 
 **Three-page manga: See how a page comes together / 白黒3ページで見る、漫画の制作工程**
 
@@ -180,7 +186,7 @@ In “Super FURU AI 4-koma System — How a Comic Comes Together,” five charac
 
 Rendering follows confirmation of the detailed script and character sheets. The app saves PNG and JSON for each page. Script-only consultation needs no MCP, and an ordinary single page can be made manually. / 詳細台本と設定画の確認後に作画し、アプリがページごとにPNGとJSONを保存します。脚本相談だけならMCPは不要で、通常の1ページは手動でも制作できます。
 
-The skill shows the script and character sheets for confirmation. It then renders and reviews each page, saves the images and reviews the saved book in reading order. The last step is to show the finished book and ask whether the user wants to share it on social media. / 台本と設定画を示して確認を得たら、各ページを自動査読しながら作画・保存し、最後に全ページの採用画像を読順で自動査読します。完成原稿を提示し、SNSに投稿するかを確認したら、制作スキルの手順は完了です。
+After corrections, the skill reviews and rereads the final pages in order, presents the finished comic and asks whether you want to share it on social media. / 修正後、制作スキルは最終稿の査読と再通読を済ませ、完成原稿を読順に提示し、SNSに投稿するかを確認します。
 
 For an outstretched hand, trace the shoulder, sleeve, wrist and base of the thumb in the rendered panel. A bent elbow can disappear behind an object if the rest of the pose makes its path clear. Read each balloon from its tail, including speech split across vertical columns, and compare the spoken line with the approved script. Use the saved PNG at reading size when checking the final lettering. / 差し出した手は、描かれた肩・袖・手首・親指の付け根を順にたどります。肘が物の陰にあっても、腕の経路が読めればそのポーズを生かせます。吹き出しはしっぽで話者を確かめ、縦書きの列をつないで台詞と文末を採用台本と照合します。終了表記は保存したPNGを掲載時の大きさで確認します。
 
@@ -231,7 +237,7 @@ When app production is requested, the skill handoff handles installation when ab
 
 If the local MCP service disconnects while this page stays open, obtain a fresh pairing link and enable **Allow AI control** in the same tab. The application's API connection stays available while the page is open. / 制作画面を開いたままローカルMCPサービスとの接続が切れた場合は、新しい接続リンクを同じタブで開き、「AI操作を許可」を押します。そのタブで設定済みのAPI接続を引き継げます。
 
-The local MCP server operates the application's shared production engine. The bundled skill specializes in scenario construction and revision: reader orientation, character choices, causality, dialogue, pacing and pre-image story checks. Its self-contained references cover one-page, short, medium and long works without requiring Story Maker. Rendering style stays with the application; the optional MCP handoff guide retains approval, saving and per-image presentation. / ローカルMCPはアプリの共通制作処理を呼び出します。同梱スキルの専門はシナリオ構築・改稿で、読者への導入、人物の選択、因果、台詞、尺の配分、画像生成前の脚本チェックを扱います。1P・短編・中編・長編に対応する資料を内蔵し、Story Makerの導入は不要です。画風や描線はアプリに任せ、画像制作も依頼された場合の操作資料で承認・保存・画像ごとの会話表示を維持します。
+The local MCP server operates the application's shared production engine. The bundled skill specializes in scenario construction and revision: reader orientation, character choices, causality, dialogue, pacing and pre-image story checks. Its self-contained references cover one-page, short, medium and long works without requiring Story Maker. The app handles rendering style. The MCP guide covers approvals, saving each draft and presenting the finished pages in order. / ローカルMCPはアプリの共通制作処理を呼び出します。同梱スキルの専門はシナリオ構築・改稿で、読者への導入、人物の選択、因果、台詞、尺の配分、画像生成前の脚本チェックを扱います。1P・短編・中編・長編に対応する資料を内蔵し、Story Makerの導入は不要です。画風や描線はアプリに任せます。画像制作も依頼された場合の操作資料では、承認、初稿のページごとの保存、完成原稿を読順に提示する手順を説明します。
 
 For planning, explicit page counts win. Length-only requests use skill defaults of 32 pages for short works, 64 for medium works and 192 for long works; these are working assumptions, not universal publishing definitions. If neither length nor page count is specified or already agreed, the skill asks before outlining. App job limits are checked separately and do not silently shorten the story. / 具体的なページ数を優先し、区分のみの指定では短編32P・中編64P・長編192Pを構成上の初期値にします。出版共通の定義ではありません。区分もページ数も未指定・未合意なら、構成前に確認します。アプリの一回の処理上限は別に確認し、作品を無断で縮めません。
 
@@ -731,7 +737,7 @@ If the connection drops before the first OpenAI Chat Completions request receive
 
 GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol can be selected in STEP1–3. Astra 6.2 can fall back to Sol 6.2, followed by the existing Sol 6.1 route. Sol 6.2 starts its fallback at Sol 6.1. Existing selections and automatic routes keep their original order. / STEP1〜3でGPT-6.3 Astra、GPT-6.2 Astra、GPT-6.2 Solを選べます。6.2 Astraを選ぶと、失敗時は6.2 Sol、次に6.1 Solの経路へ進みます。6.2 Solの次は6.1 Solです。既存の選択と自動経路は従来の順序を保ちます。
 
-| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-28） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
+| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-31） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
 | --- | ---: | ---: | ---: |
 | `gpt-6.3-astra` | $8 | $0.40 | $40 |
 | `gpt-6.2-astra` | $8 | $0.40 | $40 |
@@ -1190,9 +1196,9 @@ To update, save needed images and text, stop the old launcher, extract a fresh s
 
 Generation prompts retain a per-person limb ownership check even after Web-copy compaction: trace hands to shoulders and feet to hips, distinguish natural occlusion or cropping from missing limbs, and reject ownerless limbs near furniture or other bodies while preserving the scripted pose and camera. This is a drawing instruction, not an independent inspection of the finished Web image. / 生成指示には、Web貼り付け用の短縮後も人物ごとの手足確認を残します。手から肩、足から骨盤への接続を確認し、自然な遮蔽・画角外と欠損を区別し、指定した演技・構図を保ちながら家具や他人の身体の付近に出る所属不明の手足を防ぐよう指示します。これは作画指示であり、Web完成画像を独立して検査する機能ではありません。
 
-STEP4 selects GPT Image 2.6 Sunburst / max when the connected OpenAI project lists it, then 2.5 Sunburst / max or 2.5 Flare / xhigh as the initial choice. If model discovery has no supported result, the visible 2.6 default is retained; a provider refusal stops the request. GPT Image 2.0 is no longer selectable. The quality menu also offers 2.6 Sunburst / high and xhigh and retains the previous manual options. An image request error does not switch the model automatically. Choose A4 large (2240×3168) or standard (1120×1584); the app normalizes the returned page to the selected 210:297 canvas. ChatGPT Web output does not run through this normalizer. As of 2026-12-28, the 2.6 Sunburst reference rates are $8 image input ($2 cached), $30 image output, and $5 text input ($1.25 cached) per million tokens. Actual charges vary with token usage and any additional inspection or repair calls. / STEP4の初期選択は、OpenAIの接続先で使えるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順です。候補を取得できなければ2.6の既定値を表示し、利用できない場合はエラーを表示して停止します。2.0は選択できません。プルダウンでは2.6 Sunburstのhigh・xhighや従来の選択肢も使えます。画像APIがエラーになっても、モデルを自動で切り替えません。A4大（2240×3168）と標準（1120×1584）を選べ、受け取った画像は210:297の指定寸法に揃えます。ChatGPT Webの画像にはこの調整がかかりません。2026-12-28時点の2.6 Sunburstの参考単価は、100万トークンあたり画像入力8ドル（キャッシュ2ドル）、画像出力30ドル、テキスト入力5ドル（キャッシュ1.25ドル）です。実際の料金はトークン数や追加の検査・修正で変わります。 [OpenAI model pricing / モデル単価](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst)
+STEP4 selects GPT Image 2.6 Sunburst / max when the connected OpenAI project lists it, then 2.5 Sunburst / max or 2.5 Flare / xhigh as the initial choice. If model discovery has no supported result, the visible 2.6 default is retained; a provider refusal stops the request. GPT Image 2.0 is no longer selectable. The quality menu also offers 2.6 Sunburst / high and xhigh and retains the previous manual options. An image request error does not switch the model automatically. Choose A4 large (2240×3168) or standard (1120×1584); the app normalizes the returned page to the selected 210:297 canvas. ChatGPT Web output does not run through this normalizer. As of 2026-12-31, the 2.6 Sunburst reference rates are $8 image input ($2 cached), $30 image output, and $5 text input ($1.25 cached) per million tokens. Actual charges vary with token usage and any additional inspection or repair calls. / STEP4の初期選択は、OpenAIの接続先で使えるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順です。候補を取得できなければ2.6の既定値を表示し、利用できない場合はエラーを表示して停止します。2.0は選択できません。プルダウンでは2.6 Sunburstのhigh・xhighや従来の選択肢も使えます。画像APIがエラーになっても、モデルを自動で切り替えません。A4大（2240×3168）と標準（1120×1584）を選べ、受け取った画像は210:297の指定寸法に揃えます。ChatGPT Webの画像にはこの調整がかかりません。2026-12-31時点の2.6 Sunburstの参考単価は、100万トークンあたり画像入力8ドル（キャッシュ2ドル）、画像出力30ドル、テキスト入力5ドル（キャッシュ1.25ドル）です。実際の料金はトークン数や追加の検査・修正で変わります。 [OpenAI model pricing / モデル単価](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst)
 
-[Gemini Hydrogen](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen) · [Gemini Helium Standard pricing / 標準料金](https://aistudio.google.com/docs/pricing#gemini-helium) (2026-12-28) — USD per million tokens / 100万トークンあたりの米ドル単価。Input / 入力 $1.50 · Cached input / キャッシュ入力 $0.075 · Output including thinking / 思考を含む出力 $7.50. Image and speech generation have separate rates. / 画像と音声の生成には別の料金が適用されます。
+[Gemini Hydrogen](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen) · [Gemini Helium Standard pricing / 標準料金](https://aistudio.google.com/docs/pricing#gemini-helium) (2026-12-31) — USD per million tokens / 100万トークンあたりの米ドル単価。Input / 入力 $1.50 · Cached input / キャッシュ入力 $0.075 · Output including thinking / 思考を含む出力 $7.50. Image and speech generation have separate rates. / 画像と音声の生成には別の料金が適用されます。
 
 On the Gemini route, STEP2 starts with Gemini Hydrogen (low thinking, 24,576 output token limit). STEP4 calls Nano Banana 3 (`gemini-nano-banana-3`) through the Interactions API. Its defaults are 1K, 3:4 and medium thinking. At 1K, image output costs $0.0336 per image. Input, text output and thinking are billed separately. Set the request size and thinking level in STEP4. The app saves manga pages in A4 proportions with narrow outer margins where the art allows. It can close blank space between the last frame and a separate page number. When a clear gap between framed rows is unusually wide, a small vertical adjustment keeps the entire drawing and lettering on the page. Art that crosses a frame stays intact. An illustrated book cover fills the A4 sheet by trimming the outer artwork, with title and faces placed inside the trim area. / GeminiのSTEP2はGemini Hydrogenで始まり、STEP4はInteractions APIでNano Banana 3を使います。APIへ送るときの既定値は1K・3:4・推論標準です。1Kの画像出力は1枚$0.0336で、入力・テキスト出力・思考の料金は別にかかります。画像サイズと推論の強さはSTEP4で選べます。漫画はA4縦で保存し、外周と、最終コマから独立したページ番号までの白地を詰めます。段間に広い白帯があるときは、絵や文字を切らずに縦方向の寸法を小幅に調整します。絵が枠を越える段間は保持します。1枚絵の表紙は題字・顔を安全域に配置し、絵の外側を裁ち落としてA4の四辺まで絵が続くタチキリにします。
 
@@ -1481,6 +1487,11 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v9.0.6 (2026-12-31)
+
+- [Reviewing a complete first draft / 全ページの初稿を通読してから査読する手順](docs/releases/v9.0.6.md)
+- The bundled manga production skill now reads the complete draft before reviewing individual pages, then rechecks corrections and rereads the final comic. Standalone pages still get immediate review. The app controls are unchanged. / 同梱の漫画制作スキルでは、複数ページの初稿を通読してから各ページを査読し、修正箇所を再確認して最終稿を通読します。1ページ完結は引き続き保存後すぐに査読します。アプリの操作画面に変更はありません。
 
 ### v9.0.5 (2026-12-28)
 
