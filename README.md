@@ -148,6 +148,10 @@ The left image shows previous-release connection and reference controls; current
 
 https://github.com/user-attachments/assets/15608ccc-8d86-4b78-9ff3-785201b42629
 
+[![Daily automation templates / 自動化テンプレートを開く](docs/assets/auto-source.png)](https://github.com/FURUYAN1234/furu-manga-automation)
+
+Offline practice, sample schedules and prompts for daily comics, stickers and merchandise. / 定時漫画・読み切り・スタンプ・グッズのプロンプトと設定例です。送信せずに二重実行の防止を試せます。
+
 ## Multipage production through MCP / MCPで複数ページを制作
 
 The production skill checks each page after drawing and reviews the entire saved book. Before delivery it makes three passes through the current pages: lettering and reading order, artwork against the approved script, and the exported images in reading order. It checks numbering and the ending mark at reading size, then presents all pages. If an individual review was missed, the MCP client can request a review of selected accepted PNGs without starting drawing or repair. / 制作スキルは作画後に各ページを査読し、保存後に全体を通読します。納品前に、文字と読順、絵と承認済み台本、実際に渡す画像の三周を確認します。読書時の表示幅でノンブルと終了表記を確かめ、全ページを提示します。個別査読が抜けた場合は、MCPで採用済みのPNGを指定して査読を再開でき、作画や修正は実行しません。
