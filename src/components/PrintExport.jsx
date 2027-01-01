@@ -545,7 +545,7 @@ export function CurrentPaper({manager,busy,item,source}){
   </div>;
 }
 
-export default function PrintExport({manager,item,source,busy,includeProduction=false,appVersion}){
+export default function PrintExport({plan,manager,item,source,busy,includeProduction=false,appVersion}){
   if(!manager)return null;
   const {settings,progress,saving}=manager;
   const local=Boolean(getLocalLayeredOutput());
@@ -556,8 +556,8 @@ export default function PrintExport({manager,item,source,busy,includeProduction=
   const info=includeProduction?'制作情報JSON付き':'制作情報なし';
   return <div className="pr-launch ms-all">
     {formats.length>0&&<>
-      <button type="button" className="ms-primary" disabled={busy||saving}
-        onClick={()=>manager.save({...item,img:source},includeProduction,appVersion)}
+      <button type="button" className="ms-primary" disabled={busy||saving||(plan===false&&settings.formats.some(f=>f==='clip'||f==='svg'||(f==='psd'&&!settings.flatPsd&&settings.profile!=='shincomi')))}
+        onClick={()=>manager.save({...item,img:source},includeProduction,appVersion,plan)}
         aria-label={saving?'保存中…':progress?.retry?'保存を再開':label} aria-description={paperInfo(settings).name+'　'+selected+'　'+info}>
         <span className="ms-save-label"><Download size={15} aria-hidden="true"/>{saving?'保存中…':progress?.retry?'保存を再開':label}</span>
         <span className="ms-save-sheet">{paperInfo(settings).name}</span>

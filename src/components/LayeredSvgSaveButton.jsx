@@ -32,7 +32,7 @@ function releaseDownloads(downloads) {
 }
 
 export default function LayeredSvgSaveButton({
-  source, historyItem, castList, provider, quality, busy, appVersion, embedProduction = true,
+  plan, source, historyItem, castList, provider, quality, busy, appVersion, embedProduction = true,
   beginImageSave = () => new AbortController(), finishImageSave = () => {},
 }) {
   const active = React.useRef(null);
@@ -41,8 +41,8 @@ export default function LayeredSvgSaveButton({
   const expected = React.useMemo(() => savedDialogue(historyItem, castList), [historyItem, castList]);
   const signature = JSON.stringify(expected);
   const identity = React.useMemo(() => ({source, provider, quality,signature}), [source, provider, quality,signature]);
-  const outputIdentity = React.useMemo(() => ({historyItem, signature, appVersion, embedProduction}),
-    [historyItem, signature, appVersion, embedProduction]);
+  const outputIdentity = React.useMemo(() => ({historyItem, signature, appVersion, embedProduction, plan}),
+    [historyItem, signature, appVersion, embedProduction, plan]);
   const helpId = React.useId();
   const [report, setReport] = React.useState(null);
   const [ready, setReady] = React.useState(null);
@@ -52,7 +52,7 @@ export default function LayeredSvgSaveButton({
   const separation = Object.values(downloads).find(item => item.separation)?.separation;
   const running = status.kind === 'working';
   const localOutput = getLocalLayeredOutput();
-  const outputKey = (embedProduction ? 'tagged:' : 'plain:') + (historyItem?.id ?? source)+signature;
+  const outputKey = (embedProduction ? 'tagged:' : 'plain:') + (historyItem?.id ?? source)+signature+JSON.stringify(plan??null);
 
   React.useEffect(() => () => {
     const session = active.current;
@@ -144,11 +144,11 @@ export default function LayeredSvgSaveButton({
       }
       if (!retained && format === 'psd' && !page.psd) {
         onProgress('PSD変換中');
-        page.psd = await prepareLayeredPsd(page.file, {signal, onProgress});
+        page.psd = await prepareLayeredPsd(page.file, {signal, onProgress, plan});
       }
       if (!retained && format === 'clip' && !page.downloads.clip) {
         onProgress('フキダシのレイヤーを用意中');
-        const layers = await prepareLayeredPsd(page.file, {signal, onProgress, format});
+        const layers = await prepareLayeredPsd(page.file, {signal, onProgress, format, plan});
         onProgress('CLIPにペン線とフキダシを格納中');
         page.clip = await localOutput.convertClip(layers, signal);
       }
@@ -157,7 +157,8 @@ export default function LayeredSvgSaveButton({
         if (page.downloads[format]) releaseDownloads({[format]: page.downloads[format]});
         page.downloads[format] = {...retained, url: URL.createObjectURL(retained.file)};
       } else if (!page.downloads[format]) {
-        const file = {psd: page.psd?.file, clip: page.clip, svg: page.file}[format];
+        const file = plan && format==='svg' ? (await prepareLayeredPsd(page.file,{signal,onProgress,format,plan})).file
+          : {psd: page.psd?.file, clip: page.clip, svg: page.file}[format];
         const filename = createGeneratedImageNames({...historyItem, img: source}).filename.replace(/\.png$/i, '.' + format);
         page.downloads[format] = {
           file, url: URL.createObjectURL(file), filename, embedProduction, separation: page.separation,
@@ -205,7 +206,7 @@ export default function LayeredSvgSaveButton({
     const type = format.toUpperCase();
     const working = current.kind === 'working';
     const complete = current.kind === 'complete';
-    return <button type="button" key={format} onClick={save} disabled={!source || running || busy || (format === 'clip' && !localOutput)}
+    return <button type="button" key={format} onClick={save} disabled={plan===false || !source || running || busy || (format === 'clip' && !localOutput)}
       aria-busy={working} aria-describedby={helpId} className="manga-layered-svg-save" data-format={format} data-state={current.kind}>
       <Download size={15} aria-hidden="true" />
       <span>{type}を保存（{format === 'clip' ? '絵のラスター＋編集用ベクター線＋フキダシ分離' : layers}／API料金あり）
@@ -235,7 +236,7 @@ export default function LayeredSvgSaveButton({
       <summary>分解した層と再合成の検査結果（{separation.layers.length}層）</summary>
       <p>{separation.layers.join('、')}</p>
       <p>フキダシを外した絵の{separation.pixels.toLocaleString('ja-JP')}画素のうち、再合成後のRGB差が8階調を超えたのは{separation.changed}画素です。色が一致しても線や影の分類は推定です。</p>
-      <p>原寸の絵を隠し、SVG・PSDでは「絵の分解（原寸）」を、CLIPでは「分解｜」の各層を表示します。「影の境界線」は任意のガイドです。</p>
+      {plan?<p>各コマのフォルダを開くと、抽出できた線や色などを個別に表示できます。全体を切り替えるにはフォルダの目の印を使います。</p>:<p>原寸の絵を隠し、SVG・PSDでは「絵の分解（原寸）」を、CLIPでは「分解｜」の各層を表示します。「影の境界線」は任意のガイドです。</p>}
     </details>}
     {Object.values(downloads).some(item => !item.savedFilename) && <p>ブラウザー経由の保存先はダウンロード設定で確認できます。</p>}
     {psd && <p>PSDの編集用台詞は{psd.balloonCount}個中{psd.editableTextCount}個です。
@@ -248,9 +249,11 @@ export default function LayeredSvgSaveButton({
       <section className="manga-psd-open-help" aria-label="CLIP STUDIO PAINTでCLIPを開くとき">
         <p><strong>CLIP STUDIO PAINTでCLIPを開くとき</strong></p>
         <ul>
-          <li>フキダシの形と台詞は別レイヤーです。台本などと照合できた台詞は「元の字形（ベクター）」を表示し、「編集用文字」を隠して保存します。</li>
+          {plan?.hideDialogue?<li>分離した台詞は非表示です。元の字形か編集用文字のどちらかを表示してください。絵に残った文字はそのままです。</li>:
+            <li>フキダシの形と台詞は別レイヤーです。台本などと照合できた台詞は「元の字形（ベクター）」を表示し、「編集用文字」を隠して保存します。</li>}
           <li>打ち替えるときは、同じ番号の元の字形を隠して編集用文字を表示し、テキストツールで直します。照合できなかった文字は原画の字形を使います。</li>
-          <li>線を編集するには「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」を表示します。</li>
+          {plan?<li>ページ全体のペン線を編集するときは、各コマと共通フォルダの絵を隠し、「編集用の下絵」と「編集用のペン線」を表示します。</li>:
+            <li>線を編集するには「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」を表示します。</li>}
         </ul>
         {!localOutput && <p>CLIP保存はWindows版を start_app.bat から起動すると利用できます。</p>}
       </section>

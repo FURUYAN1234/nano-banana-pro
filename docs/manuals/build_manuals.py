@@ -455,9 +455,14 @@ SYSTEM.append(page('絵とフキダシを分けてSVGを保存する',
  ('body','SVGからCLIP STUDIO PAINTへ渡す場合は、Inkscapeでベクターの「線」だけを表示し、原寸の透明PNGに書き出します。CLIP STUDIO PAINTで開いて「レイヤーの変換」からベクターレイヤーを選びます。')))
 SYSTEM.append(page('CLIP STUDIO PAINTで編集できるCLIPを保存する',
  ('body','Windows版は配布ZIPを全体展開し、start_app.bat をダブルクリックします。初回起動でCLIP保存に必要なPythonとライブラリを公式配布元から取得・検証するため、インターネットに接続してください。管理者権限や手動の導入操作は不要です。CLIP保存の動作確認を通った既存のPythonを再利用します。なぞり君が用意したCLIP保存用の環境も使えます。通信が途切れた場合は、接続を確認して同じバッチを開き直してください。'),
- ('body','STEP4の「CLIPを保存」では、フキダシの形と台詞を分けます。台本などと照合できた台詞は元の字形のベクターを表示し、編集用文字を隠して保存します。'),
+ ('h2','コマをまとめて表示・非表示にする'),
+ ('body','STEP4の「レイヤーの整理方法」で「コマ別フォルダ（推奨）」を選びます。コマ数と青い番号を確認し、輪郭がずれていたら「2コマ目を調整」などを押して囲みます。読み順の確認が出たら、番号を見て確定します。'),
+ ('body','クリスタで「02コマ目」の目の印を消すと、そのコマをまとめて隠せます。枠外の見出しは「ページ共通」に残ります。別のコマにはみ出す手や効果音は保存前に「枠をまたぐ演出を囲む」で輪郭をなぞると、独立して表示できます。囲んだ部分には背景も含まれます。'),
+ ('body','SVGとレイヤー付きPSDにも同じ範囲を使います。「個別保存で分離した全コマの台詞を非表示」を選ぶと、抽出した台詞を隠して保存します。絵に残った文字は隠せません。素材ごとにページ全体を編集する場合は「素材別（従来方式）」を選びます。'),
+ ('h2','台詞と線を編集する'),
+ ('body','STEP4の「CLIPを保存」では、フキダシの形と台詞を分けます。初期設定では照合できた台詞の元の字形を表示し、編集用文字を隠して保存します。'),
  ('body','同じ番号の元の字形を隠し、編集用文字を表示すると、テキストツールで打ち替えられます。吹き出しを移すときは非表示の文字も含めて選びます。照合できなかった文字は元の字形を残します。'),
- ('body','線を修正するときは「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」を表示します。オブジェクトツールで髪の毛を一本選び、制御点を動かします。線幅修正で太さも調整できます。網点やベタなど、線に変換しなかった部分は下絵に残ります。透過原稿と分解情報のない旧原稿では白地を前提とする濃度補正を省きます。フキダシの裏の復元結果はSVG・PSD・CLIPで共用します。'),
+ ('body','素材別で線を修正するときは「絵（フキダシなし・原寸）」を隠し、「編集用の下絵」と「編集用のペン線」を表示します。オブジェクトツールで髪の毛を一本選び、制御点を動かします。線幅修正で太さも調整できます。網点やベタなど、線に変換しなかった部分は下絵に残ります。透過原稿と分解情報のない旧原稿では白地を前提とする濃度補正を省きます。フキダシの裏の復元結果はSVG・PSD・CLIPで共用します。'),
  ('body','PNGの上の「制作情報を保存する」は初期状態でオンです。チェックを外すと、PNG・SVG・PSD・CLIPの制作情報を省いて保存します。')))
 SYSTEM.append(page('SVGを拡大して輪郭を確認する',
  ('body','ブラウザーまたはInkscapeで保存したSVGを開きます。絵の輪郭を調べるときは「絵のラスター」を隠し、「絵のベクター」を表示します。フキダシの縁と文字はフキダシのベクターで確認できます。'),
@@ -465,12 +470,12 @@ SYSTEM.append(page('SVGを拡大して輪郭を確認する',
  shot='svg-contours-800.png', caption='原寸の保存SVGから描画した800％の比較。上からフキダシ、台詞、絵のベクター。'))
 
 SYSTEM.append(page('絵とフキダシを分けてPSDを保存する',
- ('body','STEP4で完成原稿を表示し、SVGの下の「PSDを保存（絵のラスター＋絵のベクター＋フキダシのベクター／API料金あり）（制作情報埋込済）」を押します。保存したPSDはPhotoshopで開きます。'),
+ ('body','STEP4で「素材別（従来方式）」を選んで「PSDを保存」を押します。コマ別のときは各フォルダ内で線や色を切り替えます。'),
  ('rows',[['下から順に','レイヤーでできること'],['絵（原寸ラスター・フキダシなし）','フキダシを外し、裏を補完した原寸の絵。網点や描き込みを保ったままフキダシを動かせます。'],['絵（ベクター・フキダシなし）','初期状態は非表示です。絵のラスターを隠して表示し、「塗り」または「線」を開きます。スマートオブジェクトにSVGの元データが入っています。'],['フキダシ（ベクター）','フキダシ単位で輪郭・しっぽ・印刷字形を動かせます。承認済み台本と対応が確認できた台詞は、非表示のテキストレイヤーとしても収録します。']]),
  ('body','PSDボタンの下には、保存前から選び方の案内があります。Photoshopで更新を求められたら、見た目の確認・そのまま印刷は「いいえ」、台詞の編集・文字のベクター出力は「更新」を選びます。「印刷字形」を隠し、「編集用台詞（文字）」を表示して打ち替えます。更新後は縦書きの改行と句読点を確認してください。未照合の台詞は印刷字形だけです。保存完了時に件数を確認できます。'),
  ('body','線や塗りの形を直すときはスマートオブジェクトの内容を開き、SVGを扱えるベクターエディターで編集します。線の途中の太さをハンドルで変えるときは、単体の可変幅SVGをInkscapeで開きます。'),
  ('body','同じ原稿・プロバイダー・設定なら、SVG・PSD・CLIPが補完済みの絵を共用します。画像APIを使うのは新しく背景を補完するときだけです。準備済みのファイルは「PSDを再ダウンロード（追加料金なし）」から保存し直せます。フキダシを動かしたら、元は隠れていた絵も確認してください。'),
- shot='layered-psd-lighthouse.png', caption='Photoshopで開いた灯台PSD。原寸の絵とフキダシを表示し、絵のベクターを隠しています。', shot_max_height=180, refs=('psdCjk',)))
+ shot='layered-psd-lighthouse.png', caption='Photoshopで開いた灯台PSD。原寸の絵とフキダシを表示し、絵のベクターを隠しています。', shot_max_height=157, refs=('psdCjk',)))
 
 SYSTEM.append(page('Chrome・EdgeでWeb版の自動ダウンロードを設定する',
  ('body','「自動保存の設定・動作確認」を開き、ChromeかMicrosoft Edgeを選びます。アプリを開いたまま新しいタブ（Ctrl＋T）を開き、コピーした設定のアドレスを貼り付けてEnterを押します。'),
@@ -580,7 +585,7 @@ SYSTEM.append(page('入稿前に絵と文字を照合する',
  ('box','投稿先ごとに最終ページを開く','送信前のプレビューで扉・本文の順と枚数を確かめます。指定された設定画は本文と分けて数えます。公開後も実際の投稿で最終ページまで読み、作品リンクを読者と同じ権限で開いてください。'),refs=('mcp',)))
 
 SYSTEM.append(page('線を1本ずつ直す・服の影だけを選ぶ',
- ('body','STEP4で採用する原稿を表示し、SVG・PSD・CLIPから目的に合う形式を保存します。初期表示では原寸の絵にフキダシとセリフが重なります。編集用の層は非表示です。作業前に複製を残してください。'),
+ ('body','STEP4でコマの番号と輪郭を確認します。SVG・レイヤー付きPSD・CLIPで「02コマ目」を隠すと他のコマは残ります。以下は「素材別（従来方式）」の手順です。'),
  ('h2','交差する線を個別に曲げる'),
  ('body','CLIP STUDIO PAINTでCLIPを開き、「絵（フキダシなし・原寸）」を隠します。「編集用の下絵」と「編集用のペン線」を表示し、オブジェクトツールで交差点の少し手前をクリックします。選択した線の制御点を動かし、相手の線が残るかを確認します。'),
  ('body','SVGをInkscapeで開いた場合は、絵のラスターを隠し、絵のベクターレイヤーで線幅を編集できる線を選びます。2本の線で形を再現しにくい分岐や塗りは輪郭で残ります。'),
@@ -601,7 +606,7 @@ SYSTEM.append(page('STEP4の修正要否の判断と再査読',
 class Book:
  def __init__(self,path,title,pages):
   self.path=path; self.pages=pages; self.c=canvas.Canvas(str(path),pagesize=A4,pageCompression=1)
-  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2026-12-31')
+  self.c.setTitle(title);self.c.setAuthor('Super FURU AI 4-koma System');self.c.setSubject(f'日本語操作マニュアル / {VERSION} / 2027-01-02')
   self.y=0;self.number=0;self.layout=[]
  def para(self,text,style='body',gap=10):
   p=Paragraph(text,STYLES[style]);_,h=p.wrap(CW,1000)
@@ -653,7 +658,7 @@ class Book:
    if page['shot']:self.shot(page['shot'],page['caption'],page['shot_max_height'])
    if page['refs']:
     self.para('参照：'+' / '.join(f'<link href="{escape(SOURCES[k][1])}" color="#087c86">{escape(SOURCES[k][0])}</link>' for k in page['refs']),'small',0)
-   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2026年12月31日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
+   c.setFillColor(GRAY);c.setFont('JP',8);c.drawString(M,33,f'{VERSION}対応 | 2027年1月2日更新 | A4 日本語版');c.drawRightString(W-M,33,f'{i:02d} / {len(self.pages):02d}')
    self.layout.append(dict(page=i,bottom_y=round(self.y,2)));c.showPage()
   c.save();return self.layout
 
@@ -704,7 +709,7 @@ def verify_and_render(path,layout,pages):
  assert len(r.pages)==len(pages)
  for page_index,pdf_page in enumerate(r.pages,1):
   assert f'{page_index:02d}/{len(r.pages)}' in re.sub(r'\s+','',pdf_page.extract_text()), 'Incorrect footer page count'
- assert all(f'{VERSION}対応' in p.extract_text() and '2026年12月31日更新' in p.extract_text() for p in r.pages)
+ assert all(f'{VERSION}対応' in p.extract_text() and '2027年1月2日更新' in p.extract_text() for p in r.pages)
  validate_manual_scope(path.name,text)
  if 'full-manual' in path.name:
   for required in ['作画時の用紙を使用','この画像だけ用紙を変更','2つのボタン','その設定でプレビュー','横と縦それぞれの合計','このページの配置','コマの外枠を内枠に合わせる','内枠への合わせ方','余白で調整','縦横比を変えて調整','横方向の比率を','参考画像を追加（任意）','参考画像を解除','14枚','10枚','1枚に複数人','人数による固定上限','保証','保持','認識できない','小物','pageVersions','history_select','saved_export','旧スキルを退避','gpt-6.2']:

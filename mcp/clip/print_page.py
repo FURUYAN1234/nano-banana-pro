@@ -98,7 +98,8 @@ def _frame_segments(source_size, start, span, dest_size, target, length):
             yield s0, s1, a, b, max(0., -d0 / scale), min(s1 - s0, (dest_size - d0) / scale)
 
 
-def _place(image, w, h, fit, alignment=None):
+def _place(image, w, h, fit, alignment=None, owners=False):
+    filter_mode = Image.Resampling.NEAREST if owners else Image.Resampling.LANCZOS
     if fit in ("inner", "match"):
         _check(isinstance(alignment, dict), "invalid-frame")
         rect, anchor = alignment["rect"], alignment["anchor"]
@@ -111,12 +112,12 @@ def _place(image, w, h, fit, alignment=None):
             # A filter crossing a black rule into a white margin can move
             # either edge by a pixel on thresholding. Limit its support to
             # each region, preserving real artwork outside the four rules.
-            page = Image.new(image.mode, (w, h), "white")
+            page = Image.new(image.mode, (w, h), 0 if owners else "white")
             columns = list(_frame_segments(image.width, x, rw, w, left, aw))
             for v0, v1, y0, y1, t, b in _frame_segments(image.height, y, rh, h, top, ah):
                 for u0, u1, x0, x1, l, r in columns:
                     tile = image.crop((u0, v0, u1, v1))
-                    page.paste(tile.resize((x1-x0, y1-y0), Image.Resampling.LANCZOS,
+                    page.paste(tile.resize((x1-x0, y1-y0), filter_mode,
                                            box=(l, t, r, b)), (x0, y0))
             return page
         sx = sy = min(aw / rw, ah / rh)
@@ -129,10 +130,10 @@ def _place(image, w, h, fit, alignment=None):
         _check(x1 > x0 and y1 > y0, "invalid-frame")
         box = (max(0., (x0-ox)/sx), max(0., (y0-oy)/sy),
                min(image.width, (x1-ox)/sx), min(image.height, (y1-oy)/sy))
-        placed = image.resize((x1-x0, y1-y0), Image.Resampling.LANCZOS, box=box)
+        placed = image.resize((x1-x0, y1-y0), filter_mode, box=box)
         if placed.size == (w,h):
             return placed
-        page = Image.new(image.mode, (w,h), "white")
+        page = Image.new(image.mode, (w,h), 0 if owners else "white")
         page.paste(placed, (x0,y0))
         return page
     if image.size == (w, h):
@@ -147,13 +148,13 @@ def _place(image, w, h, fit, alignment=None):
         x, y = -((w - tw) // 2), -((h - th) // 2)
         box = (x * image.width / tw, y * image.height / th,
                (x+w) * image.width / tw, (y+h) * image.height / th)
-        return image.resize((w, h), Image.Resampling.LANCZOS, box=box)
+        return image.resize((w, h), filter_mode, box=box)
     scale = min(w / image.width, h / image.height)
     tw, th = (max(1, math.floor(d * scale + .5)) for d in image.size)
-    placed = image.resize((tw, th), Image.Resampling.LANCZOS)
+    placed = image.resize((tw, th), filter_mode)
     if placed.size == (w, h):
         return placed
-    page = Image.new(image.mode, (w, h), "white")
+    page = Image.new(image.mode, (w, h), 0 if owners else "white")
     page.paste(placed, ((w - tw) // 2, (h - th) // 2))
     return page
 
@@ -317,6 +318,8 @@ def _svg(page, path, dpi, source, options):
              f'width="{mm_w:.6f}mm" height="{mm_h:.6f}mm" viewBox="0 0 {w} {h}" data-dpi="{dpi}">'
              f'<image id="print" width="{w}" height="{h}" xlink:href="data:image/png;base64,')
     with path.open("xb") as f:
+        if options.get("owners") is not None:
+            start=start.replace('id="print"','id="print" style="display:none"')
         f.write(start.encode("ascii"))
         f.write(base64.b64encode(png.getbuffer()))
         f.write((f'"/><g id="editable-ink" display="none" fill="black" '
@@ -324,7 +327,23 @@ def _svg(page, path, dpi, source, options):
         for line in lines:
             stroke = _path(line)
             f.write(('<path d="' + stroke["d"] + '" opacity="' + str(stroke["opacity"]) + '"/>').encode("ascii"))
-        f.write(b'</g></svg>')
+        f.write(b'</g>')
+        owners=options.get("owners")
+        if owners is not None:
+            from panel_folders import _name
+            for i in sorted(map(int,np.unique(owners))):
+                alpha=Image.fromarray((owners==i).astype("uint8")*255)
+                box=alpha.getbbox()
+                tile=page.crop(box).convert("RGBA")
+                tile.putalpha(alpha.crop(box))
+                buf=io.BytesIO()
+                tile.save(buf,format="PNG")
+                f.write((f'<g xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" inkscape:groupmode="layer" '
+                         f'inkscape:label="{_name(i)}" id="panel-{i}"><image x="{box[0]}" y="{box[1]}" '
+                         f'width="{tile.width}" height="{tile.height}" xlink:href="data:image/png;base64,').encode("utf8"))
+                f.write(base64.b64encode(buf.getbuffer()))
+                f.write(b'"/></g>')
+        f.write(b'</svg>')
     doc = ElementTree.parse(path).getroot()
     _check(doc.get("viewBox") == f"0 0 {w} {h}" and len(doc[1]) == len(lines), "invalid-print-svg")
     uri = doc[0].get("{http://www.w3.org/1999/xlink}href")
@@ -416,7 +435,9 @@ def _clip(page, path, source, options, texts):
         art = doc.add_raster_layer("原稿", rgba, below=template)
         # Trace the separated artwork, keeping lettering out of the drawing layer.
         ink_id, ink_count = _clip_ink(doc, art, Image.fromarray(rgba) if body is not None else page, source)
-        del rgba
+        owners=options.get("owners")
+        if owners is None:
+            del rgba
         expression = canvas_color(options)["CanvasDefaultColorTypeIndex"]
         doc.con.execute("UPDATE Layer SET LayerColorTypeIndex=? WHERE MainId=?", (expression, art))
         doc.con.execute("UPDATE LayerThumbnail SET ThumbnailColorTypeIndex=?, "
@@ -429,7 +450,8 @@ def _clip(page, path, source, options, texts):
         if body is not None:
             bubble_id = doc.add_raster_layer("吹き出し", body, below=template)
             expected_body = _digest(body)
-            del body
+            if owners is None:
+                del body
         if letters:
             from dialogue_layers import add_lettering
             lettering = add_lettering(doc, template, letters)
@@ -455,6 +477,16 @@ def _clip(page, path, source, options, texts):
         doc.remove_layer(template)
         doc.con.execute("UPDATE Canvas SET CanvasCurrentLayer=?", (current,))
         doc.con.execute("UPDATE Layer SET LayerSelect=(MainId=?)", (current,))
+        if owners is not None:
+            from panel_folders import organize, owner
+            assignments={}
+            for (vid,tid,_),(spec,pixels) in zip(lettering,letters,strict=True):
+                assignments[vid]=assignments[tid]=spec.get("folder") or owner(owners,spec["left"],spec["top"],pixels.shape[1],pixels.shape[0])
+            for (lid,_),spec in zip(native,[t for t in texts if t["text"]] if editable else [],strict=True):
+                assignments[lid]=spec.get("folder") or owner(owners,spec["left"],spec["top"],spec["width"],spec["height"])
+            proof=organize(doc,owners,art,rgba,assignments,body=body,body_id=bubble_id,marks=mark_id,
+                           body_map=options.get("bodyOwners") if body is not None else None)
+            del rgba,body
         preview_size, preview = _preview(page)
         doc.con.execute("UPDATE CanvasPreview SET ImageWidth=?, ImageHeight=?, ImageData=?",
                         (*preview_size, preview))
@@ -473,11 +505,18 @@ def _clip(page, path, source, options, texts):
         ids = {art, *(lid for lid, _ in native)}
         layers = [row for _, row, _ in check.layer_tree()]
         order = [(row["MainId"], bool(row["LayerVisibility"])) for row in layers if row["MainId"] in ids]
-        _check(order == [(art, True), *native], "print-clip-layers")
+        if owners is None:
+            _check(order == [(art, True), *native], "print-clip-layers")
+        else:
+            from panel_folders import verify_folders
+            verify_folders(check,proof)
+            _check(sorted(order)==sorted([(art,False),*native]),"print-clip-panel-layers")
+            ids.update(proof[0])
+            ids.update(proof[1])
         if bubble_id is not None:
             ids.add(bubble_id)
             visibility = {row["MainId"]: bool(row["LayerVisibility"]) for row in layers}
-            _check(visibility[bubble_id] and _digest(raster.layer_render(check.clip, check.db, bubble_id)) == expected_body,
+            _check(visibility[bubble_id]==(owners is None) and _digest(raster.layer_render(check.clip, check.db, bubble_id)) == expected_body,
                    "print-clip-balloons")
             for (vector_id, text_id, count), (spec, _) in zip(lettering, letters, strict=True):
                 ids.add(vector_id)
@@ -492,7 +531,7 @@ def _clip(page, path, source, options, texts):
             actual_text = [row["TextLayerString"] for row in layers if row["TextLayerString"] is not None]
             expected_text = [spec["text"].replace("\r\n", "\n").replace("\r", "\n").encode()
                              for spec in texts if spec["text"]]
-            _check(actual_text == expected_text, "print-clip-text")
+            _check(actual_text == expected_text if owners is None else sorted(actual_text)==sorted(expected_text), "print-clip-text")
         actual = check.con.execute("SELECT ImageWidth, ImageHeight, ImageData FROM CanvasPreview").fetchone()
         _check(tuple(actual) == (*preview_size, preview), "print-clip-preview")
         rendered = raster.layer_render(check.clip, check.db, art)
@@ -525,11 +564,23 @@ def write_page(source: Path, path: Path, options: dict, texts: list) -> dict:
         page = _art(source, (w, h), options, texts, clip)
         if not (clip and options.get("editable")):
             _paint(page, texts)
+        if options.get("panelMap"):
+            encoded = base64.b64decode(options["panelMap"],validate=True)
+            with Image.open(io.BytesIO(encoded),formats=("PNG",)) as mask, Image.open(source) as ref:
+                _check(mask.size==ref.size and mask.mode=="L" and mask.width*mask.height<=32000000)
+                placed = _place(mask,w,h,options["fit"],options.get("alignment"),owners=True)
+                owners = np.array(placed)
+                _check(owners.max()<=9 and np.any((owners>0)&(owners<9)), "invalid-frame")
+                if options.get("titleFit"):
+                    dest=options["titleFit"]["target"]
+                    x,y=dest["left"],dest["top"]
+                    owners[y:y+dest["height"],x:x+dest["width"]]=0
+                options={**options,"owners":owners}
         native = 0
         if clip:
             native = _clip(page, staged, source, options, texts)
         elif suffix == ".psd" and not options.get("flatPsd", not marks):
-            layered_psd(page, staged, dpi, marks, _fitted_ink(page, source))
+            layered_psd(page, staged, dpi, marks, _fitted_ink(page, source), options.get("owners"))
         elif suffix == ".psd":
             _psd(page, staged, dpi)
         elif suffix == ".png":

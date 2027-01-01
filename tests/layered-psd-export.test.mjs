@@ -3,7 +3,7 @@ import test from 'node:test';
 import {decode, encode} from 'fast-png';
 import {readPsd, initializeCanvas} from 'ag-psd';
 import {photoshopShape} from '../src/lib/manga-psd-path.js';
-import {buildClipPayload, buildMangaPsd} from '../src/lib/manga-psd.js';
+import {buildPanelSvg, buildClipPayload, buildMangaPsd} from '../src/lib/manga-psd.js';
 
 initializeCanvas(() => { throw Error('Unexpected canvas'); },
   (width, height) => ({width, height, data: new Uint8ClampedArray(width * height * 4)}));
@@ -172,4 +172,48 @@ test('material layers reopen hidden as a group and CLIP separates guide bits fro
     [part(13), /識別子/], [part(1) + part(1), /識別子/], [part(1).replace('x="0"', 'x="1"'), /範囲外/]]) {
     assert.throws(() => buildClipPayload(source(bad), transparentPreview), error);
   }
+});
+
+const panelPlan={width,height,regions:[{x:12,y:0,width:12,height},{x:0,y:0,width:12,height}]};
+test('panel folders preserve full art, shared lettering and the original editable text',async()=>{
+  const source=input(true,true);
+  const result=buildMangaPsd(source,transparentPreview,undefined,panelPlan);
+  const doc=readPsd(await result.file.arrayBuffer(),{useImageData:true});
+  const folders=doc.children.slice(2);
+  assert.deepEqual(folders.map(g=>g.name),['01コマ目','02コマ目','枠をまたぐ演出']);
+  assert.equal(folders[0].children[0].left,12);
+  assert.equal(folders[1].children[0].imageData.data[3],17);
+  assert.equal(folders[2].children[0].children[2].text.text,'甲\n乙');
+  assert.ok(doc.children[0].hidden);
+  const svg=await buildPanelSvg(source,panelPlan).file.text();
+  assert.match(svg,/panel-9"[^>]*>.*balloon-1"/);
+  assert.equal(svg.split('id="balloon-1"').length,2);
+  assert.throws(()=>buildPanelSvg(source,{...panelPlan,width:25}));
+  const blob=buildClipPayload(source,transparentPreview,panelPlan);
+  const data=Buffer.from(await blob.arrayBuffer());
+  const end=4+data.readUInt32LE(0);
+  const {panelBytes,records}=JSON.parse(data.subarray(4,end));
+  assert.ok(panelBytes);
+  assert.deepEqual(records.slice(1).map(r=>r.panel),[9,9]);
+  const mask=decode(data.subarray(end+records.reduce((n,r)=>n+r.bytes,0)));
+  assert.deepEqual([...mask.data.slice(10,14)],[2,2,1,1]);
+});
+test('overlap, exclusion and diagonal masks own pixels just once',async()=>{
+  const {panelMap,splitArtwork}=await import('../src/lib/panel-folders.js');
+  const split=panelMap({...panelPlan,regions:[{x:0,y:0,width,height},{x:0,y:0,width:6,height:6}],
+    shared:[{outline:[[0,0],[12,0],[0,12]],exclusions:[[[1,1],[3,1],[3,3],[1,3]]]}]},width,height);
+  assert.equal(split.map[1+width],2);
+  assert.equal(split.map[10],9);
+  assert.equal(split.map[12],1);
+  const count=new Uint8Array(width*height);
+  for(const [id,p] of splitArtwork(split,{imageData:{width,height,data:raster}})){
+    const {width:w,data}=p.imageData;
+    for(let i=0;i<data.length/4;i++)if(data[i*4+3]){
+      const j=(p.top+Math.floor(i/w))*width+p.left+i%w;
+      assert.equal(split.map[j],id);
+      assert.deepEqual([...data.slice(4*i,4*i+4)],[...raster.slice(4*j,4*j+4)]);
+      count[j]++;
+    }
+  }
+  assert.ok(count.every(n=>n===1));
 });

@@ -46,6 +46,54 @@ class PrintPageTest(unittest.TestCase):
         finally:
             doc.db.close()
 
+    def test_panel_balloon_and_native_text_stay_together_after_save(self):
+        import json
+        from export_page import export_page
+        from dialogue_layers import editable_spec
+        art=Image.new("RGBA",(192,160),(239,198,130,255))
+        glyph=Image.new("RGBA",(24,40),(22,22,22,255))
+        balloon=Image.new("RGBA",(80,78),(255,255,255,255))
+        mask=Image.new("L",art.size,1)
+        mask.paste(2,(96,0,192,160))
+        def png(im):
+            out=io.BytesIO()
+            im.save(out,format="PNG")
+            return out.getvalue()
+        data=[png(im) for im in [art,glyph,balloon,mask]]
+        records=[
+            dict(name="原画",left=0,top=0,bytes=len(data[0])),
+            dict(name="吹出1｜セリフ",left=118,top=33,panel=9,bytes=len(data[1]),dialogue=dict(text="声",vertical=True)),
+            dict(name="吹出1｜形",left=79,top=16,panel=9,bytes=len(data[2])),
+        ]
+        for hide in (False,True):
+            with self.subTest(hide=hide):
+                manifest=json.dumps(dict(width=192,height=160,records=records,productionBytes=0,
+                    panelBytes=len(data[3]),hideDialogue=hide)).encode()
+                source,result=self.root/"source.bin",self.root/f"crossing-{hide}.clip"
+                source.write_bytes(struct.pack("<I",len(manifest))+manifest+b"".join(data))
+                export_page(source,result)
+                doc=ClipDocument.load(str(result))
+                try:
+                    tree=list(doc.layer_tree())
+                    roots={r["LayerName"]:r["MainId"] for depth,r,_ in tree if depth==0 and r["LayerFolder"]}
+                    self.assertEqual(set(roots),{"01コマ目","02コマ目","枠をまたぐ演出"})
+                    children={r["LayerName"]:bool(r["LayerVisibility"]) for _,r,p in tree if p==roots["枠をまたぐ演出"]}
+                    self.assertTrue(children["吹出1｜形"])
+                    if editable_spec("声",True,118,33,24,40):
+                        self.assertFalse(children["台詞 1｜編集用文字　声"])
+                        self.assertEqual(children["台詞 1｜元の字形（ベクター）"],not hide)
+                    else:
+                        self.assertEqual(children["吹出1｜セリフ"],not hide)
+                    expected=art.copy()
+                    expected.alpha_composite(balloon,(79,16))
+                    if not hide:
+                        expected.alpha_composite(glyph,(118,33))
+                    preview=doc.con.execute("SELECT ImageData FROM CanvasPreview").fetchone()[0]
+                    with Image.open(io.BytesIO(preview)) as actual:
+                        np.testing.assert_array_equal(np.array(actual.convert("RGBA")),np.array(expected))
+                finally:
+                    doc.db.close()
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory(dir=self.output_root)
         self.addCleanup(folder.cleanup)

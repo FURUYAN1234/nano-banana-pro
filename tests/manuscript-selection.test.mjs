@@ -32,7 +32,7 @@ test('normal UI chooses the displayed page only and never asks for an import or 
   assert.ok(ui.indexOf('aria-label="保存形式"')>ui.indexOf('aria-label="変更する範囲の確認"'));
   assert.doesNotMatch(ui,/外枠の四辺を確認した|変わることを確認した|全形式を選択|同じ画像を別の設定で保存/);
   assert.match(ui,/onClick=\{close\}>キャンセル/);
-  assert.match(ui,/manager\.save\(\{\.\.\.item,img:source\},includeProduction,appVersion\)/);
+  assert.match(ui,/manager\.save\(\{\.\.\.item,img:source\},includeProduction,appVersion,plan\)/);
   assert.match(step4,/includeProduction=\{embedProduction\}/);
   assert.doesNotMatch(ui+step4,/>通常保存<|>原稿保存</);
   assert.match(ui,/制作情報JSON付き/);

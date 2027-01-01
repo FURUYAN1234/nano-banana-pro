@@ -46,6 +46,19 @@ test('manual CLIP matches the original lettering, excluding new and non-erased c
   assert.deepEqual(page.texts.with.map(r=>r.text),['変更後','変更後','変更後']);
 });
 
+test('panel print plans report the layer counts and reject mismatched or empty regions before publishing',async t=>{
+  const {store,jobs,projectId}=await setup(t);
+  const svc=new PrintService(store,jobs);
+  const regions=[{x:0,y:0,width:320,height:240},{x:0,y:240,width:320,height:240}];
+  const plan=(changes={},formats=['svg'])=>svc.plan({projectId,pages:[{id:'page',panelFolders:{
+    width:320,height:480,regions,shared:[],...changes}}],options:{formats}});
+  await assert.rejects(plan({width:319}),{code:'PRINT_PANEL'});
+  await assert.rejects(plan({regions:[regions[0],regions[0]]}),{code:'PRINT_PANEL'});
+  assert.equal(svc.plans.size,0);
+  assert.deepEqual((await plan()).pages[0].panelFolders,{count:2,shared:0});
+  assert.equal((await plan({width:319},['png'])).pages[0].panelFolders,undefined);
+});
+
 test('CLIP completion reports actual editable lines, including zero and partial separation',async t=>{
   const {store,jobs,projectId}=await setup(t);
   const svc=new PrintService(store,jobs,async(_,paths)=>{

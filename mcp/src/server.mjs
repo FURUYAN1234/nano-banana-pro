@@ -187,6 +187,10 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
     register('manga_run', 'Queue an application operation and return its job ID. The paired application must advertise the operation. review_saved_pages reviews the saved images in input.pageIds without generating. It accepts optional input.reviewConcerns entries with pageId, panel (1–8), subject and reason for supported browsers.', z.object({ ...mutation, pageId: id.optional(), operation: z.enum(['read_state', 'apply_page', 'plan_story', 'recognition', 'scenario', 'enhance', 'prompt', 'image', 'image_edit', 'generate_assets', 'render_book', 'review_saved_pages']), input: z.record(z.string(), z.unknown()).optional() }).strict(), a => jobs.submit(a),false,{openWorld:true});
     const printing=printService(store,jobs);
     const printHash=z.string().regex(/^[a-f0-9]{64}$/);
+    const ring=z.array(z.tuple([z.number().int().nonnegative(),z.number().int().nonnegative()])).min(3).max(96);
+    const contour=z.object({outline:ring,exclusions:z.array(ring).max(16).optional()}).strict();
+    const folders=z.object({width:z.number().int().positive(),height:z.number().int().positive(),
+      regions:z.array(contour).min(1).max(8),shared:z.array(contour).max(8).optional()}).strict();
     const printRect=z.object({x:z.number().int(),y:z.number().int(),w:z.number().int(),h:z.number().int()}).strict();
     const region=z.object({
       x:z.number(),y:z.number(),w:z.number(),h:z.number(),confirmed:z.boolean(),text:z.string().max(2000),
@@ -195,9 +199,9 @@ export function createMangaMcpServer(store, { jobs, bridge } = {}) {
     }).strict();
     register('inspect_print_pages','Read project order, accepted PNG hashes, dimensions and suggested outer panel rectangles in pixels. Check proposals against artwork before using them. No writes or AI calls.',
       z.object({projectId:id}).strict(),a=>printing.inspect(a),true);
-    register('plan_print_export','Local print plan, no generation. Omit formats for all supported formats, including on one page. pages="all" uses project order, automatically adding an EX book for multiple CLIPs. For selected pages, spreads or publisher frame matching specify ordered page objects. For fit match confirm panelFrame in source pixels, any crop and stretch. For full bleed use cover. See manga_capabilities.printExport.profiles. Options: profile, formats png/tif/svg/psd/clip, color rgb/gray/mono/halftone, mode original/editable, variant with/without/both, binding right/left, start left/right, book boolean, font, keepGlyphs. Framed PSD and CLIP include a hidden crop mark layer when space permits. flatPsd omits layers, tiffMarks permanently stamps TIFF only. For text confirm white boxes in normalized source coordinates, size in source px, page checked. Review plan before starting.',
+    register('plan_print_export','Local print plan, no generation. Omit formats for all supported formats, including on one page. pages="all" uses project order, automatically adding an EX book for multiple CLIPs. For selected pages, spreads or publisher frame matching specify ordered page objects. Use panelFolders with source width, height, regions in reading order and optional shared foreground contours. Each outline is a polygon of pixel coordinate pairs, with optional exclusions. For fit match confirm panelFrame in source pixels, any crop and stretch. For full bleed use cover. See manga_capabilities.printExport.profiles. Options: profile, formats png/tif/svg/psd/clip, color rgb/gray/mono/halftone, mode original/editable, variant with/without/both, binding right/left, start left/right, book boolean, font, keepGlyphs. Framed PSD and CLIP include a hidden crop mark layer when space permits. flatPsd omits layers, tiffMarks permanently stamps TIFF only. For text confirm white boxes in normalized source coordinates, size in source px, page checked. Review plan before starting.',
       z.object({projectId:id,options:settings.optional(),pages:z.union([z.literal('all'),z.array(z.object({id,sha256:printHash.optional(),spread:z.boolean().optional(),
-        panelFrame:printRect.optional(),contentBox:printRect.optional(),
+        panelFolders:folders.optional(),panelFrame:printRect.optional(),contentBox:printRect.optional(),
         heading:printRect.extend({paperTop:z.number().int().positive().optional()}).optional(),
         keepBorder:z.boolean().optional(),fitHeading:z.boolean().optional(),
         panelConfirmed:z.boolean().optional(),stretchApproved:z.boolean().optional(),strokePx:z.number().optional(),

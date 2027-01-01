@@ -67,20 +67,20 @@ export function useManuscripts(source,castList,history,{drawingPaper:base,change
     }
     edit(null);
   }
-  async function save(item,includeProduction=false,appVersion){
+  async function save(item,includeProduction=false,appVersion,plan){
     if(attempt.current?.active||editing)return;
     const draft=current(item);
     if(!draft)return;
     const identity=selected||originalPaper;
-    if(attempt.current?.key!==key||attempt.current.identity!==identity||attempt.current.includeProduction!==includeProduction){
-      attempt.current={key,identity,includeProduction,requestId:crypto.randomUUID()};
+    if(attempt.current?.key!==key||attempt.current.folderPlan!==plan||attempt.current.identity!==identity||attempt.current.includeProduction!==includeProduction){
+      attempt.current={key,identity,folderPlan:plan,includeProduction,requestId:crypto.randomUUID()};
     }
     const task=attempt.current;
     task.active=true;
     task.abort=new AbortController();
     const notify=message=>setProgress({key,message,busy:true});
     try{
-      const message=await writePrintFiles({...draft,output,attempt:task,signal:task.abort.signal,notify,
+      const message=await writePrintFiles({...draft,page:plan?{...draft.page,panelFolders:plan}:draft.page,output,attempt:task,signal:task.abort.signal,notify,
         productionItem:includeProduction?item:null,appVersion});
       setProgress({key,message});
       attempt.current=null;

@@ -275,7 +275,7 @@ export function planPrintExport(inputs, options={}) {
     const {width,height}=geometry;
     estimate+=width*height*4*variants.length*(s.formats.length+
       (s.profile!=='shincomi'&&!s.flatPsd&&s.formats.includes('psd')?1+Number(geometry.marks.length>0):0));
-    return {id:page.id,index,first,last:number-1,side,geometry,texts};
+    return {id:page.id,index,first,last:number-1,side,geometry,texts,...(page.panelFolders?{panelFolders:page.panelFolders}:{})};
   });
   if (s.book) {
     const a=pages[0].geometry;

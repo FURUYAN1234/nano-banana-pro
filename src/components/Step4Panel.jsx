@@ -25,6 +25,7 @@ import {
 import Panorama360Viewer from './Panorama360Viewer';
 import ImageEditForm, { ImageEditSection } from './ImageEditForm';
 import PanelStyleEditForm from './PanelStyleEditForm';
+import PanelFolders from './PanelFolders.jsx';
 import LayeredSvgSaveButton from './LayeredSvgSaveButton';
 import PrintExport, {CurrentPaper} from './PrintExport';
 import { hasConfiguredPrevizDirectory, createGeneratedImageNames, prepareGeneratedImageSave, saveImageToChosenLocation, saveImageWithPreviz, shouldPreparePrintHalftone } from '../lib/generated-image-save.js';
@@ -591,6 +592,9 @@ export default function Step4Panel({
   const [geminiCopied, setGeminiCopied] = React.useState('');
   const [pngNotice, setPngNotice] = React.useState(null);
   const [displayedImageSize, setDisplayedImageSize] = React.useState(null);
+  const [folderChoice,setFolderChoice]=React.useState(null);
+  const [inspection,setInspection]=React.useState(null);
+  const folderPlan=folderChoice?.image===generatedImage?folderChoice.plan:false;
   const [panelOverlayHost, setPanelOverlayHost] = React.useState(null);
 
   async function saveDisplayedPng() {
@@ -1770,7 +1774,7 @@ No explanations. No partial results.`;
               <ImageEditSection key={generatedImage} image={generatedImage}
                 busy={imageEditorBusy}
                 panelEditor={preparePanelStyleEditor && generatePanelStyleEdit && adoptPanelStyleEdit && discardPanelStyleEdit && (
-                  <PanelStyleEditForm image={generatedImage}
+                  <PanelStyleEditForm image={generatedImage} onInspection={setInspection}
                     overlayHost={panelOverlayHost}
                     panelCount={displayedHistory?.metadataContext?.settings?.panel_count}
                     maxPanelCount={8}
@@ -1850,11 +1854,15 @@ No explanations. No partial results.`;
                   </span>
                 </button>
                 {pngNotice?.image === generatedImage && pngNotice.issue && <p role="status" className="mt-2 text-sm text-white">{pngNotice.issue}</p>}
-                <LayeredSvgSaveButton key={displayedHistory?.id || generatedImage} source={generatedImage} historyItem={displayedHistory}
+                <PanelFolders key={'folders-'+(displayedHistory?.id||generatedImage)} image={generatedImage}
+                  count={displayedHistory?.metadataContext?.settings?.panel_count} change={setFolderChoice} inspection={inspection}
+                  busy={imageEditorBusy||manuscripts?.saving||Boolean(savingFormat)} />
+                {folderChoice?.image===generatedImage&&folderChoice.issue&&<p role="alert">{folderChoice.issue}</p>}
+                <LayeredSvgSaveButton plan={folderPlan} key={displayedHistory?.id || generatedImage} source={generatedImage} historyItem={displayedHistory}
                   appVersion={SYSTEM_VERSION} embedProduction={embedProduction}
                   castList={castList} provider={isOpenAIImageMode ? 'openai' : 'gemini'} quality={openAIImageQuality} busy={imageEditorBusy}
                   beginImageSave={beginImageSave} finishImageSave={finishImageSave} />
-                <PrintExport manager={manuscripts} source={generatedImage} item={displayedHistory} busy={imageEditorBusy}
+                <PrintExport manager={manuscripts} plan={folderPlan} source={generatedImage} item={displayedHistory} busy={imageEditorBusy}
                   includeProduction={embedProduction} appVersion={SYSTEM_VERSION}/>
 
                 {!printHalftone && canFitGeminiPage && normalizeDisplayedGeminiPage && <button type="button" disabled={imageEditorBusy} className="w-full mt-2 text-slate-300 underline disabled:opacity-50" onClick={normalizeDisplayedGeminiPage}>A4に整えてPNGを保存（追加課金なし）</button>}

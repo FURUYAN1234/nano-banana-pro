@@ -1,6 +1,6 @@
 import {initWasm, Resvg} from '@resvg/resvg-wasm';
 import {initializeCanvas} from 'ag-psd';
-import {buildClipPayload, buildMangaPsd} from '../lib/manga-psd.js';
+import {buildPanelSvg, buildClipPayload, buildMangaPsd} from '../lib/manga-psd.js';
 
 initializeCanvas((width, height) => new OffscreenCanvas(width, height));
 
@@ -24,12 +24,12 @@ function render(svg) {
   }
 }
 
-self.onmessage = async ({data: {file, wasmUrl, format}}) => {
+self.onmessage = async ({data: {file, wasmUrl, format, plan}}) => {
   try {
     await initWasm(new URL(wasmUrl));
     const source = await file.text();
-    const result = format === 'clip' ? buildClipPayload(source, render)
-      : buildMangaPsd(source, render, phase => self.postMessage({phase}));
+    const result = format === 'svg' ? buildPanelSvg(source,plan) : format === 'clip' ? buildClipPayload(source, render, plan)
+      : buildMangaPsd(source, render, phase => self.postMessage({phase}), plan);
     self.postMessage({result});
   } catch (error) {
     self.postMessage({error: error.message || 'PSDへの変換に失敗しました。'});

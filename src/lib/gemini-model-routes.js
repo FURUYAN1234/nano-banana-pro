@@ -14,7 +14,7 @@ export const GEMINI_SCENARIO_MODEL_IDS = [
   ...GEMINI_TEXT_MODEL_IDS.slice(1),
 ];
 
-export const GEMINI_SCENARIO_PRICE_SNAPSHOT_DATE = '2026-12-31';
+export const GEMINI_SCENARIO_PRICE_SNAPSHOT_DATE = '2027-01-02';
 export const GEMINI_SCENARIO_MODEL_INFO = Object.freeze({
   id: GEMINI_SCENARIO_MODEL_IDS[0],
   label: 'Gemini Hydrogen',

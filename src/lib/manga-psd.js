@@ -1,3 +1,4 @@
+import {panelMap,splitArtwork,objectOwner,folderName} from './panel-folders.js';
 import {DOMParser, XMLSerializer} from '@xmldom/xmldom';
 import {decode as decodePng, encode as encodePng} from 'fast-png';
 import {readPsd, writePsdUint8Array} from 'ag-psd';
@@ -188,16 +189,18 @@ function clipMaterials(groups,base){
   return encodePng({width,height,depth:8,channels:1,data:map});
 }
 
-export function buildClipPayload(source, render) {
+export function buildClipPayload(source, render, plan) {
   const {root, width, height, groups, byId, base} = readLayeredPage(source);
   const production = readProductionMetadataFromSvg(root);
   if (width > 8192 || height > 8192 || width * height > 16_000_000)
     throw Error('CLIPの保存上限は一辺8192px、1600万画素です。');
+  const owners=plan && panelMap(plan,width,height);
   const renders = [{name: '絵（フキダシなし・原寸）', left: 0, top: 0, imageData: base}];
   for (const bubble of elements(byId(groups, 'balloons'))) {
     const {body, lettering} = readBalloon(bubble, byId);
     const name = nameOf(bubble);
     const countBefore = renders.length;
+    const panel=owners?balloonOwner(owners,bubble):undefined;
     // The CLIP writer stacks successive records below each other.
     for (const [label, group] of [['セリフ', lettering], ['形', body]]) {
       const shapes = Array.from(group.getElementsByTagName('path'))
@@ -206,7 +209,7 @@ export function buildClipPayload(source, render) {
         const live = group === lettering && group.getElementsByTagName('text')[0];
         const text = live && Array.from(live.getElementsByTagName('tspan'), span => span.textContent).join('\n');
         const dialogue = text && text.length <= 400 ? {text, vertical: live.getAttribute('writing-mode') === 'tb'} : undefined;
-        renders.push({name: name + '｜' + label, ...compositeShapes(shapes), dialogue});
+        renders.push({name: name + '｜' + label, ...compositeShapes(shapes), dialogue, panel});
       }
     }
     if (renders.length === countBefore) throw Error(name + 'を保存用のレイヤーに変換できませんでした。');
@@ -215,18 +218,19 @@ export function buildClipPayload(source, render) {
     ...imageData, data: new Uint8Array(imageData.data.buffer, imageData.data.byteOffset, imageData.data.byteLength),
     depth: 8, channels: 4,
   }));
-  const records = renders.map(({name, left, top, dialogue}, i) => ({name, left, top, dialogue, bytes: images[i].byteLength}));
+  const mask=owners?encodePng({width,height,depth:8,channels:1,data:owners.map}):new Uint8Array();
+  const records = renders.map(({name, left, top, dialogue, panel}, i) => ({name, left, top, dialogue, panel, bytes: images[i].byteLength}));
   const materials = clipMaterials(groups, base);
-  const manifest = new TextEncoder().encode(JSON.stringify({width, height, records, ...(materials.length && {materialBytes: materials.length}), productionBytes: production ? new TextEncoder().encode(serializeGeneratedImageMetadata(production)).length : 0}));
+  const manifest = new TextEncoder().encode(JSON.stringify({width, height, records, ...(mask.length&&{panelBytes:mask.length,hideDialogue:Boolean(plan.hideDialogue)}), ...(materials.length && {materialBytes: materials.length}), productionBytes: production ? new TextEncoder().encode(serializeGeneratedImageMetadata(production)).length : 0}));
   const header = new DataView(new ArrayBuffer(4));
   header.setUint32(0, manifest.byteLength, true);
   const record = production ? new TextEncoder().encode(serializeGeneratedImageMetadata(production)) : new Uint8Array();
-  return new Blob([header.buffer, manifest, ...images, materials, record], {type: 'application/vnd.furu.clip-layers'});
+  return new Blob([header.buffer, manifest, ...images, materials, mask, record], {type: 'application/vnd.furu.clip-layers'});
 }
 
 // This consumes the verified SVG from the same save session. Each vector source
 // stays embedded, including tile clips, tapered line outlines and width data.
-export function buildMangaPsd(source, render, onProgress = () => {}) {
+export function buildMangaPsd(source, render, onProgress = () => {}, plan) {
   const {root, width, height, groups, byId, base} = readLayeredPage(source);
   const production = readProductionMetadataFromSvg(root);
   const paper = {name: '絵（原寸ラスター・フキダシなし）', imageData: base};
@@ -280,9 +284,33 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
   const balloons = {name: 'フキダシ（ベクター）', children: bubbles, opened: false};
   const imageResources = production ? {xmpMetadata: productionMetadataXmp(production)} : undefined;
   const parts=Array.from(readMaterials(groups,width,height),entry=>entry.layer);
-  const children=[paper,vectors];
+  let children=[paper,vectors];
   if(parts.length)children.push({name:'絵の分解（原寸）',hidden:true,opened:false,children:parts});
   children.push(balloons);
+  if(plan){
+    const split=panelMap(plan,width,height);
+    const folders=new Map();
+    const get=id=>{
+      if(!folders.has(id))folders.set(id,{name:folderName(id),opened:false,children:[]});
+      return folders.get(id);
+    };
+    for(const id of split.ids)if(id>0&&id<9)get(id);
+    for(const part of parts.length?parts:[paper])
+      for(const [id,piece] of splitArtwork(split,part))get(id).children.push(piece);
+    const original={name:'元原稿（控え）',hidden:true,imageData:{...composite,data:composite.data.slice()}};
+    const layers=elements(byId(groups,'balloons'));
+    for(const [index,bubble] of bubbles.entries()){
+      const owner=balloonOwner(split,layers[index]);
+      if(plan.hideDialogue)bubble.children[1].hidden=true;
+      get(owner).children.push(bubble);
+    }
+    if(plan.hideDialogue){
+      composite.data.set(base.data);
+      for(const bubble of bubbles)for(const shape of bubble.children[0].children)
+        over(composite,shape.imageData,shape.left,shape.top);
+    }
+    children=[original,vectors,...[...folders].sort(([a],[b])=>a-b).map(([,group])=>group)];
+  }
   const bytes = writePsdUint8Array({width, height, imageData: composite, children, linkedFiles, imageResources},
     {noBackground: true, invalidateTextLayers: true});
   onProgress('PSDのレイヤーと原寸を検査中');
@@ -291,15 +319,21 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
     serializeGeneratedImageMetadata(readProductionMetadataFromXmp(check.imageResources.xmpMetadata)) !== serializeGeneratedImageMetadata(production)))
     throw Error('PSDの制作情報を生成時の記録と照合できませんでした。');
   const [baseCheck, vectorCheck] = check.children || [];
-  const balloonCheck = check.children?.at(-1);
-  if(parts.length){
+  const balloonCheck = plan ? {children:bubbles.map(bubble=>check.children.slice(2)
+    .flatMap(group=>group.children||[]).find(actual=>actual.name===bubble.name))} : check.children?.at(-1);
+  if(plan){
+    const same=(a,b)=>a.length===b.length&&a.every((item,i)=>item.name===b[i].name&&
+      Boolean(item.hidden)===Boolean(b[i].hidden)&&same(item.children||[],b[i].children||[]));
+    if(!same(children,check.children))throw Error('PSDのコマ階層・表示状態が一致しません。');
+  }
+  if(!plan&&parts.length){
     const group=check.children?.[2];
     if(!group?.hidden || group.children?.length!==parts.length || parts.some((p,i)=>{
       const item=group.children[i];
       return item.name!==p.name || Boolean(item.hidden)!==p.hidden || item.left!==p.left || item.top!==p.top;
     }))throw Error('PSDの分解レイヤーの名前、表示状態、位置を確認できませんでした。');
   }
-  if (check.width !== width || check.height !== height || check.children?.length !== children.length || !baseCheck || baseCheck.hidden ||
+  if (check.width !== width || check.height !== height || check.children?.length !== children.length || !baseCheck || Boolean(baseCheck.hidden)!==Boolean(plan) ||
     !vectorCheck?.hidden || balloonCheck?.hidden || balloonCheck?.children?.length !== bubbles.length ||
     vectorCheck.children?.length !== objects.length || (check.linkedFiles || []).length !== linkedFiles.length ||
     (vectorCheck.children || []).some((layer, index) => layer.placedLayer?.type !== 'vector' ||
@@ -314,4 +348,55 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
       throw Error('PSDのフキダシと編集用台詞の対応を確認できませんでした。');
   }
   return {file: new Blob([bytes], {type: 'image/vnd.adobe.photoshop'}), balloonCount: bubbles.length, editableTextCount: matches};
+}
+
+function balloonOwner(split,bubble){
+  const bounds=Array.from(bubble.getElementsByTagName('path'),path=>
+    photoshopShape(path.getAttribute('d'),position(path)).bounds);
+  if(!bounds.length)return 9;
+  return objectOwner(split,{left:Math.floor(Math.min(...bounds.map(b=>b[0]))),top:Math.floor(Math.min(...bounds.map(b=>b[1]))),
+    right:Math.ceil(Math.max(...bounds.map(b=>b[2]))),bottom:Math.ceil(Math.max(...bounds.map(b=>b[3])))});
+}
+
+export function buildPanelSvg(source,plan){
+  const {root,width,height,groups,byId,base}=readLayeredPage(source);
+  const split=panelMap(plan,width,height);
+  const layer=(id,label,hidden)=>{
+    const g=root.ownerDocument.createElementNS(ns,'g');
+    g.setAttribute('id',id);
+    g.setAttributeNS(inkscape,'inkscape:groupmode','layer');
+    g.setAttributeNS(inkscape,'inkscape:label',label);
+    if(hidden)g.setAttribute('style','display:none');
+    return g;
+  };
+  const folders=new Map();
+  const get=id=>{
+    if(!folders.has(id))folders.set(id,layer('panel-'+id,folderName(id)));
+    return folders.get(id);
+  };
+  for(const id of split.ids)if(id>0&&id<9)get(id);
+  const parts=[...readMaterials(groups,width,height)];
+  if(!parts.length)parts.push({id:0,layer:{name:'原画',imageData:base}});
+  for(const part of parts)for(const [id,piece] of splitArtwork(split,part.layer)){
+    const {width:w,height:h,data}=piece.imageData;
+    const bytes=encodePng({width:w,height:h,channels:4,depth:8,data:new Uint8Array(data.buffer)});
+    let raw='';
+    for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
+    const img=root.ownerDocument.createElementNS(ns,'image');
+    for(const [key,value] of Object.entries({x:piece.left,y:piece.top,width:w,height:h}))img.setAttribute(key,String(value));
+    img.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href','data:image/png;base64,'+btoa(raw));
+    const group=layer('panel-'+id+'-part-'+part.id,piece.name,piece.hidden);
+    group.appendChild(img);
+    get(id).appendChild(group);
+  }
+  byId(groups,'art-raster').setAttribute('style','display:none');
+  const balloons=byId(groups,'balloons');
+  for(const bubble of elements(balloons)){
+    const owner=balloonOwner(split,bubble);
+    if(plan.hideDialogue)readBalloon(bubble,byId).lettering.setAttribute('style','display:none');
+    get(owner).appendChild(bubble);
+  }
+  balloons.setAttribute('style','display:none');
+  for(const [,group] of [...folders].sort(([a],[b])=>a-b))root.appendChild(group);
+  return {file:new Blob([xml(root)],{type:'image/svg+xml;charset=utf-8'})};
 }

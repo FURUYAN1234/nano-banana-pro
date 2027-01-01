@@ -115,7 +115,7 @@ def _channel(fp, offset, samples):
     _set_length(fp, offset, fp.tell() - start)
 
 
-def layered_psd(page, path, dpi, marks, fitted):
+def layered_psd(page, path, dpi, marks, fitted, owners=None):
     # Bitmap PSD does not support layers. Preserve the binary values exactly
     # as 0 and 255 in 8-bit grayscale. The flat option keeps bitmap depth.
     if page.mode == "1":
@@ -131,8 +131,20 @@ def layered_psd(page, path, dpi, marks, fitted):
     with path.open("wb") as fp:
         fp.write(header + struct.pack(">I", len(resource)) + resource)
         section = fp.tell()
-        fp.write(struct.pack(">IIh", 0, 0, 1 + bool(marks) + bool(fitted[0])))
-        art = _record(fp, page.size, range(channels), "原稿", False)
+        panels=[] if owners is None else sorted(map(int,np.unique(owners)))
+        fp.write(struct.pack(">IIh", 0, 0, 1 + 3*len(panels) + bool(marks) + bool(fitted[0])))
+        art = _record(fp, page.size, range(channels), "原稿", bool(panels))
+        sections=[]
+        if panels:
+            from panel_folders import _name
+            def divider(kind,label):
+                key=struct.pack(">4s4sII",b"8BIM",b"lsct",4,kind)
+                return _record(fp,(0,0),[-1,*range(channels)],label,False,key)
+            for i in panels:
+                start=divider(3,"</Layer group>")
+                offsets=_record(fp,page.size,[-1,*range(channels)],"原稿",False)
+                end=divider(2,_name(i))
+                sections.append((start,offsets,end,i))
         if fitted[0]:
             proxy, mask = _ink_mask(page.size, fitted)
             pen = _record(fp, page.size, [-1, *range(channels)], "高精細ペン線", True, mask)
@@ -141,6 +153,19 @@ def layered_psd(page, path, dpi, marks, fitted):
             ink = _record(fp, page.size, [-1, *range(channels)], "トンボ", True)
         for ch, offset in enumerate(art):
             _channel(fp, offset, _bands(page, ch))
+        for start,offsets,end,i in sections:
+            for offset in start:
+                _set_length(fp,offset,2)
+                fp.write(bytes(2))
+            _channel(fp,offsets[0],(((owners[y:y+96]==i).astype("uint8")*255).tobytes()
+                                     for y in range(0,h,96)))
+            for ch,offset in enumerate(offsets[1:]):
+                _channel(fp,offset,(np.where(owners[y:y+96]==i,
+                    np.frombuffer(band,dtype=np.uint8).reshape(-1,w),0).astype("uint8").tobytes()
+                    for y,band in zip(range(0,h,96),_bands(page,ch),strict=True)))
+            for offset in end:
+                _set_length(fp,offset,2)
+                fp.write(bytes(2))
         for offsets, pixels in ([(pen, proxy)] if fitted[0] else []) + ([(ink, alpha)] if marks else []):
             _channel(fp, offsets[0], _bands(pixels, 0))
             for offset in offsets[1:]:

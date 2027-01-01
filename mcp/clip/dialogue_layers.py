@@ -79,6 +79,10 @@ def split_balloons(page, options, *, manual_texts=None):
     art = np.array(page.convert("RGBA"))
     body = np.zeros_like(art)
     letters = []
+    owners=options.get("owners")
+    if owners is not None:
+        from panel_folders import owner
+        options["bodyOwners"]=np.zeros_like(owners)
     place = options["placement"]
     for row in options["balloons"]:
         sw, sh = row["sourceWidth"], row["sourceHeight"]
@@ -119,6 +123,9 @@ def split_balloons(page, options, *, manual_texts=None):
                     continue
                 segment = body[t:b, l:r]
                 covered &= (segment[:, :, 3] == 0) & (area[:, :, 3] == 255)
+                if owners is not None:
+                    spec["folder"]=owner(owners,l,t,r-l,b-t)
+                    options["bodyOwners"][t:b,l:r][covered]=spec["folder"]
                 segment[covered] = area[covered]
                 area[covered] = 255
                 break
@@ -160,6 +167,9 @@ def split_balloons(page, options, *, manual_texts=None):
         pixels[:, :, 3] = np.where(glyph, 255-gray, 0)
         if not (pixels[:, :, 3] >= 100).any():
             continue
+        if owners is not None:
+            spec["folder"]=owner(owners,l,t,r-l,b-t)
+            options["bodyOwners"][t:b,l:r][covered]=spec["folder"]
         body[t:b,l:r][covered] = area[covered]
         body[t:b,l:r][ink] = 255
         area[covered] = 255

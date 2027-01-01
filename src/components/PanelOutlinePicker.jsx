@@ -66,7 +66,7 @@ function OutlineSurface({ onPage = false, image, page, disabled, rectMode, rings
     </svg>;
 }
 
-export default function PanelOutlinePicker({ image, page, count, panelNumber, onNumberChange, overlayHost, disabled, onConfirm, onCancel }) {
+export default function PanelOutlinePicker({ image, page, count, panelNumber, onNumberChange, overlayHost, disabled, onConfirm, onCancel, shared=false }) {
   const [drafts, setDrafts] = useState({});
   const [cursorPosition, setCursorPosition] = useState(null);
   const [rectMode, setRectMode] = useState(false);
@@ -103,7 +103,7 @@ export default function PanelOutlinePicker({ image, page, count, panelNumber, on
     onRectangle(start, end) { editRing(rectangle(start, end)); setCursor(end); } };
 
   return <div style={{display:'grid', gap:6}}>
-    <label>修正するコマ
+    <label hidden={shared}>修正するコマ
       <select aria-label="修正するコマ" value={panelNumber} disabled={disabled} onChange={e => {
         setCursorPosition(null);
         onNumberChange(Number(e.target.value));
@@ -111,8 +111,8 @@ export default function PanelOutlinePicker({ image, page, count, panelNumber, on
         {Array.from({length:count}, (_,i) => <option key={i} value={i+1}>{i+1}コマ目</option>)}
       </select>
     </label>
-    <p style={{margin:0}} aria-live="polite">{panelNumber}コマ目{!draft && region ? 'の輪郭を表示中。点を置くと囲み直せます。' :
-      `の${rings.length > 1 ? '除外範囲' : '修正範囲'}を指定中。`}</p>
+    <p style={{margin:0}} aria-live="polite">{shared?'枠をまたぐ演出':panelNumber+'コマ目'}{!draft && region ? 'の輪郭を表示中。点を置くと囲み直せます。' :
+      `の${rings.length > 1 ? '除外範囲' : shared?'範囲':'修正範囲'}を指定中。`}</p>
     <label><input type="checkbox" checked={rectMode} disabled={disabled} onChange={e => setRectMode(e.target.checked)} /> 四角で囲む</label>
     <p style={{margin:0}}>{rectMode ? '対角の2点を押すか、角から反対の角までドラッグしてください。' :
       '縁に沿って3点以上を押してください。キーボードでは矢印で移動し、Enterで点を置けます。'}</p>

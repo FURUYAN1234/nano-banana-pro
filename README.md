@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v9.0.6** / 現在のソース版: **v9.0.6**
+> Current source version: **v9.0.7** / 現在のソース版: **v9.0.7**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -741,7 +741,7 @@ If the connection drops before the first OpenAI Chat Completions request receive
 
 GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol can be selected in STEP1–3. Astra 6.2 can fall back to Sol 6.2, followed by the existing Sol 6.1 route. Sol 6.2 starts its fallback at Sol 6.1. Existing selections and automatic routes keep their original order. / STEP1〜3でGPT-6.3 Astra、GPT-6.2 Astra、GPT-6.2 Solを選べます。6.2 Astraを選ぶと、失敗時は6.2 Sol、次に6.1 Solの経路へ進みます。6.2 Solの次は6.1 Solです。既存の選択と自動経路は従来の順序を保ちます。
 
-| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2026-12-31） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
+| Standard short context, USD per 1M tokens / 短文・100万トークン当たり（2027-01-02） | Input / 入力 | Cached read / キャッシュ読取 | Output / 出力 |
 | --- | ---: | ---: | ---: |
 | `gpt-6.3-astra` | $8 | $0.40 | $40 |
 | `gpt-6.2-astra` | $8 | $0.40 | $40 |
@@ -799,6 +799,14 @@ Select a finished page in STEP4. The SVG button sits directly below PNG and show
 | Raster artwork / 絵のラスターレイヤー | Hide the balloons to see the full-resolution painting. The selected image AI draws the hidden areas. Pixels outside the edit mask retain the source artwork. / フキダシを非表示にすると原寸の絵を確認できます。隠れていた部分は選択中の画像AIが周囲から推定して描き足します。マスクの外には元絵の画素を使います。 |
 | Vector artwork / 絵のベクターレイヤー | Hide the raster and show this layer. Select a fill to change its color. The node tool edits shapes, and PowerStroke controls adjust local width on suitable lines. Ambiguous intersections and complex strokes retain editable outlines. / ラスターを隠して、このレイヤーを表示します。「塗り」では色面を、「線」では形を編集できます。中心線を推定できた線はPowerStrokeの制御点で途中の太さを変更できます。複雑な交点を含む線は塗りの輪郭として編集します。 |
 | Vector balloons / フキダシのベクターレイヤー | Move each balloon with its tail and lettering. To type new dialogue in a matched balloon, hide its printed glyphs and show its editable text. Other balloons preserve their lettering as paths. / 1個ずつ、しっぽと台詞ごと移動できます。台本と照合できた台詞を打ち替えるときは「印刷字形」を隠し、「編集用テキスト」を表示します。照合できなかった文字も字形のパスで残ります。 |
+
+### Panel folders in STEP4 / コマ別フォルダで保存する
+
+Give each panel its own layer group in STEP4. Choose **コマ別フォルダ（推奨）** for SVG, layered PSD or Windows CLIP. Check the numbers on the preview. Adjust a border manually, confirm the reading order when prompted, and outline any artwork crossing panel borders. Turn off a group after opening the file to hide that panel. **素材別（従来方式）** keeps the previous layer layout. The choice persists in this browser. / STEP4の「レイヤーの整理方法」で「コマ別フォルダ（推奨）」を選びます。SVG・レイヤー付きPSD・Windows版CLIPに共通です。番号を確認し、必要なら輪郭を調整して読み順を確定します。斜め枠や差し込みは手で囲めます。「素材別（従来方式）」に切り替えると元の構成を使えます。選択は同じブラウザーに記憶します。
+
+- **Editing / 編集** — Hide `02コマ目` to work on the other panels. Keep the title and margins in `ページ共通`. Mark a crossing detail with `枠をまたぐ演出を囲む` to keep it visible independently. / 保存したファイルで「02コマ目」の目の印を消すと、そのコマをまとめて隠せます。枠外の題字や余白は「ページ共通」です。隣のコマにかかる腕や効果音は「枠をまたぐ演出を囲む」で別にできます。囲んだ範囲には背景も入るので、輪郭に沿って指定します。
+- **Individual files / 個別保存** — Switch off separated dialogue for the whole page or edit the extracted parts in each folder. Original-size source and vector layers remain available separately. / 「個別保存で分離した全コマの台詞を非表示」を選ぶと、抽出済みの台詞を隠して保存します。絵に残った文字は消えません。コマ内の主線・色・トーンなどは抽出できたものだけ入ります。人物と背景の自動分離やクリスタ専用のコマ枠定規は含みません。下記の素材別の操作例に沿う場合は従来方式を選んでください。
+- **Print / 印刷用** — The layered formats group the finished page by panel. Separately editable text depends on the format and available matches. / 印刷用のSVG・レイヤー付きPSD・CLIPでは仕上げ後の原稿をコマごとに分けます。印刷用CLIPの編集用文字は照合できたものが対象です。PNG・TIFF・統合PSDにはフォルダは付きません。範囲指定は端末内で行い、個別保存の吹き出し裏の新規補完には従来どおり画像APIの料金がかかります。
 
 ### Save and edit a CLIP document in Clip Studio Paint / クリスタで編集できるCLIPを保存
 
@@ -1200,9 +1208,9 @@ To update, save needed images and text, stop the old launcher, extract a fresh s
 
 Generation prompts retain a per-person limb ownership check even after Web-copy compaction: trace hands to shoulders and feet to hips, distinguish natural occlusion or cropping from missing limbs, and reject ownerless limbs near furniture or other bodies while preserving the scripted pose and camera. This is a drawing instruction, not an independent inspection of the finished Web image. / 生成指示には、Web貼り付け用の短縮後も人物ごとの手足確認を残します。手から肩、足から骨盤への接続を確認し、自然な遮蔽・画角外と欠損を区別し、指定した演技・構図を保ちながら家具や他人の身体の付近に出る所属不明の手足を防ぐよう指示します。これは作画指示であり、Web完成画像を独立して検査する機能ではありません。
 
-STEP4 selects GPT Image 2.6 Sunburst / max when the connected OpenAI project lists it, then 2.5 Sunburst / max or 2.5 Flare / xhigh as the initial choice. If model discovery has no supported result, the visible 2.6 default is retained; a provider refusal stops the request. GPT Image 2.0 is no longer selectable. The quality menu also offers 2.6 Sunburst / high and xhigh and retains the previous manual options. An image request error does not switch the model automatically. Choose A4 large (2240×3168) or standard (1120×1584); the app normalizes the returned page to the selected 210:297 canvas. ChatGPT Web output does not run through this normalizer. As of 2026-12-31, the 2.6 Sunburst reference rates are $8 image input ($2 cached), $30 image output, and $5 text input ($1.25 cached) per million tokens. Actual charges vary with token usage and any additional inspection or repair calls. / STEP4の初期選択は、OpenAIの接続先で使えるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順です。候補を取得できなければ2.6の既定値を表示し、利用できない場合はエラーを表示して停止します。2.0は選択できません。プルダウンでは2.6 Sunburstのhigh・xhighや従来の選択肢も使えます。画像APIがエラーになっても、モデルを自動で切り替えません。A4大（2240×3168）と標準（1120×1584）を選べ、受け取った画像は210:297の指定寸法に揃えます。ChatGPT Webの画像にはこの調整がかかりません。2026-12-31時点の2.6 Sunburstの参考単価は、100万トークンあたり画像入力8ドル（キャッシュ2ドル）、画像出力30ドル、テキスト入力5ドル（キャッシュ1.25ドル）です。実際の料金はトークン数や追加の検査・修正で変わります。 [OpenAI model pricing / モデル単価](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst)
+STEP4 selects GPT Image 2.6 Sunburst / max when the connected OpenAI project lists it, then 2.5 Sunburst / max or 2.5 Flare / xhigh as the initial choice. If model discovery has no supported result, the visible 2.6 default is retained; a provider refusal stops the request. GPT Image 2.0 is no longer selectable. The quality menu also offers 2.6 Sunburst / high and xhigh and retains the previous manual options. An image request error does not switch the model automatically. Choose A4 large (2240×3168) or standard (1120×1584); the app normalizes the returned page to the selected 210:297 canvas. ChatGPT Web output does not run through this normalizer. As of 2027-01-02, the 2.6 Sunburst reference rates are $8 image input ($2 cached), $30 image output, and $5 text input ($1.25 cached) per million tokens. Actual charges vary with token usage and any additional inspection or repair calls. / STEP4の初期選択は、OpenAIの接続先で使えるモデルに応じて GPT Image 2.6 Sunburst / max、2.5 Sunburst / max、2.5 Flare / xhigh の順です。候補を取得できなければ2.6の既定値を表示し、利用できない場合はエラーを表示して停止します。2.0は選択できません。プルダウンでは2.6 Sunburstのhigh・xhighや従来の選択肢も使えます。画像APIがエラーになっても、モデルを自動で切り替えません。A4大（2240×3168）と標準（1120×1584）を選べ、受け取った画像は210:297の指定寸法に揃えます。ChatGPT Webの画像にはこの調整がかかりません。2027-01-02時点の2.6 Sunburstの参考単価は、100万トークンあたり画像入力8ドル（キャッシュ2ドル）、画像出力30ドル、テキスト入力5ドル（キャッシュ1.25ドル）です。実際の料金はトークン数や追加の検査・修正で変わります。 [OpenAI model pricing / モデル単価](https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst)
 
-[Gemini Hydrogen](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen) · [Gemini Helium Standard pricing / 標準料金](https://aistudio.google.com/docs/pricing#gemini-helium) (2026-12-31) — USD per million tokens / 100万トークンあたりの米ドル単価。Input / 入力 $1.50 · Cached input / キャッシュ入力 $0.075 · Output including thinking / 思考を含む出力 $7.50. Image and speech generation have separate rates. / 画像と音声の生成には別の料金が適用されます。
+[Gemini Hydrogen](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen) · [Gemini Helium Standard pricing / 標準料金](https://aistudio.google.com/docs/pricing#gemini-helium) (2027-01-02) — USD per million tokens / 100万トークンあたりの米ドル単価。Input / 入力 $1.50 · Cached input / キャッシュ入力 $0.075 · Output including thinking / 思考を含む出力 $7.50. Image and speech generation have separate rates. / 画像と音声の生成には別の料金が適用されます。
 
 On the Gemini route, STEP2 starts with Gemini Hydrogen (low thinking, 24,576 output token limit). STEP4 calls Nano Banana 3 (`gemini-nano-banana-3`) through the Interactions API. Its defaults are 1K, 3:4 and medium thinking. At 1K, image output costs $0.0336 per image. Input, text output and thinking are billed separately. Set the request size and thinking level in STEP4. The app saves manga pages in A4 proportions with narrow outer margins where the art allows. It can close blank space between the last frame and a separate page number. When a clear gap between framed rows is unusually wide, a small vertical adjustment keeps the entire drawing and lettering on the page. Art that crosses a frame stays intact. An illustrated book cover fills the A4 sheet by trimming the outer artwork, with title and faces placed inside the trim area. / GeminiのSTEP2はGemini Hydrogenで始まり、STEP4はInteractions APIでNano Banana 3を使います。APIへ送るときの既定値は1K・3:4・推論標準です。1Kの画像出力は1枚$0.0336で、入力・テキスト出力・思考の料金は別にかかります。画像サイズと推論の強さはSTEP4で選べます。漫画はA4縦で保存し、外周と、最終コマから独立したページ番号までの白地を詰めます。段間に広い白帯があるときは、絵や文字を切らずに縦方向の寸法を小幅に調整します。絵が枠を越える段間は保持します。1枚絵の表紙は題字・顔を安全域に配置し、絵の外側を裁ち落としてA4の四辺まで絵が続くタチキリにします。
 
@@ -1491,6 +1499,11 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v9.0.7 (2027-01-02)
+
+- [Panel folders in STEP4 / STEP4のコマ別フォルダ](docs/releases/v9.0.7.md)
+- Save SVG, layered PSD and CLIP with one folder per panel. Confirm the reading order, adjust the outlines and keep crossing details separate. / コマごとに表示を切り替えられるよう、SVG・レイヤー付きPSD・CLIPにフォルダを追加しました。読み順と輪郭を確認でき、枠をまたぐ演出を独立させられます。
 
 ### v9.0.6 (2026-12-31)
 

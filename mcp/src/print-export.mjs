@@ -9,7 +9,8 @@ import {assertNoSecrets, assertSafeIdentifier} from '../../src/lib/mcp/contract.
 import {planPrintExport,checkPrint,availablePrintFormats} from '../../src/lib/print-plan.js';
 import {suggestPanelFrame} from '../../src/lib/panel-frame.js';
 import {sanitizeGeneratedImageRecord,serializeGeneratedImageMetadata} from '../../src/lib/generated-image-metadata.js';
-import {decode} from 'fast-png';
+import {decode,encode} from 'fast-png';
+import {panelMap} from '../../src/lib/panel-folders.js';
 import {printDialogue,projectDialogue} from './print-dialogue.mjs';
 
 const script=fileURLToPath(new URL('../clip/print_driver.py',import.meta.url));
@@ -64,11 +65,15 @@ async function readBody(req,max) {
   checkPrint(req.complete&&count===length,'PRINT_SIZE');
   return Buffer.concat(parts);
 }
+function layeredFormats(plan){
+  return plan.formats.some(f=>f==='clip'||f==='svg'||(f==='psd'&&!plan.flatPsd));
+}
 function publicPlan({id,fingerprint,plan,refs}) {
   return {planId:id,fingerprint,logicalCount:plan.logicalCount,estimate:plan.estimate,formats:plan.formats,
     binding:plan.binding,start:plan.start,book:plan.book,color:plan.color,profile:plan.profile,
     tiffMarks:plan.tiffMarks,flatPsd:plan.flatPsd,production:Boolean(plan.production),
-    variants:plan.variants,pages:plan.pages.map(({id,first,last,side,geometry,texts},i)=>({id,first,last,side,
+    variants:plan.variants,pages:plan.pages.map(({id,first,last,side,geometry,texts,panelFolders},i)=>({id,first,last,side,
+      ...(panelFolders&&layeredFormats(plan)?{panelFolders:{count:panelFolders.regions.length,shared:panelFolders.shared?.length||0}}:{}),
       sha256:refs[i].image.sha256,revision:refs[i].revision,
       ...geometry,editableTextCount:plan.editable&&plan.formats.includes('clip')?texts.with?.filter(t=>t.text).length||0:0}))};
 }
@@ -208,6 +213,12 @@ export class PrintService {
       return {...p,width:ref.width,height:ref.height};
     });
     const plan=planPrintExport(inputs,options);
+    if(layeredFormats(plan))for(const page of plan.pages){
+      if(!page.panelFolders)continue;
+      const {width,height}=inputs[page.index];
+      try{panelMap(page.panelFolders,width,height);}
+      catch{checkPrint(false,'PRINT_PANEL');}
+    }
     if(plan.formats.includes('clip')&&plan.variants.includes('with')){
       const snapshots=owner?null:new Map((await this.store.get(projectId)).pages.map(p=>[p.id,p.snapshot]));
       for(const page of plan.pages){
@@ -402,6 +413,12 @@ export class PrintService {
             tiffMarks:format==='tif'&&plan.tiffMarks,flatPsd:format==='psd'&&plan.flatPsd,
             binding:plan.binding,start:plan.book?plan.start:page.side,
             ...(plan.book?{pageIndex:page.first-1}:{})};
+          if(page.panelFolders && (format==='clip'||format==='svg'||(format==='psd'&&!plan.flatPsd))){
+            const {map,width,height}=panelMap(page.panelFolders,info.width,info.height);
+            const encoded=encode({width,height,depth:8,channels:1,data:map});
+            checkPrint(encoded.length<2*1024*1024,'PRINT_PANEL');
+            options.panelMap=Buffer.from(encoded).toString('base64');
+          }
           if(format==='clip'&&variant==='with'&&page.lettering?.length){
             options.balloons=await printDialogue(bytes,page.lettering,signal);
             if(!editable)job.progress.lettering={matched:options.balloons.length,total:page.lettering.length};

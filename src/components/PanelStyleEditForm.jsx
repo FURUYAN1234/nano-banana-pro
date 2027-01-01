@@ -13,7 +13,7 @@ const selectStyle = { width: 'auto', maxWidth: '100%', margin: 0, padding: '5px 
 const actionStyle = { margin: 0, padding: '7px 12px', fontSize: '13px', lineHeight: 1.5 };
 const validCount = value => Number.isInteger(value) && value >= 4 && value <= 8;
 
-function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled = true, visible = true, overlayHost, busy = false, onPrepare, onGenerate, onAdopt, onDiscard }) {
+function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled = true, visible = true, overlayHost, busy = false, onPrepare, onGenerate, onAdopt, onDiscard, onInspection }) {
   const [countChoice, setCountChoice] = useState('');
   const [prepared, setPrepared] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(null);
@@ -63,6 +63,7 @@ function PanelStyleEditControls({ image, panelCount, maxPanelCount = 8, enabled 
     })();
     return () => { cancelled = true; };
   }, [count, knownCount, maxPanelCount, enabled, image, busy]);
+  useEffect(()=>{if(prepared?.frames?.length)onInspection?.(prepared);},[prepared,onInspection]);
   const frame = prepared?.frames.find(item => item.index === selectedIndex);
   const frameLabel = item => (prepared?.readingOrderConfirmed || item.selectionMethod === 'manual') && Number.isInteger(item.panelNumber)
     ? `${item.panelNumber}コマ目` : `範囲${item.rangeNumber ?? item.index + 1}（順番未確認）`;

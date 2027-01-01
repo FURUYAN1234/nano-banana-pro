@@ -1,4 +1,4 @@
-export async function prepareLayeredPsd(file, {onProgress, signal, format = 'psd'}) {
+export async function prepareLayeredPsd(file, {onProgress, signal, format = 'psd', plan}) {
   signal.throwIfAborted();
   const worker = new Worker(new URL('../workers/manga-psd-worker.js', import.meta.url), {type: 'module', name: 'manga-layered-psd'});
   let abort;
@@ -13,7 +13,7 @@ export async function prepareLayeredPsd(file, {onProgress, signal, format = 'psd
         else if (data.phase) onProgress?.(data.phase);
       };
       const wasmUrl = new URL(import.meta.env.BASE_URL + 'svg-export/runtime/svg-render.wasm', document.baseURI).href;
-      worker.postMessage({file, wasmUrl, format});
+      worker.postMessage({file, wasmUrl, format, plan});
     });
   } finally {
     signal.removeEventListener('abort', abort);

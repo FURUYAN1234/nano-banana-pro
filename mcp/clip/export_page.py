@@ -23,7 +23,7 @@ from clipvec.raster import layer_render
 from clipvec.vector import Point, Stroke
 
 
-def read_page(stream, lettering=None):
+def read_page(stream, lettering=None, panels=None):
     size, = struct.unpack("<I", stream.read(4))
     if not 0 < size <= 32_768:
         raise ValueError("invalid-image")
@@ -57,6 +57,13 @@ def read_page(stream, lettering=None):
             if not isinstance(item, dict) or not isinstance(item.get("text"), str) or type(item.get("vertical")) is not bool:
                 raise ValueError("invalid-image")
             lettering.append(item)
+        if panels is not None and i and "panel" in record:
+            folder=record["panel"]
+            if type(folder) is not int or not 1<=folder<=9:
+                raise ValueError("invalid-panel-map")
+            panels.setdefault("labels",{})[name.split("｜")[0]]=folder
+            if "dialogue" in record:
+                item["folder"]=folder
         yield width, height, name, left, top, rgba
     material_size = manifest.get("materialBytes", 0)
     if type(material_size) is not int or not 0 <= material_size <= width*height*2 + 65536:
@@ -72,6 +79,18 @@ def read_page(stream, lettering=None):
             materials = np.asarray(image)
             if np.any((materials & 127) > 12):
                 raise ValueError("invalid-image")
+    mask_size = manifest.get("panelBytes", 0)
+    if type(mask_size) is not int or not 0 <= mask_size <= width*height*2 + 65536:
+        raise ValueError("invalid-panel-map")
+    if mask_size:
+        with Image.open(io.BytesIO(stream.read(mask_size)), formats=("PNG",)) as image:
+            if image.size != (width,height) or image.mode != "L":
+                raise ValueError("invalid-panel-map")
+            owners = np.asarray(image)
+            if owners.max()>9 or not ((owners>0)&(owners<9)).any():
+                raise ValueError("invalid-panel-map")
+            if panels is not None:
+                panels.update(mask=owners,hide=manifest.get("hideDialogue") is True)
     size = manifest["productionBytes"]
     if type(size) is not int or not 0 <= size <= 2_000_000:
         raise ValueError("invalid-image")
@@ -234,7 +253,8 @@ def editable_ink(art, materials):
 def export_page(source, destination):
     with source.open("rb") as stream, ExitStack() as connections:
         pending, letters = [], []
-        records = read_page(stream, pending)
+        panels, objects = {}, []
+        records = read_page(stream, pending, panels)
         width, height, name, _, _, art = next(records)
         document = ClipDocument.new(width, height)
         connections.callback(document.db.close)
@@ -255,14 +275,18 @@ def export_page(source, destination):
                 item = pending.pop()
                 spec = editable_spec(item["text"], item["vertical"], x, y, w, h)
                 if spec and (pixels[:, :, 3] >= 100).any() and np.ptp(pixels[:, :, :3], axis=2).max() <= 22:
+                    if "folder" in item:
+                        spec["folder"]=item["folder"]
                     letters.append((spec, pixels))
                     continue
             canvas = np.zeros_like(art)
             canvas[y:y+h, x:x+w] = pixels
             below = document.add_raster_layer(layer_name, canvas, below=below)
+            objects.append((below,layer_name,x,y,w,h))
             overlays.append((x, y, pixels))
             expected_layers.append(layer_name)
         original = document.add_raster_layer(name, art, below=below)
+        labels = None
         if materials is not None:
             owners = materials & 127
             if not np.array_equal(owners > 0, art[:, :, 3] > 0):
@@ -303,12 +327,29 @@ def export_page(source, destination):
             from dialogue_layers import add_lettering
             lettering = add_lettering(document, empty, letters)
         document.remove_layer(empty)
+        if panels:
+            from panel_folders import organize, owner
+            assignments = {}
+            owners = panels["mask"]
+            by_name = panels.get("labels",{})
+            for lid,label,x,y,w,h in reversed(objects):
+                key = label.split("｜")[0]
+                assignments[lid] = by_name.setdefault(key,owner(owners,x,y,w,h))
+                if panels["hide"] and label.endswith("｜セリフ"):
+                    document.set_layer_props(lid,visible=False)
+            for (vid,tid,_),(spec,pixels) in zip(lettering,letters,strict=True):
+                assignments[vid]=assignments[tid]=spec.get("folder") or owner(owners,spec["left"],spec["top"],pixels.shape[1],pixels.shape[0])
+                if panels["hide"]:
+                    document.set_layer_props(vid,visible=False)
+            proof=organize(document,owners,original,art,assignments,materials,labels)
         # The blank template thumbnail is independent of the editable layers.
         # Raster records arrive top first. Original glyphs sit above balloons.
         preview = Image.fromarray(art).copy()
-        for x, y, pixels in reversed(overlays):
+        for (_, label, *_), (x, y, pixels) in zip(reversed(objects),reversed(overlays),strict=True):
+            if panels.get("hide") and label.endswith("｜セリフ"):
+                continue
             preview.alpha_composite(Image.fromarray(pixels), (x, y))
-        for spec, pixels in letters:
+        for spec, pixels in ([] if panels.get("hide") else letters):
             preview.alpha_composite(Image.fromarray(pixels), (spec["left"], spec["top"]))
         preview.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
         data = io.BytesIO()
@@ -321,6 +362,9 @@ def export_page(source, destination):
         saved = with_readback.con.execute("SELECT ImageWidth, ImageHeight, ImageData FROM CanvasPreview").fetchone()
         if saved is None or tuple(saved) != thumbnail:
             raise ValueError("readback-failed")
+        if panels:
+            from panel_folders import verify_folders
+            verify_folders(with_readback,proof)
         actual_names = {layer["LayerName"] for _, layer, _ in with_readback.layer_tree()}
         if (with_readback.canvas["width"], with_readback.canvas["height"]) != (width, height):
             raise ValueError("readback-failed")
