@@ -45,6 +45,9 @@ def organize(doc, mask, art_id, art, assignments, materials=None, labels=None,
         else:
             for index,label in enumerate(labels[:-1]):
                 add(i,label,art,take & ((materials&127)==index+1))
+            if 1 <= i <= 8 and i not in groups:
+                # An empty panel still needs an editable child in CLIP.
+                add(i,"原稿",blank,take)
         if body is not None:
             if body_map is None:
                 add(i,"吹き出し",body,take & (body[:,:,3]>0))

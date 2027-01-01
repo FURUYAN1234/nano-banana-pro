@@ -1,3 +1,7 @@
+## v9.0.7 — Panel folders / コマ別フォルダ（2027-01-02）
+
+STEP4 applies confirmed outlines to SVG, layered PSD and CLIP. Keep the original material layout selectable. Check crossing artwork and lettering by hiding and restoring the relevant folder. / ページごとに範囲と読み順を確認し、保存した原稿でコマの表示と非表示を試す。枠をまたぐ吹き出しは文字と同じフォルダに置く。素材別の保存方法も維持。公開状況は正式なリリース記録で確認する。
+
 ## v9.0.6 — Review after the complete first draft / 初稿完成後の通読（2026-12-31）
 
 制作スキルの正本と起動案内を更新。複数ページは順次保存し、初稿の通読後に個別・全編査読を行う。1ページ完結は即時査読。隣接コマの線、動作の前後、映像内と現在の連続性を照合し、修正後に再確認する。アプリの生成モデル、API、保存形式は維持。公開状況は正式トランザクションの記録を参照。

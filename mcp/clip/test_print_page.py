@@ -94,6 +94,37 @@ class PrintPageTest(unittest.TestCase):
                 finally:
                     doc.db.close()
 
+    def test_individual_clip_transparent_panel_keeps_a_blank_editable_child(self):
+        from export_page import export_page
+        import json
+        art=Image.new("RGBA",(128,96))
+        art.paste((20,45,180,255),(64,0,128,96))
+        mask=Image.new("L",art.size,1)
+        mask.paste(2,(64,0,128,96))
+        parts=Image.new("L",art.size)
+        parts.paste(8,(64,0,128,96))
+        chunks=[]
+        for image in [art,parts,mask]:
+            out=io.BytesIO()
+            image.save(out,format="PNG")
+            chunks.append(out.getvalue())
+        manifest=json.dumps(dict(width=128,height=96,productionBytes=0,materialBytes=len(chunks[1]),
+            panelBytes=len(chunks[2]),records=[dict(name="原画",left=0,top=0,bytes=len(chunks[0]))])).encode()
+        source,result=self.root/"transparent.bin",self.root/"transparent.clip"
+        source.write_bytes(struct.pack("<I",len(manifest))+manifest+b"".join(chunks))
+        export_page(source,result)
+        doc=ClipDocument.load(str(result))
+        try:
+            tree=list(doc.layer_tree())
+            roots={r["LayerName"]:r["MainId"] for depth,r,_ in tree if depth==0 and r["LayerFolder"]}
+            self.assertEqual(set(roots),{"01コマ目","02コマ目"})
+            child,=[r for _,r,p in tree if p==roots["01コマ目"]]
+            self.assertTrue(child["LayerVisibility"])
+            pixels=raster.layer_render(doc.clip,doc.db,child["MainId"])
+            self.assertFalse(pixels[:,:,3].any())
+        finally:
+            doc.db.close()
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory(dir=self.output_root)
         self.addCleanup(folder.cleanup)

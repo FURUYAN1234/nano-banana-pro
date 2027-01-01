@@ -1,72 +1,36 @@
 {
-  "version": "9.0.6",
-  "skillSha256": "5b30f88d08461a726627e473486bb121b65123774ab0ea33b87f1bd2e52bc6b4",
   "format": 1,
-  "reviewedAt": "2026-12-31T03:15:51.525Z",
-  "reviewedSince": "2026-12-28T01:00:35.819Z",
+  "version": "9.0.7",
+  "skillSha256": "c4964720b9d8c63f39018af7ce88fb4a2994f516aa5c55797c7a130fd61a58bb",
+  "reviewedAt": "2027-01-01T16:00:45.606Z",
+  "reviewedSince": "2026-12-31T03:15:51.525Z",
   "sources": [
-    "2026-12-31 production feedback on a twelve-page original, draft and revised pages, continuity notes and independent full-book review",
-    "Single-page and multi-page production instructions and packaged MCP reference"
+    "Panel-level delivery and visibility feedback on editable manga files",
+    "Four-panel color manuscript export, individual overlapping balloon case and single-page and book print tests"
   ],
   "findings": [
     {
-      "observation": "Detailed review during page generation obscured continuity and interrupted drafting.",
+      "observation": "A balloon and its editable lettering can straddle two panels. Treating them independently makes a partial balloon disappear.",
       "disposition": "updated",
-      "rule": "Save each page, read the entire draft first, then inspect details. After corrections repeat the affected checks and the full read.",
-      "reason": "A later page can clarify a change of clothes, setting, props or time."
-    },
-    {
-      "observation": "A recording could be mistaken for the present.",
-      "disposition": "updated",
-      "rule": "Use clear framing and time cues. Compare returning scenes with the previous view of the same time and place.",
-      "reason": "The recording and present can intentionally differ."
-    },
-    {
-      "observation": "An arm appeared to run across the gutter while another bent impossibly in perspective.",
-      "disposition": "updated",
-      "rule": "Cover adjacent panels in turn, trace each limb and neck, check weight and action before and after, and distinguish a deliberate border break from coincident contours.",
-      "reason": "Foreshortening changes apparent length but cannot explain disconnected joints."
-    },
-    {
-      "observation": "Dialogue endings and camera choices need judgment at page scale.",
-      "disposition": "updated",
-      "rule": "Inspect punctuation in speech balloons, visual rhythm, line weight and framing against the brief. Keep automated findings separate from editorial decisions.",
-      "reason": "A strong angle or motion effect must preserve legibility."
-    },
-    {
-      "observation": "Single-page work has no later page to wait for.",
-      "disposition": "already_covered",
-      "rule": "Review a complete single page immediately.",
-      "reason": "The full draft is already available."
-    },
-    {
-      "observation": "A particular reference work, daily schedule and publication permissions belong to one creator.",
-      "disposition": "not_generalized",
-      "rule": "Keep private references and posting preferences outside the distributed skill.",
-      "reason": "No shared publishing authority follows from a production example."
-    },
-    {
-      "observation": "Saving a draft, reviewing selected pages, and comparing a whole book use different operations.",
-      "disposition": "updated",
-      "rule": "Decide the in-generation repair setting before starting new work. Check every accepted image before invoking whole-book review.",
-      "reason": "Changing settings later can invalidate selections. Missing selections can trigger generation, and selected-page checks do not follow continuity."
+      "rule": "Confirm each page outline and reading order. Check the lettering, tails, shared objects and heading with one folder hidden and restore all groups before delivery.",
+      "reason": "The same check applies to a single finished page and to individual pages of a book. It avoids assuming that all pages share one panel grid."
     }
   ],
   "checks": [
     {
-      "name": "Skill validation",
+      "name": "Public skill",
       "result": "passed",
-      "evidence": "quick_validate.py passed for the bundled skill and both installed copies."
+      "evidence": "quick_validate.py accepted the bundled manga-book-production skill. Story Maker compatibility passed 64 cases."
     },
     {
-      "name": "Interoperability",
+      "name": "Saved page",
       "result": "passed",
-      "evidence": "check-nano-4koma-contract.mjs passed 64 checks."
+      "evidence": "The print writer produced a 750 by 1031 page in CLIP, layered PSD and SVG. Recomposition and hiding the second group matched the expected pixels. CLIP STUDIO PAINT EX displayed the page with the second group off and then on."
     },
     {
-      "name": "Production read-through",
+      "name": "Book export",
       "result": "passed",
-      "evidence": "The twelve selected pages were read in order after correction, including independent visual review of the affected panels."
+      "evidence": "All 151 MCP tests passed with MANGA_PRINT_REAL=1, including the Windows manual export and real stdio book tests."
     }
   ]
 }

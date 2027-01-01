@@ -1,33 +1,34 @@
 {
-  "manualVersion": "9.0.6",
-  "manualSourceSha256": "6ac7e112917b8fb3a9c8b2b4481baa9389c1338bf22ab1259751b2001a2fbc99",
+  "pricingSourceSha256": "38d3aca1e804b5d5550b62afda5d5abedb962d70b17a78d5b4b424ebd02d6fa2",
+  "manualVersion": "9.0.7",
+  "manualSourceSha256": "348d643023253d54c9a81d4011c9291b42a188cf9969e08e675fdc8b80746116",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
-      "sha256": "ec04f673b574f05e4d24ecb27fe34ed5398c7e68c566cae7a3c1b3c3db816c55"
+      "sha256": "91b2e4d3125627038ef989e6be1a98a11d6194314833d579aeec4835445d75f4"
     },
     {
       "name": "manga-five-app-skill-guide-ja.pdf",
-      "sha256": "13689706615fffb37879a9cd1f044288ab11f2ccfc1f809d388b359e37bbb64c"
+      "sha256": "5f2be2fd53eee99ce32e9b39bae2fb497b440818fa59c6be4909510aea92e257"
     },
     {
       "name": "manga-standalone-skill-guide-ja.pdf",
-      "sha256": "49928483ac1459c86789011d4020a5a515fef5989593f019e814b35fd4719c50"
+      "sha256": "91bd0591c92a0c7d03d5107f2fdb395905ea0f5ae789d328aab982c46aca9a6b"
     },
     {
       "name": "openai-api-beginner-guide-2026-09-30.pdf",
-      "sha256": "7c8bd5b223af3751a18f1f29fce56a99ba92734fd30d541d751669b432c2f92c"
+      "sha256": "d738a33bb87657e800d0cb45520ecb95e2d11016bdf611f7b49fcb8901b6fba7"
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "50ddd287f4414287827d44281f29f332e53d2c02a0e46350b5ed042686878943"
+      "sha256": "ae1a0518eba13735efed092a63b390cf3e8782fc40765b67ce3bb7cf0fed7a18"
     }
   ],
-  "readmeSha256": "af27ea519bcf720c1381b57e929d48cc7edd0c49de9b34e6d0a109db37d8f9ab",
+  "readmeSha256": "412eae332cb96a1c57fbf6a3d2da4c77547a6aca6bab11681c3ee26c7d34d4c6",
   "readmeLanguageGaps": [],
-  "sourceTree": "bb141b969386b7dd63913612215a9b56f2ee6ace",
-  "publicTree": "437f6ac896c79b5e71fd84638e89a3212b4c7222",
-  "packageSha256": "3532e83ef81181e7baa42dc9915047fe146a665a053eb0093461e2389db89198",
+  "sourceTree": "e61d8f9125a111daabeb63214d8d7cd341069b62",
+  "publicTree": "45d824be39509eafefa4ae91a8e071791ab1c494",
+  "packageSha256": "9fab15af0ff333dd041639a7de60da376e55a5e1bc53d1675d8bc5104f9ba121",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -52,23 +53,23 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2026-12-31T03:27:28.575Z",
-  "findings": "Compared the 21 README sections across both languages, preserved the remote cleanup guidance and existing links, and checked the v9.0.6 release entry and the single-page and multi-page instructions against the bundled skill. Confirmed the build dependency changes in the release notes and changelog after a clean install. Preserved the concurrent bilingual automation link and button, checked the destination and image, and retained the new multipage workflow directly below.",
-  "manualFindings": "Reviewed five v9.0.6 PDFs across 113 rendered pages, extracted page text and numeration. Inspected the revised whole-draft and continuity instructions at enlarged scale. Checked 114 external links and 16 guide contents destinations.",
+  "reviewedAt": "2027-01-01T16:00:45.606Z",
   "pricingReview": {
-    "version": "9.0.6",
-    "checkedAt": "2026-12-31T03:12:35.650Z",
-    "sourceSha256": "ec4c8452586218be7b9a50340ebce2f12d757a76f147fdd3779c52f76a4036ef",
+    "version": "9.0.7",
+    "checkedAt": "2027-01-01T16:00:45.606Z",
+    "sourceSha256": "38d3aca1e804b5d5550b62afda5d5abedb962d70b17a78d5b4b424ebd02d6fa2",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
       "https://ai.google.dev/gemini-api/docs/pricing"
     ],
-    "findings": "USD per million tokens. Standard Gemini Hydrogen and Helium input/cached/output 1.50/0.075/7.50. Nano Banana 3 image output 30, or 0.0336 for one 1K image. GPT Image 2.6 Sunburst image input/cached/output 8/2/30 standard and 4/1/15 batch. GPT-6.3 Astra text 8/0.40/40 and GPT-6 Luna 0.10/0.01/0.50.",
     "displayedDates": {
-      "geminiImage": "2026-12-31",
-      "geminiScenario": "2026-12-31",
-      "openaiImage": "2026-12-31",
-      "openaiScenario": "2026-12-31"
-    }
-  }
+      "geminiImage": "2027-01-02",
+      "geminiScenario": "2027-01-02",
+      "openaiImage": "2027-01-02",
+      "openaiScenario": "2027-01-02"
+    },
+    "findings": "Checked standard USD per million against provider tables. GPT-6.3 Astra short input/cache/output 8/0.40/40 and GPT-6 Luna 0.10/0.01/0.50. Sunburst 2.6 image input/cache/output 8/2/30 standard and 4/1/15 Batch. Gemini Hydrogen standard input/output 1.50/7.50. Nano Banana 3 image output $0.0336 for 1K, $0.0504 for 2K, $0.113 for 4K and $0.3402 for 8K."
+  },
+  "manualFindings": "Rebuilt the five Japanese PDF manuals at 9.0.7 and rendered all 113 pages. Inspected sheet layouts, checked the PSD page 49 overflow fix and the revised CLIP directions on page 47. The final render comparison differed only on that corrected CLIP page.",
+  "findings": "Compared all current headings and bodies with the prior audited copy. Updated the version, the price dates, STEP4 panel and material layouts, print scopes and release history. Matched the reading order and shared area controls to the page editor, and the new folder names and eye toggle to a saved four-panel document opened in CLIP STUDIO PAINT EX. Preserved previous release entries and the unchanged workflow archive."
 }
