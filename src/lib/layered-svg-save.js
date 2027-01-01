@@ -1,6 +1,7 @@
 async function verifyPreview(result, signal, workerUrl) {
   signal?.throwIfAborted();
-  const verifier = new Worker(new URL('./verify-render.mjs', workerUrl), {type: 'module', name: 'manga-svg-readback'});
+  const verifierName = workerUrl.pathname.endsWith('.js') ? './verify-render.js' : './verify-render.mjs';
+  const verifier = new Worker(new URL(verifierName, workerUrl), {type: 'module', name: 'manga-svg-readback'});
   let stop;
   try {
     await new Promise((resolve, reject) => {

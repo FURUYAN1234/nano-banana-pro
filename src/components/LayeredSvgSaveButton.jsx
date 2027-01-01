@@ -104,7 +104,8 @@ export default function LayeredSvgSaveButton({
       if (!retained && (!page.file || page.outputIdentity !== outputIdentity ||
           (needsInk && !page.fileHasInk))) {
         const metadata = embedProduction && await prepareGeneratedImageProductionMetadata({...historyItem, img: source}, appVersion, signal);
-        const workerUrl = new URL(import.meta.env.BASE_URL + 'svg-export/manga-svg-worker.mjs', document.baseURI);
+        const workerName = import.meta.env.PROD ? 'manga-svg-worker.js' : 'manga-svg-worker.mjs';
+        const workerUrl = new URL(import.meta.env.BASE_URL + 'svg-export/' + workerName, document.baseURI);
         if (!page.rawFile) {
           const prepared = await prepareLayeredSvg({
           source, expected, workerUrl, signal, onProgress,
