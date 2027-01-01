@@ -35,7 +35,7 @@ const svgWorkerAssets = {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [svgWorkerAssets, webSecurity({ allowMicrophone: true, connectSources: ["https://api.openai.com","https://generativelanguage.googleapis.com","https://api.codetabs.com","https://*.blob.core.windows.net"] }), react()],
+  plugins: [webSecurity({ allowMicrophone: true, connectSources: ["https://api.openai.com","https://generativelanguage.googleapis.com","https://api.codetabs.com","https://*.blob.core.windows.net"] }), react(), svgWorkerAssets],
   base: './',
   server: {
     // SSRテストでは再帰監視を省き、通常の開発時は自動更新を保つ。
