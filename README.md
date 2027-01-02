@@ -106,6 +106,19 @@ The monochrome sample uses open floor to lead the eye from the people to the cab
 
 ## Introduction video / 紹介動画
 
+**v9.0.8 全機能ガイド（42分26秒・日本語音声と字幕） / Full video guide in Japanese (42:26)**
+
+[![YouTubeで全機能ガイドを再生 / Play the v9.0.8 guide on YouTube](docs/assets/guide-v908-youtube.png)](https://www.youtube.com/watch?v=cGDUPI5VwNA)
+
+「2コマ目だけ隠したい」ときはコマ別フォルダ、「ページ全体の主線を調整したい」ときは素材別レイヤー。『傘をたたむ二人』で、保存したファイルを開いて違いを見比べます。『温室の赤い札』では、台本作りから作画、修正、印刷用の書き出しまでを追います。共通の操作には一部旧版の映像を使っています。 / Compare panel folders and material layers in the exported files. Follow a five-panel comic from script to print. Some shared steps use footage from earlier versions.
+
+[05:06 台本 / Script](https://www.youtube.com/watch?v=cGDUPI5VwNA&t=306s) · [10:04 作画と査読 / Drawing and review](https://www.youtube.com/watch?v=cGDUPI5VwNA&t=604s) · [14:09 保存形式 / Export options](https://www.youtube.com/watch?v=cGDUPI5VwNA&t=849s)
+
+[17:07 コマ別フォルダ / Panel folders](https://www.youtube.com/watch?v=cGDUPI5VwNA&t=1027s) · [18:01 読み順と枠の調整 / Reading order and bounds](https://www.youtube.com/watch?v=cGDUPI5VwNA&t=1081s) · [19:41 台詞の表示 / Dialogue visibility](https://www.youtube.com/watch?v=cGDUPI5VwNA&t=1181s) · [20:52 素材別レイヤー / Material layers](https://www.youtube.com/watch?v=cGDUPI5VwNA&t=1252s) · [21:28 CLIPの保存 / CLIP export](https://www.youtube.com/watch?v=cGDUPI5VwNA&t=1288s)
+
+<details>
+<summary>v9.0.1 の動画と目次 / Video and chapters for v9.0.1</summary>
+
 **旧版 v9.0.1 全機能ガイド（36分43秒） / Previous video guide for v9.0.1 (36:43)**
 
 [![YouTubeで全機能ガイドを再生 / Play the v9.0.1 guide on YouTube](docs/assets/guide-901-youtube.jpg)](https://www.youtube.com/watch?v=F5wBu8VKI8U)
@@ -113,6 +126,8 @@ The monochrome sample uses open floor to lead the eye from the people to the cab
 『温室の赤い札』を例に、台本を作り、コマを描き直し、保存したファイルを開いて台詞を直します。原画と用紙に合わせた出力を比べ、PNG・TIFF・SVG・PSD・CLIPの使い分けを実演します。STEP2など操作が共通する場面にはv9.0.0の画面も含みます。 / Follow *The Red Tag in the Greenhouse* from script to panel revisions. Compare the original image with the print layout, open the exported files and edit dialogue in CLIP STUDIO PAINT. Some unchanged steps, including parts of STEP2, were recorded in v9.0.0.
 
 [04:53 台本 / Script](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=293s) · [09:51 作画と査読 / Drawing and review](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=591s) · [13:38 5形式の保存 / Five export formats](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=818s) · [19:34 クリスタで編集 / Edit in CLIP STUDIO PAINT](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=1174s) · [21:13 用紙変更 / Change paper](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=1273s) · [23:47 実効解像度 / Effective resolution](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=1427s) · [29:40 入稿 / Print delivery](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=1780s) · [32:42 複数ページ / Multiple pages](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=1962s) · [34:57 5アプリ連携 / Five-app workflow](https://www.youtube.com/watch?v=F5wBu8VKI8U&t=2097s)
+
+</details>
 
 **旧版の動画 / Earlier videos**
 
