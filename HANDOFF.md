@@ -1,3 +1,9 @@
+## v9.0.8 — Layer organization and saving / レイヤーの整理と保存（2027-01-02）
+
+Check the order and outlines before saving. The dialogue switch affects separated lettering in individual layered exports. The source preview and PNG keep their text. / コマの番号と輪郭を確認し、必要な場合だけ調整する。台詞の表示設定は個別保存で分離できた文字に適用し、編集中の原画とPNGは変えない。
+
+Compare panel folders with material layers. Direct CLIP export requires the Windows launcher. Include the illustrated instructions in the distribution archive. / コマ別フォルダと素材別レイヤーを比較する。CLIPの直接保存にはWindows版の起動が必要。配布ZIP内の説明写真とリンク先も検査する。
+
 ## v9.0.7 — Panel folders / コマ別フォルダ（2027-01-02）
 
 STEP4 applies confirmed outlines to SVG, layered PSD and CLIP. Keep the original material layout selectable. Check crossing artwork and lettering by hiding and restoring the relevant folder. / ページごとに範囲と読み順を確認し、保存した原稿でコマの表示と非表示を試す。枠をまたぐ吹き出しは文字と同じフォルダに置く。素材別の保存方法も維持。公開状況は正式なリリース記録で確認する。
