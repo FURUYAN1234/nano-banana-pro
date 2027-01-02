@@ -26,8 +26,8 @@
   ],
   "readmeSha256": "29c414e2592a7056a4729d26ce0ee5cbb3e085093f8a7baae0d8af202b793659",
   "readmeLanguageGaps": [],
-  "sourceTree": "a20f50b08bc2d15d44c9c54ffb0e734c2ef5c2ca",
-  "publicTree": "45d824be39509eafefa4ae91a8e071791ab1c494",
+  "sourceTree": "07805f5d6c9807b192ea05009547248853aa51ff",
+  "publicTree": "f3e3469b876e0cc726c69147e69c782fe7d2fdea",
   "packageSha256": "62a4ab6c2dc0ce9cdce6b6d60d332f1765f7018a9187f3b7487263799f9d316a",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
@@ -55,8 +55,8 @@
   ],
   "reviewedAt": "2027-01-02T03:06:00.651493Z",
   "pricingReview": {
-    "version": "9.0.7",
-    "checkedAt": "2027-01-01T16:00:45.606Z",
+    "version": "9.0.8",
+    "checkedAt": "2027-01-02T04:07:48.145Z",
     "sourceSha256": "38d3aca1e804b5d5550b62afda5d5abedb962d70b17a78d5b4b424ebd02d6fa2",
     "sources": [
       "https://developers.openai.com/api/docs/pricing",
@@ -68,7 +68,7 @@
       "openaiImage": "2027-01-02",
       "openaiScenario": "2027-01-02"
     },
-    "findings": "Checked standard USD per million against provider tables. GPT-6.3 Astra short input/cache/output 8/0.40/40 and GPT-6 Luna 0.10/0.01/0.50. Sunburst 2.6 image input/cache/output 8/2/30 standard and 4/1/15 Batch. Gemini Hydrogen standard input/output 1.50/7.50. Nano Banana 3 image output $0.0336 for 1K, $0.0504 for 2K, $0.113 for 4K and $0.3402 for 8K."
+    "findings": "Rechecked the standard short-context rates and the separate image batch rates on both official pricing pages for v9.0.8. GPT-6.3 Astra short input/cache/output 8/0.40/40 and GPT-6 Luna 0.10/0.01/0.50. Sunburst 2.6 image input/cache/output 8/2/30 standard and 4/1/15 Batch. Gemini Hydrogen standard input/output 1.50/7.50. Nano Banana 3 image output $0.0336 for 1K, $0.0504 for 2K, $0.113 for 4K and $0.3402 for 8K."
   },
   "manualFindings": "v9.0.8: rebuilt the 68-page full manual. Inspected pages 65–68 for the selected outline, saved SVG pair, materials controls and PSD line comparison. Checked the four embedded screenshots against the README assets. Separate guides unchanged.",
   "findings": "Reviewed the STEP4 changes in the bilingual README against the panel controls, readiness and Web and Windows save paths. Tested SVG and PSD visibility and material layer output with prepared fixtures. Source and public tree IDs refer to HEAD before staging. Refresh at release. Linked the 9.0.8 change note, checked local README destinations and viewed all four STEP4 images rendered from the packaged Markdown."
