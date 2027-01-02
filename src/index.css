@@ -12,9 +12,9 @@
   justify-content: center;
   gap: 0 3px;
   width: 100%;
-  min-height: 24px;
-  margin: 10px 0 0;
-  padding: 2px 6px;
+  min-height: 44px;
+  margin: 16px 0 0;
+  padding: 10px 14px;
   border: 1px solid #738395;
   border-radius: 4px;
   background-color: #edf2f7;
@@ -34,6 +34,9 @@
 .manga-save-metadata input { margin: 0; accent-color: #15803d; }
 .manga-layered-svg-save.manga-png-save { margin-top: 0; background: #15803d; border-color: #3c9f65; color: #fff; }
 .manga-layered-svg-save.manga-png-save:hover:enabled { background: #166534; }
+.clip-platform-note { margin-block: 12px 20px; padding: 14px 18px; background: #172535; border-left: 4px solid #7dd3fc; color: #d7e4f5; font: 14px/1.65 system-ui,sans-serif; }
+.clip-platform-note strong { color: #f8fafc; }
+.clip-platform-note p { margin: 6px 0 0; }
 .manga-save-download { color: #93c5fd; text-decoration: underline; }
 .manga-save-download:focus-visible { outline: 2px solid #66baff; }
 .manga-export-help {
@@ -1047,3 +1050,72 @@ body {
 }
 .image-edit-reference-actions input:focus-visible + span { outline: 2px solid #c4b5fd; outline-offset: 3px; }
 .image-edit-reference small { flex: 0 0 100%; line-height: 1.65; overflow-wrap: anywhere; }
+
+/* STEP4 — keep controls separate even when utility classes are omitted. */
+.panel-folders {
+  min-width: 0; margin: 24px 0; padding: clamp(14px, 2vw, 24px);
+  border: 1px solid #475569; border-radius: 12px;
+  color: #f1f5f9; background: #101823; font: 14px/1.65 system-ui,sans-serif;
+}
+.panel-folders legend { padding: 0 6px; font-weight: 700; font-size: 16px; }
+.panel-folders p { margin: 10px 0; color: #cbd5e1; }
+.panel-folders input { accent-color: #2dd4bf; width: 18px; height: 18px; flex: none; margin: 3px 0 0; }
+.panel-folders select { color: #142033; background: white; padding: 5px 10px; border-radius: 6px; }
+.folder-modes { display: grid; gap: 12px 20px; margin-block: 8px 16px; grid-template-columns: repeat(auto-fit,minmax(min(100%, 206px),1fr)); }
+.folder-modes label, .folder-speech label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.folder-modes label { padding: 12px; border: 1px solid #536477; border-radius: 8px; color: #cbd5e1; }
+.folder-modes label:has(:disabled) { cursor: default; }
+.folder-modes strong { display: block; font-size: 16px; color: #fff; }
+.folder-modes label:has(:checked) { border-color: #5eead4; background: #103536; }
+.folder-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 14px 16px;
+  margin-block: 24px;
+}
+.panel-folders > svg { display: block; margin: 24px auto; }
+.panel-folders .folder-count { display: flex; align-items: center; gap: 12px; margin: 24px 0 18px; }
+.panel-folders .folder-count select { min-height: 40px; min-width: 72px; }
+.panel-folders > :is(.folder-modes, .folder-count, .folder-operations, .folder-speech, .folder-editor, .folder-status, p) { max-width: 1120px; margin-inline: auto; }
+.folder-operations .folder-actions button { min-height: 48px; text-wrap: balance; }
+.folder-operations .folder-cross-buttons { display: flex; flex-wrap: wrap; gap: 16px; }
+@media (max-width: 540px) {
+  .folder-operations .folder-cross-buttons { width: 100%; }
+  .folder-speech .speech-feedback { justify-content: center; }
+}
+.folder-cross-buttons button { flex: 1 1 auto; }
+.panel-folders:disabled .folder-actions button { opacity: 1; color: #bccada; background: #1b2839; border-color: #485d74; }
+.panel-folders button {
+  width: auto; min-height: 44px; padding: 8px 12px; margin: 0;
+  border-radius: 8px; border: 1px solid #70859d; background: #233549; color: #f8fafc;
+  font: 600 14px/1.45 system-ui,sans-serif; cursor: pointer;
+}
+.panel-folders button:hover:enabled { background: #334e69; }
+.panel-folders button:disabled { opacity: .55; cursor: default; }
+.panel-folders :focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+.folder-cross, .folder-speech { border-top: 1px solid #39495a; padding-top: 24px; margin-top: 24px; }
+.folder-cross { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; }
+.folder-cross p { flex: 1 1 300px; margin: 0; }
+.folder-editor { --outline-gap: 12px; margin-top: 24px; }
+.folder-editor > strong { display: block; scroll-margin-block: 25vh; }
+.folder-editor label:not([hidden]), .outline-number:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.folder-editor .outline-number:not([hidden]) { gap: 14px; margin: 6px 0 2px; }
+.folder-editor .outline-number select { min-height: 40px; padding-inline: 12px; }
+.panel-folders .folder-speech .speech-feedback { display:flex; flex-wrap:wrap; gap:16px 24px; align-items:center; padding:16px; margin-block:16px; background:#182738; border-radius:8px; }
+.folder-speech .speech-feedback[data-hidden="true"] { background:#0d3031; }
+.speech-feedback[data-hidden="true"] strong { color:#99f6e4; }
+.speech-feedback [role="status"] { flex:1 1 320px; min-width:0; }
+.folder-speech .speech-feedback p { margin:4px 0 0; }
+.speech-example { display:grid; gap:6px; justify-items:center; color:#cbd5e1; font-size:13px; }
+.speech-balloon { display:grid; place-items:center; position:relative; width:116px; height:46px; margin-bottom:8px; border-radius:50%; background:white; color:#142033; font-size:15px; font-weight:700; }
+.speech-balloon::after { content:""; position:absolute; bottom:-6px; left:24px; border:8px solid transparent; border-top-color:white; border-left-color:white; transform:skew(-18deg); }
+.folder-editor .outline-actions { margin: 12px 0 0; }
+.panel-folders .folder-editor .outline-confirm { background: #99f6e4; color: #042f2e; }
+.panel-folders .folder-editor .outline-confirm:hover:enabled { background: #5eead4; }
+
+.folder-status { display: grid; gap: 3px; border-left: 4px solid #fbbf24; padding: 8px 12px; margin: 14px 0; background: #29251d; }
+.folder-status strong { color: #fde68a; font-size: 16px; }
+.folder-status[data-state="ready"] { background: #0d3031; border-color: #5eead4; }
+.folder-status[data-state="ready"] strong { color: #99f6e4; }
+.panel-folders .folder-confirm { display: block; margin: 14px auto; background: #ffdf92; color: #2d2107; }
+.panel-folders .folder-confirm:hover:enabled { background: #ffe9b7; }

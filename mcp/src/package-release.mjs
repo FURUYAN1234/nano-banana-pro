@@ -53,8 +53,19 @@ export async function collectReleaseFiles(root){
  // Only the reviewed install setting is distributable; user npm credentials must never enter a ZIP.
  if((await fs.readFile(path.join(root,'.npmrc'),'utf8')).trim()!=='install-links=true')throw new Error('Unexpected release npm configuration.');
  for(const name of toolGlobBuildFiles)await walk(name);
+ // Include linked manuals and release notes only. Other working images must stay private.
+ const readme=await fs.readFile(path.join(root,'README.md'),'utf8');
+ const links=new Set([...readme.matchAll(/(?:\]\(|(?:src|href)=["'])([^"') #?]+)/g)].map(match=>match[1]));
+ for(const target of links){
+  if(/^(?:docs\/manuals\/assets\/[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp)|docs\/releases\/v\d+\.\d+\.\d+\.md|CHANGELOG\.md)$/.test(target))
+   await walk(target);
+ }
  for(const name of ['src','public','dist','docs/assets','docs/licenses','mcp/src','mcp/clip','mcp/test','mcp/skills','mcp/package.json','mcp/package-lock.json','mcp/README.md','mcp/ARCHITECTURE.md','package.json','package-lock.json','index.html','vite.config.js','postcss.config.js','tailwind.config.js','eslint.config.js','start_app.bat','README.md','LICENSE','LICENSE-CONTENT.md','THIRD_PARTY_NOTICES.md','.gitattributes'])await walk(name);
  for(const name of ['install_mcp_dependencies.mjs','web-security.mjs','generate_workflow_diagram.mjs','prepare-svg-export-assets.mjs','verify_package.py'])await walk('scripts/'+name);
+ const names=new Set(files.map(file=>file.name));
+ for(const target of links){
+  if(!target.includes(':')&&!names.has(target))throw Error('README links to missing ZIP entry: '+target);
+ }
  return files;
 }
 export async function packageRelease({appRoot=fileURLToPath(new URL('../../',import.meta.url)),outputDirectory}){

@@ -476,3 +476,19 @@ test('saved-image editing is not covered by the step prerequisite overlay, while
   assert.match(generationButton(renderStep4({ ...props, finalPrompt: 'Four-panel comic' })), /^<button\b[^>]*disabled=""/, 'an old prompt must not unlock a new generation before STEP3');
   assert.doesNotMatch(generationButton(renderStep4({ currentStep: 3 })), /^<button\b[^>]*disabled=""/);
 });
+
+test('STEP4 exposes both grouping choices before interaction and spaces the panel controls',async()=>{
+  const {default: PanelFolders}=await server.ssrLoadModule('/src/components/PanelFolders.jsx');
+  const html=renderToStaticMarkup(React.createElement(PanelFolders,{image:sourceImage,count:4,change:()=>{}}));
+  assert.match(html,/type="radio"[^>]*checked=""[^>]*value="panels"/);
+  assert.match(html,/コマ別フォルダ/);
+  assert.match(html,/素材別レイヤー/);
+  assert.doesNotMatch(html,/従来方式/);
+  const css=readFileSync(new URL('../src/index.css',import.meta.url),'utf8');
+  assert.match(css,/\.folder-actions\s*\{[^}]*gap:\s*14px 16px;[^}]*margin-block:\s*24px/);
+  assert.match(css,/\.folder-count\s*\{[^}]*gap:\s*12px;[^}]*margin:\s*24px 0 18px/);
+  assert.match(css,/\.folder-editor \.outline-number:not\(\[hidden\]\)\s*\{[^}]*gap:\s*14px/);
+  assert.match(css,/\.folder-modes\s*\{[^}]*gap:\s*12px 20px/);
+  assert.match(css,/\.folder-cross-buttons\s*\{[^}]*gap:\s*16px/);
+  assert.match(css,/\.folder-cross, \.folder-speech\s*\{[^}]*padding-top:\s*24px;[^}]*margin-top:\s*24px/);
+});

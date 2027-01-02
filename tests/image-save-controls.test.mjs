@@ -9,18 +9,36 @@ test('each layered save button names its contents, API cost and metadata setting
   const server = await createServer({ appType: 'custom', logLevel: 'silent', server: { middlewareMode: true, hmr: false } });
   try {
     const { default: Buttons } = await server.ssrLoadModule('/src/components/LayeredSvgSaveButton.jsx');
-    const markup = renderToStaticMarkup(React.createElement(Buttons, {source: 'page.png', provider: 'openai'}));
+    const props = {source: 'page.png', provider: 'openai'};
+    const web = renderToStaticMarkup(React.createElement(Buttons, props));
+    assert.match(web, /<button[^>]*disabled=""[^>]*data-format="clip"[^>]*>.*?CLIPを保存（Windows版専用）/s);
+    assert.match(web, /この画面ではCLIPを直接保存できません。.*?start_app\.bat.*?PSDを保存.*?別名で保存/s);
+    const {initializeLocalLayeredOutput} = await server.ssrLoadModule('/src/lib/local-layered-output.js');
+    const saved = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    try {
+      globalThis.window = {
+        location: {origin: 'http://127.0.0.1:7000', pathname: '/nano-banana-pro/', hash: '#exportTicket=' + 't'.repeat(43), search: ''},
+        history: {replaceState() {}},
+        fetch: async () => Response.json({token: 'x'.repeat(43)}),
+      };
+      initializeLocalLayeredOutput();
+    } finally {
+      if (saved) Object.defineProperty(globalThis, 'window', saved);
+      else delete globalThis.window;
+    }
+    const markup = renderToStaticMarkup(React.createElement(Buttons, props));
+    assert.doesNotMatch(markup, /Windows版専用|この画面ではCLIPを直接保存できません/);
     const labels = [...markup.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g)]
       .map(match => match[1].replace(/<[^>]+>/g, ''));
     assert.deepEqual(labels, [...['SVG', 'PSD'].map(type =>
       type + 'を保存（絵のラスター＋絵のベクター＋フキダシのベクター／API料金あり）（制作情報埋込済）'),
       'CLIPを保存（絵のラスター＋編集用ベクター線＋フキダシ分離／API料金あり）（制作情報埋込済）']);
     const without = renderToStaticMarkup(React.createElement(Buttons, {
-      source: 'page.png', provider: 'openai', embedProduction: false,
+      ...props, embedProduction: false,
     }));
     assert.equal(without.match(/制作情報埋込無し/g)?.length, 3);
     assert.doesNotMatch(without, /制作情報埋込済/);
-    const help = markup.slice(markup.lastIndexOf('</button>'));
+    const help = web.slice(web.lastIndexOf('</button>'));
     assert.match(help, /<details class="manga-export-help"><summary>SVG・PSD・CLIPの保存と開き方<\/summary>[\s\S]*API不要[\s\S]*CLIP STUDIO PAINT[\s\S]*Photoshop[\s\S]*<\/details>/);
     assert.match(help, /Photoshopで「これらのレイヤーを更新しますか？」と聞かれたら/);
     assert.match(help, /「いいえ」[\s\S]*読む[\s\S]*印刷/);

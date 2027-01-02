@@ -1,36 +1,36 @@
 {
   "format": 1,
-  "version": "9.0.7",
-  "skillSha256": "c4964720b9d8c63f39018af7ce88fb4a2994f516aa5c55797c7a130fd61a58bb",
-  "reviewedAt": "2027-01-01T16:00:45.606Z",
-  "reviewedSince": "2026-12-31T03:15:51.525Z",
+  "version": "9.0.8",
+  "skillSha256": "44b9eeeef177750b720c8c036867771b7adde55caf6c197adbdd439558de2e0e",
+  "reviewedAt": "2027-01-02T03:25:43.447Z",
+  "reviewedSince": "2027-01-01T16:00:45.606Z",
   "sources": [
-    "Panel-level delivery and visibility feedback on editable manga files",
-    "Four-panel color manuscript export, individual overlapping balloon case and single-page and book print tests"
+    "Panel selection and reading order feedback on STEP4 and the exported files",
+    "Dialogue visibility, material-layer output and missing illustrations in the downloaded documentation"
   ],
   "findings": [
     {
-      "observation": "A balloon and its editable lettering can straddle two panels. Treating them independently makes a partial balloon disappear.",
+      "observation": "It was unclear when to confirm reading order, why hiding dialogue left the preview intact, or how to check material layers.",
       "disposition": "updated",
-      "rule": "Confirm each page outline and reading order. Check the lettering, tails, shared objects and heading with one folder hidden and restore all groups before delivery.",
-      "reason": "The same check applies to a single finished page and to individual pages of a book. It avoids assuming that all pages share one panel grid."
+      "rule": "Use the indicated confirmation state on each page. Open the individual output to check separated dialogue. For a full page in material layers, toggle the main line layer instead of a numbered folder.",
+      "reason": "Single pages and book pages may have different panel counts. Leaving the preview unchanged is intentional and cannot establish whether the saved layers are visible."
     }
   ],
   "checks": [
     {
-      "name": "Public skill",
+      "name": "Skill and script compatibility",
       "result": "passed",
-      "evidence": "quick_validate.py accepted the bundled manga-book-production skill. Story Maker compatibility passed 64 cases."
+      "evidence": "quick_validate.py accepted the skill. The Story Maker compatibility check passed 64 parser cases with manga 9.0.8."
     },
     {
-      "name": "Saved page",
+      "name": "Layered files",
       "result": "passed",
-      "evidence": "The print writer produced a 750 by 1031 page in CLIP, layered PSD and SVG. Recomposition and hiding the second group matched the expected pixels. CLIP STUDIO PAINT EX displayed the page with the second group off and then on."
+      "evidence": "Four-panel test files were read back as SVG, PSD and CLIP. Separated text visibility changed from four visible layers to none. The material-layer example has ten layers with no numbered panel folders."
     },
     {
-      "name": "Book export",
+      "name": "Bundled instructions",
       "result": "passed",
-      "evidence": "All 151 MCP tests passed with MANGA_PRINT_REAL=1, including the Windows manual export and real stdio book tests."
+      "evidence": "The bundled SKILL.md matched the source in both ZIPs. The MCP package included all 51 local README targets, the STEP4 walkthrough and the release note. The four manual pages rendered identically to the original."
     }
   ]
 }

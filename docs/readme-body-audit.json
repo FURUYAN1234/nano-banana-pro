@@ -1,7 +1,7 @@
 {
   "pricingSourceSha256": "38d3aca1e804b5d5550b62afda5d5abedb962d70b17a78d5b4b424ebd02d6fa2",
-  "manualVersion": "9.0.7",
-  "manualSourceSha256": "348d643023253d54c9a81d4011c9291b42a188cf9969e08e675fdc8b80746116",
+  "manualVersion": "9.0.8",
+  "manualSourceSha256": "13d234779ce553e7b8c323d32067e3ad5a099f3530294c32bac3f72342fda9ae",
   "manualFiles": [
     {
       "name": "gemini-api-beginner-guide-2026-10-01.pdf",
@@ -21,14 +21,14 @@
     },
     {
       "name": "super-furu-ai-4koma-full-manual-2026-10-01.pdf",
-      "sha256": "ae1a0518eba13735efed092a63b390cf3e8782fc40765b67ce3bb7cf0fed7a18"
+      "sha256": "4cf29dfc7fc2fe24145b7fd5f0cd0fe2fdba1b02de819e5968d9dc93d905f700"
     }
   ],
-  "readmeSha256": "412eae332cb96a1c57fbf6a3d2da4c77547a6aca6bab11681c3ee26c7d34d4c6",
+  "readmeSha256": "29c414e2592a7056a4729d26ce0ee5cbb3e085093f8a7baae0d8af202b793659",
   "readmeLanguageGaps": [],
   "sourceTree": "a20f50b08bc2d15d44c9c54ffb0e734c2ef5c2ca",
   "publicTree": "45d824be39509eafefa4ae91a8e071791ab1c494",
-  "packageSha256": "9fab15af0ff333dd041639a7de60da376e55a5e1bc53d1675d8bc5104f9ba121",
+  "packageSha256": "62a4ab6c2dc0ce9cdce6b6d60d332f1765f7018a9187f3b7487263799f9d316a",
   "releaseAssetSha256": "4656bffaa29503e0d49440616a092206584da1982b68efd53b4da19a98fdb310",
   "reviewedSections": [
     "Panel staging example / コマ演出の作例",
@@ -53,7 +53,7 @@
     "📋 ChangeLog / 更新履歴",
     "CLIP Drop / 習作・ベータ版"
   ],
-  "reviewedAt": "2027-01-01T16:00:45.606Z",
+  "reviewedAt": "2027-01-02T03:06:00.651493Z",
   "pricingReview": {
     "version": "9.0.7",
     "checkedAt": "2027-01-01T16:00:45.606Z",
@@ -70,6 +70,6 @@
     },
     "findings": "Checked standard USD per million against provider tables. GPT-6.3 Astra short input/cache/output 8/0.40/40 and GPT-6 Luna 0.10/0.01/0.50. Sunburst 2.6 image input/cache/output 8/2/30 standard and 4/1/15 Batch. Gemini Hydrogen standard input/output 1.50/7.50. Nano Banana 3 image output $0.0336 for 1K, $0.0504 for 2K, $0.113 for 4K and $0.3402 for 8K."
   },
-  "manualFindings": "Rebuilt the five Japanese PDF manuals at 9.0.7 and rendered all 113 pages. Inspected sheet layouts, checked the PSD page 49 overflow fix and the revised CLIP directions on page 47. The final render comparison differed only on that corrected CLIP page.",
-  "findings": "Compared all current headings and bodies with the prior audited copy. Updated the version, the price dates, STEP4 panel and material layouts, print scopes and release history. Matched the reading order and shared area controls to the page editor, and the new folder names and eye toggle to a saved four-panel document opened in CLIP STUDIO PAINT EX. Preserved previous release entries and the unchanged workflow archive."
+  "manualFindings": "v9.0.8: rebuilt the 68-page full manual. Inspected pages 65–68 for the selected outline, saved SVG pair, materials controls and PSD line comparison. Checked the four embedded screenshots against the README assets. Separate guides unchanged.",
+  "findings": "Reviewed the STEP4 changes in the bilingual README against the panel controls, readiness and Web and Windows save paths. Tested SVG and PSD visibility and material layer output with prepared fixtures. Source and public tree IDs refer to HEAD before staging. Refresh at release. Linked the 9.0.8 change note, checked local README destinations and viewed all four STEP4 images rendered from the packaged Markdown."
 }

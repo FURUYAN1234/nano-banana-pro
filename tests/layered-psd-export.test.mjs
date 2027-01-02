@@ -217,3 +217,20 @@ test('overlap, exclusion and diagonal masks own pixels just once',async()=>{
   }
   assert.ok(count.every(n=>n===1));
 });
+
+test('the individual dialogue switch keeps the balloon and toggles only its lettering',async()=>{
+  const source=input(true,true);
+  for(const hideDialogue of [false,true]){
+    const plan={...panelPlan,hideDialogue};
+    const svg=await buildPanelSvg(source,plan).file.text();
+    assert.ok(svg.includes('<g id="balloon-1-body">'));
+    assert.ok(svg.includes(hideDialogue?'<g id="balloon-1-lettering" style="display:none">':'<g id="balloon-1-lettering">'));
+    const psd=buildMangaPsd(source,transparentPreview,undefined,plan);
+    const doc=readPsd(await psd.file.arrayBuffer(),{useImageData:true});
+    const [body,letters,editable]=doc.children.find(layer=>layer.name==='枠をまたぐ演出').children[0].children;
+    assert.equal(Boolean(body.hidden),false);
+    assert.equal(Boolean(letters.hidden),hideDialogue);
+    assert.ok(editable.hidden);
+    assert.equal(editable.text.text,'甲\n乙');
+  }
+});

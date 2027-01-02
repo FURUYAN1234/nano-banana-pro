@@ -5,7 +5,7 @@
 > **MIT License; your outputs remain yours.** You may use, modify, redistribute and sell the app, including in paid products and services, without individual permission from FURU. Retain the copyright and MIT license notices in copies or substantial portions of the software. External API fees and third-party terms are separate. / **アプリはMITライセンス。成果物の権利は従来どおり利用者に帰属します。** アプリの利用・改変・再配布・販売、有料商品やサービスへの組み込みに、FURUへの個別許可は不要です。ソフトウェアの複製または重要な部分には著作権表示とMITの許諾表示を残してください。外部API料金と第三者の条件は別です。
 
 
-> Current source version: **v9.0.7** / 現在のソース版: **v9.0.7**
+> Current source version: **v9.0.8** / 現在のソース版: **v9.0.8**
 
 MCP-compatible production AI can use this same manga engine to create multipage works in color or monochrome, carry character/prop/background references across pages, and save PNG + JSON. / MCP対応の制作AIから同じ漫画エンジンを使い、人物・小道具・背景を引き継いだカラー／白黒の複数ページ作品を作り、PNG＋JSONで保存できます。
 
@@ -802,10 +802,42 @@ Select a finished page in STEP4. The SVG button sits directly below PNG and show
 
 ### Panel folders in STEP4 / コマ別フォルダで保存する
 
-Give each panel its own layer group in STEP4. Choose **コマ別フォルダ（推奨）** for SVG, layered PSD or Windows CLIP. Check the numbers on the preview. Adjust a border manually, confirm the reading order when prompted, and outline any artwork crossing panel borders. Turn off a group after opening the file to hide that panel. **素材別（従来方式）** keeps the previous layer layout. The choice persists in this browser. / STEP4の「レイヤーの整理方法」で「コマ別フォルダ（推奨）」を選びます。SVG・レイヤー付きPSD・Windows版CLIPに共通です。番号を確認し、必要なら輪郭を調整して読み順を確定します。斜め枠や差し込みは手で囲めます。「素材別（従来方式）」に切り替えると元の構成を使えます。選択は同じブラウザーに記憶します。
+**青い枠と番号が合っていたら、調整は不要です。** STEP4で下にスクロールし、「SVGを保存」「PSDを保存」「CLIPを保存」（Windows版）から欲しい形式を選びます。完成画像だけなら「PNGを保存」で終わりです。 / If the blue outlines and numbers match, scroll down and save as SVG, layered PSD or Windows CLIP. For a finished image, just save the PNG.
+
+- **コマ別フォルダ** は、1コマだけ隠したり直したりするときに使います。**素材別レイヤー** は、ページ全体の線や色をまとめて直すときに使います。同じブラウザーでは整理方法を記憶します。 / Use panel folders for one panel at a time, or material layers for page-wide line and color edits. This browser remembers your choice.
+- **「読み順の確認が必要です」と出たら**、青い番号が正しい場合だけ「この読み順で確定」を押します。「読み順は自動で判定しました」「読み順は設定済みです」なら確定操作は不要です。 / Confirm the order only when prompted and only if the numbers are correct. Automatic or confirmed orders need no action.
+- **枠がずれたら**「1コマ目の範囲を調整」などを押します。同じ欄に編集用の原稿が開きます。枠がないときはコマ数を合わせて「1コマ目の範囲を囲む」から指定します。 / Select Adjust range for the misplaced panel. If no frames appear, choose the panel count and outline each panel.
+- **四角いコマ**は「四角で囲む」をオンにして左上と右下を押すか、対角にドラッグします。**斜めのコマ**はオフにして、枠に沿って角を順に3点以上押します。青い部分が保存範囲です。「1点戻す」で直し、「この範囲を使う」で確定します。「戻る」なら編集中の変更を取り消せます。 / For a rectangle, select or drag between opposite corners. For a polygon, turn rectangle mode off and mark at least three corners. Undo a point, apply the blue area or go back to cancel.
+- **番号が逆なら**、例えば3コマ目で右下を囲んで確定し、4コマ目で左下を囲んで確定します。入れ替えの途中で重なりの警告が出たら、もう一方の範囲も指定します。両方の番号を見直し、確認が表示されたら確定してから保存してください。 / To swap numbers, redraw both ranges even if the first edit triggers an overlap warning. Check all numbers and confirm if prompted.
+
+下の例では、1コマ目の外周を四角で囲みました。別のコマに移る前に「この範囲を使う」で確定するか、「戻る」で取り消します。 / The example outlines the first panel. Apply or cancel before moving to another panel.
+
+![「1コマ目の範囲を調整」を押した後の画面。右下の「この範囲を使う」で確定 / First panel editing view with the apply button at the bottom](docs/manuals/assets/step4-panel-outline.png)
+
+**台詞を残すならチェックはオフのままです。** 翻訳などで空の吹き出しが欲しいときだけオンにします。チェックの下の「保存後の例」が空の吹き出しに変わります。編集中の原稿とPNGは変わりません。個別保存したSVG・レイヤー付きPSD・Windows版CLIPを開くと、分離できた台詞だけが全コマで非表示になります。絵に残った文字は消えません。下は同じ原稿をSVGで保存した例です。 / Leave dialogue visible by default. Check the box for empty balloons. The example changes immediately. Reopen the individual SVG, layered PSD or Windows CLIP to see separated lines hidden across all panels. Artwork, embedded lettering and PNG stay unchanged.
+
+![左はオフで台詞を表示、右はオンで吹き出しを残して分離した台詞を非表示 / Saved SVG with dialogue visible on the left and hidden on the right](docs/manuals/assets/step4-dialogue-visibility.png)
+
+**GitHub Pagesで「CLIPを保存」が押せないとき**　直接保存にはWindows版の `start_app.bat` を使います。いまの原稿を使う場合は「PSDを保存」を押し、クリスタで開いて「ファイル」→「別名で保存」で「CLIP STUDIO FORMAT（.clip）」を選びます。Windows版から直接保存する場合とはレイヤーの種類が異なります。 / GitHub Pages cannot export CLIP directly. Start the Windows app with start_app.bat, or save a PSD here and use Save As in Clip Studio Paint to create a .clip file. Layer types differ.
+
+#### 素材別レイヤーで保存する / Saving by material
+
+1. ページ全体の線や色をまとめて直すときは「素材別レイヤー」を選びます。コマの枠・読み順・台詞を隠すチェック欄は消えます。コマの確定は不要です。 / Choose material layers to edit the whole page. Panel, order and dialogue controls disappear. No confirmation is needed.
+2. 下の「SVGを保存」「PSDを保存」「CLIPを保存」（Windows版）から必要な形式を押します。保存後に「分解した層と再合成の検査結果」を開くと、層の名前と元絵との差を確認できます。 / Save an SVG, PSD or Windows CLIP. Expand the layer and recomposition report to check layer names and differences.
+3. 保存したファイルを編集ソフトで開き、原寸の絵を隠します。SVG・PSDでは「絵の分解（原寸）」を、CLIPでは「分解｜」で始まる各層を表示します。例えば「主線」の表示を切り替えると、ページ全体でどの線が主線に分かれたかを確認できます。 / Hide the original artwork and show the decomposed layers in your editor. Toggle the main line layer to check which lines were extracted.
+
+下はブラウザー版の保存欄で、テスト原稿をSVGとPSDで保存した例です。CLIPはWindows版で使えます。分解した10層は最初は非表示です。コマ番号のフォルダは作られません。 / This browser example saves SVG and PSD. The ten material layers start hidden and there are no numbered folders. Direct CLIP export requires Windows.
+
+![素材別レイヤーの選択から、保存ボタンとSVG・PSDの保存後に開いた10層の検査結果まで / Material selection, export buttons and the ten-layer inspection report](docs/manuals/assets/step4-materials.png)
+
+**保存したPSDで「主線」を隠すとどうなる？**　左は「主線」を表示、右は「主線」だけを隠した状態です。原寸の絵を隠し、「絵の分解（原寸）」を表示して白地に重ねています。4コマとも顔の輪郭・口・コマ枠の線が消えた部分は白く見えます。目や細い線は別の層に残っています。 / The PSD comparison shows the decomposed layers over white. Hiding main lines removes outlines, mouths and panel borders across the page. Eyes and some fine lines remain on other layers.
+
+![保存したPSDの分解レイヤーを白地に重ねた比較。左は主線あり、右は主線なし / Saved PSD with main lines visible on the left and hidden on the right](docs/manuals/assets/step4-material-lines.png)
+
+この例で主線を表示したとき、元絵と比べてRGBの差が8階調を超えたのは264,000画素中0画素でした。線の分類は自動推定です。意図した線が消えないときは「保留・細部」など他の層も確認してください。 / With lines visible, none of 264,000 pixels differed by more than eight RGB levels in this sample. Check the detail layer if a line remains.
 
 - **Editing / 編集** — Hide `02コマ目` to work on the other panels. Keep the title and margins in `ページ共通`. Mark a crossing detail with `枠をまたぐ演出を囲む` to keep it visible independently. / 保存したファイルで「02コマ目」の目の印を消すと、そのコマをまとめて隠せます。枠外の題字や余白は「ページ共通」です。隣のコマにかかる腕や効果音は「枠をまたぐ演出を囲む」で別にできます。囲んだ範囲には背景も入るので、輪郭に沿って指定します。
-- **Individual files / 個別保存** — Switch off separated dialogue for the whole page or edit the extracted parts in each folder. Original-size source and vector layers remain available separately. / 「個別保存で分離した全コマの台詞を非表示」を選ぶと、抽出済みの台詞を隠して保存します。絵に残った文字は消えません。コマ内の主線・色・トーンなどは抽出できたものだけ入ります。人物と背景の自動分離やクリスタ専用のコマ枠定規は含みません。下記の素材別の操作例に沿う場合は従来方式を選んでください。
+- **Individual files / 個別保存** — Switch off separated dialogue for the whole page or edit the extracted parts in each folder. Original-size source and vector layers remain available separately. / 「分離した台詞を隠す（全コマ・個別保存のみ）」を選ぶと、抽出済みの台詞を隠して保存します。絵に残った文字は消えません。コマ内の主線・色・トーンなどは抽出できたものだけ入ります。人物と背景の自動分離やクリスタ専用のコマ枠定規は含みません。上記の素材別の操作例に沿う場合は「素材別レイヤー」を選んでください。
 - **Print / 印刷用** — The layered formats group the finished page by panel. Separately editable text depends on the format and available matches. / 印刷用のSVG・レイヤー付きPSD・CLIPでは仕上げ後の原稿をコマごとに分けます。印刷用CLIPの編集用文字は照合できたものが対象です。PNG・TIFF・統合PSDにはフォルダは付きません。範囲指定は端末内で行い、個別保存の吹き出し裏の新規補完には従来どおり画像APIの料金がかかります。
 
 ### Save and edit a CLIP document in Clip Studio Paint / クリスタで編集できるCLIPを保存
@@ -1499,6 +1531,11 @@ Load a completed four-panel manga into [AI Voice Comic Maker](https://github.com
 | AI Tracer Nazori-kun / AIトレーサー なぞり君 | Replay inking and original-color fills in a browser / ブラウザーでペン入れと元色の彩色を再生 | [Web app / 公開アプリ](https://furuyan1234.github.io/ai-tracer-nazori-kun/) · [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) · [Guide / 解説](https://note.com/happy_duck780/n/n75301de9493a) |
 
 ## 📋 ChangeLog / 更新履歴
+
+### v9.0.8 (2027-01-02)
+
+- [STEP4の保存手順と台詞の表示設定 / STEP4 saving and dialogue visibility](docs/releases/v9.0.8.md)
+- **[Fix & UX]** Spaced the panel controls and dialogue option in STEP4, clarified when to confirm reading order, and added examples of both layer arrangements. / STEP4の保存画面でコマの操作とチェック欄を離し、読み順の確認が必要な場合と保存できる場合を明示。コマ別・素材別の使い方と保存例を追加。
 
 ### v9.0.7 (2027-01-02)
 

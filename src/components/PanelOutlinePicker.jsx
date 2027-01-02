@@ -66,7 +66,7 @@ function OutlineSurface({ onPage = false, image, page, disabled, rectMode, rings
     </svg>;
 }
 
-export default function PanelOutlinePicker({ image, page, count, panelNumber, onNumberChange, overlayHost, disabled, onConfirm, onCancel, shared=false }) {
+export default function PanelOutlinePicker({ image, page, count, panelNumber, onNumberChange, overlayHost, disabled, onConfirm, onCancel, shared=false, lockDraft=false }) {
   const [drafts, setDrafts] = useState({});
   const [cursorPosition, setCursorPosition] = useState(null);
   const [rectMode, setRectMode] = useState(false);
@@ -75,6 +75,7 @@ export default function PanelOutlinePicker({ image, page, count, panelNumber, on
   const draft = drafts[panelNumber];
   const rings = draft ?? (region ? [regionOutline(region), ...(region.exclusions || [])] : [[]]);
   const active = draft?.at(-1);
+  const unfinished = lockDraft && !shared && count > 1 && (Boolean(active?.length) || rings.length > 1) && Boolean(draft);
   const cursor = cursorPosition?.number === panelNumber ? cursorPosition.point : (Array.isArray(active) ? active.at(-1) : null) ??
     (region ? [region.x + region.width / 2, region.y + region.height / 2] : [page.width / 2, page.height / 2]).map(Math.round);
   const ready = draft ? (Array.isArray(active) ? active.length : active?.outline?.length) >= 3 : Boolean(region);
@@ -102,15 +103,16 @@ export default function PanelOutlinePicker({ image, page, count, panelNumber, on
   const surfaceProps = { image, page, disabled, rectMode, rings, active, cursor, setCursor, addPoint,
     onRectangle(start, end) { editRing(rectangle(start, end)); setCursor(end); } };
 
-  return <div style={{display:'grid', gap:6}}>
-    <label hidden={shared}>修正するコマ
-      <select aria-label="修正するコマ" value={panelNumber} disabled={disabled} onChange={e => {
+  return <div style={{display:'grid', gap:'var(--outline-gap, 12px)'}}>
+    <label hidden={shared} className="outline-number"><span>修正するコマ</span>
+      <select aria-label="修正するコマ" value={panelNumber} disabled={disabled || unfinished} onChange={e => {
         setCursorPosition(null);
         onNumberChange(Number(e.target.value));
       }}>
         {Array.from({length:count}, (_,i) => <option key={i} value={i+1}>{i+1}コマ目</option>)}
       </select>
     </label>
+    {unfinished && <p role="status" style={{margin:0}}>別のコマを選ぶ前に、今の範囲を「この範囲を使う」で確定するか、「戻る」で取り消してください。</p>}
     <p style={{margin:0}} aria-live="polite">{shared?'枠をまたぐ演出':panelNumber+'コマ目'}{!draft && region ? 'の輪郭を表示中。点を置くと囲み直せます。' :
       `の${rings.length > 1 ? '除外範囲' : shared?'範囲':'修正範囲'}を指定中。`}</p>
     <label><input type="checkbox" checked={rectMode} disabled={disabled} onChange={e => setRectMode(e.target.checked)} /> 四角で囲む</label>
@@ -118,11 +120,11 @@ export default function PanelOutlinePicker({ image, page, count, panelNumber, on
       '縁に沿って3点以上を押してください。キーボードでは矢印で移動し、Enterで点を置けます。'}</p>
     <OutlineSurface key={panelNumber} {...surfaceProps} />
     {overlayHost && createPortal(<OutlineSurface key={panelNumber} {...surfaceProps} onPage />, overlayHost)}
-    <div style={{display:'flex', flexWrap:'wrap', gap:6}}>
+    <div className="outline-actions" style={{display:'flex', flexWrap:'wrap', gap:'var(--outline-gap, 6px)'}}>
       <button type="button" style={buttonStyle} disabled={disabled || !draft || (!active?.length && rings.length === 1)} onClick={undo}>1点戻す</button>
       <button type="button" style={buttonStyle} disabled={disabled || !ready || rings.length >= 17} onClick={() => setRings([...rings, []])}>除外する範囲を追加</button>
       {draft && region && <button type="button" style={buttonStyle} disabled={disabled} onClick={() => { setRings(undefined); setCursorPosition(null); }}>元の輪郭に戻す</button>}
-      <button type="button" style={buttonStyle} disabled={disabled || !ready} onClick={() => onConfirm({panelNumber, outline:rings[0], exclusions:rings.slice(1)})}>この範囲を使う</button>
+      <button type="button" style={buttonStyle} disabled={disabled || !ready} className="outline-confirm" onClick={() => onConfirm({panelNumber, outline:rings[0], exclusions:rings.slice(1)})}>この範囲を使う</button>
       <button type="button" style={buttonStyle} disabled={disabled} onClick={onCancel}>戻る</button>
     </div>
   </div>;

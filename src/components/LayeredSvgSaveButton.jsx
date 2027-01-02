@@ -46,7 +46,7 @@ export default function LayeredSvgSaveButton({
   const helpId = React.useId();
   const [report, setReport] = React.useState(null);
   const [ready, setReady] = React.useState(null);
-  const status = report?.identity === identity ? report : idle;
+  const status = report?.identity === identity && report.outputIdentity === outputIdentity ? report : idle;
   const downloads = ready?.identity === identity && ready.outputIdentity === outputIdentity ? ready.downloads : {};
   const psd = downloads.psd;
   const separation = Object.values(downloads).find(item => item.separation)?.separation;
@@ -76,7 +76,7 @@ export default function LayeredSvgSaveButton({
     const start = event.timeStamp;
     const elapsed = () => Math.max(0, Math.floor((performance.now() - start) / 1000));
     const show = value => {
-      if (active.current === session) setReport({identity, format, elapsed: elapsed(), ...value});
+      if (active.current === session) setReport({identity, outputIdentity, format, elapsed: elapsed(), ...value});
     };
     const onProgress = phase => {
       if (!session.signal.aborted) show({kind: 'working', phase});
@@ -210,12 +210,17 @@ export default function LayeredSvgSaveButton({
     return <button type="button" key={format} onClick={save} disabled={plan===false || !source || running || busy || (format === 'clip' && !localOutput)}
       aria-busy={working} aria-describedby={helpId} className="manga-layered-svg-save" data-format={format} data-state={current.kind}>
       <Download size={15} aria-hidden="true" />
-      <span>{type}を保存（{format === 'clip' ? '絵のラスター＋編集用ベクター線＋フキダシ分離' : layers}／API料金あり）
-        {embedProduction ? '（制作情報埋込済）' : '（制作情報埋込無し）'}</span>
+      <span>{format==='clip'&&!localOutput ? 'CLIPを保存（Windows版専用）' : <>{type}を保存（{format === 'clip' ? '絵のラスター＋編集用ベクター線＋フキダシ分離' : layers}／API料金あり）
+        {embedProduction ? '（制作情報埋込済）' : '（制作情報埋込無し）'}</>}</span>
       {working && <strong className="manga-svg-elapsed">{current.phase}・合計{current.elapsed}秒経過</strong>}
       {complete && <strong className="manga-svg-elapsed">{current.localSaved ? 'ダウンロードフォルダーに保存完了' : '変換完了・ダウンロードを要求しました'}（合計{current.elapsed}秒）</strong>}
     </button>;
   })}<div id={helpId} className="mt-1 text-xs text-slate-300">
+    {!localOutput && <div className="clip-platform-note">
+      <strong>この画面ではCLIPを直接保存できません。</strong>
+      <p>CLIPの変換にはWindows版の起動が必要です。Windows版のフォルダーで「start_app.bat」を開いてください。</p>
+      <p>今の原稿を使うには、上の「PSDを保存」でダウンロードし、クリスタで開いて「ファイル」→「別名で保存」から「CLIP STUDIO FORMAT（.clip）」を選びます。Windows版の直接保存とはレイヤーの種類が異なります。</p>
+    </div>}
     {status.kind === 'error' && <p role="alert">{status.format.toUpperCase()}の保存を完了できませんでした。{status.message}
       {status.regenerate && ' 次に保存を押すと、背景を再生成します（API料金あり）。'}</p>}
     {status.kind === 'unconfirmed' && <p role="alert">{status.format.toUpperCase()}の{status.message}</p>}
